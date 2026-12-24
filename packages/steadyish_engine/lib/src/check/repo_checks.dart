@@ -581,7 +581,21 @@ Map<String, Iterable<String>> _docFacts(RepoTree tree) {
     ],
   };
   final programs = repo.seed.lifelines.map((p) => p.name);
+  final SiteConfig(:cloudflare) = repo.site;
   return {
+    'AGENTS.md': [
+      repo.site.canonicalOrigin,
+      repo.site.previewOrigin,
+      repo.site.iosBundleId,
+      repo.site.gcpProjectId,
+      cloudflare.accountId,
+      cloudflare.siteWorker,
+      cloudflare.editionWorker,
+      cloudflare.d1DatabaseName,
+      cloudflare.d1DatabaseId,
+      for (final id in repo.keyring.keys.keys) '`$id`',
+      formatMicroUsd(caps.monthlyHardStopMicroUsd),
+    ],
     'docs/spending-caps.md': money,
     'wiki/Spending-caps-and-costs.md': money,
     'docs/ai-use.md': models,
