@@ -5,11 +5,18 @@
 /// sees a reader's data.
 library;
 
+export 'src/ai/auditors.dart';
 export 'src/ai/budget_guard.dart';
+export 'src/ai/gemini_text.dart';
+export 'src/ai/gemini_voice.dart';
+export 'src/ai/prompts.dart';
+export 'src/audio/ffmpeg_encoder.dart';
 export 'src/config/repo_files.dart';
 export 'src/data/d1_client.dart';
 export 'src/data/records.dart';
 export 'src/data/state_store.dart';
+export 'src/deploy/cf_direct.dart';
+export 'src/deploy/headers_file.dart';
 export 'src/http/http_call.dart';
 export 'src/http/public_address.dart';
 export 'src/http/safe_http.dart';

@@ -87,6 +87,8 @@ final class PaidCall {
     required this.apiKey,
     required this.body,
     required this.cost,
+    this.maxBytes,
+    this.timeout,
   });
 
   /// Text or speech.
@@ -115,6 +117,12 @@ final class PaidCall {
 
   /// Turns real usage into micro-dollars.
   final int Function(TokenUsage usage) cost;
+
+  /// Largest reply to accept, when it is not the usual limit.
+  final int? maxBytes;
+
+  /// Longest wait, when it is not the usual limit.
+  final Duration? timeout;
 
   Map<String, String> get _headers => {
     'content-type': 'application/json',
@@ -200,6 +208,8 @@ final class BudgetGuard {
           call.url,
           headers: call._headers,
           body: utf8.encode(jsonEncode(call.body)),
+          maxBytes: call.maxBytes,
+          timeout: call.timeout,
         ),
       );
     } on HttpProblem catch (problem) {

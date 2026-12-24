@@ -168,7 +168,11 @@ final class SafeHttpClient implements HttpSender {
         ..userAgent = userAgent;
       _open.add(client);
       try {
-        return await _exchange(client, call, url).timeout(timeout);
+        return await _exchange(
+          client,
+          call,
+          url,
+        ).timeout(call.timeout ?? timeout);
       } on TimeoutException {
         throw HttpProblem(HttpProblemKind.timeout, url.host);
       } on SocketException {
@@ -198,7 +202,7 @@ final class SafeHttpClient implements HttpSender {
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in response) {
       bytes.add(chunk);
-      if (bytes.length > maxBytes) {
+      if (bytes.length > (call.maxBytes ?? maxBytes)) {
         throw HttpProblem(HttpProblemKind.tooLarge, url.host);
       }
     }
