@@ -1,0 +1,139 @@
+import Foundation
+
+/// Something the reader did, or a new edition arriving.
+enum AppEvent: Equatable, Sendable {
+    case selectTab(AppTab)
+    case selectCategory(LifelineCategory?)
+    case setIncludeKids(Bool)
+    case toggleSavedLifeline(String)
+    case toggleFavoriteReset(String)
+    case toggleDropRead(String)
+    case editUrgent(slot: Int, text: String)
+    case toggleUrgent(slot: Int)
+    case editDelegate(String)
+    case toggleDelegate
+    case editLeaveUndone(String)
+    case resetForTomorrow
+    case undoReset
+    case setFillValue(ScriptToken, String)
+    case setPalette(PaletteID?)
+    case setScale(Int)
+    case setThumbSide(ThumbSide)
+    case applyEdition(dropIDs: [String], retiredIDs: [String])
+    case dismissRetiredNotice
+}
+
+extension AppState {
+    /// Every change the app can make to its own state.
+    ///
+    /// `state_machine_vectors.json` holds this and the Dart reducer to one set
+    /// of answers.
+    mutating func apply(_ event: AppEvent) {
+        switch event {
+        case .selectTab(let tab):
+            self.tab = tab
+        case .selectCategory(let category):
+            if category != .kidsAtHome || personal.includeKids { self.category = category }
+        case .setIncludeKids(let include):
+            personal.includeKids = include
+            if !include, category == .kidsAtHome { category = nil }
+        case .toggleSavedLifeline(let id):
+            personal.savedLifelines.toggle(id)
+        case .toggleFavoriteReset(let id):
+            personal.favoriteResets.toggle(id)
+        case .toggleDropRead(let id):
+            personal.readDrops.toggle(id)
+        case .editUrgent(let slot, let text):
+            guard let line = Self.urgentLine(slot) else { return }
+            personal.triage[keyPath: line].edit(text)
+            clearedTriage = nil
+        case .toggleUrgent(let slot):
+            guard let line = Self.urgentLine(slot) else { return }
+            personal.triage[keyPath: line].setDone(!personal.triage[keyPath: line].done)
+        case .editDelegate(let text):
+            personal.triage.delegate.edit(text)
+            clearedTriage = nil
+        case .toggleDelegate:
+            personal.triage.delegate.setDone(!personal.triage.delegate.done)
+        case .editLeaveUndone(let text):
+            personal.triage.leaveUndone = ScriptFill.clip(text)
+            clearedTriage = nil
+        case .resetForTomorrow:
+            guard !personal.triage.isBlank else { return }
+            clearedTriage = personal.triage
+            personal.triage = TriageCard()
+        case .undoReset:
+            guard let card = clearedTriage else { return }
+            personal.triage = card
+            clearedTriage = nil
+        case .setFillValue(let token, let text):
+            let line = ScriptFill.clip(text)
+            personal.fillValues[token] = line.isEmpty ? nil : line
+        case .setPalette(let palette):
+            comfort.palette = palette
+        case .setScale(let scale):
+            if WireLimits.comfortScales.contains(scale) { comfort.scaleMilli = scale }
+        case .setThumbSide(let side):
+            comfort.thumbSide = side
+        case .applyEdition(let dropIDs, let retiredIDs):
+            let before = personal.savedLifelines.count + personal.favoriteResets.count
+            personal.savedLifelines.removeAll(where: retiredIDs.contains)
+            personal.favoriteResets.removeAll(where: retiredIDs.contains)
+            personal.readDrops.removeAll { !dropIDs.contains($0) }
+            retiredNotice += before
+                - personal.savedLifelines.count
+                - personal.favoriteResets.count
+        case .dismissRetiredNotice:
+            retiredNotice = 0
+        }
+    }
+
+    private static func urgentLine(_ slot: Int) -> WritableKeyPath<TriageCard, TriageItem>? {
+        switch slot {
+        case 0: \.first
+        case 1: \.second
+        default: nil
+        }
+    }
+}
+
+// MARK: - What the state shows from an edition
+
+extension AppState {
+    /// Categories offered as filters.
+    var categories: [LifelineCategory] {
+        LifelineCategory.allCases.filter { $0 != .kidsAtHome || personal.includeKids }
+    }
+
+    /// Programs that match the filters, paused ones last.
+    func lifelines(in edition: Edition) -> [Lifeline] {
+        let shown = edition.lifelines.filter {
+            (!$0.kidsOnly || personal.includeKids) && (category == nil || $0.category == category)
+        }
+        return shown.filter { $0.liveStatus != .paused } + shown.filter { $0.liveStatus == .paused }
+    }
+
+    /// Saved programs still in the edition, oldest first.
+    func savedLifelines(in edition: Edition) -> [Lifeline] {
+        personal.savedLifelines.compactMap { id in edition.lifelines.first { $0.id == id } }
+    }
+
+    /// Resets with favorites first.
+    func resets(in edition: Edition) -> [ResetItem] {
+        let favorites = Set(personal.favoriteResets)
+        return edition.resets.filter { favorites.contains($0.id) }
+            + edition.resets.filter { !favorites.contains($0.id) }
+    }
+
+    /// True when no Weekly Drop card is left to read.
+    func isCaughtUp(with edition: Edition) -> Bool {
+        edition.weeklyDrop.allSatisfy { personal.readDrops.contains($0.id) }
+    }
+}
+
+private extension [String] {
+    /// Takes an id out, or adds it at the end.
+    mutating func toggle(_ id: String) {
+        if let index = firstIndex(of: id) { remove(at: index) } else { append(id) }
+    }
+}

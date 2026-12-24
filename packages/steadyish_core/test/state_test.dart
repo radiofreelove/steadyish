@@ -378,6 +378,13 @@ void main() {
       expect(restored.includeKids, isTrue);
     });
 
+    test('a stored blank made only of hidden characters is not a value', () {
+      final restored = PersonalState.fromJson({
+        'fill_values': {'name': '\u202E\u200B', 'partner': 'Sam\u200B'},
+      });
+      expect(restored.fillValues, {ScriptToken.partner: 'Sam'});
+    });
+
     test('nonsense restores a fresh start instead of crashing', () {
       for (final junk in [null, 7, 'x', <Object?>[], <String, Object?>{}]) {
         expect(PersonalState.fromJson(junk), const PersonalState());

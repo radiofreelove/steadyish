@@ -1230,6 +1230,41 @@
       }
     },
     {
+      "name": "a blank made of hidden characters",
+      "stored": {
+        "fill_values": {
+          "name": "‮​",
+          "partner": "Sam​"
+        }
+      },
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [],
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {
+          "partner": "Sam"
+        }
+      }
+    },
+    {
       "name": "a third urgent line",
       "stored": {
         "triage": {
