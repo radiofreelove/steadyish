@@ -134,7 +134,7 @@ final class AppModel {
     /// One line about the guide on screen.
     var guideLine: String {
         switch (problem, origin) {
-        case (.refused, _): AppCopy.verifyFailed
+        case (.missing, _), (.refused, _): AppCopy.verifyFailed
         case (.offline, .downloaded): AppCopy.offlineCached
         case (_, .bundled): UIText.bundledGuide
         case (nil, .downloaded): UIText.editionOf.filling(longDay(edition.editionDate))

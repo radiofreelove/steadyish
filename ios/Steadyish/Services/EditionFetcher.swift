@@ -9,7 +9,9 @@ protocol ByteLoading: Sendable {
 enum FetchProblem: Error, Equatable, Sendable {
     /// No connection, or no answer.
     case offline
-    /// Something came back and did not pass the checks.
+    /// The website answered, and not with the file.
+    case missing
+    /// A file came back and did not pass the checks.
     case refused
 }
 
@@ -138,7 +140,7 @@ actor EditionFetcher {
         do {
             return try await loader.load(url, limit: limit)
         } catch is LoadProblem {
-            throw .refused
+            throw .missing
         } catch {
             throw .offline
         }

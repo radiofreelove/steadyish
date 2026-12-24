@@ -113,7 +113,7 @@ struct AudioPlayerTests {
 
     @Test("says what went wrong, and opens nothing", arguments: [
         (URLError(.notConnectedToInternet) as any Error, FetchProblem.offline),
-        (LoadProblem.status(500), .refused),
+        (LoadProblem.status(404), .missing),
     ])
     func reportsProblems(error: any Error, problem: FetchProblem) async {
         await site.serve(.failure(error), at: reset.audio?.url ?? "")
