@@ -2,6 +2,10 @@
 .dart_tool/
 build/
 .flutter-plugins-dependencies
+# Flutter writes these when its tests start from the top folder. The real app
+# in ios/ does not use them.
+ios/Flutter/
+ios/Runner/
 *.iml
 .idea/
 .vscode/
