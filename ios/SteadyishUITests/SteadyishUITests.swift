@@ -210,6 +210,7 @@ final class AccessibilityAuditTests: XCTestCase {
             !$0.element.frame.isEmpty && $0.element.label != "Sheet Grabber"
         }
         XCTAssertTrue(shown.contains(where: \.isOnPage), "\(stop.rawValue): no page")
+        XCTAssertGreaterThan(reader.page.frame.minY, screen.minY + 20, "\(stop.rawValue) reaches behind the clock")
         for seen in shown where seen.element.isText || seen.element.isControl {
             let (element, area) = (seen.element, seen.isOnPage ? page : screen)
             XCTAssertGreaterThanOrEqual(element.frame.minX, area.minX - 0.5, "\(stop.rawValue): \(element.label)")
@@ -235,20 +236,24 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// Apple's text size check cannot see through a font that the app sizes
-    /// itself, so this looks at the result.
+    /// itself, so this looks at the result. Large text pushes most suspects off
+    /// the first screen. Chips never turn up, because they become a menu.
     private func checkGrowth(of suspects: [Stop: [String: CGFloat]]) throws {
         guard !suspects.isEmpty else { return }
         let reader = try Reader(text: .largest)
         for stop in Stop.allCases {
-            guard let small = suspects[stop] else { continue }
+            guard var small = suspects[stop] else { continue }
+            let count = small.count
             try stop.visit(reader)
-            var measured = 0
-            for element in try reader.everything().map(\.element) {
-                guard let before = small[element.label], !element.frame.isEmpty else { continue }
-                measured += 1
-                XCTAssertGreaterThan(element.frame.height, before * 1.35, "\(stop.rawValue): \(element.label)")
+            for _ in 0..<8 where !small.isEmpty {
+                for element in try reader.everything().map(\.element) where !element.frame.isEmpty {
+                    if element.identifier.hasPrefix("tab.") { continue }
+                    guard let before = small.removeValue(forKey: element.label) else { continue }
+                    XCTAssertGreaterThan(element.frame.height, before * 1.35, "\(stop.rawValue): \(element.label)")
+                }
+                reader.scroll(by: reader.visibleArea.height * 0.7)
             }
-            XCTAssertGreaterThan(measured, 0, stop.rawValue)
+            XCTAssertLessThan(small.count, count, "\(stop.rawValue): found none of \(small.keys)")
             stop.leave(reader)
         }
     }

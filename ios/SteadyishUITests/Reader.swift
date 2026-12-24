@@ -157,6 +157,7 @@ struct Reader {
             scroll(by: min(max(away, -area.height * 0.7), area.height * 0.7))
             stuck = topmost == before ? stuck + 1 : 0
         }
+        keepEvidence()
         XCTFail("could not scroll to \(element)\n\(onScreen())", file: file, line: line)
     }
 
@@ -191,6 +192,19 @@ struct Reader {
 
     private func isInBar(_ element: XCUIElement) -> Bool {
         app.otherElements["screen"].firstMatch.frame.contains(element.frame)
+    }
+
+    /// A picture and the list of all elements, for the report.
+    private func keepEvidence() {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let elements = XCTAttachment(string: app.debugDescription)
+        (picture.name, elements.name) = ("stuck", "stuck elements")
+        XCTContext.runActivity(named: "Got stuck") { activity in
+            for attachment in [picture, elements] {
+                attachment.lifetime = .keepAlways
+                activity.add(attachment)
+            }
+        }
     }
 
     /// Every text and control in sight, for the message of a failed test.
