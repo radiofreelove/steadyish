@@ -1,0 +1,68 @@
+name: Editorial override
+
+# By hand only. Everything here publishes at once.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [status, retire, correct, rerender-audio, publish-edition]
+        default: status
+      id:
+        description: Program, card, reset, script or prompt (not needed for publish-edition)
+        type: string
+      status:
+        description: New status, for the action called status
+        type: choice
+        options: [paused, open, waitlist_or_seasonal, verify_on_site, active]
+        default: paused
+      note:
+        description: Why. Readers see it for status and correct
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steadyish-gemini-spend
+  cancel-in-progress: false
+
+jobs:
+  override:
+    name: ${{ inputs.action }} ${{ inputs.id }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: publish
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dart
+        with:
+          cache: "false"
+      - name: Install ffmpeg for a new recording
+        if: inputs.action == 'rerender-audio'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - name: Change it and publish
+        env:
+          ACTION: ${{ inputs.action }}
+          ITEM: ${{ inputs.id }}
+          STATUS: ${{ inputs.status }}
+          NOTE: ${{ inputs.note }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          EDITION_SIGNING_KEY: ${{ secrets.EDITION_SIGNING_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          dart run steadyish_engine migrate
+          if [ "$ACTION" = publish-edition ]; then
+            dart run steadyish_engine publish-edition
+          else
+            dart run steadyish_engine override \
+              --action "$ACTION" --id "$ITEM" --status "$STATUS" --note "$NOTE"
+          fi

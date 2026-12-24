@@ -1,0 +1,39 @@
+name: Set up Dart
+description: Installs the pinned Flutter SDK, which brings Dart along, and fetches the packages.
+inputs:
+  cache:
+    description: Keep the SDK between runs. Jobs with secrets say no, so nothing they run comes out of a cache.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Look for a kept SDK
+      id: kept
+      if: inputs.cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/flutter
+          ~/.pub-cache
+        key: flutter-3.50.4-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+    - name: Download Flutter and check its digest
+      if: steps.kept.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ARCHIVE: flutter_linux_3.50.4-stable.tar.xz
+        SHA256: 42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
+      run: |
+        set -euo pipefail
+        curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/$ARCHIVE" \
+          "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/$ARCHIVE"
+        echo "$SHA256  $RUNNER_TEMP/$ARCHIVE" | sha256sum --check
+        tar --extract --xz --file "$RUNNER_TEMP/$ARCHIVE" --directory "$HOME"
+    - name: Fetch the packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+        export PATH="$HOME/flutter/bin:$PATH"
+        flutter config --no-analytics > /dev/null
+        dart --disable-analytics > /dev/null
+        dart pub get --enforce-lockfile

@@ -1,0 +1,50 @@
+name: Weekly Drop
+
+on:
+  schedule:
+    # Tuesday and Friday, 11:13 UTC
+    - cron: "13 11 * * 2,5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: How far to go
+        type: choice
+        options: [intake-only, shadow, live]
+        default: shadow
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steadyish-gemini-spend
+  cancel-in-progress: false
+
+jobs:
+  drop:
+    name: Find, write, check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: publish
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dart
+        with:
+          cache: "false"
+      - name: Run the pipeline
+        env:
+          # A scheduled run publishes only once the owner has switched it on.
+          MODE: ${{ inputs.mode || (vars.AUTOPUBLISH_ENABLED == 'true' && 'live' || 'shadow') }}
+          AUTOPUBLISH_ENABLED: ${{ vars.AUTOPUBLISH_ENABLED }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          EDITION_SIGNING_KEY: ${{ secrets.EDITION_SIGNING_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          dart run steadyish_engine migrate
+          dart run steadyish_engine run "--$MODE"
