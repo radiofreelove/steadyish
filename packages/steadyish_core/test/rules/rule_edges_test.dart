@@ -252,4 +252,18 @@ void main() {
     expect(finding.field, 'text');
     expect(finding.toString(), contains('formExclamationMark'));
   });
+
+  test('a quote must stand in the source word for word', () {
+    const source = 'Couples slept 32 minutes\n more, on average.';
+    for (final good in [
+      'Couples slept 32 minutes more',
+      'couples  slept 32 minutes more,',
+      'on average.',
+    ]) {
+      expect(GroundingRules.isQuoted(good, source), isTrue, reason: good);
+    }
+    for (final bad in ['', '  ', '.', 'slept 33 minutes', 'more on average']) {
+      expect(GroundingRules.isQuoted(bad, source), isFalse, reason: bad);
+    }
+  });
 }

@@ -199,23 +199,28 @@ abstract final class GroundingRules {
   static String _squash(String s) =>
       s.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
 
+  /// Whether [quote] stands in [sourceText] word for word.
+  ///
+  /// Letter case, spacing, and a closing period or comma do not count.
+  static bool isQuoted(String quote, String sourceText) {
+    final words = _squash(quote).replaceFirst(RegExp(r'[.,]$'), '');
+    return words.isNotEmpty && _squash(sourceText).contains(words);
+  }
+
   /// Rule 46.
   static List<Finding> checkQuotes({
     required String field,
     required String claim,
     required String sourceText,
-  }) {
-    final source = _squash(sourceText);
-    return [
-      for (final m in RegExp('"([^"]+)"').allMatches(claim))
-        if (!source.contains(_squash(m[1]!).replaceFirst(RegExp(r'[.,]$'), '')))
-          Finding(
-            RuleId.verbatimQuoteUnmatched,
-            field: field,
-            detail: 'quoted words are not in the source',
-          ),
-    ];
-  }
+  }) => [
+    for (final m in RegExp('"([^"]+)"').allMatches(claim))
+      if (!isQuoted(m[1]!, sourceText))
+        Finding(
+          RuleId.verbatimQuoteUnmatched,
+          field: field,
+          detail: 'quoted words are not in the source',
+        ),
+  ];
 
   /// Rule 47.
   static List<Finding> checkLiveStatus({

@@ -10,6 +10,8 @@ final class HttpCall {
     this.headers = const {},
     this.body,
     this.follow = false,
+    this.maxBytes,
+    this.timeout,
   });
 
   /// A plain read that carries no secret, so it may follow redirects.
@@ -30,6 +32,12 @@ final class HttpCall {
 
   /// Whether to follow redirects. Never set this on a call with a secret.
   final bool follow;
+
+  /// Largest reply to accept, when it differs from the client's own limit.
+  final int? maxBytes;
+
+  /// Longest wait, when it differs from the client's own limit.
+  final Duration? timeout;
 }
 
 /// One complete reply.
