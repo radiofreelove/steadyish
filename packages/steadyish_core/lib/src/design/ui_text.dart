@@ -80,7 +80,7 @@ enum UiText {
   lastChecked('Last checked {}'),
 
   /// Opens a program's page.
-  openSite('Open their site'),
+  openSite('Visit their site'),
 
   /// Saves a program.
   save('Save'),

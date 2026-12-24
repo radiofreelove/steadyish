@@ -643,7 +643,7 @@ enum UIText {
     static let theCatch = "The catch"
     static let minutesToApply = "{} min to apply"
     static let lastChecked = "Last checked {}"
-    static let openSite = "Open their site"
+    static let openSite = "Visit their site"
     static let save = "Save"
     static let saved = "Saved"
     static let savedTitle = "Saved programs"
