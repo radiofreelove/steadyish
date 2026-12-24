@@ -67,10 +67,12 @@ final class ReaderJourneyTests: XCTestCase {
         XCTAssertTrue(reader.says(UIText.holdToStart, reader.stone))
 
         reader.reveal(reader.stone)
+        // Its width follows the words below it, so only the height counts.
         let before = reader.stone.frame
         reader.stone.press(forDuration: 2.5)
         XCTAssertTrue(reader.says(UIText.paused, reader.stone))
-        XCTAssertEqual(reader.stone.frame, before, "the page moved under the thumb")
+        XCTAssertEqual(reader.stone.frame.minY, before.minY, "the page moved under the thumb")
+        XCTAssertEqual(reader.stone.frame.height, before.height, "the words changed the layout")
 
         reader.tap(reader.button(UIText.allResets))
         XCTAssertTrue(reader.text(UIText.resetsLead).waitForExistence(timeout: 5))
@@ -85,8 +87,7 @@ final class ReaderJourneyTests: XCTestCase {
         XCTAssertEqual(fold.value as? String, UIText.folded)
         reader.tap(fold)
         XCTAssertEqual(fold.value as? String, UIText.unfolded)
-        let transcript = try Stop.guide().resets[0].transcript
-        reader.reveal(reader.app.staticTexts.matching(NSPredicate(format: "label == %@", transcript)).firstMatch)
+        for words in try Stop.guide().resets[0].paragraphs { reader.reveal(reader.text(words)) }
     }
 
     func testTodaysCardAndItsUndo() throws {
@@ -115,7 +116,7 @@ final class ReaderJourneyTests: XCTestCase {
         reader.field(UIText.theirName).typeText("\n")
         let script = try XCTUnwrap(Stop.guide().shieldScripts.first { $0.body.contains("[Name]") })
         let filled = FilledScript(body: script.body, values: [.name: "Dana"]).text
-        reader.reveal(reader.app.staticTexts.matching(NSPredicate(format: "label == %@", filled)).firstMatch)
+        reader.reveal(reader.text(filled))
         reader.tap(reader.button("\(UIText.copyText), \(script.title)"))
         reader.reveal(reader.text(AppCopy.scriptCopied))
         XCTAssertTrue(reader.button("\(UIText.shareText), \(script.title)").exists)
@@ -203,25 +204,30 @@ final class AccessibilityAuditTests: XCTestCase {
     /// Nothing runs off the side, no control is too small for a thumb, and no
     /// two controls overlap.
     private func checkFrames(_ reader: Reader, _ stop: Stop) throws {
-        let area = reader.visibleArea.insetBy(dx: -0.5, dy: 0)
-        let page = reader.page.identifier
-        let shown = try reader.everything().filter { !$0.frame.isEmpty && $0.label != "Sheet Grabber" }
-        guard let start = shown.firstIndex(where: { $0.identifier == page }) else {
-            return XCTFail("\(stop.rawValue): no page")
+        let (page, screen) = (reader.visibleArea, reader.app.frame)
+        let shown = try reader.everything().filter {
+            !$0.element.frame.isEmpty && $0.element.label != "Sheet Grabber"
         }
-        for element in shown[start...] where element.isText || element.isControl {
-            XCTAssertGreaterThanOrEqual(element.frame.minX, area.minX, "\(stop.rawValue): \(element.label)")
-            XCTAssertLessThanOrEqual(element.frame.maxX, area.maxX, "\(stop.rawValue): \(element.label)")
+        XCTAssertTrue(shown.contains(where: \.isOnPage), "\(stop.rawValue): no page")
+        for seen in shown where seen.element.isText || seen.element.isControl {
+            let (element, area) = (seen.element, seen.isOnPage ? page : screen)
+            XCTAssertGreaterThanOrEqual(element.frame.minX, area.minX - 0.5, "\(stop.rawValue): \(element.label)")
+            XCTAssertLessThanOrEqual(element.frame.maxX, area.maxX + 0.5, "\(stop.rawValue): \(element.label)")
         }
-        let controls = shown[start...].filter(\.isControl)
+        // A row that scrolls out of sight ends at the edge of the page.
+        let controls = shown.filter(\.element.isControl).map { seen in
+            let frame = seen.element.frame
+            return (element: seen.element, visible: frame.intersection(seen.isOnPage ? page : screen))
+        }
         for (index, control) in controls.enumerated() {
-            XCTAssertGreaterThanOrEqual(control.frame.height, 47.5, "\(stop.rawValue): \(control.label)")
-            XCTAssertGreaterThanOrEqual(control.frame.width, 47.5, "\(stop.rawValue): \(control.label)")
+            let (label, frame) = (control.element.label, control.element.frame)
+            XCTAssertGreaterThanOrEqual(frame.height, 47.5, "\(stop.rawValue): \(label)")
+            XCTAssertGreaterThanOrEqual(frame.width, 47.5, "\(stop.rawValue): \(label)")
             for other in controls[(index + 1)...] {
-                let shared = control.frame.intersection(other.frame)
+                let shared = control.visible.intersection(other.visible)
                 XCTAssertTrue(
                     shared.isNull || shared.width < 1 || shared.height < 1,
-                    "\(stop.rawValue): \(control.label) overlaps \(other.label)"
+                    "\(stop.rawValue): \(label) overlaps \(other.element.label)"
                 )
             }
         }
@@ -236,7 +242,7 @@ final class AccessibilityAuditTests: XCTestCase {
             guard let small = suspects[stop] else { continue }
             try stop.visit(reader)
             var measured = 0
-            for element in try reader.everything() {
+            for element in try reader.everything().map(\.element) {
                 guard let before = small[element.label], !element.frame.isEmpty else { continue }
                 measured += 1
                 XCTAssertGreaterThan(element.frame.height, before * 1.35, "\(stop.rawValue): \(element.label)")

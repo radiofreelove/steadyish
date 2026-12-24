@@ -48,14 +48,15 @@ struct Reader {
 
     func button(_ title: String) -> XCUIElement { app.buttons[title].firstMatch }
 
-    func text(_ words: String) -> XCUIElement { app.staticTexts[words].firstMatch }
+    /// A plain lookup by name refuses anything longer than 128 characters.
+    func text(_ words: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label == %@", words)).firstMatch
+    }
 
     /// A text field. One that can wrap counts as a text view.
     func field(_ label: String) -> XCUIElement {
-        let kinds = [XCUIElement.ElementType.textField, .textView].map { NSNumber(value: $0.rawValue) }
-        return app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@ AND elementType IN %@", label, kinds))
-            .firstMatch
+        let wrapping = app.textViews[label].firstMatch
+        return wrapping.exists ? wrapping : app.textFields[label].firstMatch
     }
 
     /// Waits until the value of `element` contains `words`.
@@ -81,9 +82,17 @@ struct Reader {
         return page.frame.intersection(!isSheet && screen.exists ? screen.frame : app.frame)
     }
 
-    /// Everything a screen reader finds right now.
-    func everything() throws -> [any XCUIElementSnapshot] {
-        try app.snapshot().flattened()
+    /// The part of the page where a finger can start. The lowest 40 points of
+    /// the screen belong to the swipe that leaves the app.
+    private var reach: CGRect {
+        let area = visibleArea
+        let excess = max(0, area.maxY - (app.frame.maxY - 40))
+        return CGRect(x: area.minX, y: area.minY, width: area.width, height: max(0, area.height - excess))
+    }
+
+    /// Everything on the open sheet, or on the screen if none is open.
+    func everything() throws -> [Seen] {
+        try app.snapshot().seen(without: page.identifier == "sheet" ? "screen" : nil)
     }
 
     // MARK: Doing things
@@ -129,28 +138,32 @@ struct Reader {
     /// Scrolls until all of `element` is on the page, or its top half if it is
     /// taller than the page. Elements far down may not exist until they are near.
     func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<40 {
-            guard element.waitForExistence(timeout: 0.5) else {
-                scroll(by: visibleArea.height * 0.7)
-                continue
+        var stuck = 0
+        for _ in 0..<60 where stuck < 3 {
+            let area = reach
+            var away = area.height * 0.7
+            if element.waitForExistence(timeout: 0.5) {
+                waitForRest(element)
+                let frame = element.frame
+                // Buttons in the bars are always in reach.
+                if !page.frame.intersects(frame), !area.isEmpty, isInBar(element) { return }
+                let isTall = frame.height > area.height - 16
+                if area.contains(CGPoint(x: area.midX, y: frame.midY)),
+                   isTall || frame.minY >= area.minY && frame.maxY <= area.maxY { return }
+                away = isTall ? frame.midY - area.midY : nearest(frame, area)
             }
-            waitForRest(element)
-            let (area, frame) = (visibleArea, element.frame)
-            // Buttons in the bars are always in reach.
-            if !page.frame.intersects(frame), !area.isEmpty, isInBar(element) { return }
-            if area.contains(CGPoint(x: area.midX, y: frame.midY)),
-               frame.minY >= area.minY || frame.height > area.height,
-               frame.maxY <= area.maxY || frame.height > area.height { return }
-            let away = frame.height > area.height ? frame.midY - area.midY : nearest(frame, area)
+            // At the end of the page nothing moves any more.
+            let before = topmost
             scroll(by: min(max(away, -area.height * 0.7), area.height * 0.7))
+            stuck = topmost == before ? stuck + 1 : 0
         }
-        XCTFail("could not scroll to \(element)", file: file, line: line)
+        XCTFail("could not scroll to \(element)\n\(onScreen())", file: file, line: line)
     }
 
     /// Moves the page up by `distance` points. The finger starts in the left
     /// margin, because a touch in the middle could start the Pocket Stone.
     func scroll(by distance: CGFloat) {
-        let area = visibleArea
+        let area = reach
         let start = CGPoint(x: area.minX + 8, y: distance > 0 ? area.maxY - 12 : area.minY + 12)
         let end = CGPoint(x: start.x, y: start.y - distance)
         point(start).press(forDuration: 0.02, thenDragTo: point(end), withVelocity: 1200, thenHoldForDuration: 0.12)
@@ -178,6 +191,14 @@ struct Reader {
 
     private func isInBar(_ element: XCUIElement) -> Bool {
         app.otherElements["screen"].firstMatch.frame.contains(element.frame)
+    }
+
+    /// Every text and control in sight, for the message of a failed test.
+    private func onScreen() -> String {
+        let shown = (try? everything())?.map(\.element) ?? []
+        let lines = shown.filter { ($0.isText || $0.isControl) && $0.frame.intersects(app.frame) }
+            .map { "\($0.isText ? "text" : "control") \"\($0.label.prefix(40))\" \($0.frame.integral)" }
+        return "page \(page.frame.integral), in reach \(reach.integral)\n" + lines.prefix(60).joined(separator: "\n")
     }
 
     /// The first words on the page, which move whenever the page does.

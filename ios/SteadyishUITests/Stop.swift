@@ -84,7 +84,8 @@ enum Stop: String, CaseIterable {
         if reader.button(title).exists {
             reader.tap(reader.button(title))
         } else {
-            reader.tap(reader.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(AppCopy.tabShield), ")).firstMatch)
+            let menu = NSPredicate(format: "label BEGINSWITH %@", "\(AppCopy.tabShield), ")
+            reader.tap(reader.app.descendants(matching: .any).matching(menu).firstMatch)
             XCTAssertTrue(reader.button(title).waitForExistence(timeout: 5))
             reader.button(title).tap()
         }

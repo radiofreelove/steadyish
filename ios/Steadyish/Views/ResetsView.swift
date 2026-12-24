@@ -7,13 +7,18 @@ import SwiftUI
 struct ResetsView: View {
     @Environment(\.theme) private var theme
     @AccessibilityFocusState private var focusedRow: String?
+    /// Whether the tab is open. The list and the open reset each hide
+    /// themselves, because an outer `accessibilityHidden(false)` would undo an
+    /// inner `true` and hand VoiceOver the list behind an open reset.
+    let isShown: Bool
     let model: AppModel
 
     var body: some View {
         ZStack {
-            list.shown(model.openReset == nil)
+            list.shown(isShown && model.openReset == nil)
             if let reset = model.openReset {
                 ResetPage(model: model, reset: reset)
+                    .shown(isShown)
                     .id(reset.id)
                     .transition(.opacity)
             }
