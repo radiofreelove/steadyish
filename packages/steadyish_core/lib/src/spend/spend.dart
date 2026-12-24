@@ -150,6 +150,9 @@ enum SpendStop {
   /// Three clips already rendered in this run.
   clipsPerRun,
 
+  /// This role used up its calls for the day.
+  callsPerDay,
+
   /// The day's cap would be passed.
   day,
 
@@ -228,6 +231,8 @@ final class SpendPolicy {
     required int estimateMicroUsd,
     required int spentTodayMicroUsd,
     required int spentThisMonthMicroUsd,
+    required int callsToday,
+    required int dailyCallCap,
     int clipsThisRun = 0,
     bool bootstrapDay = false,
   }) {
@@ -252,6 +257,8 @@ final class SpendPolicy {
     } else if (kind == SpendKind.tts &&
         clipsThisRun >= caps.maxTtsClipsPerRun) {
       stop = SpendStop.clipsPerRun;
+    } else if (callsToday >= dailyCallCap) {
+      stop = SpendStop.callsPerDay;
     } else if (month > caps.monthlyHardStopMicroUsd) {
       stop = SpendStop.month;
     } else if (spentTodayMicroUsd + estimateMicroUsd > dayCap) {
@@ -266,12 +273,17 @@ final class SpendPolicy {
   SpendDecision evaluateNeurons({
     required int estimate,
     required int usedToday,
+    required int callsToday,
+    required int dailyCallCap,
   }) {
     if (estimate <= 0) {
       return const SpendDecision(stop: SpendStop.invalidEstimate);
     }
     if (usedToday < 0) {
       return const SpendDecision(stop: SpendStop.ledgerUnavailable);
+    }
+    if (callsToday >= dailyCallCap) {
+      return const SpendDecision(stop: SpendStop.callsPerDay);
     }
     return usedToday + estimate > caps.dailyNeuronSoftStop
         ? const SpendDecision(stop: SpendStop.neurons)

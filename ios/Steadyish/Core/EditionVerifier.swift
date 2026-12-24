@@ -102,8 +102,8 @@ enum Digest {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Strict: an upper-case or short digest never matches.
+    /// True only for the exact lower-case digest.
     static func matches(_ data: Data, _ expected: String) -> Bool {
-        WireRules.isDigest(expected) && hex(data) == expected
+        hex(data) == expected
     }
 }

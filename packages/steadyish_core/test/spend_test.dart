@@ -136,13 +136,19 @@ void main() {
       dailyNeuronSoftStop: 8000,
     );
 
-    SpendDecision helium(int estimate, {int day = 0, int month = 0}) =>
-        SpendPolicy(caps).evaluate(
-          kind: SpendKind.helium,
-          estimateMicroUsd: estimate,
-          spentTodayMicroUsd: day,
-          spentThisMonthMicroUsd: month,
-        );
+    SpendDecision helium(
+      int estimate, {
+      int day = 0,
+      int month = 0,
+      int calls = 0,
+    }) => SpendPolicy(caps).evaluate(
+      kind: SpendKind.helium,
+      estimateMicroUsd: estimate,
+      spentTodayMicroUsd: day,
+      spentThisMonthMicroUsd: month,
+      callsToday: calls,
+      dailyCallCap: 8,
+    );
 
     SpendDecision tts(
       int estimate, {
@@ -155,6 +161,8 @@ void main() {
       estimateMicroUsd: estimate,
       spentTodayMicroUsd: day,
       spentThisMonthMicroUsd: month,
+      callsToday: 0,
+      dailyCallCap: 12,
       clipsThisRun: clips,
       bootstrapDay: bootstrap,
     );
@@ -185,6 +193,11 @@ void main() {
       expect(tts(100000, clips: 3).stop, SpendStop.clipsPerRun);
     });
 
+    test('stops a role that used up its calls for the day', () {
+      expect(helium(100, calls: 7).allowed, isTrue);
+      expect(helium(100, calls: 8).stop, SpendStop.callsPerDay);
+    });
+
     test('warns from eight dollars a month', () {
       expect(helium(1, month: 7999998).warn, isFalse);
       expect(helium(1, month: 7999999).warn, isTrue);
@@ -198,14 +211,17 @@ void main() {
 
     test('stops auditors at the neuron soft stop', () {
       const policy = SpendPolicy(caps);
-      expect(
-        policy.evaluateNeurons(estimate: 100, usedToday: 7900).allowed,
-        isTrue,
-      );
-      expect(
-        policy.evaluateNeurons(estimate: 100, usedToday: 7901).stop,
-        SpendStop.neurons,
-      );
+      SpendStop? stop(int used, {int calls = 0}) => policy
+          .evaluateNeurons(
+            estimate: 100,
+            usedToday: used,
+            callsToday: calls,
+            dailyCallCap: 8,
+          )
+          .stop;
+      expect(stop(7900), isNull);
+      expect(stop(7901), SpendStop.neurons);
+      expect(stop(0, calls: 8), SpendStop.callsPerDay);
     });
   });
 
