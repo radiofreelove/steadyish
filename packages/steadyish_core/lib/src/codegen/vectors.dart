@@ -830,6 +830,17 @@ Object? _state(Edition seed) {
         EditUrgent(0, 'New'),
         UndoReset(),
       ]),
+      one('reset, fields repeat their emptied text, undo', const [
+        EditUrgent(0, 'Refill'),
+        EditDelegate('Laundry'),
+        EditLeaveUndone('The lawn'),
+        ResetForTomorrow(),
+        EditUrgent(0, ''),
+        EditUrgent(1, ''),
+        EditDelegate(''),
+        EditLeaveUndone(''),
+        UndoReset(),
+      ]),
       one('fill the blanks', const [
         SetFillValue(ScriptToken.partner, 'Sam'),
         SetFillValue(ScriptToken.day, 'Tuesday'),

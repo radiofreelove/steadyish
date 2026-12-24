@@ -291,6 +291,24 @@ void main() {
       expect(state.personal.triage.urgent.first.text, 'New');
     });
 
+    test('a field that repeats its emptied text keeps the undo copy', () {
+      final full = _run([
+        const EditUrgent(0, 'Refill'),
+        const EditDelegate('Groceries'),
+        const EditLeaveUndone('Laundry'),
+      ]);
+      // Text fields follow the card, and then report what they show.
+      final back = _run([
+        const ResetForTomorrow(),
+        const EditUrgent(0, ''),
+        const EditUrgent(1, ''),
+        const EditDelegate(''),
+        const EditLeaveUndone(''),
+        const UndoReset(),
+      ], full);
+      expect(back.personal.triage, full.personal.triage);
+    });
+
     test('resetting an empty card keeps an earlier undo copy', () {
       final state = _run([
         const EditUrgent(0, 'Old'),
