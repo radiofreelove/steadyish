@@ -1,0 +1,1 @@
+Steadyish is not medical advice or therapy. In a crisis, call or text 988 in the US. These pages are copied from [`wiki/`](https://github.com/radiofreelove/steadyish/tree/main/wiki), so please suggest changes there.
