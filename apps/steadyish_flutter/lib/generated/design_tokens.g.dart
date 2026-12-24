@@ -2,7 +2,7 @@
 // Source: config/design_tokens.json
 
 import 'package:flutter/painting.dart';
-import 'package:steadyish_core/steadyish_core.dart' show PaletteId;
+import 'package:steadyish_core/steadyish_core.dart' show PaletteId, TypeFace;
 
 /// Every color of one palette.
 final class PaletteColors {
@@ -222,6 +222,39 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
     stoneLow: Color(0xFF221E27),
   ),
 };
+
+/// The three typefaces.
+abstract final class TypeFaces {
+  /// `display`.
+  static const display = TypeFace(
+    family: 'Besley',
+    postscriptName: 'Besley-Regular',
+    weight: 600,
+    strongWeight: 600,
+    lineHeightPercent: 112,
+    trackingMilliEm: -12,
+  );
+
+  /// `body`.
+  static const body = TypeFace(
+    family: 'Atkinson Hyperlegible Next',
+    postscriptName: 'AtkinsonHyperlegibleNext-Regular',
+    weight: 400,
+    strongWeight: 650,
+    lineHeightPercent: 145,
+    trackingMilliEm: 0,
+  );
+
+  /// `mono`.
+  static const mono = TypeFace(
+    family: 'Atkinson Hyperlegible Mono',
+    postscriptName: 'AtkinsonHyperlegibleMono-Regular',
+    weight: 500,
+    strongWeight: 500,
+    lineHeightPercent: 130,
+    trackingMilliEm: -10,
+  );
+}
 
 /// Type sizes in points.
 abstract final class TypeSizes {

@@ -7,7 +7,7 @@ String flutterTokens(DesignTokens tokens) {
 // Source: config/design_tokens.json
 
 import 'package:flutter/painting.dart';
-import 'package:steadyish_core/steadyish_core.dart' show PaletteId;
+import 'package:steadyish_core/steadyish_core.dart' show PaletteId, TypeFace;
 
 /// Every color of one palette.
 final class PaletteColors {
@@ -38,6 +38,27 @@ final class PaletteColors {
     out.writeln('  ),');
   }
   out.writeln('};');
+  out
+    ..writeln()
+    ..writeln('/// The three typefaces.')
+    ..writeln('abstract final class TypeFaces {');
+  _members(out, {
+    for (final (name, face) in [
+      ('display', tokens.type.display),
+      ('body', tokens.type.body),
+      ('mono', tokens.type.mono),
+    ])
+      name:
+          'static const $name = TypeFace(\n'
+          "    family: '${face.family}',\n"
+          "    postscriptName: '${face.postscriptName}',\n"
+          '    weight: ${face.weight},\n'
+          '    strongWeight: ${face.strongWeight},\n'
+          '    lineHeightPercent: ${face.lineHeightPercent},\n'
+          '    trackingMilliEm: ${face.trackingMilliEm},\n'
+          '  );',
+  });
+  out.writeln('}');
   _constants(out, 'TypeSizes', 'Type sizes in points.', tokens.type.sizes);
   _constants(out, 'Space', 'Spacing in points.', tokens.space);
   _constants(out, 'Radii', 'Corner radii in points.', tokens.radius);
