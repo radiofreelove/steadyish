@@ -415,7 +415,9 @@ final class StateStore {
   /// Deletes borrowed text 14 days after the last decision about it, and
   /// returns how many texts went. Public domain text may stay.
   Future<int> purgeSourceText() async => (await _d1.query(
-    'UPDATE candidates SET source_text = NULL, source_text_purged_at = ? '
+    'UPDATE candidates SET source_text = NULL, source_text_purged_at = ?, '
+    "pipeline_status = CASE pipeline_status WHEN 'pending' THEN 'rejected' "
+    'ELSE pipeline_status END '
     "WHERE source_text IS NOT NULL AND license_tier != 'public_domain' "
     'AND decision_at < ? RETURNING cluster_key',
     [_instant, formatWireInstant(_now().subtract(const Duration(days: 14)))],
