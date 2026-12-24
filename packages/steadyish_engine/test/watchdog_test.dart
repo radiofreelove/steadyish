@@ -1,0 +1,408 @@
+import 'package:steadyish_core/steadyish_core.dart';
+import 'package:steadyish_engine/steadyish_engine.dart';
+import 'package:test/test.dart';
+
+import 'support/fake_cloud.dart';
+import 'support/fake_github.dart';
+
+final _monday = DateTime.utc(2027, 1, 18, 10, 17);
+
+void main() {
+  group('what a page says', () {
+    PageVerdict judge(
+      String text, {
+      int status = 200,
+      WatchPlan plan = const WatchPlan(),
+      String asked = 'https://example.org/help',
+      String? landed,
+    }) => judgePage(
+      asked: Uri.parse(asked),
+      reply: textReply(
+        '<html><body><p>$text</p><p>${'More about the program. ' * 20}</p>',
+        status: status,
+        url: Uri.parse(landed ?? asked),
+      ),
+      plan: plan,
+    ).verdict;
+
+    test('open needs an actual invitation', () {
+      for (final yes in [
+        'Apply now for help with rent.',
+        'Applications are currently open.',
+        'We are now accepting applications.',
+        'Start your application today.',
+        'Request a cleaning online.',
+        'Fill out our form and we will call.',
+        'Registration is now open.',
+      ]) {
+        expect(judge(yes), PageVerdict.open, reason: yes);
+      }
+      for (final no in [
+        'We help families with cancer.',
+        'Apply now to volunteer.',
+        'Job applications are open for a bookkeeper.',
+      ]) {
+        expect(judge(no), PageVerdict.unclear, reason: no);
+      }
+    });
+
+    test('closed and waitlist win over any invitation', () {
+      expect(
+        judge('Apply now. Applications are currently closed.'),
+        PageVerdict.closed,
+      );
+      expect(
+        judge('Start your application. Registration opens in spring.'),
+        PageVerdict.waitlist,
+      );
+      expect(judge('Join our waitlist.'), PageVerdict.waitlist);
+    });
+
+    test('a page can bring its own words for closed', () {
+      const plan = WatchPlan(closedPhrases: ['the kitchen is resting']);
+      expect(
+        judge('Apply now. The kitchen is resting.', plan: plan),
+        PageVerdict.closed,
+      );
+    });
+
+    test('one page with many funds is never called open or closed', () {
+      const plan = WatchPlan(manyOffers: true);
+      expect(judge('Apply now.', plan: plan), PageVerdict.manyOffers);
+      expect(judge('This fund is closed.', plan: plan), PageVerdict.manyOffers);
+    });
+
+    test('a guarded page is blocked, not broken', () {
+      for (final status in [401, 403, 429, 451, 503]) {
+        expect(
+          judge('', status: status),
+          status == 503 ? PageVerdict.unreachable : PageVerdict.blocked,
+        );
+      }
+      final challenge = judgePage(
+        asked: Uri.parse('https://example.org/'),
+        reply: textReply(
+          '<title>Just a moment...</title>Verify you are human.',
+          url: Uri.parse('https://example.org/'),
+        ),
+        plan: const WatchPlan(),
+      );
+      expect(challenge.verdict, PageVerdict.blocked);
+    });
+
+    test('gone pages and new owners are dead links', () {
+      expect(judge('', status: 404), PageVerdict.dead);
+      expect(judge('', status: 410), PageVerdict.dead);
+      expect(
+        judge('Apply now.', landed: 'https://casino.example.net/'),
+        PageVerdict.dead,
+      );
+      expect(
+        judge('Apply now.', landed: 'https://www.example.org/help/'),
+        PageVerdict.open,
+      );
+    });
+
+    test('words that a visitor cannot see do not count', () {
+      final page = judgePage(
+        asked: Uri.parse('https://example.org/'),
+        reply: textReply(
+          '<body><script>"applications are closed"</script>'
+          '<p hidden>Fund is closed</p><p>Apply now.</p>'
+          '<p>${'More words. ' * 30}</p></body>',
+          url: Uri.parse('https://example.org/'),
+        ),
+        plan: const WatchPlan(),
+      );
+      expect(page.verdict, PageVerdict.open);
+    });
+  });
+
+  group('robots.txt', () {
+    bool allowed(String robots, String path) =>
+        RobotsRules.parse(robots).allows(path);
+
+    test('the longest matching rule decides', () {
+      const robots = '''
+User-agent: *
+Disallow: /private
+Allow: /private/help
+Disallow: /*.pdf\$
+''';
+      expect(allowed(robots, '/help'), isTrue);
+      expect(allowed(robots, '/private/x'), isFalse);
+      expect(allowed(robots, '/private/help/form'), isTrue);
+      expect(allowed(robots, '/files/a.pdf'), isFalse);
+      expect(allowed('', '/x'), isTrue);
+      expect(allowed('User-agent: *\nDisallow:', '/x'), isTrue);
+    });
+
+    test('rules for our own name replace the general ones', () {
+      const robots = '''
+User-agent: SteadyishWatch
+Disallow: /
+
+User-agent: *
+Allow: /
+''';
+      expect(allowed(robots, '/help'), isFalse);
+      expect(allowed('User-agent: OtherBot\nDisallow: /', '/help'), isTrue);
+    });
+  });
+
+  group('the Monday sweep', () {
+    late FakeCloud cloud;
+    late FakeGitHub github;
+    late StateStore store;
+    late DateTime now;
+    late List<String> lines;
+
+    final cleaning = repo.seed.lifelines.first;
+    final pan = repo.seed.lifelines.singleWhere(
+      (l) => l.id == 'pan-foundation',
+    );
+    final host = Uri.parse(cleaning.url).host;
+
+    setUp(() async {
+      cloud = await FakeCloud.start();
+      github = FakeGitHub(cloud);
+      now = _monday;
+      lines = [];
+      store = StateStore(
+        D1Client(cloud, repo.site.cloudflare, token: 't'),
+        now: () => now,
+      );
+      await store.seedLifelines(repo.seed.lifelines, repo.watchPlans);
+      cloud.calls.clear();
+    });
+
+    Future<LifelineState> sweep({List<Lifeline>? only}) async {
+      final log = RunLog(lines.add);
+      await GrantWatchdog(
+        http: cloud,
+        store: store,
+        issues: GitHubIssues(
+          cloud,
+          log,
+          repository: 'radiofreelove/steadyish',
+          token: 'gh-secret',
+        ),
+        log: log,
+        plans: repo.watchPlans,
+        now: () => now,
+        sleep: (_) async {},
+      ).sweep(only ?? [cleaning]);
+      return (await store.lifelineStates())[(only ?? [cleaning]).first.id]!;
+    }
+
+    void page(String text, {int status = 200, String? on}) => cloud.on(
+      on ?? host,
+      (call) => call.url.path == '/robots.txt'
+          ? textReply('', status: 404)
+          : textReply(
+              '<p>$text</p><p>${'More about the program. ' * 20}</p>',
+              status: status,
+              url: call.url,
+            ),
+    );
+
+    void outage() =>
+        cloud.on(host, (_) => throw HttpProblem(HttpProblemKind.timeout, host));
+
+    test(
+      'marks a program open only on evidence, and stamps the time',
+      () async {
+        page('Apply now for a free cleaning.');
+        final state = await sweep();
+        expect(state.status, LiveStatus.open);
+        expect(state.lastCheckedAt, _monday);
+        expect(github.issues, isEmpty, reason: 'a first look is not news');
+      },
+    );
+
+    test('a closed page flips the card and opens one issue', () async {
+      page('Apply now.');
+      await sweep();
+      page('We are not accepting new applications.');
+      now = now.add(const Duration(days: 7));
+      expect((await sweep()).status, LiveStatus.paused);
+      expect(github.titled('grant-status-change'), [
+        'Cleaning for a Reason went from Open to Paused',
+      ]);
+      expect(github.issues.single.body, contains(cleaning.url));
+      expect(github.issues.single.body, contains('not accepting new'));
+      now = now.add(const Duration(days: 7));
+      await sweep();
+      expect(github.issues, hasLength(1));
+    });
+
+    test('a program that reopens becomes a story for the next drop', () async {
+      page('Applications are closed.');
+      await sweep();
+      page('Good news. We are now accepting applications.');
+      now = now.add(const Duration(days: 7));
+      expect((await sweep()).status, LiveStatus.open);
+      final story = (await store.stories(CandidateStatus.pending)).single;
+      expect(story.kind, SourceKind.grant);
+      expect(
+        story.title,
+        'Cleaning for a Reason is taking requests again, January 2027',
+      );
+      expect(story.url, cleaning.url);
+      expect(story.text, contains('now accepting applications'));
+      expect(
+        SourceRules.check(story, today: now),
+        isEmpty,
+        reason: 'it must pass the first gate',
+      );
+    });
+
+    test('a guarded site is quietly left to the reader', () async {
+      page('', status: 403);
+      final state = await sweep();
+      expect(state.status, LiveStatus.verifyOnSite);
+      expect(state.failures, 0);
+      expect(github.issues, isEmpty);
+    });
+
+    test('robots.txt is respected without opening the page', () async {
+      cloud.on(
+        host,
+        (call) => call.url.path == '/robots.txt'
+            ? textReply('User-agent: *\nDisallow: /')
+            : fail('the page must not be opened'),
+      );
+      expect((await sweep()).status, LiveStatus.verifyOnSite);
+      expect(github.issues, isEmpty);
+    });
+
+    test('one dead link keeps the last good answer, two do not', () async {
+      page('Apply now.');
+      await sweep();
+      page('', status: 404);
+      now = now.add(const Duration(days: 7));
+      final once = await sweep();
+      expect((once.status, once.failures), (LiveStatus.open, 1));
+      expect(github.issues, isEmpty);
+      now = now.add(const Duration(days: 7));
+      final twice = await sweep();
+      expect((twice.status, twice.failures), (LiveStatus.verifyOnSite, 2));
+      expect(github.titled('broken-lifeline'), [
+        'Broken link: Cleaning for a Reason',
+      ]);
+      page('Apply now.');
+      expect((await sweep()).failures, 0);
+    });
+
+    test('an outage changes nothing for three weeks', () async {
+      page('Apply now.');
+      await sweep();
+      outage();
+      now = now.add(const Duration(days: 21));
+      expect((await sweep()).status, LiveStatus.open);
+      now = now.add(const Duration(days: 1));
+      final stale = await sweep();
+      expect(stale.status, LiveStatus.verifyOnSite);
+      expect(stale.lastCheckedAt, _monday, reason: 'last time we saw it');
+      expect(github.issues, isEmpty);
+    });
+
+    test('a page of many funds always sends the reader to look', () async {
+      page('This fund is closed. Apply now.', on: Uri.parse(pan.url).host);
+      final state = await sweep(only: [pan]);
+      expect(state.status, LiveStatus.verifyOnSite);
+      expect(state.note, contains('each opens on its own'));
+      expect(github.issues, isEmpty);
+    });
+
+    test('every note a reader can see passes the house rules', () {
+      for (final note in WatchNote.values) {
+        expect(RuleEngine.checkSentence(note.text), isEmpty, reason: note.text);
+        expect(note.text.length, lessThan(120));
+      }
+    });
+
+    test('the log names programs and verdicts, never page text', () async {
+      page('Apply now. A very quotable sentence.');
+      await sweep();
+      expect(lines.join('\n'), contains('cleaning-for-a-reason'));
+      expect(lines.join('\n'), isNot(contains('quotable')));
+    });
+  });
+
+  group('citations', () {
+    late FakeCloud cloud;
+    late FakeGitHub github;
+    late StateStore store;
+
+    setUp(() async {
+      cloud = await FakeCloud.start();
+      github = FakeGitHub(cloud);
+      store = StateStore(
+        D1Client(cloud, repo.site.cloudflare, token: 't'),
+        now: () => _monday,
+      );
+    });
+
+    Future<void> check() => CitationWatch(
+      crossref: CrossrefCheck(cloud, sleep: (_) async {}),
+      store: store,
+      issues: GitHubIssues(
+        cloud,
+        RunLog((_) {}),
+        repository: 'radiofreelove/steadyish',
+        token: 'gh-secret',
+      ),
+    ).check(resets: repo.seed.resets, cardsSince: '2027-01-12');
+
+    test(
+      'a retracted card comes down, a retracted reset gets an issue',
+      () async {
+        await store.saveCard(
+          id: 'card-1',
+          editionDate: '2027-01-15',
+          card: {
+            'id': 'card-1',
+            'primary_source': {'url': 'https://doi.org/10.1002/pon.70001'},
+          },
+          audit: const {},
+          status: ItemStatus.active,
+        );
+        final cited = repo.seed.resets.first.citationUrl;
+        cloud.on('api.crossref.org', (call) {
+          final bad =
+              call.url.path.endsWith('pon.70001') ||
+              call.url.path.endsWith(doiIn(cited)!);
+          return jsonReply({
+            'message': {
+              if (bad)
+                'updated-by': [
+                  {'type': 'retraction'},
+                ],
+            },
+          });
+        });
+        await check();
+        expect(await store.retiredIds(), ['card-1']);
+        final sharing = repo.seed.resets.where((r) => r.citationUrl == cited);
+        expect(github.titled('retraction'), [
+          'Retracted study: card card-1 came down',
+          for (final r in sharing)
+            'Retracted study: reset ${r.id} needs a new citation',
+        ]);
+        expect(
+          cloud.to('api.crossref.org').map((c) => c.url.path).toSet(),
+          hasLength(cloud.to('api.crossref.org').length),
+          reason: 'each study is looked up once',
+        );
+      },
+    );
+
+    test('an outage changes nothing', () async {
+      cloud.on('api.crossref.org', (_) => jsonReply(null, status: 503));
+      await check();
+      expect(await store.retiredIds(), isEmpty);
+      expect(github.issues, isEmpty);
+    });
+  });
+}

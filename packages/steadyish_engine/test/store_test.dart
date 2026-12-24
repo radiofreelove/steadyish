@@ -196,82 +196,124 @@ void main() {
   });
 
   group('intake', () {
-    CandidateRecord candidate(String key, {String tier = 'abstract_only'}) =>
-        CandidateRecord(
-          key: key,
+    SourceCandidate study(String title, {String tier = 'abstract_only'}) =>
+        SourceCandidate(
           sourceId: 'pubmed',
-          url: 'https://pubmed.ncbi.nlm.nih.gov/$key/',
-          title: 'Sleep in caregivers',
-          publishedOn: '2027-01-10',
-          sourceText: 'An abstract.',
+          url: 'https://pubmed.ncbi.nlm.nih.gov/$title/?utm_source=x',
+          title: title,
+          publishedOn: DateTime.utc(2027, 1, 10),
+          text: 'An abstract.',
+          publisher: 'Cancer Nursing',
+          kind: SourceKind.review,
+          publicationTypes: const ['Systematic Review'],
           licenseTier: tier,
-          status: CandidateStatus.pending,
         );
 
     test('remembers links and studies', () async {
-      await store.markSeen(
-        url: 'https://pubmed.ncbi.nlm.nih.gov/1',
-        sourceId: 'pubmed',
-        status: 'rejected',
-        reason: 'freshnessStale',
-      );
-      await store.saveCandidate(candidate('1'));
-      expect(await store.seenUrls(), {'https://pubmed.ncbi.nlm.nih.gov/1'});
-      expect(await store.studyKeys(), {'1'});
-      expect((await store.candidates(CandidateStatus.pending)).single.key, '1');
+      await store.queue(study('one'));
+      expect(await store.seenUrls(), {'https://pubmed.ncbi.nlm.nih.gov/one'});
+      expect(await store.studyKeys(), {'title:one'});
+      final waiting = (await store.stories(CandidateStatus.pending)).single;
+      expect(waiting.title, 'one');
+      expect(waiting.text, 'An abstract.');
+      expect(waiting.publisher, 'Cancer Nursing');
+      expect(waiting.kind, SourceKind.review);
+      expect(waiting.publishedOn, DateTime.utc(2027, 1, 10));
+      expect(waiting.url, contains('utm_source'), reason: 'link kept as is');
     });
 
-    test('a decision moves a candidate on', () async {
-      await store.saveCandidate(candidate('1'));
-      await store.decide('1', CandidateStatus.quarantined);
-      expect(await store.candidates(CandidateStatus.pending), isEmpty);
-      expect(await store.candidates(CandidateStatus.quarantined), hasLength(1));
+    test('a rejected link is seen but never queued', () async {
+      await store.reject(study('one'), 'freshnessStale');
+      expect(await store.seenUrls(), hasLength(1));
+      expect(await store.studyKeys(), isEmpty);
+      final row = (await cloud.sql('SELECT * FROM seen_urls')).single;
+      expect(
+        (row['status'], row['drop_reason']),
+        ('rejected', 'freshnessStale'),
+      );
+    });
+
+    test('a decision moves a story on and says why', () async {
+      await store.queue(study('one'));
+      await store.decide(
+        study('one'),
+        CandidateStatus.rejected,
+        reason: 'triage',
+      );
+      expect(await store.stories(CandidateStatus.pending), isEmpty);
+      final row = (await cloud.sql('SELECT * FROM seen_urls')).single;
+      expect((row['status'], row['drop_reason']), ('rejected', 'triage'));
     });
 
     test('purges borrowed text after 14 days and keeps public text', () async {
-      await store.saveCandidate(candidate('old'));
-      await store.saveCandidate(candidate('public', tier: 'public_domain'));
+      await store.queue(study('old'));
+      await store.queue(study('public', tier: 'public_domain'));
       final later = StateStore(
         D1Client(cloud, _site.cloudflare, token: 't'),
         now: () => _noon.add(const Duration(days: 14, minutes: 1)),
       );
-      await later.saveCandidate(candidate('new'));
+      await later.queue(study('new'));
       expect(await later.purgeSourceText(), 1);
-      final rows = await cloud.sql(
-        'SELECT cluster_key, source_text FROM candidates ORDER BY cluster_key',
-      );
       expect(
-        {for (final r in rows) r['cluster_key']: r['source_text']},
-        {'new': 'An abstract.', 'old': null, 'public': 'An abstract.'},
+        (await later.stories(CandidateStatus.pending)).map((s) => s.title),
+        unorderedEquals(['new', 'public']),
+        reason: 'a story without text cannot be checked any more',
       );
+      final row = (await cloud.sql(
+        "SELECT * FROM candidates WHERE title = 'old'",
+      )).single;
+      expect(row['source_text'], isNull);
+      expect(row['source_text_purged_at'], isNotNull);
     });
   });
 
-  group('published items', () {
+  group('cards', () {
+    Future<void> save(
+      String id,
+      String date, {
+      ItemStatus status = ItemStatus.active,
+    }) => store.saveCard(
+      id: id,
+      editionDate: date,
+      card: {'id': id},
+      audit: const {'prompts': <String, String>{}},
+      status: status,
+    );
+
     test(
       'shows recent cards newest first and lists what was retired',
       () async {
-        Future<void> save(String id, String date) => store.saveItem(
-          id: id,
-          kind: 'weekly_drop',
-          editionDate: date,
-          item: {'id': id},
-          audit: const {'prompts': <String, String>{}},
-        );
         await save('old', '2027-01-11');
         await save('one', '2027-01-15');
         await save('two', '2027-01-19');
         await save('gone', '2027-01-19');
-        await store.retire('gone', kind: 'weekly_drop');
-        await store.retire('dollar-for', kind: 'lifeline');
-        final since = await store.activeItems(
-          'weekly_drop',
-          since: '2027-01-12',
-        );
-        expect(since.map((i) => i['id']), ['two', 'one']);
+        await save('held', '2027-01-19', status: ItemStatus.quarantined);
+        await save('trial', '2027-01-19', status: ItemStatus.shadow);
+        await store.retire('gone');
+        await store.retire('dollar-for');
+        final since = await store.activeCards(since: '2027-01-12');
+        expect(since.map((c) => c['id']), ['two', 'one']);
         expect(await store.retiredIds(), ['dollar-for', 'gone']);
       },
     );
+
+    test('only a card from a trial run can be promoted', () async {
+      await save('trial', '2027-01-05', status: ItemStatus.shadow);
+      await save('held', '2027-01-05', status: ItemStatus.quarantined);
+      expect(await store.promote('trial'), isTrue);
+      expect(await store.promote('held'), isFalse);
+      expect(await store.promote('unknown'), isFalse);
+      final live = await store.activeCards(since: '2027-01-13');
+      expect(live.map((c) => c['id']), ['trial'], reason: 'dated today');
+    });
+
+    test('a card can be corrected in place', () async {
+      await save('one', '2027-01-19');
+      expect((await store.card('one'))!['id'], 'one');
+      await store.replaceCard('one', {'id': 'one', 'skeptic_note': 'Fixed.'});
+      expect((await store.card('one'))!['skeptic_note'], 'Fixed.');
+      expect(await store.card('unknown'), isNull);
+    });
   });
 
   group('audio assets', () {

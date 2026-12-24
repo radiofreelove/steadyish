@@ -83,6 +83,7 @@
       "the_catch": "The money side works fund by fund, each with its own income limit. The group merged with PAN Foundation in 2026, so old links and phone numbers may land somewhere new.",
       "apply_minutes": 20,
       "url": "https://www.patientadvocate.org/connect-with-services/",
+      "many_offers": true,
       "live_status": "verify_on_site",
       "status_note": "We have not confirmed this one yet. Check the site before you plan around it."
     },
@@ -97,6 +98,7 @@
       "the_catch": "Funds open and close with little notice, first come, first served. The old waitlist is gone, so sign up for the alerts instead.",
       "apply_minutes": 15,
       "url": "https://www.panfoundation.org/find-disease-fund/",
+      "many_offers": true,
       "live_status": "verify_on_site",
       "status_note": "We have not confirmed this one yet. Check the site before you plan around it."
     },
@@ -111,6 +113,7 @@
       "the_catch": "The caregiver fund tops out at $2,000, and you apply by phone. The other funds open and close as money comes in.",
       "apply_minutes": 20,
       "url": "https://www.healthwellfoundation.org/disease-funds/",
+      "many_offers": true,
       "live_status": "verify_on_site",
       "status_note": "We have not confirmed this one yet. Check the site before you plan around it."
     },
@@ -125,6 +128,7 @@
       "the_catch": "Each disease has its own program, and closed ones take no applications. Help lasts through the end of the calendar year, so expect to apply again.",
       "apply_minutes": 20,
       "url": "https://mygooddays.org/patients/how-to-apply/qualify/",
+      "many_offers": true,
       "live_status": "verify_on_site",
       "status_note": "We have not confirmed this one yet. Check the site before you plan around it."
     },
@@ -223,6 +227,7 @@
       "the_catch": "The big Colorado camps don't take partners or friends. The day trips do, but only in certain cities.",
       "apply_minutes": 10,
       "url": "https://epicexperience.org/epic-adventures/",
+      "many_offers": true,
       "live_status": "verify_on_site",
       "status_note": "We have not confirmed this one yet. Check the site before you plan around it."
     },
@@ -237,6 +242,7 @@
       "the_catch": "Groups are small and fill up. You need a webcam for most of it, and past 45 it isn't meant for you.",
       "apply_minutes": 5,
       "url": "https://cactuscancer.org/programs/",
+      "many_offers": true,
       "live_status": "verify_on_site",
       "status_note": "We have not confirmed this one yet. Check the site before you plan around it."
     },
@@ -279,6 +285,7 @@
       "the_catch": "Groups start on set dates and you have to register. It is all in writing, so it won't suit you if you need to hear a voice.",
       "apply_minutes": 10,
       "url": "https://www.cancercare.org/support_groups",
+      "many_offers": true,
       "live_status": "verify_on_site",
       "status_note": "We have not confirmed this one yet. Check the site before you plan around it."
     },

@@ -318,59 +318,99 @@ final class StateStore {
       row['cluster_key']! as String,
   };
 
-  /// Remembers a link and why it was kept or dropped.
-  Future<void> markSeen({
-    required String url,
-    required String sourceId,
-    required String status,
-    String? reason,
-  }) => _d1.query(
-    'INSERT OR IGNORE INTO seen_urls (url_hash, source_id, canonical_url, '
-    'first_seen_at, status, drop_reason) VALUES (?, ?, ?, ?, ?, ?)',
-    [
-      AudioDigest.sha256Hex(utf8.encode(url)),
-      sourceId,
-      url,
-      _instant,
-      status,
-      reason,
-    ],
-  );
+  /// Puts a story that passed the first gate in line for triage.
+  Future<void> queue(SourceCandidate story) => _d1.batch([
+    _seen(story, CandidateStatus.pending.name, null),
+    (
+      'INSERT OR IGNORE INTO candidates (cluster_key, source_id, url, title, '
+          'published_on, source_text, license_tier, pipeline_status, '
+          "decision_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
+      [
+        _key(story),
+        story.sourceId,
+        story.url,
+        story.title,
+        formatWireDate(story.publishedOn),
+        // Everything a later step needs travels with the text, and goes when
+        // the text goes.
+        jsonEncode({
+          'text': story.text,
+          'publisher': story.publisher,
+          'kind': story.kind.name,
+          'types': story.publicationTypes,
+          'doi': story.doi,
+        }),
+        story.licenseTier,
+        _instant,
+      ],
+    ),
+  ]);
 
-  /// Saves a story that passed the first gate.
-  Future<void> saveCandidate(CandidateRecord c) => _d1.query(
-    'INSERT OR IGNORE INTO candidates (cluster_key, source_id, url, title, '
-    'published_on, source_text, license_tier, pipeline_status, decision_at) '
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [
-      c.key,
-      c.sourceId,
-      c.url,
-      c.title,
-      c.publishedOn,
-      c.sourceText,
-      c.licenseTier,
-      c.status.name,
-      _instant,
-    ],
-  );
+  /// Remembers a story that a rule turned away, so it is not read again.
+  Future<void> reject(SourceCandidate story, String reason) =>
+      _d1.batch([_seen(story, CandidateStatus.rejected.name, reason)]);
 
-  /// Stories at [status], newest first.
-  Future<List<CandidateRecord>> candidates(CandidateStatus status) async => [
+  Statement _seen(SourceCandidate story, String status, String? reason) {
+    final url = SourceRules.canonicalUrl(story.url);
+    return (
+      'INSERT INTO seen_urls (url_hash, source_id, canonical_url, '
+          'first_seen_at, status, drop_reason) VALUES (?, ?, ?, ?, ?, ?) '
+          'ON CONFLICT(url_hash) DO UPDATE SET status = excluded.status, '
+          'drop_reason = excluded.drop_reason',
+      [
+        AudioDigest.sha256Hex(utf8.encode(url)),
+        story.sourceId,
+        url,
+        _instant,
+        status,
+        reason,
+      ],
+    );
+  }
+
+  static String _key(SourceCandidate story) =>
+      SourceRules.studyKey(title: story.title, doi: story.doi);
+
+  /// Stories at [status] that still have their text, newest first.
+  Future<List<SourceCandidate>> stories(CandidateStatus status) async => [
     for (final row in await _d1.query(
       'SELECT * FROM candidates WHERE pipeline_status = ? '
-      'ORDER BY published_on DESC, cluster_key',
+      'AND source_text IS NOT NULL ORDER BY published_on DESC, cluster_key',
       [status.name],
     ))
-      CandidateRecord.fromRow(row),
+      _story(row),
   ];
 
-  /// Moves a story on.
-  Future<void> decide(String key, CandidateStatus status) => _d1.query(
-    'UPDATE candidates SET pipeline_status = ?, decision_at = ? '
-    'WHERE cluster_key = ?',
-    [status.name, _instant, key],
-  );
+  static SourceCandidate _story(Map<String, Object?> row) {
+    final kept =
+        jsonDecode(row['source_text']! as String) as Map<String, Object?>;
+    return SourceCandidate(
+      sourceId: row['source_id']! as String,
+      url: row['url']! as String,
+      title: row['title']! as String,
+      text: kept['text']! as String,
+      publisher: kept['publisher']! as String,
+      publishedOn: DateTime.parse('${row['published_on']}T00:00:00Z'),
+      kind: SourceKind.values.byName(kept['kind']! as String),
+      publicationTypes: (kept['types']! as List<Object?>).cast<String>(),
+      doi: kept['doi'] as String?,
+      licenseTier: row['license_tier']! as String,
+    );
+  }
+
+  /// Moves a story on, and notes why.
+  Future<void> decide(
+    SourceCandidate story,
+    CandidateStatus status, {
+    String? reason,
+  }) => _d1.batch([
+    (
+      'UPDATE candidates SET pipeline_status = ?, decision_at = ? '
+          'WHERE cluster_key = ?',
+      [status.name, _instant, _key(story)],
+    ),
+    _seen(story, status.name, reason),
+  ]);
 
   /// Deletes borrowed text 14 days after the last decision about it, and
   /// returns how many texts went. Public domain text may stay.
@@ -383,42 +423,78 @@ final class StateStore {
 
   // -------------------------------------------------------- published items
 
-  /// Saves an item that passed every gate.
-  Future<void> saveItem({
+  static const _cardKind = 'weekly_drop';
+
+  /// Saves a finished card.
+  Future<void> saveCard({
     required String id,
-    required String kind,
     required String editionDate,
-    required Map<String, Object?> item,
+    required Map<String, Object?> card,
     required Map<String, Object?> audit,
+    required ItemStatus status,
   }) => _d1.query(
-    'INSERT INTO published_items (item_id, item_kind, edition_date, item_json, '
-    "audit_json, status, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?) "
-    'ON CONFLICT(item_id) DO UPDATE SET item_json = excluded.item_json, '
-    'audit_json = excluded.audit_json, updated_at = excluded.updated_at',
-    [id, kind, editionDate, jsonEncode(item), jsonEncode(audit), _instant],
+    'INSERT OR REPLACE INTO published_items (item_id, item_kind, '
+    'edition_date, item_json, audit_json, status, updated_at) '
+    'VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [
+      id,
+      _cardKind,
+      editionDate,
+      jsonEncode(card),
+      jsonEncode(audit),
+      status.name,
+      _instant,
+    ],
   );
 
-  /// Active items of [kind] from [since] on, newest first.
-  Future<List<Map<String, Object?>>> activeItems(
-    String kind, {
+  /// Active cards from [since] on, newest first.
+  Future<List<Map<String, Object?>>> activeCards({
     required String since,
   }) async => [
     for (final row in await _d1.query(
       "SELECT item_json FROM published_items WHERE status = 'active' "
       'AND item_kind = ? AND edition_date >= ? '
       'ORDER BY edition_date DESC, updated_at DESC, item_id',
-      [kind, since],
+      [_cardKind, since],
     ))
       jsonDecode(row['item_json']! as String) as Map<String, Object?>,
   ];
 
+  /// The active card with this id, or null.
+  Future<Map<String, Object?>?> card(String id) async {
+    final rows = await _d1.query(
+      "SELECT item_json FROM published_items WHERE status = 'active' "
+      'AND item_kind = ? AND item_id = ?',
+      [_cardKind, id],
+    );
+    return rows.isEmpty
+        ? null
+        : jsonDecode(rows.single['item_json']! as String)
+              as Map<String, Object?>;
+  }
+
+  /// Replaces the text of a card.
+  Future<void> replaceCard(String id, Map<String, Object?> card) => _d1.query(
+    'UPDATE published_items SET item_json = ?, updated_at = ? '
+    'WHERE item_id = ?',
+    [jsonEncode(card), _instant, id],
+  );
+
+  /// Puts a card from a trial run live, dated today. Returns false for any
+  /// other card: a card that failed an audit has no way in.
+  Future<bool> promote(String id) async => (await _d1.query(
+    "UPDATE published_items SET status = 'active', edition_date = ?, "
+    "updated_at = ? WHERE item_id = ? AND status = 'shadow' RETURNING item_id",
+    [_day, _instant, id],
+  )).isNotEmpty;
+
   /// Takes anything with an id out of every future edition.
-  Future<void> retire(String id, {required String kind}) => _d1.query(
+  Future<void> retire(String id) => _d1.query(
     'INSERT INTO published_items (item_id, item_kind, edition_date, item_json, '
-    "audit_json, status, updated_at) VALUES (?, ?, ?, '{}', '{}', 'retired', "
-    "?) ON CONFLICT(item_id) DO UPDATE SET status = 'retired', "
+    "audit_json, status, updated_at) VALUES (?, 'retired', ?, '{}', '{}', "
+    "'retired', ?) ON CONFLICT(item_id) DO UPDATE SET status = 'retired', "
     'updated_at = excluded.updated_at',
-    [id, kind, _day, _instant],
+    [id, _day, _instant],
   );
 
   /// Every retired id.
