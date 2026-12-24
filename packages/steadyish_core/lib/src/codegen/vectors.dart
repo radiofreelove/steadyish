@@ -348,6 +348,7 @@ List<Map<String, Object?>> _patches() {
   set('a later version', ['version'], 2);
   set('version as a fraction', ['version'], 1.5);
   set('a day that does not exist', ['edition_date'], '2027-02-30');
+  set('a leap day in a common year', ['edition_date'], '2027-02-29');
   set('a day in another order', ['edition_date'], '01/18/2027');
   set('a time with an offset', ['published_at'], '2027-01-18T11:13:02+01:00');
   set('a time with fractions', ['published_at'], '2027-01-18T11:13:02.500Z');

@@ -148,6 +148,14 @@
       "expect_path": "$.edition_date"
     },
     {
+      "name": "a leap day in a common year",
+      "path": [
+        "edition_date"
+      ],
+      "value": "2027-02-29",
+      "expect_path": "$.edition_date"
+    },
+    {
       "name": "a day in another order",
       "path": [
         "edition_date"
