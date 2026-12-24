@@ -1,0 +1,153 @@
+name: iOS
+
+# Mac runners are few, so each event asks for as little as it needs:
+#   push to claude/**     unit tests and one walk through the app on an iPhone
+#   pull request, main    unit tests and the full walk on four screens
+# A push to a branch with an open pull request runs nothing here, because the
+# pull request already tests the same commit.
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Send a build to TestFlight afterwards (main only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'ci' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  plan:
+    name: Contract and scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dart
+      - run: dart run steadyish_engine codegen --check
+      - name: Decide what the Macs have to do
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: ./tool/ios_scope.sh | tee -a "$GITHUB_OUTPUT"
+
+  parity:
+    name: Unit tests
+    needs: plan
+    if: needs.plan.outputs.scope != 'none'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ios
+      - run: ./tool/ios_test.sh "iPhone 17" SteadyishTests
+      - run: ./tool/ios_release_check.sh
+      - name: One walk through the app
+        if: needs.plan.outputs.scope == 'smoke'
+        run: >-
+          ./tool/ios_test.sh "iPhone 17"
+          SteadyishUITests/ReaderJourneyTests
+          SteadyishUITests/AccessibilityAuditTests/testStandardText
+      - name: Keep the results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-tests
+          path: |
+            build/ios-results
+            build/ios-pictures
+          retention-days: 7
+
+  screens:
+    name: Screens, ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.scope == 'full'
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { name: iPhone 17, device: iPhone 17 }
+          - { name: iPhone 17 Pro Max, device: iPhone 17 Pro Max }
+          - { name: iPad Pro 13-inch, device: iPad Pro 13-inch (M5) }
+          - { name: 320 x 568 window, device: iPhone 17, window: 320x568 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ios
+      - name: Walk, audit and take the pictures
+        env:
+          DEVICE: ${{ matrix.device }}
+          # xcodebuild hands this on to the tests without the prefix.
+          TEST_RUNNER_STEADYISH_TEST_WINDOW: ${{ matrix.window }}
+        run: ./tool/ios_test.sh "$DEVICE" SteadyishUITests
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens ${{ matrix.name }}
+          path: build/ios-pictures
+          retention-days: 30
+          if-no-files-found: ignore
+
+  ios-checks:
+    # A branch push says so in its name, because it did not see every screen.
+    name: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'iOS branch checks' || 'iOS checks' }}
+    if: always()
+    needs: [plan, parity, screens]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job that ran has to pass
+        env:
+          PLAN: ${{ needs.plan.result }}
+          RESULTS: ${{ needs.parity.result }} ${{ needs.screens.result }}
+        run: |
+          echo "Plan: $PLAN. Macs: $RESULTS"
+          [ "$PLAN" = success ] || exit 1
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done
+
+  testflight:
+    name: TestFlight
+    needs: [plan, parity, screens]
+    if: github.event_name == 'workflow_dispatch' && inputs.upload && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: ios-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ios
+      - name: Archive, check and upload
+        env:
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: ./tool/ios_testflight.sh

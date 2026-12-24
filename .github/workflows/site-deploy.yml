@@ -1,0 +1,56 @@
+name: Site deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/steadyish_site/**"
+      - "assets/**"
+      - "config/**"
+      - "edge/site_headers"
+      - "packages/steadyish_core/**"
+      - "packages/steadyish_engine/lib/**"
+      - .github/workflows/site-deploy.yml
+  # The front page shows the newest cards and statuses.
+  workflow_run:
+    workflows: [Weekly Drop, Grant watchdog, Editorial override]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, upload and read back
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dart
+        with:
+          cache: "false"
+      - run: dart test apps/steadyish_site
+      - name: Build with the newest signed edition, if there is one
+        run: |
+          dart run steadyish_engine fetch-edition --out build/edition/latest.json
+          if [ -f build/edition/latest.json ]; then
+            dart run steadyish_site --edition build/edition/latest.json
+          else
+            dart run steadyish_site
+          fi
+      - name: Upload it and read every page back
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: dart run steadyish_engine deploy-site
