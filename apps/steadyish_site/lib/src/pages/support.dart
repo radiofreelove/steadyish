@@ -75,8 +75,8 @@ SitePage supportPage(SiteInputs inputs) {
         ),
         ..._answer(
           'Can you help with a treatment decision?',
-          'No. That one is for the care team. Most cancer centers also have a '
-              'social worker or a nurse navigator, and asking for them is free.',
+          'No. That one is for the care team. Ask them, too, whether there is '
+              'a social worker or a nurse navigator you can talk to.',
         ),
       ]),
       section([

@@ -14,11 +14,11 @@ If one of them helps you, keep it. We made something smaller: three minutes, no 
 
 ## How do you keep out toxic positivity?
 
-With a list and a test for each entry. Rules 23 to 40 stop miracle talk, energy talk, `everything happens for a reason`, hero talk and bubble baths. The pattern lists are in `packages/steadyish_core/lib/src/rules/patterns.dart`. The rules will miss things, so there is [a form](https://github.com/radiofreelove/steadyish/issues/new?template=tone_or_woo_flag.yml) for sentences that got through.
+With a list and a test for each entry. Rules 23 to 40 stop miracle talk, energy talk, `everything happens for a reason`, hero talk and advice to take a `bubble bath`. The pattern lists are in `packages/steadyish_core/lib/src/rules/patterns.dart`. The rules will miss things, so there is [a form](https://github.com/radiofreelove/steadyish/issues/new?template=tone_or_woo_flag.yml) for sentences that got through.
 
 ## Do the resets work?
 
-Some of them, for some people, a little. Each reset names the kind of study behind it, links to it and says what is weak about it. Most of the studies did not test caregivers. None of this treats anxiety, insomnia or depression.
+Some of them, for some people, a little. Each reset names the kind of study behind it, links to it and says what is weak about it. Some of the studies did not test caregivers, and none tested our short versions. None of this treats anxiety, insomnia or depression.
 
 ## Why both touch and sound?
 

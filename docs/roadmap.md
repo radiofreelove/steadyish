@@ -12,7 +12,7 @@ Current test results are on the [Actions page](https://github.com/radiofreelove/
 | 3. Engine | Sources, watchdog, writer, auditors, voice, signing, publishing, and a stop at every cap | Covered by phase 4 |
 | 4. Trial run | Nothing | All 24 programs looked at, 12 recordings heard, 15 cards read by a person |
 | 5. Apps | The iPhone and iPad app, and its test twin | A walk through TestFlight on a real iPhone and iPad |
-| 6. App Store | Listing, review notes, privacy manifest, release workflow | Apple says yes |
+| 6. App Store | Listing, review notes, privacy label, release workflow | Apple says yes |
 | 7. Handoff | Runbooks and three skills | The first month under a new maintainer |
 
 ## What is left, in order
