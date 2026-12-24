@@ -2,6 +2,8 @@ import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import 'check_sentence.dart';
+import 'codegen_command.dart';
 import 'engine.dart';
 import 'engine_world.dart';
 
@@ -174,5 +176,38 @@ List<Command<int>> _commands(Engine engine) => [
         negatable: false,
         help: 'Open an issue at the warning level and at the hard stop.',
       ),
+  ),
+  _Cmd(
+    'codegen',
+    'Writes the Swift, Dart, CSS and test vector files from config/.',
+    (args, _) => runCodegen(
+      engine.world.repo,
+      engine.world.out,
+      check: args.flag('check'),
+    ),
+    ArgParser()
+      ..addFlag('check', negatable: false, help: 'Compare, write nothing.'),
+  ),
+  _Cmd(
+    'check-sentence',
+    'Runs the tone rules on a sentence. No network, no keys.',
+    (args, self) async {
+      final out = engine.world.out;
+      if (args.flag('example')) {
+        for (final sentence in exampleSentences) {
+          printVerdict(sentence, out);
+        }
+        return 0;
+      }
+      if (args.rest.isEmpty) {
+        self.usageException('Pass a sentence in quotes, or --example.');
+      }
+      return printVerdict(args.rest.join(' '), out) ? 0 : 1;
+    },
+    ArgParser()..addFlag(
+      'example',
+      negatable: false,
+      help: 'Show sentences that pass and sentences that do not.',
+    ),
   ),
 ];

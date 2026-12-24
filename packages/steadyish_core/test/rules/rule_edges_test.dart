@@ -16,6 +16,11 @@ void main() {
       'The team changed the diagnosis code on the claim.',
       'Battery at four percent, parking stub in your teeth.',
       'Ask the pharmacist what to do about a missed dose.',
+      'A gift card for gas is worth more than a casserole.',
+      'The coffee is strong and the wifi is not.',
+      'She has the energy for one errand today.',
+      'The trip takes an hour each way.',
+      'It gives you time to call the plan back.',
     ]) {
       test(text, () => expect(_sentence(text), isEmpty));
     }
@@ -28,6 +33,18 @@ void main() {
       ('She is losing her battle.', RuleId.toxicHeroWarrior),
       ('Put on your own oxygen mask first.', RuleId.patronizingSelfCareCliche),
       ('Just relax and breathe.', RuleId.patronizingSelfCareCliche),
+      ('Your cancer journey is a gift.', RuleId.toxicPositivityReason),
+      ('We are with you on this journey.', RuleId.patronizingSelfCareCliche),
+      ('Stay strong for him.', RuleId.toxicPositivityReason),
+      ("Hang in there, you've got this.", RuleId.toxicPositivityReason),
+      ('You are such a brave caregiver.', RuleId.toxicHeroWarrior),
+      ('So inspiring how you do it all.', RuleId.toxicHeroWarrior),
+      ('Remember to practice self-care.', RuleId.patronizingSelfCareCliche),
+      ('You cannot pour from an empty cup.', RuleId.patronizingSelfCareCliche),
+      ('Take some me time to recharge.', RuleId.patronizingSelfCareCliche),
+      ('Trust the universe.', RuleId.wooManifestOrEnergy),
+      ('Send her positive energy.', RuleId.wooManifestOrEnergy),
+      ('Healing crystals can help.', RuleId.wooManifestOrEnergy),
       (
         'Skip tonight\'s dose if you are tired.',
         RuleId.unsolicitedMedicalAdvice,

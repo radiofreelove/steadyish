@@ -40,27 +40,36 @@ abstract final class TonePatterns {
   /// Rule 24.
   static final energy = _i(
     r'\b(?:manifest(?:ing|ation)?|vibrations?|chakras?|toxins?'
-    r'|universe\s+will\s+provide|healing\s+energy|energy\s+(?:field|healing|work)'
-    r'|alkaline\s+(?:diet|water))\b',
+    r'|universe\s+will\s+provide|trust\s+the\s+universe|law\s+of\s+attraction'
+    r'|(?:healing|positive|negative|good|bad)\s+energy|energy\s+(?:field|healing|work)'
+    r'|(?:healing|energy)\s+crystals?|alkaline\s+(?:diet|water))\b',
   );
 
   /// Rule 25.
   static final positivity = _i(
     r'\b(?:everything\s+happens\s+for\s+a\s+reason|blessings?\s+in\s+disguise'
     r'|good\s+vibes(?:\s+only)?|(?:stay|stays|staying|be|think)\s+positive'
-    r'|positive\s+vibes|silver\s+lining|god\s+never\s+gives)\b',
+    r'|positive\s+vibes|silver\s+lining|god\s+never\s+gives'
+    r'|stay(?:s|ing)?\s+strong|hang\s+in\s+there'
+    r"|you(?:'ve|\s+have)?\s+got\s+this"
+    r'|(?:cancer|illness|diagnosis|journey|caregiving|struggle|pain)\s+(?:is|was|can\s+be)\s+an?\s+(?:gift|blessing))\b',
   );
 
   /// Rule 26.
   static final hero = _i(
     r'\b(?:(?:caregiver|cancer|everyday|unsung|real|true)\s+hero(?:es)?|superhero(?:es)?|warriors?'
-    r'|battl(?:e|es|ed|ing)|fight(?:ing)?\s+harder|strongest\s+soldiers?)\b',
+    r'|battl(?:e|es|ed|ing)|fight(?:ing)?\s+harder|strongest\s+soldiers?'
+    r'|(?:brave|courageous|heroic|selfless|inspiring|amazing)\s+(?:caregivers?|partners?|spouses?|souls?|hearts?)'
+    r'|so\s+(?:brave|inspiring|selfless))\b',
   );
 
   /// Rule 27, without the oxygen mask.
   static final selfCare = _i(
     r'\b(?:bubble\s+baths?|treat\s+yourself|self-?\s?care\s+sunday|just\s+relax'
-    r'|let\s+go\s+and\s+let\s+god|pamper\s+yourself)\b',
+    r'|let\s+go\s+and\s+let\s+god|pamper\s+yourself|me[-\s]time'
+    r'|(?:practi[cs](?:e|ing)|prioriti[sz](?:e|ing)|remember(?:\s+your)?)\s+(?:some\s+)?self-?\s?care'
+    r'|empty\s+cup|fill\s+your\s+(?:own\s+)?cup|recharge\s+your\s+batter(?:y|ies)'
+    r'|(?:your|this|the|our|their|her|his|cancer|caregiving|caregiver|healing|wellness)\s+journey)\b',
   );
 
   /// Rule 27, the oxygen mask.
