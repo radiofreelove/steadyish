@@ -17,7 +17,7 @@ Claude, an AI model made by Anthropic, wrote the code and the first set of progr
 
 Public abstracts, feeds, program pages and our own scripts. Nothing about readers, because we have nothing about readers.
 
-Google keeps what we send for 55 days to look for misuse. We switch off everything else that can be switched off.
+Google keeps what we send for 55 days to look for misuse, and nobody can switch that off. We do ask it to keep our requests out of its history.
 
 ## The voice
 

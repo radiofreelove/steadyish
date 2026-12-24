@@ -20,11 +20,11 @@ Claude, an AI model made by Anthropic, wrote the code, the first 24 programs, th
 
 ## The way of a card
 
-1. Ordinary code reads six public feeds and drops everything that rules 1 to 12 object to. No model is involved.
+1. Ordinary code reads five public feeds and drops everything that rules 1 to 12 object to. No model is involved.
 2. The model sorts what is left and scores how useful each story is to a partner of about forty. Eight stories a run at most, and only a score of 60 or more goes on.
 3. The model drafts a card. Links, dates and publishers come from the source, never from the model.
 4. The remaining rules run. If one objects, the model gets one chance to fix that sentence.
-5. Two auditors from two other companies look for problems. Each has to quote a sentence from the source for every answer, and our code checks that the sentence is really there.
+5. Two auditors from two other companies look for problems. The first has to quote the source for every fact on the card, and our code checks that the words are really there. The second answers six yes or no questions about tone and safety.
 6. If either auditor objects, or answers with something unusable, the card is held back. Nobody asks again until it passes.
 7. What is left gets signed and published, two cards a run at most.
 

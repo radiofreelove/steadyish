@@ -61,10 +61,12 @@ SitePage methodologyPage(SiteInputs inputs) {
           'Mistral AI. Both run on Cloudflare.',
         ),
         para(
-          'Each one has to back up its answer with a sentence from the source, '
-          'and our own code checks that the sentence is really there. If '
-          'either model objects, the card is set aside. It does not get '
-          'rewritten until somebody says yes.',
+          'The first one has to back up every fact with words from the source, '
+          'and our own code checks that the words are really there. The second '
+          'one answers six yes or no questions, such as whether a tired adult '
+          'could read the card out loud without wincing. If either model '
+          'objects, the card is set aside. It does not get rewritten until '
+          'somebody says yes.',
         ),
       ]),
       section([
