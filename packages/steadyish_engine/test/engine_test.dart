@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:steadyish_core/steadyish_core.dart';
+import 'package:steadyish_engine/steadyish_engine.dart';
 import 'package:test/test.dart';
 
 import 'support/fake_cloud.dart';
@@ -109,6 +110,25 @@ void main() {
         expect(world.cloud.to('generativelanguage.googleapis.com'), isEmpty);
       });
     }
+
+    test(
+      'a model that keeps failing turns the run red, not the guide',
+      () async {
+        world.env['AUTOPUBLISH_ENABLED'] = 'true';
+        world.newsroom.studies = {
+          for (var i = 501; i < 504; i++) i: 'Trial $i for cancer caregivers',
+        };
+        world.cloud.on(
+          'generativelanguage.googleapis.com',
+          (_) => HttpReply(403),
+        );
+        expect(await world.run(['run', '--live']), 1);
+        expect(await world.edition(), isNotNull);
+        final row = (await runs()).single;
+        expect(row['status'], 'failed');
+        expect(row['error_summary'], endsWith('triage failed: status 403'));
+      },
+    );
 
     test('no database means no calls and a failed run', () async {
       world.cloud.databaseDown = true;
