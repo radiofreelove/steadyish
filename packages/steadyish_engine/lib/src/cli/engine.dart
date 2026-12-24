@@ -14,6 +14,7 @@ import '../alerts/spend_watch.dart';
 import '../audio/audio_studio.dart';
 import '../audio/ffmpeg_encoder.dart';
 import '../config/repo_files.dart';
+import '../config/setting_problem.dart';
 import '../data/d1_client.dart';
 import '../data/records.dart';
 import '../data/state_store.dart';
@@ -26,6 +27,7 @@ import '../publish/edition_publisher.dart';
 import '../sources/crossref.dart';
 import '../sources/source_reader.dart';
 import '../watchdog/grant_watchdog.dart';
+import 'draft_reset.dart';
 import 'engine_world.dart';
 
 /// How far a drop run goes.
@@ -507,6 +509,47 @@ final class Engine {
       return 0;
     } on D1Unavailable catch (e) {
       world.err('$e');
+      return 1;
+    }
+  }
+
+  // -------------------------------------------------------------- new resets
+
+  /// Drafts a spoken reset into [folder] for a person to edit.
+  ///
+  /// Only on a person's own computer: a public build log is no place for words
+  /// nobody has read yet.
+  Future<int> draftReset({
+    required String moment,
+    required String method,
+    required int seconds,
+    required File evidence,
+    required Directory folder,
+  }) async {
+    if (world.env['GITHUB_ACTIONS'] == 'true') {
+      throw const SettingProblem('Draft on your own computer, not in a build.');
+    }
+    if (!evidence.existsSync()) {
+      throw SettingProblem('${evidence.path} does not exist.');
+    }
+    final writer = GeminiText(_guard(), apiKey: world.need('GEMINI_API_KEY'));
+    try {
+      final draft = await ResetDrafter(writer, _repo).draft(
+        moment: moment,
+        method: method,
+        seconds: seconds,
+        evidence: evidence.readAsStringSync(),
+      );
+      final file = ResetDrafter.save(draft, folder, world.now());
+      final broken = (draft['rules_still_broken']! as List).length;
+      world.out(
+        broken == 0
+            ? 'Draft in ${file.path}. Read it out loud before you keep it.'
+            : 'Draft in ${file.path}. It still breaks $broken rules.',
+      );
+      return broken == 0 ? 0 : 1;
+    } on Exception catch (error) {
+      world.err(JobRunner.safeReason(error));
       return 1;
     }
   }

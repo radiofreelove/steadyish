@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS published_items (
   edition_date TEXT NOT NULL,
   item_json TEXT NOT NULL,
   audit_json TEXT NOT NULL,       -- Llama 4 + Mistral verdicts + prompt SHA-256 stamps
-  status TEXT NOT NULL DEFAULT 'active', -- 'active' | 'retired'
+  status TEXT NOT NULL DEFAULT 'active', -- 'active'|'shadow'|'quarantined'|'retired'
   updated_at TEXT NOT NULL
 );
 

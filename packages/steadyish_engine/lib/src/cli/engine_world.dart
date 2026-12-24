@@ -3,20 +3,9 @@ import 'dart:io';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import '../config/repo_files.dart';
+import '../config/setting_problem.dart';
 import '../http/http_call.dart';
 import '../http/safe_http.dart';
-
-/// A setting that is missing or wrong. The text says how to fix it.
-final class SettingProblem implements Exception {
-  /// Creates the error.
-  const SettingProblem(this.reason);
-
-  /// What to change. Never holds the setting itself.
-  final String reason;
-
-  @override
-  String toString() => reason;
-}
 
 /// Everything outside the program: files, network, clock and terminal.
 final class EngineWorld {
