@@ -18,7 +18,11 @@ struct SpokenVersion: View {
                 VStack(alignment: .leading, spacing: Space.snug) {
                     controls
                     DisclosureGroup(UIText.transcript, isExpanded: $isUnfolded) {
-                        Text(reset.transcript)
+                        VStack(alignment: .leading, spacing: Space.base) {
+                            ForEach(Array(reset.paragraphs.enumerated()), id: \.offset) { _, words in
+                                Text(words)
+                            }
+                        }
                     }
                     .disclosureGroupStyle(FoldStyle())
                     .accessibilityElement(children: .contain)

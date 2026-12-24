@@ -61,6 +61,17 @@ void main() {
       expect(edition.retiredIds, isEmpty);
       expect(edition.resets.map((r) => r.audio), everyElement(isNull));
     });
+
+    test('has transcripts in short paragraphs, and loses no word of them', () {
+      for (final reset in edition.resets) {
+        expect(reset.paragraphs.join('\n\n'), reset.transcript);
+        expect(
+          reset.paragraphs.map((p) => p.length),
+          everyElement(inInclusiveRange(1, 400)),
+          reason: reset.id,
+        );
+      }
+    });
   });
 
   group('lifelines', () {

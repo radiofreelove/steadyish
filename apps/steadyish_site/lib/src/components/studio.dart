@@ -151,8 +151,7 @@ final class DeviceStudio extends StatelessComponent {
       details([
         summary([t(UiText.transcript.text)]),
         div([
-          for (final paragraph in reset.transcript.split('\n\n'))
-            para(paragraph),
+          for (final paragraph in reset.paragraphs) para(paragraph),
         ], classes: 'transcript'),
       ]),
     ], classes: 'panel panel-resets');
