@@ -76,7 +76,7 @@ private struct MainScreen: View {
     private var pages: some View {
         ZStack {
             page(.lifelines) { LifelinesView(model: model) }
-            page(.resets) { ResetsView(model: model) }
+            ResetsView(isShown: model.state.tab == .resets, model: model)
             page(.shield) { ShieldView(model: model) }
         }
     }

@@ -106,16 +106,32 @@ final class Audit {
 
 // MARK: - Frames
 
+/// One element, and whether it scrolls with the page.
+struct Seen {
+    let element: any XCUIElementSnapshot
+    let isOnPage: Bool
+}
+
 extension XCUIElementSnapshot {
     /// This element and everything below it, without the insides of sideways
     /// scrollers, which may run past the edge.
-    func flattened(isOnPage: Bool = false) -> [any XCUIElementSnapshot] {
-        let isPage = identifier == "page"
-        if isOnPage, elementType == .scrollView { return [self] }
-        return [self] + children.flatMap { $0.flattened(isOnPage: isOnPage || isPage) }
+    ///
+    /// - Parameter hidden: Identifier of a part to leave out, such as the
+    ///   screen behind a sheet.
+    func seen(without hidden: String?, isOnPage: Bool = false) -> [Seen] {
+        if identifier == hidden, hidden != nil { return [] }
+        let itself = Seen(element: self, isOnPage: isOnPage)
+        if isOnPage, elementType == .scrollView { return [itself] }
+        let scrolls = isOnPage || ["page", "sheet"].contains(identifier)
+        return [itself] + children.flatMap { $0.seen(without: hidden, isOnPage: scrolls) }
     }
 
     var isText: Bool { elementType == .staticText }
 
-    var isControl: Bool { [.button, .link, .switch, .textField, .textView].contains(elementType) }
+    /// Something to tap. SwiftUI also lists a few nameless leftovers, and the
+    /// audit reports every control without a name.
+    var isControl: Bool {
+        let kinds: [XCUIElement.ElementType] = [.button, .link, .switch, .textField, .textView, .popUpButton]
+        return kinds.contains(elementType) && !label.isEmpty
+    }
 }

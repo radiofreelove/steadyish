@@ -141,11 +141,19 @@ private struct TriageLine: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.hair))
             : AnyLayout(HStackLayout(alignment: .top, spacing: Space.tight))
         line {
-            Toggle(item.isBlank ? label : item.text, isOn: Binding(get: { item.done }, set: { _ in toggle() }))
-                .toggleStyle(BoxToggleStyle(showsLabel: false))
-                .disabled(item.isBlank)
+            // An empty line has nothing to check off, so VoiceOver skips its box.
+            if item.isBlank {
+                box.disabled(true).accessibilityHidden(true)
+            } else {
+                box
+            }
             LineField(label: label, hint: label, value: item.text, onChange: edit)
         }
+    }
+
+    private var box: some View {
+        Toggle(item.text, isOn: Binding(get: { item.done }, set: { _ in toggle() }))
+            .toggleStyle(BoxToggleStyle(showsLabel: false))
     }
 }
 

@@ -41,12 +41,12 @@ struct Dock: View {
         .accessibilityIdentifier("tab.\(tab.rawValue)")
     }
 
-    /// A line on the glass, in the gap between two tabs.
+    /// A line on the glass, in the gap between two tabs. VoiceOver passes over
+    /// a plain color, and hiding it would leave a nameless button in its place.
     private var mark: some View {
         theme.controlBorder
             .frame(width: 1.5, height: ControlSize.dockTab / 2)
             .frame(width: ControlSize.minGap)
-            .accessibilityHidden(true)
     }
 
     private var bubble: some View {

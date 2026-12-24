@@ -328,6 +328,8 @@ struct LineField: View {
             prompt: hint.map { Text($0).foregroundStyle(theme.textSecondary) },
             axis: .vertical
         )
+        // A hint is gone once something is typed. The label stays.
+        .accessibilityLabel(label)
         .focused($isFocused)
         .submitLabel(.done)
         .padding(.horizontal, Space.snug)

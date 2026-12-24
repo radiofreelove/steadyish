@@ -23,7 +23,6 @@ struct SheetContent: View {
                 .readingColumn()
             }
             .accessibilityIdentifier("sheet")
-            .clipped()
         }
         .background(PadGrid())
         .presentationDetents([.large])
