@@ -673,7 +673,7 @@ Object? _design(DesignTokens tokens) => {
         },
   ],
   'layout': [
-    for (final width in [320, 339, 340, 393, 440, 619, 620, 744, 1032])
+    for (final width in [320, 339, 340, 393, 440, 659, 660, 744, 1032])
       for (final scale in [850, 1000, 1500, 1501, 2000, 2001, 3100])
         {
           'width_pt': width,

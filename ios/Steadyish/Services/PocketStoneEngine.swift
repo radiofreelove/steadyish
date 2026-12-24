@@ -59,6 +59,9 @@ final class PocketStoneEngine {
     /// False on an iPad, for example. The ring still paces there.
     var canBeFelt: Bool { motor.isSupported }
 
+    /// True while a thumb keeps it going.
+    var isHeld: Bool { stage == .running && needsThumb }
+
     var frame: PacerFrame { PacerFrame(pattern: pattern, elapsedMs: elapsedMs) }
 
     private var elapsedMs: Int {

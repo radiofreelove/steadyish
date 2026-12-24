@@ -1143,7 +1143,7 @@ enum LayoutLimits {
     static let readingWidth: CGFloat = 680
     static let dockMaxWidth: CGFloat = 460
     static let dockMargin: CGFloat = 14
-    static let oneBarFrom: CGFloat = 620
+    static let oneBarFrom: CGFloat = 660
     static let singleColumnBelow: CGFloat = 340
 }
 

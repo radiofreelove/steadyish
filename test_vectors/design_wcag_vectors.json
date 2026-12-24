@@ -2390,7 +2390,7 @@
       "dock_tab_centi_pt": 13733
     },
     {
-      "width_pt": 619,
+      "width_pt": 659,
       "scale_milli": 850,
       "single_column": false,
       "utilities_in_flow": false,
@@ -2400,7 +2400,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 619,
+      "width_pt": 659,
       "scale_milli": 1000,
       "single_column": false,
       "utilities_in_flow": false,
@@ -2410,7 +2410,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 619,
+      "width_pt": 659,
       "scale_milli": 1500,
       "single_column": false,
       "utilities_in_flow": false,
@@ -2420,7 +2420,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 619,
+      "width_pt": 659,
       "scale_milli": 1501,
       "single_column": true,
       "utilities_in_flow": false,
@@ -2430,7 +2430,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 619,
+      "width_pt": 659,
       "scale_milli": 2000,
       "single_column": true,
       "utilities_in_flow": false,
@@ -2440,7 +2440,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 619,
+      "width_pt": 659,
       "scale_milli": 2001,
       "single_column": true,
       "utilities_in_flow": true,
@@ -2450,7 +2450,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 619,
+      "width_pt": 659,
       "scale_milli": 3100,
       "single_column": true,
       "utilities_in_flow": true,
@@ -2460,7 +2460,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 620,
+      "width_pt": 660,
       "scale_milli": 850,
       "single_column": false,
       "utilities_in_flow": false,
@@ -2470,7 +2470,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 620,
+      "width_pt": 660,
       "scale_milli": 1000,
       "single_column": false,
       "utilities_in_flow": false,
@@ -2480,7 +2480,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 620,
+      "width_pt": 660,
       "scale_milli": 1500,
       "single_column": false,
       "utilities_in_flow": false,
@@ -2490,7 +2490,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 620,
+      "width_pt": 660,
       "scale_milli": 1501,
       "single_column": true,
       "utilities_in_flow": false,
@@ -2500,7 +2500,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 620,
+      "width_pt": 660,
       "scale_milli": 2000,
       "single_column": true,
       "utilities_in_flow": false,
@@ -2510,7 +2510,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 620,
+      "width_pt": 660,
       "scale_milli": 2001,
       "single_column": true,
       "utilities_in_flow": true,
@@ -2520,7 +2520,7 @@
       "dock_tab_centi_pt": 15333
     },
     {
-      "width_pt": 620,
+      "width_pt": 660,
       "scale_milli": 3100,
       "single_column": true,
       "utilities_in_flow": true,
