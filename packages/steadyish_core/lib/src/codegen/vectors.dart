@@ -848,6 +848,9 @@ Object? _state(Edition seed) {
         },
         'fill_values': {'partner': 'Sam', 'day': ' ', 'stranger': 'x'},
       }),
+      restore('a blank made of hidden characters', {
+        'fill_values': {'name': '\u202E\u200B', 'partner': 'Sam\u200B'},
+      }),
       restore('a third urgent line', {
         'triage': {
           'urgent': [
