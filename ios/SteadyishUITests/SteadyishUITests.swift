@@ -153,6 +153,7 @@ final class ReaderJourneyTests: XCTestCase {
     func testAboutHoldsTheDedicationAndTheCompanion() throws {
         let reader = try Reader()
         reader.openSheet(UIText.about)
+        reader.reveal(reader.text(UIText.aboutCare))
         reader.reveal(reader.text(AppCopy.companionNod))
         reader.reveal(reader.text(AppCopy.dedicationHeader))
         reader.reveal(reader.text(AppCopy.dedicationBody))

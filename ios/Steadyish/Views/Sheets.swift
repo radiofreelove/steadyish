@@ -138,6 +138,7 @@ private struct AboutSheet: View {
     var body: some View {
         SheetTitle(UIText.about)
         Text(UIText.aboutWhy).textStyle(.lead)
+        Text(UIText.aboutCare)
         Text(UIText.aboutMaking)
         Text(UIText.aboutPrivacy)
         VStack(alignment: .leading, spacing: Space.tight) {
