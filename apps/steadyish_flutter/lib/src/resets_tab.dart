@@ -142,7 +142,11 @@ final class _Spoken extends StatelessWidget {
               ..._controls(context),
               Fold(
                 title: UiText.transcript.text,
-                child: Words(reset.transcript),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.base,
+                  children: [for (final p in reset.paragraphs) Words(p)],
+                ),
               ),
             ],
           ),

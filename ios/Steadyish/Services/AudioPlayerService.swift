@@ -117,7 +117,7 @@ final class AudioPlayerService {
         stop()
         self.reset = reset
         usesDeviceVoice = true
-        begin { speaker.open(paragraphs: reset.transcript.components(separatedBy: "\n\n")) }
+        begin { speaker.open(paragraphs: reset.paragraphs) }
     }
 
     func toggle() {

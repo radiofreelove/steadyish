@@ -198,6 +198,9 @@ extension AudioAsset {
 }
 
 extension ResetItem {
+    /// The transcript in pieces that VoiceOver can step through.
+    var paragraphs: [String] { transcript.components(separatedBy: "\n\n") }
+
     func validate() throws {
         guard let audio else { return }
         guard audio.url == AudioAsset.address(clipID: id, sha256: audio.sha256) else {

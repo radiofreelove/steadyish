@@ -196,10 +196,18 @@ struct AudioPlayerTests {
         #expect(player.stage(for: silent) == .playing)
         #expect(player.usesDeviceVoice)
         #expect(speaker.opened.map(\.kind) == [
-            .voice(silent.transcript.components(separatedBy: "\n\n")),
+            .voice(silent.paragraphs),
         ])
         #expect(speaker.panel?.duration == nil)
         #expect(await site.requests.isEmpty)
+    }
+
+    @Test("a transcript splits into short paragraphs and loses no word")
+    func paragraphs() throws {
+        for reset in try bundledEdition().resets {
+            #expect(reset.paragraphs.joined(separator: "\n\n") == reset.transcript)
+            #expect(reset.paragraphs.allSatisfy { (1...400).contains($0.count) })
+        }
     }
 
     @Test("one voice at a time")

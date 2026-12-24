@@ -112,6 +112,21 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0, reason: 'no clock runs');
   });
 
+  testWidgets('every word can be read, one paragraph at a time', (
+    tester,
+  ) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.reset(silentReset);
+    await stage.unfold(UiText.transcript.text);
+    final paragraphs = silentReset.paragraphs;
+    for (final words in paragraphs) {
+      expect(
+        find.text(words, skipOffstage: false),
+        findsNWidgets(paragraphs.where((p) => p == words).length),
+      );
+    }
+  });
+
   testWidgets('today is two urgent things, one to hand off, one to let go', (
     tester,
   ) async {

@@ -442,6 +442,9 @@ final class ResetItem {
   /// Every spoken word, verbatim.
   final String transcript;
 
+  /// The transcript in pieces that a screen reader can step through.
+  List<String> get paragraphs => transcript.split('\n\n');
+
   /// Returns a copy carrying [audio].
   ResetItem withAudio(AudioAsset? audio) => ResetItem(
     id: id,
