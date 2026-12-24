@@ -31,6 +31,21 @@ final class JsonReader {
     throw WireFormatException(path, 'expected an object');
   }
 
+  /// Every key in the object, in file order.
+  Iterable<String> get keys => _map.keys;
+
+  /// Whether [key] is missing or null.
+  bool isNull(String key) => _map[key] == null;
+
+  /// Reads any string, blank ones included.
+  String rawString(String key, {int maxLength = 6000}) {
+    final value = _map[key];
+    if (value is! String || value.length > maxLength) {
+      throw error(key, 'expected a string of at most $maxLength characters');
+    }
+    return value;
+  }
+
   /// Builds an error for [key] without throwing it.
   WireFormatException error(String key, String message) =>
       WireFormatException('$path.$key', message);
@@ -143,6 +158,17 @@ final class JsonReader {
       }
     }
     return raw.cast<String>().toList(growable: false);
+  }
+
+  /// Reads a non-empty list of integers inside an inclusive range.
+  List<int> integers(String key, {required int min, required int max}) {
+    final raw = _list(key, min: 1, max: 1000);
+    for (final value in raw) {
+      if (value is! int || value < min || value > max) {
+        throw error(key, 'expected whole numbers between $min and $max');
+      }
+    }
+    return raw.cast<int>().toList(growable: false);
   }
 
   List<Object?> _list(String key, {required int min, required int max}) {

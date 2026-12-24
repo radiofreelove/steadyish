@@ -1,0 +1,596 @@
+import 'package:steadyish_core/steadyish_core.dart';
+import 'package:test/test.dart';
+
+import 'support/repo.dart';
+
+AppState _run(List<AppEvent> events, [AppState from = const AppState()]) =>
+    events.fold(from, SteadyishStateMachine.reduce);
+
+Edition _seedEdition({
+  List<WeeklyDropItem> drop = const [],
+  List<Lifeline>? lifelines,
+}) =>
+    SeedContent.fromConfig(
+      lifelines: readJson('config/lifelines_seed.json'),
+      resets: readJson('config/resets_seed.json'),
+      shield: readJson('config/shield_seed.json'),
+    ).toEdition(
+      publishedAt: DateTime.utc(2027, 1, 4),
+      weeklyDrop: drop,
+      lifelines: lifelines,
+    );
+
+WeeklyDropItem _drop(String id) => WeeklyDropItem(
+  id: id,
+  kind: DropKind.grantAlert,
+  badge: 'Grant',
+  headline: 'A fund opened.',
+  whyThisHelpsAt40: 'Because parking costs money.',
+  keyTakeaways: const [
+    Takeaway(label: 'The move', text: 'Apply early.'),
+    Takeaway(label: 'The catch', text: 'It closes fast.'),
+  ],
+  skepticNote: 'Money runs out.',
+  primarySource: const PrimarySource(
+    title: 'Fund news',
+    publisher: 'A fund',
+    url: 'https://example.org/fund',
+    publishedOn: '2027-01-02',
+  ),
+  audit: const AuditStamp(
+    rulesPassed: 56,
+    drafterModel: 'gemini-helium',
+    auditorModels: ['a', 'b'],
+  ),
+);
+
+void main() {
+  group('tabs and filters', () {
+    test('start on Lifelines with everything but kids programs showing', () {
+      const state = AppState();
+      expect(state.tab, AppTab.lifelines);
+      final shown = AppView.lifelines(_seedEdition(), state);
+      expect(shown, isNotEmpty);
+      expect(shown.any((l) => l.kidsOnly), isFalse);
+      expect(
+        AppView.categories(state),
+        isNot(contains(LifelineCategory.kidsAtHome)),
+      );
+    });
+
+    test('a category narrows the list', () {
+      final state = _run([
+        const SelectCategory(LifelineCategory.travelAndFlights),
+      ]);
+      final shown = AppView.lifelines(_seedEdition(), state);
+      expect(shown, isNotEmpty);
+      expect(shown.map((l) => l.category).toSet(), {
+        LifelineCategory.travelAndFlights,
+      });
+      expect(_run([const SelectCategory(null)], state).category, isNull);
+    });
+
+    test('the kids toggle adds its programs and its category', () {
+      final state = _run([const SetIncludeKids(include: true)]);
+      expect(
+        AppView.lifelines(_seedEdition(), state).where((l) => l.kidsOnly),
+        hasLength(3),
+      );
+      expect(AppView.categories(state), LifelineCategory.values);
+    });
+
+    test('turning kids off while looking at them goes back to all', () {
+      final on = _run([
+        const SetIncludeKids(include: true),
+        const SelectCategory(LifelineCategory.kidsAtHome),
+      ]);
+      expect(on.category, LifelineCategory.kidsAtHome);
+      expect(_run([const SetIncludeKids(include: false)], on).category, isNull);
+    });
+
+    test('the kids category cannot be picked while hidden', () {
+      final state = _run([const SelectCategory(LifelineCategory.kidsAtHome)]);
+      expect(state.category, isNull);
+    });
+
+    test('paused programs sink to the bottom and keep their order', () {
+      final base = _seedEdition().lifelines;
+      Lifeline paused(Lifeline l) => l.withStatus(
+        status: LiveStatus.paused,
+        note: 'Closed for now.',
+        checkedAt: DateTime.utc(2027),
+      );
+      final edition = _seedEdition(
+        lifelines: [
+          for (var i = 0; i < base.length; i++)
+            i < 2 ? paused(base[i]) : base[i],
+        ],
+      );
+      final ids = AppView.lifelines(
+        edition,
+        const AppState(),
+      ).map((l) => l.id).toList();
+      expect(ids.first, base[2].id);
+      expect(ids.sublist(ids.length - 2), [base[0].id, base[1].id]);
+    });
+  });
+
+  group('saving', () {
+    test('toggles, keeps the order saved, and shows only live programs', () {
+      final state = _run([
+        const ToggleSavedLifeline('dollar-for'),
+        const ToggleSavedLifeline('cleaning-for-a-reason'),
+        const ToggleSavedLifeline('not-in-this-edition'),
+      ]);
+      expect(state.personal.savedLifelines, [
+        'dollar-for',
+        'cleaning-for-a-reason',
+        'not-in-this-edition',
+      ]);
+      expect(AppView.savedLifelines(_seedEdition(), state).map((l) => l.id), [
+        'dollar-for',
+        'cleaning-for-a-reason',
+      ]);
+      expect(
+        _run([
+          const ToggleSavedLifeline('dollar-for'),
+        ], state).personal.savedLifelines,
+        ['cleaning-for-a-reason', 'not-in-this-edition'],
+      );
+    });
+
+    test(
+      'a saved kids program stays in the saved list with the toggle off',
+      () {
+        final state = _run([const ToggleSavedLifeline('kesem')]);
+        expect(AppView.savedLifelines(_seedEdition(), state).map((l) => l.id), [
+          'kesem',
+        ]);
+      },
+    );
+
+    test('favorite resets come first, both groups in edition order', () {
+      final edition = _seedEdition();
+      final ids = edition.resets.map((r) => r.id).toList();
+      final state = _run([
+        ToggleFavoriteReset(ids[5]),
+        ToggleFavoriteReset(ids[2]),
+      ]);
+      final shown = AppView.resets(edition, state).map((r) => r.id).toList();
+      expect(shown.take(2), [ids[2], ids[5]]);
+      expect(shown.toSet(), ids.toSet());
+      expect(shown[2], ids[0]);
+    });
+  });
+
+  group('weekly drop', () {
+    test('is caught up when every card is read, or when there are none', () {
+      final edition = _seedEdition(drop: [_drop('one'), _drop('two')]);
+      expect(AppView.caughtUp(_seedEdition(), const AppState()), isTrue);
+      expect(AppView.caughtUp(edition, const AppState()), isFalse);
+      final read = _run([
+        const ToggleDropRead('one'),
+        const ToggleDropRead('two'),
+      ]);
+      expect(AppView.caughtUp(edition, read), isTrue);
+      expect(
+        AppView.caughtUp(edition, _run([const ToggleDropRead('two')], read)),
+        isFalse,
+      );
+    });
+
+    test('a new edition forgets old read marks', () {
+      final state = _run([
+        const ToggleDropRead('one'),
+        const ToggleDropRead('two'),
+        const ApplyEdition(dropIds: ['two', 'three'], retiredIds: []),
+      ]);
+      expect(state.personal.readDrops, ['two']);
+    });
+  });
+
+  group('retired programs', () {
+    test('leave the saved lists, and the reader is told how many', () {
+      final state = _run([
+        const ToggleSavedLifeline('old-fund'),
+        const ToggleSavedLifeline('dollar-for'),
+        const ToggleFavoriteReset('old-reset'),
+        const ApplyEdition(dropIds: [], retiredIds: ['old-fund', 'old-reset']),
+      ]);
+      expect(state.personal.savedLifelines, ['dollar-for']);
+      expect(state.personal.favoriteResets, isEmpty);
+      expect(state.retiredNotice, 2);
+      expect(_run([const DismissRetiredNotice()], state).retiredNotice, 0);
+    });
+
+    test('say nothing when nothing saved was retired', () {
+      final state = _run([
+        const ToggleSavedLifeline('dollar-for'),
+        const ApplyEdition(dropIds: [], retiredIds: ['old-fund']),
+      ]);
+      expect(state.retiredNotice, 0);
+    });
+
+    test('an unread notice survives the next edition', () {
+      final state = _run([
+        const ToggleSavedLifeline('old-fund'),
+        const ApplyEdition(dropIds: [], retiredIds: ['old-fund']),
+        const ApplyEdition(dropIds: [], retiredIds: ['old-fund']),
+      ]);
+      expect(state.retiredNotice, 1);
+    });
+  });
+
+  group('two things today', () {
+    test('has exactly two urgent slots, whatever is asked', () {
+      final state = _run([
+        const EditUrgent(0, 'Refill the script'),
+        const EditUrgent(1, 'Call about the claim'),
+        const EditUrgent(2, 'A third thing'),
+        const EditUrgent(-1, 'A sneaky thing'),
+        const ToggleUrgent(5),
+      ]);
+      expect(state.personal.triage.urgent.map((i) => i.text), [
+        'Refill the script',
+        'Call about the claim',
+      ]);
+    });
+
+    test('checks items off, and an emptied line is not done', () {
+      final state = _run([
+        const EditUrgent(0, 'Refill the script'),
+        const ToggleUrgent(0),
+        const ToggleUrgent(1),
+        const EditDelegate('Laundry, to my brother'),
+        const ToggleDelegate(),
+      ]);
+      expect(state.personal.triage.urgent.map((i) => i.done), [true, false]);
+      expect(state.personal.triage.delegate.done, isTrue);
+      expect(
+        _run([
+          const EditUrgent(0, '  '),
+        ], state).personal.triage.urgent.first.done,
+        isFalse,
+      );
+    });
+
+    test('keeps one line, no control characters, at most 120 characters', () {
+      final state = _run([
+        EditLeaveUndone('The laundry\nmountain\u0007\u202E${'x' * 200}'),
+      ]);
+      final text = state.personal.triage.leaveUndone;
+      expect(text, startsWith('The laundry mountainx'));
+      expect(text.runes, hasLength(120));
+    });
+
+    test('keeps a trailing space so typing feels normal', () {
+      final state = _run([const EditUrgent(0, 'Refill ')]);
+      expect(state.personal.triage.urgent.first.text, 'Refill ');
+    });
+
+    test('resets for tomorrow in one step and can be undone', () {
+      final full = _run([
+        const EditUrgent(0, 'Refill the script'),
+        const EditLeaveUndone('Laundry'),
+      ]);
+      final cleared = _run([const ResetForTomorrow()], full);
+      expect(cleared.personal.triage.isBlank, isTrue);
+      expect(cleared.clearedTriage, full.personal.triage);
+      final back = _run([const UndoReset()], cleared);
+      expect(back.personal.triage, full.personal.triage);
+      expect(back.clearedTriage, isNull);
+    });
+
+    test('typing after a reset drops the undo copy', () {
+      final state = _run([
+        const EditUrgent(0, 'Old'),
+        const ResetForTomorrow(),
+        const EditUrgent(0, 'New'),
+        const UndoReset(),
+      ]);
+      expect(state.personal.triage.urgent.first.text, 'New');
+    });
+
+    test('resetting an empty card keeps an earlier undo copy', () {
+      final state = _run([
+        const EditUrgent(0, 'Old'),
+        const ResetForTomorrow(),
+        const ResetForTomorrow(),
+        const UndoReset(),
+      ]);
+      expect(state.personal.triage.urgent.first.text, 'Old');
+    });
+  });
+
+  group('comfort', () {
+    test('follows the phone until a palette is picked', () {
+      PaletteId resolve(
+        PaletteId? choice, {
+        bool dark = false,
+        bool hc = false,
+      }) =>
+          ComfortSettings(palette: choice)
+              .resolvePalette(systemDark: dark, systemHighContrast: hc);
+      expect(resolve(null), PaletteId.daylight);
+      expect(resolve(null, dark: true), PaletteId.evening);
+      expect(resolve(null, hc: true), PaletteId.daylightHighContrast);
+      expect(
+        resolve(null, dark: true, hc: true),
+        PaletteId.eveningHighContrast,
+      );
+      expect(resolve(PaletteId.evening), PaletteId.evening);
+      expect(resolve(PaletteId.daylight, dark: true), PaletteId.daylight);
+      expect(
+        resolve(PaletteId.evening, hc: true),
+        PaletteId.eveningHighContrast,
+        reason: 'the phone asked for more contrast',
+      );
+      expect(
+        resolve(PaletteId.daylightHighContrast, dark: true),
+        PaletteId.daylightHighContrast,
+      );
+    });
+
+    test('accepts only the three text sizes', () {
+      expect(_run([const SetScale(1200)]).comfort.scaleMilli, 1200);
+      expect(_run([const SetScale(9000)]).comfort.scaleMilli, 1000);
+    });
+
+    test('remembers the thumb side', () {
+      expect(
+        _run([const SetThumbSide(ThumbSide.left)]).comfort.thumbSide,
+        ThumbSide.left,
+      );
+    });
+  });
+
+  group('storage', () {
+    final full = _run([
+      const SelectTab(AppTab.shield),
+      const SetIncludeKids(include: true),
+      const SelectCategory(LifelineCategory.kidsAtHome),
+      const ToggleSavedLifeline('dollar-for'),
+      const ToggleFavoriteReset('sunday-dread'),
+      const ToggleDropRead('one'),
+      const EditUrgent(0, 'Refill'),
+      const ToggleUrgent(0),
+      const EditDelegate('Laundry'),
+      const EditLeaveUndone('Lawn'),
+      const SetFillValue(ScriptToken.partner, 'Sam'),
+      const SetPalette(PaletteId.evening),
+      const SetScale(1400),
+      const SetThumbSide(ThumbSide.left),
+    ]);
+
+    test('round trips personal state and comfort separately', () {
+      expect(PersonalState.fromJson(full.personal.toJson()), full.personal);
+      expect(ComfortSettings.fromJson(full.comfort.toJson()), full.comfort);
+    });
+
+    test('one damaged field does not cost the reader the rest', () {
+      final json = full.personal.toJson();
+      json['triage'] = 'gone';
+      json['favorite_resets'] = ['ok-id', 7, 'NOT A SLUG', 'ok-id'];
+      final restored = PersonalState.fromJson(json);
+      expect(restored.savedLifelines, ['dollar-for']);
+      expect(restored.favoriteResets, ['ok-id']);
+      expect(restored.triage.isBlank, isTrue);
+      expect(restored.includeKids, isTrue);
+    });
+
+    test('nonsense restores a fresh start instead of crashing', () {
+      for (final junk in [null, 7, 'x', <Object?>[], <String, Object?>{}]) {
+        expect(PersonalState.fromJson(junk), const PersonalState());
+        expect(ComfortSettings.fromJson(junk), const ComfortSettings());
+      }
+    });
+
+    test('comfort holds nothing personal', () {
+      expect(full.comfort.toJson().keys, [
+        'palette',
+        'scale_milli',
+        'thumb_side',
+      ]);
+    });
+  });
+
+  group('events', () {
+    test('every event survives a trip through JSON', () {
+      const events = <AppEvent>[
+        SelectTab(AppTab.resets),
+        SelectCategory(LifelineCategory.workAndLegal),
+        SelectCategory(null),
+        SetIncludeKids(include: true),
+        ToggleSavedLifeline('a'),
+        ToggleFavoriteReset('b'),
+        ToggleDropRead('c'),
+        EditUrgent(1, 'x'),
+        ToggleUrgent(1),
+        EditDelegate('y'),
+        ToggleDelegate(),
+        EditLeaveUndone('z'),
+        ResetForTomorrow(),
+        UndoReset(),
+        SetFillValue(ScriptToken.day, 'Tuesday'),
+        SetPalette(PaletteId.evening),
+        SetPalette(null),
+        SetScale(1200),
+        SetThumbSide(ThumbSide.left),
+        ApplyEdition(dropIds: ['a'], retiredIds: ['b']),
+        DismissRetiredNotice(),
+      ];
+      expect(events.map((e) => e.toJson()['type']).toSet(), AppEvent.types);
+      for (final event in events) {
+        final copy = AppEvent.fromJson(event.toJson());
+        expect(copy.toJson(), event.toJson());
+        expect(copy.runtimeType, event.runtimeType);
+      }
+      expect(
+        () => AppEvent.fromJson({'type': 'launch_confetti'}),
+        throwsA(isA<WireFormatException>()),
+      );
+    });
+  });
+
+  group('script filling', () {
+    FilledScript fill(String body, Map<ScriptToken, String> values) =>
+        ScriptFill.fill(body, values);
+
+    test('replaces every token and reports what is missing', () {
+      final out = fill('Hi [Name]. [Partner] is resting. Try [Day], [Name].', {
+        ScriptToken.name: 'Dana',
+        ScriptToken.partner: 'Sam',
+      });
+      expect(out.text, 'Hi Dana. Sam is resting. Try [Day], Dana.');
+      expect(out.missing, [ScriptToken.day]);
+    });
+
+    test('blank values leave the token in place', () {
+      final out = fill('Hi [Name].', {ScriptToken.name: ' \u200B '});
+      expect(out.text, 'Hi [Name].');
+      expect(out.missing, [ScriptToken.name]);
+    });
+
+    test('a value that looks like a token is not filled again', () {
+      final out = fill('Hi [Name]. [Partner].', {
+        ScriptToken.name: '[Partner]',
+        ScriptToken.partner: 'Sam',
+      });
+      expect(out.text, 'Hi [Partner]. Sam.');
+      expect(out.missing, isEmpty);
+    });
+
+    test('strips control and direction characters and folds spaces', () {
+      expect(ScriptFill.clean('  Da\u202Ena\n\tLee\u0000 '), 'Dana Lee');
+      expect(ScriptFill.clean('Zoë 李雷'), 'Zoë 李雷');
+      expect(ScriptFill.clean('A\u00A0\u3000B'), 'A B');
+    });
+
+    test('stops at 40 characters without leaving half an emoji', () {
+      expect(ScriptFill.clean('x' * 60).runes, hasLength(40));
+      final family = '${'x' * 38}\u{1F469}\u200D\u{1F467}';
+      expect(ScriptFill.clean(family), '${'x' * 38}\u{1F469}');
+    });
+
+    test('hands back pieces so the app can mark what was filled', () {
+      final out = fill('Hi [Name], see [Day]', {ScriptToken.name: 'Dana'});
+      expect(out.pieces.map((p) => (p.text, p.token, p.filled)), [
+        ('Hi ', null, false),
+        ('Dana', ScriptToken.name, true),
+        (', see ', null, false),
+        ('[Day]', ScriptToken.day, false),
+      ]);
+    });
+
+    test('every seeded text uses only known tokens', () {
+      final known = {for (final t in ScriptToken.values) t.placeholder};
+      for (final script in _seedEdition().shieldScripts) {
+        final used = RegExp(r'\[[^\]]*\]')
+            .allMatches(script.body)
+            .map((m) => m[0]!);
+        expect(known, containsAll(used.toSet()), reason: script.id);
+      }
+    });
+  });
+
+  group('pacer clock', () {
+    const pattern = HapticPattern(
+      cycles: 3,
+      inhaleMs: 2000,
+      topUpInhaleMs: 1000,
+      exhaleMs: 6000,
+      pauseMs: 1000,
+      intensityMilli: 550,
+    );
+
+    test('knows the phase, the breath and how far along it is', () {
+      PacerFrame at(int ms) => PacerFrame.at(pattern, ms);
+      expect(at(0).phase, HapticPhase.inhale);
+      expect(at(0).breath, 1);
+      expect(at(1000).phaseProgressMilli, 500);
+      expect(at(2000).phase, HapticPhase.topUp);
+      expect(at(3000).phase, HapticPhase.exhale);
+      expect(at(9500).phase, HapticPhase.pause);
+      expect(at(10000).breath, 2);
+      expect(at(10000).phase, HapticPhase.inhale);
+      expect(at(15000).turnMilli, 500);
+      expect(at(29999).finished, isFalse);
+      expect(at(30000).finished, isTrue);
+      expect(at(30000).breath, 3);
+      expect(at(99999).finished, isTrue);
+      expect(at(-5).phase, HapticPhase.inhale);
+    });
+
+    test('skips the second inhale when a pattern has none', () {
+      const plain = HapticPattern(
+        cycles: 3,
+        inhaleMs: 4000,
+        topUpInhaleMs: 0,
+        exhaleMs: 6000,
+        pauseMs: 2000,
+        intensityMilli: 500,
+      );
+      expect(PacerFrame.at(plain, 4000).phase, HapticPhase.exhale);
+    });
+
+    test('agrees with the haptic timeline at every segment edge', () {
+      for (final reset in _seedEdition().resets) {
+        for (final s in HapticTimeline.build(reset.hapticPattern)) {
+          final frame = PacerFrame.at(reset.hapticPattern, s.startMs);
+          expect(frame.phase, s.phase, reason: '${reset.id} ${s.startMs}');
+          expect(frame.phaseProgressMilli, 0);
+          final last = PacerFrame.at(
+            reset.hapticPattern,
+            s.startMs + s.durationMs - 1,
+          );
+          expect(last.phase, s.phase);
+        }
+      }
+    });
+  });
+
+  group('mechanism glossary', () {
+    test('explains every mechanism with a source already in the resets', () {
+      final cited = _seedEdition().resets.map((r) => r.citationUrl).toSet();
+      expect(
+        mechanismGlossary.map((g) => g.mechanism),
+        EvidenceMechanism.values,
+      );
+      for (final entry in mechanismGlossary) {
+        expect(
+          cited,
+          contains(entry.citationUrl),
+          reason: entry.mechanism.wire,
+        );
+        final findings = [
+          for (final (field, text) in [
+            ('what_it_is', entry.whatItIs),
+            ('what_studies_show', entry.whatStudiesShow),
+          ])
+            ...ToneRules.check(text, field: field),
+        ];
+        expect(findings, isEmpty, reason: entry.mechanism.wire);
+      }
+    });
+  });
+
+  group('interface text', () {
+    test('follows the house style and has no loose placeholders', () {
+      for (final item in UiText.values) {
+        final shown = item.text.replaceAll('{}', '2');
+        expect(
+          ToneRules.check(shown, field: item.name),
+          isEmpty,
+          reason: item.name,
+        );
+        expect(item.text.trim(), item.text);
+      }
+    });
+
+    test('fills its blanks in order', () {
+      expect(UiText.breathCount.fill([2, 9]), 'Breath 2 of 9');
+      expect(() => UiText.breathCount.fill([2]), throwsArgumentError);
+      expect(() => UiText.save.fill([1]), throwsArgumentError);
+    });
+  });
+}

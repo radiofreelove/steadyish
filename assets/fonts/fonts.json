@@ -1,0 +1,84 @@
+{
+  "downloaded_on": "2026-12-24",
+  "changes": "Weights limited to the range below and characters limited to Latin. The default style is named Regular. Outlines are untouched. None of the three licences reserves a font name.",
+  "fonts": [
+    {
+      "role": "display",
+      "family": "Besley",
+      "postscript_name": "Besley-Regular",
+      "weight_min": 500,
+      "weight_max": 800,
+      "license": "OFL-1.1",
+      "license_file": "display/OFL.txt",
+      "copyright": "Copyright 2020 The Besley Project Authors (https://github.com/indestructible-type/Besley)",
+      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/besley/Besley%5Bwght%5D.ttf",
+      "project": "https://github.com/indestructible-type/Besley",
+      "project_commit": "eb8b1b7f62f9f328e4be345d3e5928fefba3c38e",
+      "upstream_sha256": "71f352d8859c787631a0978161d48497a72caa69dcae6996d6712a564df86c1e",
+      "files": [
+        {
+          "path": "display/Besley-Display.ttf",
+          "sha256": "989fcb1bf1d7ca8b10141fb88f826aafa66bfce77df8bbb38d5a0d65e89e9ae6",
+          "bytes": 86044
+        },
+        {
+          "path": "display/Besley-Display.woff2",
+          "sha256": "11274d58a5069c232d6809caf57806c0390fe3ef1e5bb068f2b55fb654252c31",
+          "bytes": 40032
+        }
+      ]
+    },
+    {
+      "role": "body",
+      "family": "Atkinson Hyperlegible Next",
+      "postscript_name": "AtkinsonHyperlegibleNext-Regular",
+      "weight_min": 400,
+      "weight_max": 700,
+      "license": "OFL-1.1",
+      "license_file": "body/OFL.txt",
+      "copyright": "Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)",
+      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext%5Bwght%5D.ttf",
+      "project": "https://github.com/googlefonts/atkinson-hyperlegible-next",
+      "project_commit": "7925f50f649b3813257faf2f4c0b381011f434f1",
+      "upstream_sha256": "5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745",
+      "files": [
+        {
+          "path": "body/AtkinsonHyperlegibleNext.ttf",
+          "sha256": "57e1a4308051899a7b64b2101b11cad6d276dd25f46be1e68b8c34c68861f40f",
+          "bytes": 63988
+        },
+        {
+          "path": "body/AtkinsonHyperlegibleNext.woff2",
+          "sha256": "fc7e7a94c3d459daf3d43895b2ea039a5ec8c99220692ddffb3473022cfb7535",
+          "bytes": 23008
+        }
+      ]
+    },
+    {
+      "role": "mono",
+      "family": "Atkinson Hyperlegible Mono",
+      "postscript_name": "AtkinsonHyperlegibleMono-Regular",
+      "weight_min": 400,
+      "weight_max": 700,
+      "license": "OFL-1.1",
+      "license_file": "mono/OFL.txt",
+      "copyright": "Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono)",
+      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/atkinsonhyperlegiblemono/AtkinsonHyperlegibleMono%5Bwght%5D.ttf",
+      "project": "https://github.com/googlefonts/atkinson-hyperlegible-next-mono",
+      "project_commit": "154d50362016cc3e873eb21d242cd0772384c8f9",
+      "upstream_sha256": "5ce8b1698d1ded7dff2178c1a3ad159470085a58ea239e8b2cb88f4fb4a6f646",
+      "files": [
+        {
+          "path": "mono/AtkinsonHyperlegibleMono.ttf",
+          "sha256": "fa669143e0f0130f24477bd9f7052477fd7ffc3b8efb34557bffdf6b5cb2ca66",
+          "bytes": 40932
+        },
+        {
+          "path": "mono/AtkinsonHyperlegibleMono.woff2",
+          "sha256": "6c4be8ccbe92bc59b9db590e59297b54e01546e32f84cfaf337e7fca6c7f7305",
+          "bytes": 19340
+        }
+      ]
+    }
+  ]
+}
