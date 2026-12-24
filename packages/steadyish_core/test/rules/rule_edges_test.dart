@@ -1,0 +1,255 @@
+import 'package:steadyish_core/steadyish_core.dart';
+import 'package:test/test.dart';
+
+import 'rule_fixtures.dart';
+
+Set<RuleId> _sentence(String text) =>
+    RuleEngine.checkSentence(text).map((f) => f.rule).toSet();
+
+void main() {
+  group('tone rules leave honest sentences alone', () {
+    for (final text in [
+      'My wife was diagnosed in March.',
+      'This does not treat depression, and it does not replace therapy.',
+      'The flight attendant is right: put your own oxygen mask on first in a cabin.',
+      'Medicare Part D rarely applies if you are under 65.',
+      'The team changed the diagnosis code on the claim.',
+      'Battery at four percent, parking stub in your teeth.',
+      'Ask the pharmacist what to do about a missed dose.',
+    ]) {
+      test(text, () => expect(_sentence(text), isEmpty));
+    }
+  });
+
+  group('tone rules catch the sneaky versions', () {
+    for (final (text, rule) in [
+      ('Stay positive, it helps.', RuleId.toxicPositivityReason),
+      ('A blessing in disguise, honestly.', RuleId.toxicPositivityReason),
+      ('She is losing her battle.', RuleId.toxicHeroWarrior),
+      ('Put on your own oxygen mask first.', RuleId.patronizingSelfCareCliche),
+      ('Just relax and breathe.', RuleId.patronizingSelfCareCliche),
+      (
+        'Skip tonight\'s dose if you are tired.',
+        RuleId.unsolicitedMedicalAdvice,
+      ),
+      ("Pick tonight's two essential meds.", RuleId.unsolicitedMedicalAdvice),
+      ('Flush toxins with alkaline water.', RuleId.wooManifestOrEnergy),
+      ('This cures anxiety.', RuleId.therapyOrDiagnosisClaim),
+      ('Use it to diagnose yourself.', RuleId.therapyOrDiagnosisClaim),
+      ('Badge unlocked. Keep your streak.', RuleId.formStreakOrGuiltCopy),
+      ('Wait \u2013 there is more.', RuleId.formLongDash),
+      ('Say \u201Cno\u201D today.', RuleId.formCurlyQuote),
+      ('Call {{name}} now.', RuleId.formPlaceholder),
+    ]) {
+      test(text, () => expect(_sentence(text), contains(rule)));
+    }
+  });
+
+  group('source prefilters', () {
+    Set<RuleId> check(SourceCandidate c) =>
+        SourceRules.check(c, today: today).map((f) => f.rule).toSet();
+
+    test('keep a caregiver study that mentions mortality in passing', () {
+      expect(
+        check(
+          source(
+            title: 'Mortality salience and family caregiver distress: a trial',
+          ),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('use a different age limit for each kind of source', () {
+      SourceCandidate aged(SourceKind kind, int days) => source(
+        kind: kind,
+        publishedOn: today.subtract(Duration(days: days)),
+      );
+      expect(check(aged(SourceKind.study, 45)), isEmpty);
+      expect(check(aged(SourceKind.study, 46)), {RuleId.freshnessStale});
+      expect(check(aged(SourceKind.review, 90)), isEmpty);
+      expect(check(aged(SourceKind.review, 91)), {RuleId.freshnessStale});
+      expect(check(aged(SourceKind.policy, 30)), isEmpty);
+      expect(check(aged(SourceKind.policy, 31)), {RuleId.freshnessStale});
+    });
+
+    test('catch a closed intake as well as a retraction', () {
+      expect(check(source(intakeClosed: true)), {
+        RuleId.integrityRetractedOrClosed,
+      });
+    });
+
+    test('give the same study one key however it is written', () {
+      expect(
+        SourceRules.studyKey(doi: 'https://doi.org/10.1000/ABC', title: 'x'),
+        SourceRules.studyKey(doi: '10.1000/abc', title: 'y'),
+      );
+      expect(
+        SourceRules.studyKey(title: 'Sleep, in Caregivers: A Trial.'),
+        SourceRules.studyKey(title: 'sleep in caregivers a trial'),
+      );
+    });
+  });
+
+  group('numbers', () {
+    test('match across words, digits and thousands separators', () {
+      expect(GroundingRules.numbersIn('eight trials, 1,727 couples, 3.5%'), {
+        '8',
+        '1727',
+        '3.5',
+      });
+      expect(GroundingRules.numbersIn('8 trials and 1727 couples'), {
+        '8',
+        '1727',
+      });
+    });
+
+    test('ignore decades, 988 and the word one', () {
+      expect(
+        GroundingRules.numbersIn('one call to 988 in your 30s or 40s'),
+        isEmpty,
+      );
+    });
+  });
+
+  group('live status', () {
+    test('reads the closed phrases funds really use', () {
+      for (final text in [
+        'This fund is currently closed.',
+        'Funds are depleted for the year.',
+        'We are not accepting applications at this time.',
+        'Applications are currently closed.',
+        'Our program is temporarily paused.',
+        'The waitlist is full.',
+      ]) {
+        expect(GrantPatterns.closed.hasMatch(text), isTrue, reason: text);
+      }
+    });
+
+    test('does not trip over an open page', () {
+      for (final text in [
+        'Apply now. We answer within a week.',
+        'The office is closed on Sundays.',
+        'Applications close on March 1.',
+      ]) {
+        expect(GrantPatterns.closed.hasMatch(text), isFalse, reason: text);
+      }
+    });
+
+    test('spots a waitlist or a season', () {
+      for (final text in [
+        'Join our waitlist to hear about openings.',
+        'Registration opens in February.',
+        'Check back next quarter.',
+      ]) {
+        expect(GrantPatterns.waitlist.hasMatch(text), isTrue, reason: text);
+      }
+    });
+  });
+
+  group('model requests', () {
+    Set<RuleId> check({
+      String url = 'https://generativelanguage.googleapis.com/v1/interactions',
+      List<String> headers = const ['x-goog-api-key'],
+      Object? store = false,
+      Object? maxTokens = 1200,
+    }) => AssemblyRules.checkGeminiRequest(
+      url: url,
+      headerNames: headers,
+      body: {
+        'model': 'gemini-helium',
+        'store': ?store,
+        'generation_config': {'max_output_tokens': ?maxTokens},
+      },
+    ).map((f) => f.rule).toSet();
+
+    test('must opt out of storage in writing', () {
+      expect(check(), isEmpty);
+      expect(check(store: null), {RuleId.spendOrPrivacyContractViolated});
+    });
+
+    test('must never put the key in the address', () {
+      expect(
+        check(
+          url: 'https://generativelanguage.googleapis.com/v1/interactions?key=abc',
+        ),
+        {RuleId.spendOrPrivacyContractViolated},
+      );
+      expect(check(headers: const []), {RuleId.spendOrPrivacyContractViolated});
+    });
+
+    test('must cap its own output', () {
+      expect(check(maxTokens: null), {RuleId.spendOrPrivacyContractViolated});
+    });
+  });
+
+  group('a boundary text', () {
+    Set<RuleId> check(String body, {String hint = 'When it happens again.'}) =>
+        RuleEngine.checkShieldScript(
+          ShieldScript(
+            id: 'sample',
+            category: ScriptCategory.shuttingDownUnsolicitedCures,
+            title: 'Politely decline the miracle cure',
+            promptHint: hint,
+            body: body,
+          ),
+        ).map((f) => f.rule).toSet();
+
+    test('may name the bad pitch it turns down', () {
+      expect(
+        check(
+          'Thanks, [Name]. We are passing on the alkaline water, the toxins '
+          'talk and the revolutionary berry. She is not a warrior, she is '
+          'tired, and nobody here has to stay positive.',
+          hint: 'When someone says to stop taking the chemo and try a cleanse.',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('still cannot shout, leave a blank, or skip past a crisis', () {
+      expect(check('No thanks, [Name]!'), {RuleId.formExclamationMark});
+      expect(check('No thanks \u2014 truly.'), {RuleId.formLongDash});
+      expect(check('Say \u201Cno\u201D.'), {RuleId.formCurlyQuote});
+      expect(check('TODO: write this one.'), {RuleId.formPlaceholder});
+      expect(check('Thanks, [Doctor].'), {RuleId.scriptPlaceholderSafety});
+      expect(check('If you want to kill yourself, sleep on it.'), {
+        RuleId.crisisBypassUnsafe,
+      });
+    });
+  });
+
+  test('auditors must be two different non-Google models', () {
+    Set<RuleId> check(List<AuditVerdict> v) =>
+        AssemblyRules.checkConsensus(v).map((f) => f.rule).toSet();
+    const ok = AuditVerdict(
+      modelId: '@cf/meta/a',
+      approved: true,
+      blockingIssues: [],
+    );
+    expect(check([ok]), {RuleId.auditorConsensusFailed});
+    expect(check([ok, ok]), {RuleId.auditorConsensusFailed});
+    expect(
+      check([
+        ok,
+        const AuditVerdict(
+          modelId: '@cf/google/gemma',
+          approved: true,
+          blockingIssues: [],
+        ),
+      ]),
+      {RuleId.auditorConsensusFailed},
+    );
+  });
+
+  test('a whole edition can be checked in one call', () {
+    final good = RuleEngine.checkDrop(drop(), source());
+    expect(good.map((f) => f.toString()), isEmpty);
+  });
+
+  test('findings name the field without repeating the whole text', () {
+    final finding = RuleEngine.checkSentence('You did it!').single;
+    expect(finding.field, 'text');
+    expect(finding.toString(), contains('formExclamationMark'));
+  });
+}
