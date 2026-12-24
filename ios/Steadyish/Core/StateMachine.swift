@@ -45,19 +45,16 @@ extension AppState {
             personal.readDrops.toggle(id)
         case .editUrgent(let slot, let text):
             guard let line = Self.urgentLine(slot) else { return }
-            personal.triage[keyPath: line].edit(text)
-            clearedTriage = nil
+            editCard { $0[keyPath: line].edit(text) }
         case .toggleUrgent(let slot):
             guard let line = Self.urgentLine(slot) else { return }
             personal.triage[keyPath: line].setDone(!personal.triage[keyPath: line].done)
         case .editDelegate(let text):
-            personal.triage.delegate.edit(text)
-            clearedTriage = nil
+            editCard { $0.delegate.edit(text) }
         case .toggleDelegate:
             personal.triage.delegate.setDone(!personal.triage.delegate.done)
         case .editLeaveUndone(let text):
-            personal.triage.leaveUndone = ScriptFill.clip(text)
-            clearedTriage = nil
+            editCard { $0.leaveUndone = ScriptFill.clip(text) }
         case .resetForTomorrow:
             guard !personal.triage.isBlank else { return }
             clearedTriage = personal.triage
@@ -86,6 +83,14 @@ extension AppState {
         case .dismissRetiredNotice:
             retiredNotice = 0
         }
+    }
+
+    /// Text fields follow the card and then report what they show, so an edit
+    /// may change nothing. Only a real one drops the undo copy.
+    private mutating func editCard(_ edit: (inout TriageCard) -> Void) {
+        let before = personal.triage
+        edit(&personal.triage)
+        if personal.triage != before { clearedTriage = nil }
     }
 
     private static func urgentLine(_ slot: Int) -> WritableKeyPath<TriageCard, TriageItem>? {

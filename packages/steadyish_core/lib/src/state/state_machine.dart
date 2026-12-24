@@ -40,10 +40,12 @@ abstract final class SteadyishStateMachine {
           readDrops: _toggled(personal.readDrops, id),
         ),
       ),
-      EditUrgent(slot: 0, :final text) => state.withTriage(
+      EditUrgent(slot: 0, :final text) => _edited(
+        state,
         triage.copyWith(first: triage.first.withText(text)),
       ),
-      EditUrgent(slot: 1, :final text) => state.withTriage(
+      EditUrgent(slot: 1, :final text) => _edited(
+        state,
         triage.copyWith(second: triage.second.withText(text)),
       ),
       EditUrgent() => state,
@@ -58,7 +60,8 @@ abstract final class SteadyishStateMachine {
         cleared: state.clearedTriage,
       ),
       ToggleUrgent() => state,
-      EditDelegate(:final text) => state.withTriage(
+      EditDelegate(:final text) => _edited(
+        state,
         triage.copyWith(delegate: triage.delegate.withText(text)),
       ),
       ToggleDelegate() => state.withTriage(
@@ -67,7 +70,8 @@ abstract final class SteadyishStateMachine {
         ),
         cleared: state.clearedTriage,
       ),
-      EditLeaveUndone(:final text) => state.withTriage(
+      EditLeaveUndone(:final text) => _edited(
+        state,
         triage.copyWith(leaveUndone: TriageItem.clip(text)),
       ),
       ResetForTomorrow() =>
@@ -104,6 +108,11 @@ abstract final class SteadyishStateMachine {
       DismissRetiredNotice() => state.copyWith(retiredNotice: 0),
     };
   }
+
+  /// Text fields follow the card and then report what they show, so an edit
+  /// may change nothing. Only a real one drops the undo copy.
+  static AppState _edited(AppState state, TriageCard card) =>
+      card == state.personal.triage ? state : state.withTriage(card);
 
   static List<String> _toggled(List<String> ids, String id) => [
     for (final other in ids)

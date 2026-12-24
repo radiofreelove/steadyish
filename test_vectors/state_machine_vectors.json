@@ -827,6 +827,83 @@
       }
     },
     {
+      "name": "reset, fields repeat their emptied text, undo",
+      "events": [
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": "Refill"
+        },
+        {
+          "type": "edit_delegate",
+          "text": "Laundry"
+        },
+        {
+          "type": "edit_leave_undone",
+          "text": "The lawn"
+        },
+        {
+          "type": "reset_for_tomorrow"
+        },
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": ""
+        },
+        {
+          "type": "edit_urgent",
+          "slot": 1,
+          "text": ""
+        },
+        {
+          "type": "edit_delegate",
+          "text": ""
+        },
+        {
+          "type": "edit_leave_undone",
+          "text": ""
+        },
+        {
+          "type": "undo_reset"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "Refill",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "Laundry",
+              "done": false
+            },
+            "leave_undone": "The lawn"
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
       "name": "fill the blanks",
       "events": [
         {
