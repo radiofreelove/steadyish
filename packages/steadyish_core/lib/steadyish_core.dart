@@ -1,0 +1,31 @@
+/// Shared contract for Steadyish: the wire format, signature checks, spend
+/// math, haptic limits, editorial rules, app state, and code generation.
+///
+/// This library never touches the network.
+library;
+
+export 'src/crypto/audio_digest.dart';
+export 'src/crypto/ed25519.dart';
+export 'src/crypto/signed_edition.dart';
+export 'src/crypto/watermark_guard.dart';
+export 'src/design/app_copy.dart';
+export 'src/design/color.dart';
+export 'src/design/crisis_helplines.dart';
+export 'src/enums/wire_enums.dart';
+export 'src/haptics/haptic_pattern.dart';
+export 'src/haptics/haptic_validator.dart';
+export 'src/json/json_reader.dart';
+export 'src/model/edition.dart';
+export 'src/model/wire_limits.dart';
+export 'src/rules/assembly_rules.dart';
+export 'src/rules/findings.dart';
+export 'src/rules/grounding_rules.dart';
+export 'src/rules/patterns.dart';
+export 'src/rules/rule_engine.dart';
+export 'src/rules/source_rules.dart';
+export 'src/rules/structure_rules.dart';
+export 'src/rules/text_metrics.dart';
+export 'src/rules/tone_rules.dart';
+export 'src/seed/seed_content.dart';
+export 'src/spend/ai_models.dart';
+export 'src/spend/spend.dart';
