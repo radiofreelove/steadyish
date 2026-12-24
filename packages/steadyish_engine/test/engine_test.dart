@@ -96,14 +96,19 @@ void main() {
       expect(await world.run(['run', '--live', '--shadow']), 64);
     });
 
-    test('a cap ends the writing, not the edition', () async {
-      world.env['AUTOPUBLISH_ENABLED'] = 'true';
-      await _fillLedger(world, 595000);
-      expect(await world.run(['run', '--live']), 0);
-      expect((await runs()).last['status'], 'stopped_budget');
-      expect((await world.edition())!.weeklyDrop, isEmpty);
-      expect(world.cloud.to('generativelanguage.googleapis.com'), isEmpty);
-    });
+    for (final (cap, amount, day) in [
+      ('sixty cent day', 595000, '2027-01-19'),
+      ('ten dollar month', 9995000, '2027-01-02'),
+    ]) {
+      test('the $cap cap ends the writing, not the edition', () async {
+        world.env['AUTOPUBLISH_ENABLED'] = 'true';
+        await _fillLedger(world, amount, day: day);
+        expect(await world.run(['run', '--live']), 0);
+        expect((await runs()).last['status'], 'stopped_budget');
+        expect((await world.edition())!.weeklyDrop, isEmpty);
+        expect(world.cloud.to('generativelanguage.googleapis.com'), isEmpty);
+      });
+    }
 
     test('no database means no calls and a failed run', () async {
       world.cloud.databaseDown = true;
@@ -299,6 +304,13 @@ void main() {
     expect(printed(), contains('GEMINI_API_KEY is not set'));
   });
 
+  test('a setting that fails halfway through a job is named too', () async {
+    world.env.remove('EDITION_SIGNING_KEY');
+    expect(await world.run(['publish-edition']), isNot(0));
+    expect(printed(), contains('EDITION_SIGNING_KEY is not set'));
+    expect(printed(), isNot(contains('Unexpected')));
+  });
+
   test('nothing private ever reaches the log', () async {
     world.env['AUTOPUBLISH_ENABLED'] = 'true';
     world.newsroom
@@ -336,10 +348,14 @@ void main() {
 }
 
 /// Adds spending to today's ledger.
-Future<void> _fillLedger(TestWorld world, int microUsd) => world.cloud.sql(
+Future<void> _fillLedger(
+  TestWorld world,
+  int microUsd, {
+  String day = '2027-01-19',
+}) => world.cloud.sql(
   'INSERT INTO ai_spend_ledger (utc_month, utc_day, run_id, provider, stage, '
   'model_id, store_flag, input_tokens, output_tokens, thought_tokens, '
-  "cost_micro_usd, status, created_at) VALUES ('2027-01', '2027-01-19', "
+  "cost_micro_usd, status, created_at) VALUES ('2027-01', '$day', "
   "'earlier', 'google_gemini', 'draft_drop', 'gemini-helium', 0, 0, 0, 0, "
   "$microUsd, 'ok', '2027-01-19T01:00:00Z')",
 );

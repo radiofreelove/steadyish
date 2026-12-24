@@ -177,12 +177,20 @@ void main() {
       await expectStop(SpendStop.month, () => guard().pay(call()));
     });
 
-    test('past the cap for one call', () async {
-      await expectStop(
-        SpendStop.perCall,
-        () => guard().pay(call(worstCase: 50001)),
-      );
-    });
+    for (final (kind, stage, limit) in [
+      (SpendKind.helium, 'draft_drop', 50000),
+      (SpendKind.tts, 'tts_render', 150000),
+    ]) {
+      test('past the cap for one ${kind.name} call', () async {
+        cloud.on(_google, (_) => jsonReply(usage(1, 1)));
+        await guard().pay(call(kind: kind, stage: stage, worstCase: limit));
+        await expectStop(
+          SpendStop.perCall,
+          () =>
+              guard().pay(call(kind: kind, stage: stage, worstCase: limit + 1)),
+        );
+      });
+    }
 
     test('for a fourth clip in one run', () async {
       cloud.on(_google, (_) => jsonReply(usage(1, 1)));

@@ -3,6 +3,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 import '../ai/budget_guard.dart';
 import '../alerts/run_log.dart';
 import '../audio/ffmpeg_encoder.dart';
+import '../config/setting_problem.dart';
 import '../data/d1_client.dart';
 import '../data/state_store.dart';
 import '../deploy/cf_direct.dart';
@@ -84,6 +85,7 @@ final class JobRunner {
     PublishProblem() ||
     DeployProblem() ||
     JobProblem() ||
+    SettingProblem() ||
     AudioProblem() ||
     AiProblem() ||
     StageAborted() ||

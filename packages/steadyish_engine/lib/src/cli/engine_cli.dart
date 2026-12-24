@@ -1,11 +1,16 @@
+import 'dart:io';
+
 import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import '../check/repo_checks.dart';
+import '../config/setting_problem.dart';
 import 'check_sentence.dart';
 import 'codegen_command.dart';
 import 'engine.dart';
 import 'engine_world.dart';
+import 'wiki_export.dart';
 
 /// Exit code for a wrong command or a missing setting.
 const exitUsage = 64;
@@ -178,6 +183,39 @@ List<Command<int>> _commands(Engine engine) => [
       ),
   ),
   _Cmd(
+    'draft-reset',
+    'Drafts a new spoken reset on your own computer, for you to edit.',
+    (args, self) {
+      final [moment, method, evidence] = [
+        for (final name in ['moment', 'method', 'evidence'])
+          args.option(name) ??
+              self.usageException(
+                'A draft needs --moment, --method and --evidence.',
+              ),
+      ];
+      final seconds = int.tryParse(args.option('seconds')!);
+      if (seconds == null || seconds < 60 || seconds > 200) {
+        self.usageException('--seconds has to be between 60 and 200.');
+      }
+      return engine.draftReset(
+        moment: moment,
+        method: method,
+        seconds: seconds,
+        evidence: File(evidence),
+        folder: Directory(args.option('out')!),
+      );
+    },
+    ArgParser()
+      ..addOption('moment', help: 'Where the listener is, in plain words.')
+      ..addOption('method', help: 'What they do, like slow counted breathing.')
+      ..addOption('seconds', defaultsTo: '120')
+      ..addOption(
+        'evidence',
+        help: 'A text file. First line is the title, the rest is the text.',
+      )
+      ..addOption('out', defaultsTo: 'build/drafts'),
+  ),
+  _Cmd(
     'codegen',
     'Writes the Swift, Dart, CSS and test vector files from config/.',
     (args, _) => runCodegen(
@@ -187,6 +225,21 @@ List<Command<int>> _commands(Engine engine) => [
     ),
     ArgParser()
       ..addFlag('check', negatable: false, help: 'Compare, write nothing.'),
+  ),
+  _Cmd(
+    'check',
+    'Checks the docs, wiki, config, workflows and fonts against each other.',
+    (_, _) => runRepoChecks(engine.world.repo, engine.world.out),
+  ),
+  _Cmd(
+    'wiki-export',
+    'Copies wiki/ into a folder, with links that work on the wiki.',
+    (args, self) async => runWikiExport(
+      engine.world.repo,
+      Directory(args.option('out') ?? self.usageException('Needs --out.')),
+      engine.world.out,
+    ),
+    ArgParser()..addOption('out', help: 'An empty folder or a wiki clone.'),
   ),
   _Cmd(
     'check-sentence',
