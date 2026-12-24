@@ -343,6 +343,19 @@ void main() {
       );
     });
 
+    test('the names in AGENTS.md have to match the config', () async {
+      final found = await problems({'AGENTS.md': 'Worker `steadyish-site`.\n'});
+      expect(
+        found,
+        contains('AGENTS.md does not mention com.readsteadyish.app'),
+      );
+      expect(found, contains('AGENTS.md does not mention `2027-02`'));
+      expect(
+        found,
+        isNot(contains('AGENTS.md does not mention steadyish-site')),
+      );
+    });
+
     test('the store listing has to fit', () async {
       final listing = {
         'name': 'Steadyish: Caregiver Reset',
