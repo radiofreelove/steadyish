@@ -55,6 +55,13 @@ def name_regular(font: TTFont, family: str, postscript: str) -> None:
         table.setName(value, name_id, 3, 1, 0x409)
 
 
+def set_line(font: TTFont, ascent: int, descent: int) -> None:
+    """Tightens the line box, because SwiftUI cannot before iOS 26."""
+    font["hhea"].ascent, font["hhea"].descent = ascent, descent
+    table = font["OS/2"]
+    table.sTypoAscender, table.sTypoDescender = ascent, descent
+
+
 def build(entry: dict) -> list[dict]:
     with urllib.request.urlopen(raw_url(entry["upstream_file"])) as reply:
         upstream = reply.read()
@@ -90,12 +97,16 @@ def build(entry: dict) -> list[dict]:
         font, {"wght": (low, default, high)}
     )
     name_regular(font, entry["family"], entry["postscript_name"])
-    font.save(ttf)
-    scratch.unlink()
+    font.save(scratch)
 
-    font = TTFont(ttf, recalcTimestamp=False)
+    font = TTFont(scratch, recalcTimestamp=False)
     font.flavor = "woff2"
     font.save(woff2)
+    font = TTFont(scratch, recalcTimestamp=False)
+    if "app_line" in entry:
+        set_line(font, *entry["app_line"])
+    font.save(ttf)
+    scratch.unlink()
     return [
         {
             "path": str(path.relative_to(FONTS)),
