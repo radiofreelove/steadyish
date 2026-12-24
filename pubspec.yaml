@@ -1,0 +1,19 @@
+name: steadyish_workspace
+description: Root pub workspace for Steadyish, practical lifelines and brief resets for cancer partners and caregivers.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/steadyish_core
+  - packages/steadyish_engine
+  - apps/steadyish_site
+  - apps/steadyish_flutter
+
+# The root lists the engine so `dart run steadyish_engine <command>` works from
+# the repository root, exactly as the docs and CI write it.
+dev_dependencies:
+  steadyish_engine: any
+  lints: ^6.1.0
+  test: ^1.30.0
