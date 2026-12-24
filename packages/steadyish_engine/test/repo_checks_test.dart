@@ -282,7 +282,7 @@ void main() {
     const generated = [
       'config',
       'test_vectors',
-      'apps/steadyish_flutter/lib/generated',
+      'apps/steadyish_flutter/lib/src/generated',
       'apps/steadyish_site/web/styles/tokens.g.css',
       'ios/Steadyish/Generated',
       'ios/Steadyish/Resources/seed_edition.json',

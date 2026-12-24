@@ -23,7 +23,7 @@ void main() {
 
   test('writes the documented files and nothing else', () {
     expect(files.keys.toList()..sort(), [
-      'apps/steadyish_flutter/lib/generated/design_tokens.g.dart',
+      'apps/steadyish_flutter/lib/src/generated/design_tokens.g.dart',
       'apps/steadyish_site/web/styles/tokens.g.css',
       'ios/Steadyish/Generated/SteadyishContract.swift',
       'ios/Steadyish/Resources/seed_edition.json',
@@ -72,7 +72,7 @@ void main() {
 
   test('Flutter carries how each typeface is set', () {
     final dart =
-        files['apps/steadyish_flutter/lib/generated/design_tokens.g.dart']!;
+        files['apps/steadyish_flutter/lib/src/generated/design_tokens.g.dart']!;
     final type = DesignTokens.fromJson(readJson('config/design_tokens.json'))
         .type;
     for (final (name, face) in [

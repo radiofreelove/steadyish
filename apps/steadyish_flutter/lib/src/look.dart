@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
-import '../generated/design_tokens.g.dart';
+import 'generated/design_tokens.g.dart';
 
 /// Every kind of text in the app.
 enum TextKind {

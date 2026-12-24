@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
-import '../generated/design_tokens.g.dart';
 import 'first_that_fits.dart';
+import 'generated/design_tokens.g.dart';
 import 'glyphs.dart';
 import 'look.dart';
 import 'paper.dart';

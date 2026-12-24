@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:steadyish_flutter/generated/design_tokens.g.dart';
+import 'package:steadyish_flutter/src/generated/design_tokens.g.dart';
 
 import 'support/eye_comparator.dart';
 import 'support/repo.dart';
