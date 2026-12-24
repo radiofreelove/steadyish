@@ -636,7 +636,9 @@ final _bannedVendors = RegExp(
 
 final _bannedFiles = RegExp(
   r'\.(?:m4a|wav|aac|mp3|pem|p8|p12|key|mobileprovision|keystore|jks)$'
-  r'|(?:^|/)(?:android|Package\.swift|Podfile|Cartfile|package\.json)(?:/|$)',
+  r'|(?:^|/)(?:android|Package\.swift|Podfile|Cartfile|package\.json)(?:/|$)'
+  // Flutter writes these when its tests start from the top folder.
+  r'|(?:^|/)ios/(?:Flutter|Runner)/',
 );
 
 const _selfPath = 'packages/steadyish_engine/lib/src/check/repo_checks.dart';

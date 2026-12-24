@@ -422,6 +422,8 @@ void main() {
       ('a Swift package', 'ios/project.yml', 'packages:\n  Thing:\n'),
       ('a Swift package file', 'ios/Package.swift', '// swift'),
       ('an Android app', 'apps/x/android/build.gradle', 'x'),
+      ('files that Flutter leaves in ios/', 'ios/Flutter/a.xcconfig', 'x'),
+      ('a Flutter app for iOS', 'ios/Runner/GeneratedPluginRegistrant.m', 'x'),
       ('a recording', 'assets/a.m4a', 'x'),
       ('a signing key file', 'keys/a.pem', 'x'),
     ]) {
