@@ -418,6 +418,17 @@ const _typography = {
   RuleId.formEmojiBanned,
 };
 
+final _summaries = {for (final rule in RuleId.values) rule.summary};
+
+/// A table row without the cells that quote a rule's own summary. "No miracle
+/// cures" would otherwise break the rule it describes.
+String _withoutSummaries(String block) => block.startsWith('|')
+    ? block
+          .split('|')
+          .where((cell) => !_summaries.contains(cell.trim()))
+          .join('|')
+    : block;
+
 List<String> _houseStyle(RepoTree tree) {
   bool isProse(String path) =>
       path.endsWith('.md') && !path.startsWith('prompts/');
@@ -433,7 +444,9 @@ List<String> _houseStyle(RepoTree tree) {
         for (final block in page.blocks)
           // The example table is meant to break the rules.
           if (path != 'wiki/Rules-explained.md' || !block.text.startsWith('|'))
-            for (final finding in RuleEngine.checkSentence(block.text))
+            for (final finding in RuleEngine.checkSentence(
+              _withoutSummaries(block.text),
+            ))
               if (!_notForDocs.contains(finding.rule))
                 '$path:${block.line} rule ${finding.rule.number}, '
                     '${finding.rule.summary} ${finding.detail}',
