@@ -53,6 +53,12 @@ void main() {
     );
   });
 
+  test('this repository passes its own ten checks', () async {
+    final lines = <String>[];
+    final exitCode = await runRepoChecks(repo, lines.add);
+    expect(exitCode, 0, reason: lines.join('\n'));
+  });
+
   test('docs/development.md names every engine command', () async {
     final help = await printed(['help']);
     final commands = [

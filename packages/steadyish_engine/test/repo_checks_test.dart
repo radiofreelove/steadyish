@@ -262,6 +262,19 @@ void main() {
       expect(found.single, startsWith('README.md:3'));
     });
 
+    test(
+      'a table may say what a rule stops, in the words of the rule',
+      () async {
+        const head = '| Rule | What it does |\n| --- | --- |\n';
+        expect(await problems('$head| 23 | No miracle cures. |\n'), isEmpty);
+        expect(
+          await problems('$head| 23 | Our miracle cures work. |\n'),
+          hasLength(1),
+        );
+        expect(await problems('No miracle cures.\n'), hasLength(1));
+      },
+    );
+
     test('leaves the prompts alone, because they list banned words', () async {
       expect(
         await problems('Never write stay strong.\n', path: 'prompts/a.v1.md'),
