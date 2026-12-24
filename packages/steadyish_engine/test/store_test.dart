@@ -264,6 +264,7 @@ void main() {
       )).single;
       expect(row['source_text'], isNull);
       expect(row['source_text_purged_at'], isNotNull);
+      expect(row['pipeline_status'], 'rejected', reason: 'nothing to check');
     });
   });
 

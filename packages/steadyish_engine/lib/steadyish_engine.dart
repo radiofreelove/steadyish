@@ -24,6 +24,7 @@ export 'src/deploy/headers_file.dart';
 export 'src/http/http_call.dart';
 export 'src/http/public_address.dart';
 export 'src/http/safe_http.dart';
+export 'src/pipeline/drop_run.dart';
 export 'src/publish/edition_publisher.dart';
 export 'src/sources/crossref.dart';
 export 'src/sources/page_text.dart';
