@@ -131,16 +131,21 @@ extension JSONValue {
     }
 
     /// Returns a copy with the value at `path` replaced, or taken out if nil.
-    func setting(_ path: ArraySlice<JSONValue>, to value: JSONValue?) throws -> JSONValue {
+    func setting(
+        _ path: ArraySlice<JSONValue>, to value: JSONValue?, isNew: Bool = false
+    ) throws -> JSONValue {
         guard let step = path.first else { return value ?? .null }
         let rest = path.dropFirst()
         switch (self, step) {
         case (.object(var members), .string(let key)):
-            guard let old = members[key] else { throw VectorError("no member \(key)") }
-            members[key] = rest.isEmpty ? value : try old.setting(rest, to: value)
+            let old = members[key]
+            guard (old == nil) == (isNew && rest.isEmpty) else {
+                throw VectorError("\(isNew ? "already a" : "no") member \(key)")
+            }
+            members[key] = rest.isEmpty ? value : try old?.setting(rest, to: value, isNew: isNew)
             return .object(members)
         case (.array(var values), .int(let index)):
-            values[index] = try values[index].setting(rest, to: value)
+            values[index] = try values[index].setting(rest, to: value, isNew: isNew)
             return .array(values)
         default:
             throw VectorError("no such path: \(step)")

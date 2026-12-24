@@ -147,5 +147,119 @@
     "retired_ids": [
       "old-program"
     ]
-  }
+  },
+  "later_fields": [
+    {
+      "name": "the edition",
+      "path": [
+        "a_later_field"
+      ],
+      "value": "text"
+    },
+    {
+      "name": "a weekly card",
+      "path": [
+        "weekly_drop",
+        0,
+        "a_later_field"
+      ],
+      "value": true
+    },
+    {
+      "name": "a takeaway",
+      "path": [
+        "weekly_drop",
+        0,
+        "key_takeaways",
+        0,
+        "a_later_field"
+      ],
+      "value": 4
+    },
+    {
+      "name": "a source",
+      "path": [
+        "weekly_drop",
+        0,
+        "primary_source",
+        "a_later_field"
+      ],
+      "value": 0.5
+    },
+    {
+      "name": "an audit",
+      "path": [
+        "weekly_drop",
+        0,
+        "audit",
+        "a_later_field"
+      ],
+      "value": []
+    },
+    {
+      "name": "a program",
+      "path": [
+        "lifelines",
+        0,
+        "a_later_field"
+      ],
+      "value": {}
+    },
+    {
+      "name": "a reset",
+      "path": [
+        "resets",
+        0,
+        "a_later_field"
+      ],
+      "value": "text"
+    },
+    {
+      "name": "a haptic pattern",
+      "path": [
+        "resets",
+        0,
+        "haptic_pattern",
+        "a_later_field"
+      ],
+      "value": 250
+    },
+    {
+      "name": "a recording",
+      "path": [
+        "resets",
+        0,
+        "audio",
+        "a_later_field"
+      ],
+      "value": "text"
+    },
+    {
+      "name": "a text",
+      "path": [
+        "shield_scripts",
+        0,
+        "a_later_field"
+      ],
+      "value": "text"
+    },
+    {
+      "name": "a prompt",
+      "path": [
+        "still_us_prompts",
+        0,
+        "a_later_field"
+      ],
+      "value": "text"
+    },
+    {
+      "name": "a helpline",
+      "path": [
+        "crisis_helplines",
+        0,
+        "a_later_field"
+      ],
+      "value": "text"
+    }
+  ]
 }
