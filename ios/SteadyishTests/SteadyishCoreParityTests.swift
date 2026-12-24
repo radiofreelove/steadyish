@@ -180,6 +180,7 @@ struct SteadyishCoreParityTests {
         let inFlow = LayoutRules.utilitiesInFlow(scaleMilli: scale)
         #expect(try single == vector["single_column"].flag)
         #expect(try inFlow == vector["utilities_in_flow"].flag)
+        #expect(try LayoutRules.oneBar(width: width) == vector["one_bar"].flag)
         for (value, key) in [
             (LayoutRules.headline(34, scaleMilli: scale), "headline_centi_pt"),
             (LayoutRules.dockLabel(16, scaleMilli: scale), "dock_label_centi_pt"),

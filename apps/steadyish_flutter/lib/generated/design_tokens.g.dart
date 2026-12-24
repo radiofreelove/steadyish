@@ -228,6 +228,9 @@ abstract final class TypeSizes {
   /// `screen_title`.
   static const double screenTitle = 34;
 
+  /// `section_title`.
+  static const double sectionTitle = 27;
+
   /// `card_title`.
   static const double cardTitle = 22;
 

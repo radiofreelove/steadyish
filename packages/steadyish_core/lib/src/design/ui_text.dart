@@ -16,6 +16,12 @@ enum UiText {
   /// Closes a sheet.
   close('Close'),
 
+  /// State of a folded section, for screen readers.
+  folded('Folded'),
+
+  /// State of an unfolded section, for screen readers.
+  unfolded('Unfolded'),
+
   /// Takes something back.
   undo('Undo'),
 
@@ -64,6 +70,9 @@ enum UiText {
   /// Clears the category filter.
   allCategories('All'),
 
+  /// Name of the filter where the categories are a menu.
+  category('Category'),
+
   /// Label over what a program is.
   whatItIs('What it actually is'),
 
@@ -75,6 +84,9 @@ enum UiText {
 
   /// Time to apply.
   minutesToApply('{} min to apply'),
+
+  /// Unfolds the rest of a program.
+  programDetails('What it is and who qualifies'),
 
   /// When the page was last checked.
   lastChecked('Last checked {}'),
@@ -108,11 +120,17 @@ enum UiText {
   /// Length in minutes.
   minutes('{} min'),
 
+  /// Goes back to the list of moments.
+  allResets('All resets'),
+
   /// Label of the pacer for screen readers.
   pacerLabel('Breathing pacer'),
 
-  /// How the pacer works, for screen readers.
-  pacerHint('Touch and hold to start. Lift to pause.'),
+  /// On the stone before the first breath.
+  holdToStart('Hold to start'),
+
+  /// On the stone after the thumb lifts.
+  paused('Paused'),
 
   /// Starts the pacer without holding.
   startHandsFree('Start without holding'),
@@ -159,6 +177,9 @@ enum UiText {
   /// Pauses a clip.
   pause('Pause'),
 
+  /// How far a clip has played.
+  playedOf('{} of {}'),
+
   /// No clip exists yet.
   noRecording('No recording yet. Your device can read this one aloud.'),
 
@@ -174,9 +195,6 @@ enum UiText {
 
   /// Uses the built-in voice.
   readAloud('Read aloud on this device'),
-
-  /// Stops the built-in voice.
-  stopReading('Stop reading'),
 
   /// Heading over the transcript.
   transcript('Every word of it'),
@@ -200,6 +218,15 @@ enum UiText {
 
   /// Where the card is kept.
   staysHere('Stays on this device.'),
+
+  /// Saving failed.
+  notKept('This device is full, so what you add now will not be saved.'),
+
+  /// Short name of the card for today.
+  partToday('Today'),
+
+  /// Short name of the boundary texts.
+  partTexts('Texts'),
 
   /// Empty first line.
   urgentFirst('Something that cannot wait'),
@@ -323,6 +350,14 @@ enum UiText {
 
   /// Version line.
   version('Version {}'),
+
+  /// Credits the typefaces.
+  fontCredit(
+    'Set in Besley and Atkinson Hyperlegible, both under the SIL Open Font License 1.1.',
+  ),
+
+  /// Opens the repository.
+  readTheCode('Read the source code'),
 
   /// Always on the crisis card.
   emergency('If someone is in danger right now, call 911.'),

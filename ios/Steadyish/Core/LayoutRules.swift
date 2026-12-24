@@ -27,6 +27,10 @@ enum LayoutRules {
         scaleMilli > TextScale.utilitiesInFlowAboveMilli
     }
 
+    static func oneBar(width: CGFloat) -> Bool {
+        width >= LayoutLimits.oneBarFrom
+    }
+
     static func dockWidth(width: CGFloat) -> CGFloat {
         min(width - 2 * LayoutLimits.dockMargin, LayoutLimits.dockMaxWidth)
     }

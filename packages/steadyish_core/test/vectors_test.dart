@@ -255,6 +255,7 @@ void main() {
           scaleMilli: scale,
         ),
         'utilities_in_flow': LayoutRules.utilitiesInFlow(scaleMilli: scale),
+        'one_bar': LayoutRules.oneBar(widthPt: width),
         'headline_centi_pt':
             (LayoutRules.headlinePt(basePt: 34, scaleMilli: scale) * 100)
                 .round(),

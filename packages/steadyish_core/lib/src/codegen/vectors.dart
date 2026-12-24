@@ -673,7 +673,7 @@ Object? _design(DesignTokens tokens) => {
         },
   ],
   'layout': [
-    for (final width in [320, 339, 340, 393, 440, 744, 1032])
+    for (final width in [320, 339, 340, 393, 440, 619, 620, 744, 1032])
       for (final scale in [850, 1000, 1500, 1501, 2000, 2001, 3100])
         {
           'width_pt': width,
@@ -683,6 +683,7 @@ Object? _design(DesignTokens tokens) => {
             scaleMilli: scale,
           ),
           'utilities_in_flow': LayoutRules.utilitiesInFlow(scaleMilli: scale),
+          'one_bar': LayoutRules.oneBar(widthPt: width),
           'headline_centi_pt':
               (LayoutRules.headlinePt(basePt: 34, scaleMilli: scale) * 100)
                   .round(),
