@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
-import '../generated/design_tokens.g.dart';
 import 'controls.dart';
+import 'generated/design_tokens.g.dart';
 import 'lifelines_tab.dart';
 import 'look.dart';
 import 'paper.dart';

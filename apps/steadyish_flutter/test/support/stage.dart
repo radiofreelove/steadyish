@@ -4,9 +4,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steadyish_core/steadyish_core.dart';
-import 'package:steadyish_flutter/generated/design_tokens.g.dart';
 import 'package:steadyish_flutter/src/controls.dart';
 import 'package:steadyish_flutter/src/first_that_fits.dart';
+import 'package:steadyish_flutter/src/generated/design_tokens.g.dart';
 import 'package:steadyish_flutter/src/sheets.dart';
 import 'package:steadyish_flutter/steadyish_flutter.dart';
 

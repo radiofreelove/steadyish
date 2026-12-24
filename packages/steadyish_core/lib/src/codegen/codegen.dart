@@ -71,7 +71,7 @@ abstract final class Codegen {
   static Future<Map<String, String>> build(CodegenInputs inputs) async {
     final seedEdition = inputs.seed.toEdition(publishedAt: inputs.seedDate);
     return {
-      'apps/steadyish_flutter/lib/generated/design_tokens.g.dart':
+      'apps/steadyish_flutter/lib/src/generated/design_tokens.g.dart':
           flutterTokens(inputs.tokens),
       'apps/steadyish_site/web/styles/tokens.g.css': cssTokens(inputs.tokens),
       'ios/Steadyish/Generated/SteadyishContract.swift': swiftContract(inputs),
