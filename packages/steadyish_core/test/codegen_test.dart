@@ -70,6 +70,23 @@ void main() {
     expect(css, contains('prefers-contrast: more'));
   });
 
+  test('Flutter carries how each typeface is set', () {
+    final dart =
+        files['apps/steadyish_flutter/lib/generated/design_tokens.g.dart']!;
+    final type = DesignTokens.fromJson(readJson('config/design_tokens.json'))
+        .type;
+    for (final (name, face) in [
+      ('display', type.display),
+      ('body', type.body),
+      ('mono', type.mono),
+    ]) {
+      expect(dart, contains('static const $name = TypeFace('));
+      expect(dart, contains("family: '${face.family}'"));
+      expect(dart, contains('strongWeight: ${face.strongWeight},'));
+      expect(dart, contains('trackingMilliEm: ${face.trackingMilliEm},'));
+    }
+  });
+
   test('Swift carries both keys, the fixed copy and every wire name', () {
     final swift = files['ios/Steadyish/Generated/SteadyishContract.swift']!;
     expect(swift, contains('R0i6h+rhvlTOWOPJ8mvmGQqfnwL6a2X6dIT8TvfCHEw='));

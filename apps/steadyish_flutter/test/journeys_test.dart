@@ -1,0 +1,261 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:steadyish_core/steadyish_core.dart';
+import 'package:steadyish_flutter/src/controls.dart';
+import 'package:steadyish_flutter/src/lifelines_tab.dart';
+import 'package:steadyish_flutter/src/pocket_stone.dart';
+import 'package:steadyish_flutter/steadyish_flutter.dart';
+
+import 'support/repo.dart';
+import 'support/stage.dart';
+
+void main() {
+  testWidgets('finds help from any tab, without a connection', (tester) async {
+    for (final tab in AppTab.values) {
+      final stage = await Stage.open(tester, state: const AppState());
+      await stage.tab(tab);
+      await stage.press(
+        '${UiText.crisisShort.text}. ${AppCopy.crisisLinkLabel}',
+      );
+      expect(find.text(UiText.emergency.text), findsOneWidget);
+      await stage.press(UiText.call988.text);
+      await stage.press(UiText.callHelpline.text);
+      expect(stage.model.opened, ['tel:988', 'tel:888-793-9355']);
+      await stage.press(UiText.close.text);
+      expect(find.text(UiText.emergency.text), findsNothing);
+    }
+  });
+
+  testWidgets('saves a program and finds it again', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.press(UiText.openSaved.fill([0]));
+    expect(find.text(UiText.savedEmpty.text), findsOneWidget);
+    await stage.press(UiText.close.text);
+
+    final program = AppView.lifelines(guide, stage.model.state).first;
+    await stage.press('${UiText.save.text}, ${program.name}');
+    await stage.press(UiText.openSaved.fill([1]));
+    expect(find.byType(ProgramCard).evaluate().last.widget, isA<ProgramCard>());
+    expect(stage.named('${UiText.saved.text}, ${program.name}'), findsWidgets);
+  });
+
+  testWidgets('narrows the guide, and hides what is for parents', (
+    tester,
+  ) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    int shown() => find.byType(ProgramCard).evaluate().length;
+    final all = shown();
+    expect(stage.named(LifelineCategory.kidsAtHome.label), findsNothing);
+    await stage.press(AppCopy.kidsToggleLabel);
+    expect(shown(), greaterThan(all));
+    await stage.press(LifelineCategory.kidsAtHome.label);
+    expect(shown(), lessThan(all));
+    expect(shown(), greaterThan(0));
+    await stage.press(UiText.allCategories.text);
+    await stage.press(AppCopy.kidsToggleLabel);
+    expect(shown(), all);
+  });
+
+  testWidgets('the weekly cards end', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    final headline = guide.weeklyDrop.single.headline;
+    expect(find.text(headline), findsOneWidget);
+    await stage.press(UiText.markRead.text);
+    expect(find.text(headline), findsNothing);
+    expect(find.text(AppCopy.weeklyDropEnd), findsOneWidget);
+    await stage.press(UiText.showDropAgain.text);
+    expect(find.text(headline), findsOneWidget);
+  });
+
+  testWidgets('a thumb on the stone starts the pacer, and lifting it pauses', (
+    tester,
+  ) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.reset(silentReset);
+    final pacer = stage.model.pacer!;
+    final stone = tester.getCenter(
+      find
+          .descendant(
+            of: find.byType(PocketStone),
+            matching: find.byType(Listener),
+          )
+          .first,
+    );
+    final thumb = await tester.startGesture(stone);
+    await tester.pump();
+    expect(pacer.isHeld, isTrue);
+    await tester.pump(Duration(milliseconds: pacer.pattern.inhaleMs + 50));
+    expect(find.text(UiText.breatheIn.text), findsNothing);
+
+    await thumb.moveBy(const Offset(0, -60));
+    await tester.pump();
+    expect(pacer.stage, PacerStage.running, reason: 'thumbs wander');
+
+    await thumb.up();
+    await tester.pump();
+    expect(find.text(UiText.paused.text), findsOneWidget);
+    expect(pacer.frame.phase, HapticPhase.inhale);
+    await stage.press(UiText.startOver.text);
+    expect(find.text(UiText.holdToStart.text), findsOneWidget);
+  });
+
+  testWidgets('the pacer finishes by itself and then waits', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.reset(silentReset);
+    await stage.press(UiText.startHandsFree.text);
+    final pattern = stage.model.pacer!.pattern;
+    for (var breath = 0; breath < pattern.cycles; breath++) {
+      await tester.pump(Duration(milliseconds: pattern.cycleMs + 1));
+    }
+    expect(find.text(UiText.pacerDone.text), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.binding.transientCallbackCount, 0, reason: 'no clock runs');
+  });
+
+  testWidgets('today is two urgent things, one to hand off, one to let go', (
+    tester,
+  ) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.tab(AppTab.shield);
+    Finder field(UiText hint) =>
+        find.byWidgetPredicate((w) => w is LineField && w.label == hint.text);
+    await tester.enterText(
+      find.descendant(
+        of: field(UiText.urgentFirst),
+        matching: find.byType(EditableText),
+      ),
+      'Refill the prescription',
+    );
+    await tester.pump();
+    await stage.press('Refill the prescription');
+    expect(stage.model.state.personal.triage.first.done, isTrue);
+    expect(find.byType(LineField), findsNWidgets(4));
+
+    await stage.press(UiText.resetTomorrow.text);
+    expect(stage.model.state.personal.triage.isBlank, isTrue);
+    await stage.press(UiText.undo.text);
+    expect(
+      stage.model.state.personal.triage.first.text,
+      'Refill the prescription',
+    );
+  });
+
+  testWidgets('Return finishes a line instead of adding one', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.tab(AppTab.shield);
+    final field = find.byType(EditableText).first;
+    await tester.enterText(field, 'Call the school\n');
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(field).controller.text,
+      'Call the school',
+    );
+    expect(tester.widget<EditableText>(field).focusNode.hasFocus, isFalse);
+  });
+
+  testWidgets('fills the names into a text and copies it', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.shield(UiText.partTexts);
+    final script = guide.shieldScripts.firstWhere(
+      (s) => s.body.contains(ScriptToken.partner.placeholder),
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is LineField && w.label == UiText.partnerName.text,
+        ),
+        matching: find.byType(EditableText),
+      ),
+      'Robin',
+    );
+    await tester.pump();
+    await stage.press('${UiText.copyText.text}, ${script.title}');
+    expect(stage.model.copied.single, contains('Robin'));
+    expect(
+      stage.model.copied.single,
+      isNot(contains(ScriptToken.partner.placeholder)),
+    );
+    expect(find.text(AppCopy.scriptCopied), findsOneWidget);
+  });
+
+  testWidgets('skips a question that is no good today', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.shield(UiText.stillUsTitle);
+    String title() => guide.stillUsPrompts
+        .map((p) => p.title)
+        .firstWhere((t) => find.text(t).evaluate().isNotEmpty);
+    final first = title();
+    await stage.press(UiText.anotherPrompt.text);
+    expect(title(), isNot(first));
+  });
+
+  testWidgets('comfort settings change the page at once', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    Look look() => tester.widget<LookScope>(find.byType(LookScope)).look;
+    double dockLeft() =>
+        tester.getTopLeft(find.text(UiText.about.text).first).dx;
+    final before = dockLeft();
+    await stage.press(UiText.comfort.text);
+    await stage.press(PaletteId.eveningHighContrast.label);
+    expect(look().palette, PaletteId.eveningHighContrast);
+    await stage.press(UiText.sizeLargest.text);
+    expect(look().scaleMilli, 1400);
+    await stage.press(UiText.leftThumb.text);
+    await stage.press(UiText.close.text);
+    expect(dockLeft(), greaterThan(before));
+    expect(find.text(AppCopy.tabLifelines), findsWidgets);
+  });
+
+  testWidgets('without a choice, light and contrast follow the device', (
+    tester,
+  ) async {
+    for (final (isDark, moreContrast, palette) in [
+      (false, false, PaletteId.daylight),
+      (true, false, PaletteId.evening),
+      (false, true, PaletteId.daylightHighContrast),
+      (true, true, PaletteId.eveningHighContrast),
+    ]) {
+      await Stage.open(tester, isDark: isDark, moreContrast: moreContrast);
+      expect(
+        tester.widget<LookScope>(find.byType(LookScope)).look.palette,
+        palette,
+      );
+    }
+  });
+
+  testWidgets('names Amanda, Chairside and the limits of all this', (
+    tester,
+  ) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.press(UiText.about.text);
+    for (final line in [
+      AppCopy.dedicationHeader,
+      AppCopy.dedicationBody,
+      AppCopy.companionNod,
+      AppCopy.disclaimer,
+    ]) {
+      expect(find.text(line), findsOneWidget);
+    }
+  });
+
+  testWidgets('says so when a saved program has closed', (tester) async {
+    final gone = guide.lifelines.first.id;
+    final stage = await Stage.open(
+      tester,
+      state: AppState(personal: PersonalState(savedLifelines: [gone])),
+    );
+    stage.model.send(ApplyEdition(dropIds: const [], retiredIds: [gone]));
+    await tester.pump();
+    expect(find.text(UiText.retiredOne.text), findsOneWidget);
+    await stage.press(UiText.gotIt.text);
+    expect(find.text(UiText.retiredOne.text), findsNothing);
+  });
+
+  testWidgets('a second tap on Resets goes back to the list', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.reset(silentReset);
+    expect(find.byType(PocketStone), findsOneWidget);
+    await stage.press(AppCopy.tabResets);
+    expect(find.byType(PocketStone), findsNothing);
+  });
+}
