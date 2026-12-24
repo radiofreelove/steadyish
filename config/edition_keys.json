@@ -1,0 +1,9 @@
+{
+  "algorithm": "ed25519",
+  "active_key_id": "2027-01",
+  "next_key_id": "2027-02",
+  "keys": {
+    "2027-01": "R0i6h+rhvlTOWOPJ8mvmGQqfnwL6a2X6dIT8TvfCHEw=",
+    "2027-02": "CC04FwesM/TYQdhEkOP0iL6lQJWDPUaRywD6l6jc4w0="
+  }
+}

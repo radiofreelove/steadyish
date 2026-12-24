@@ -1,0 +1,92 @@
+{
+  "verified_on": "2026-12-24",
+  "pricing_notes": "Uses the standard pricing that starts 2027-01-01 for gemini-3.8-flash-tts ($1.00 per 1M text tokens in, $18.00 per 1M audio tokens out, 25 audio tokens per second), so the budget guard never counts too little after that date.",
+  "token_limit_notes": "Google counts thinking tokens toward max_output_tokens. A reply that hits the limit comes back incomplete and is still billed, so the limits below leave room for thinking and still fit inside the per-call caps.",
+  "retention_notes": "store=false keeps our calls out of Google's interaction history. Google still keeps paid-tier prompts and outputs for 55 days to police misuse, and there is no switch for that.",
+  "gemini_spend_caps_micro_usd": {
+    "currency": "USD_MICRO_1E6",
+    "gcp_project_id": "gen-lang-client-0965078933",
+    "api_key_label": "Steadyish",
+    "shared_ultra_pool_micro_usd": 40000000,
+    "shared_ai_studio_project_cap_micro_usd": 20000000,
+    "shared_project_rpm_quota": 15,
+    "client_rpm_limit": 10,
+    "monthly_hard_stop_micro_usd": 10000000,
+    "monthly_warn_micro_usd": 8000000,
+    "daily_hard_stop_micro_usd": 600000,
+    "bootstrap_day_hard_stop_micro_usd": 1500000,
+    "per_call_helium_hard_stop_micro_usd": 50000,
+    "per_call_tts_hard_stop_micro_usd": 150000,
+    "max_tts_clips_per_run": 3
+  },
+  "cloudflare_neuron_budget": {
+    "daily_free_quota_neurons": 10000,
+    "daily_soft_stop_neurons": 8000
+  },
+  "roles": {
+    "triage": {
+      "provider": "google_gemini",
+      "endpoint": "https://generativelanguage.googleapis.com/v1/interactions",
+      "model_id": "gemini-helium",
+      "store": false,
+      "thinking_level": "low",
+      "max_output_tokens": 1200,
+      "price_micro_usd_per_1m_input": 1500000,
+      "price_micro_usd_per_1m_output_and_thought": 7500000,
+      "daily_call_cap": 20
+    },
+    "draft": {
+      "provider": "google_gemini",
+      "endpoint": "https://generativelanguage.googleapis.com/v1/interactions",
+      "model_id": "gemini-helium",
+      "store": false,
+      "thinking_level": "medium",
+      "max_output_tokens": 4096,
+      "price_micro_usd_per_1m_input": 1500000,
+      "price_micro_usd_per_1m_output_and_thought": 7500000,
+      "daily_call_cap": 8
+    },
+    "tts_voice": {
+      "provider": "google_gemini",
+      "endpoint": "https://generativelanguage.googleapis.com/v1beta/interactions",
+      "model_id": "gemini-3.8-flash-tts",
+      "store": false,
+      "voice_id": "steadyish-dry-warm-v1",
+      "prebuilt_voice": "Charon",
+      "style": "warm, dry, grounded podcast host speaking quietly to a smart 40-year-old friend, unhurried conversational cadence, zero breathy spa whispering, zero cheerleader tone",
+      "max_output_tokens": 6500,
+      "audio_tokens_per_second": 25,
+      "price_micro_usd_per_1m_text_input": 1000000,
+      "price_micro_usd_per_1m_audio_output": 18000000,
+      "max_clip_seconds": 260,
+      "max_clip_bytes": 1500000,
+      "daily_call_cap": 12
+    },
+    "audit_quotes": {
+      "provider": "cloudflare_workers_ai",
+      "model_id": "@cf/meta/llama-4-scout-17b-16e-instruct",
+      "response_format_mode": "json_schema",
+      "neurons_per_m_input": 24545,
+      "neurons_per_m_output": 77273,
+      "fallback_model_id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "fallback_neurons_per_m_input": 26668,
+      "fallback_neurons_per_m_output": 204805,
+      "max_output_tokens": 1000,
+      "temperature_milli": 0,
+      "daily_call_cap": 8
+    },
+    "audit_skeptic_safety": {
+      "provider": "cloudflare_workers_ai",
+      "model_id": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+      "response_format_mode": "guided_json",
+      "neurons_per_m_input": 31876,
+      "neurons_per_m_output": 50488,
+      "fallback_model_id": "@cf/openai/gpt-oss-20b",
+      "fallback_neurons_per_m_input": 18182,
+      "fallback_neurons_per_m_output": 27273,
+      "max_output_tokens": 750,
+      "temperature_milli": 0,
+      "daily_call_cap": 8
+    }
+  }
+}

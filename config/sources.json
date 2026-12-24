@@ -1,0 +1,107 @@
+{
+  "sources": [
+    {
+      "id": "triage_cancer_rss",
+      "kind": "rss",
+      "url": "https://triagecancer.org/feed",
+      "publisher": "Triage Cancer",
+      "days": 30,
+      "max_items": 15,
+      "license_tier": "copyrighted_excerpt",
+      "item_kind": "policy",
+      "must_match_any": []
+    },
+    {
+      "id": "pubmed_psycho_oncology",
+      "kind": "pubmed",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",
+      "publisher": "PubMed",
+      "query": "(\"Psychooncology\"[ta] OR \"Support Care Cancer\"[ta] OR \"J Pain Symptom Manage\"[ta] OR \"JCO Oncol Pract\"[ta] OR \"J Cancer Surviv\"[ta] OR \"Cancer Nurs\"[ta] OR \"JAMA\"[ta] OR \"J Clin Oncol\"[ta]) AND (caregiver[tiab] OR caregivers[tiab] OR \"care partner\"[tiab] OR spouse[tiab] OR partner[tiab] OR dyadic[tiab] OR scanxiety[tiab]) AND (cancer[tiab] OR oncology[tiab] OR neoplasms[mh]) AND (randomized[tiab] OR randomised[tiab] OR \"systematic review\"[tiab] OR \"meta-analysis\"[tiab] OR ACT[tiab] OR mindfulness[tiab] OR \"breathing\"[tiab] OR \"financial toxicity\"[tiab] OR respite[tiab]) NOT (mice[tiab] OR rats[tiab] OR protocol[ti] OR \"published erratum\"[pt] OR letter[pt])",
+      "days": 30,
+      "max_items": 25,
+      "license_tier": "abstract_only",
+      "item_kind": "study",
+      "must_match_any": []
+    },
+    {
+      "id": "pubmed_caregiver_supportive",
+      "kind": "pubmed",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",
+      "publisher": "PubMed",
+      "query": "(\"Support Care Cancer\"[ta] OR \"J Pain Symptom Manage\"[ta] OR \"JCO Oncol Pract\"[ta] OR \"Psychooncology\"[ta] OR \"J Cancer Surviv\"[ta]) AND (\"family caregiver\"[tiab] OR \"family caregivers\"[tiab] OR \"informal caregiver\"[tiab] OR \"informal caregivers\"[tiab] OR \"caregiver burden\"[tiab] OR \"care partner\"[tiab] OR \"care partners\"[tiab] OR spouses[tiab] OR couples[tiab]) AND (sleep[tiab] OR respite[tiab] OR employment[tiab] OR leave[tiab] OR \"financial toxicity\"[tiab] OR coping[tiab] OR support[tiab] OR intervention[tiab]) NOT (protocol[ti] OR \"published erratum\"[pt] OR letter[pt] OR comment[pt])",
+      "days": 30,
+      "max_items": 25,
+      "license_tier": "abstract_only",
+      "item_kind": "study",
+      "must_match_any": []
+    },
+    {
+      "id": "europe_pmc_caregiver_oa",
+      "kind": "europe_pmc",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+      "publisher": "Europe PMC",
+      "query": "OPEN_ACCESS:y AND SRC:MED AND (TITLE:(caregiver OR \"care partner\" OR spouse OR dyadic OR scanxiety) OR ABSTRACT:(caregiver OR \"care partner\" OR dyadic)) AND (ABSTRACT:(cancer OR oncology OR chemotherapy)) AND (PUB_TYPE:\"Randomized Controlled Trial\" OR PUB_TYPE:\"Systematic Review\" OR ABSTRACT:mindfulness OR ABSTRACT:ACT OR ABSTRACT:\"financial toxicity\") NOT TITLE:protocol",
+      "days": 30,
+      "max_items": 20,
+      "license_tier": "open_access",
+      "item_kind": "study",
+      "must_match_any": []
+    },
+    {
+      "id": "nci_caregiver_updates",
+      "kind": "rss",
+      "url": "https://www.cancer.gov/publishedcontent/rss/news-events/cancer-currents-blog.rss",
+      "publisher": "National Cancer Institute",
+      "days": 30,
+      "max_items": 20,
+      "license_tier": "public_domain",
+      "item_kind": "policy",
+      "must_match_any": [
+        "caregiver",
+        "care partner",
+        "family member",
+        "spouse",
+        "distress",
+        "financial toxicity",
+        "financial hardship",
+        "paid leave",
+        "insurance"
+      ]
+    },
+    {
+      "id": "pan_fund_status",
+      "kind": "fund_status",
+      "url": "https://www.panfoundation.org/",
+      "publisher": "PAN Foundation",
+      "days": 30,
+      "max_items": 1,
+      "license_tier": "status_only",
+      "item_kind": "grant",
+      "lifeline_id": "pan-foundation",
+      "must_match_any": []
+    },
+    {
+      "id": "healthwell_fund_status",
+      "kind": "fund_status",
+      "url": "https://www.healthwellfoundation.org/",
+      "publisher": "HealthWell Foundation",
+      "days": 30,
+      "max_items": 1,
+      "license_tier": "status_only",
+      "item_kind": "grant",
+      "lifeline_id": "healthwell-foundation",
+      "must_match_any": []
+    },
+    {
+      "id": "lifelines_intake_probe",
+      "kind": "lifelines_probe",
+      "url": "https://readsteadyish.com/field-guide",
+      "publisher": "Steadyish",
+      "days": 7,
+      "max_items": 24,
+      "license_tier": "status_only",
+      "item_kind": "grant",
+      "must_match_any": []
+    }
+  ]
+}

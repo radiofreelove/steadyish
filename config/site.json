@@ -1,0 +1,26 @@
+{
+  "app_name": "Steadyish",
+  "app_store_name": "Steadyish: Caregiver Reset",
+  "app_store_subtitle": "Lifelines & calm for skeptics",
+  "canonical_origin": "https://readsteadyish.com",
+  "preview_origin": "https://preview.readsteadyish.com",
+  "edition_feed_url": "https://readsteadyish.com/edition/v1/latest.json",
+  "audio_url_prefix": "https://readsteadyish.com/audio/v1/",
+  "ios_bundle_id": "com.readsteadyish.app",
+  "editorial_contact": "editorial@readsteadyish.com",
+  "security_contact": "security@readsteadyish.com",
+  "privacy_contact": "privacy@readsteadyish.com",
+  "repository_url": "https://github.com/radiofreelove/steadyish",
+  "companion_name": "Chairside",
+  "companion_url": "https://readchairside.com",
+  "gcp_project_id": "gen-lang-client-0965078933",
+  "security_txt_expires": "2027-12-01T00:00:00Z",
+  "cloudflare": {
+    "account_id": "92589f29386406d94475e596ed8c09b8",
+    "site_worker": "steadyish-site",
+    "edition_worker": "steadyish-edition",
+    "d1_database_name": "steadyish-state",
+    "d1_database_id": "fc261345-08e9-4b28-996d-ee11d4a0d070",
+    "compatibility_date": "2026-12-01"
+  }
+}

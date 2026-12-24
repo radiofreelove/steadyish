@@ -1,0 +1,380 @@
+[
+  {
+    "id": "parked-car-before-clinic",
+    "situation": "parked_car_before_clinic",
+    "title": "Level P3, engine off",
+    "subtitle": "90 seconds before you walk into the building",
+    "duration_seconds": 95,
+    "evidence_mechanism": "cyclic_sighing_rct",
+    "skeptic_note": "In a 28-day trial of mostly healthy young adults, not cancer caregivers, five minutes a day of double-inhale, slow-exhale breathing lifted mood and slowed breathing more than mindfulness meditation did. This is 90 seconds, so think of it as a sample, not the dose they tested.",
+    "citation_url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+    "haptic_pattern": {
+      "cycles": 9,
+      "inhale_ms": 2000,
+      "top_up_inhale_ms": 1000,
+      "exhale_ms": 6000,
+      "pause_ms": 1000,
+      "intensity_milli": 550
+    },
+    "transcript": [
+      "Okay. Engine's off. You have about ninety seconds before anyone needs you to find an elevator.",
+      "Keep your eyes open if closing them feels weird. Pick something boring to look at. The concrete pillar is fine.",
+      "Breathe in through your nose. Before you let it go, sneak in one more little sip of air on top. Now a long, slow breath out through your mouth, like you're fogging up a window.",
+      "Again. In. One more sip. And a long way out.",
+      "You don't have to feel calm. Nobody is grading this. You're giving your body one slow thing to do before it walks into a fast building.",
+      "In. Sip. And out.",
+      "Let your hands come off the wheel. Unstick your tongue from the roof of your mouth, where it has apparently been living since Tuesday.",
+      "In. Sip. And out. Two more of those, at your own speed.",
+      "Good enough. Now the practical stuff. Parking ticket. Phone. The folder with all the paper in it. Take a picture of the sign that says which level you're on, because you won't remember later.",
+      "You know where the door is. You can walk at a normal speed."
+    ]
+  },
+  {
+    "id": "waiting-on-scan-results",
+    "situation": "waiting_on_scan_results",
+    "title": "MyChart is open, breath is shallow",
+    "subtitle": "3 minutes to unhook from disaster-movie brain",
+    "duration_seconds": 180,
+    "evidence_mechanism": "act_cognitive_defusion",
+    "skeptic_note": "ACT does not pretend the scan is fine; it helps you notice the disaster movie as a movie. A 2025 review of eight caregiver trials found it eased anxiety and depression, though those were full courses, not three minutes in a chair.",
+    "citation_url": "https://doi.org/10.1038/s41598-025-07280-3",
+    "haptic_pattern": {
+      "cycles": 15,
+      "inhale_ms": 4000,
+      "top_up_inhale_ms": 0,
+      "exhale_ms": 6000,
+      "pause_ms": 2000,
+      "intensity_milli": 480
+    },
+    "transcript": [
+      "So the portal is open, and you've refreshed it so many times that your thumb does it without you.",
+      "Put the phone face down for three minutes. Whatever is in there, or isn't, will still be there when you pick it up.",
+      "Right now your brain is probably running a movie. There's a hospital hallway in it. Maybe a phone call. Brains do this. They would take a terrible ending over no ending at all, so they write you one.",
+      "You don't have to argue with the movie, and you don't have to swap in a cheerful one. See if you can notice that it's a movie, and that you're in a chair.",
+      "Here's something to try. Take the loudest thought in there and put five words in front of it. I'm having the thought that. So, this is going to be bad, becomes, I'm having the thought that this is going to be bad.",
+      "Say it in your head once. Slowly.",
+      "It's the same fear, a few inches farther away. A few inches is what we're after.",
+      "Breathe in for four. And out for six.",
+      "If this scene had a title, what would it be? The One With the Phone Call, maybe. You've seen it before. You could probably do the dialogue.",
+      "In for four. Out for six.",
+      "When the next thought turns up, give it the same treatment. I'm having the thought that I should have pushed for an earlier appointment. I'm having the thought that everyone else handles this better. Okay. Noted. Those are thoughts. The scan hasn't said anything.",
+      "In for four. Out for six.",
+      "Feel where your weight is. On the chair, or the edge of the tub, or wherever you went to be alone with this.",
+      "You still don't know, and not knowing is lousy. You can not know and drink a glass of water. You can not know and fold a towel.",
+      "If you're going to check again, pick a time. Twenty minutes from now, say. Set an alarm for it, so you don't have to be the alarm.",
+      "One more. In for four. And a slow way out."
+    ]
+  },
+  {
+    "id": "snapped-over-dishes",
+    "situation": "snapped_over_dishes",
+    "title": "You snapped over something tiny",
+    "subtitle": "2 minutes for threat-system biology and a clean repair",
+    "duration_seconds": 120,
+    "evidence_mechanism": "threat_system_compassion",
+    "skeptic_note": "Chronic caregiving keeps stress high and self-judgment loud. In a 2026 study of 312 cancer caregivers, self-compassion tracked with lower reported burden, though cross-sectional data cannot prove cause.",
+    "citation_url": "https://doi.org/10.1186/s12912-026-04584-1",
+    "haptic_pattern": {
+      "cycles": 10,
+      "inhale_ms": 4000,
+      "top_up_inhale_ms": 0,
+      "exhale_ms": 6000,
+      "pause_ms": 2000,
+      "intensity_milli": 500
+    },
+    "transcript": [
+      "Right. So you just lost it over a spatula.",
+      "Nobody is bleeding, and it was never about the spatula.",
+      "Your body has been on guard for weeks. It's been listening for coughs and phone calls, on four hours of sleep and some cereal. Then somebody put the wrong thing in the wrong drawer, and an alarm that was already half pulled went off.",
+      "That explains it. It doesn't get you out of the apology, and we'll get there in a minute.",
+      "Put both hands flat on the counter. Breathe in for four. And out for six.",
+      "There may be a voice telling you that you're a terrible person who yells at someone with cancer. Think about what you'd say to a friend who did exactly this. Probably something like, you're exhausted, go say sorry, and eat a sandwich. You're allowed to take your own advice.",
+      "In for four. Out for six.",
+      "Okay, the repair. Keep it short, and leave out the word but. I snapped at you about the dishes. That wasn't fair. I'm sorry. I'm worn out, and that isn't your fault.",
+      "Then stop talking. No closing argument. They don't have to make you feel better about it.",
+      "In for four. Out for six.",
+      "Go say it now, while it's still small. You can do the spatula later."
+    ]
+  },
+  {
+    "id": "two-forty-am-doomscroll",
+    "situation": "two_forty_am_doomscroll",
+    "title": "2:40 AM survival-curve spiral",
+    "subtitle": "2-minute phone-down circuit breaker",
+    "duration_seconds": 130,
+    "evidence_mechanism": "cbt_i_stimulus_control",
+    "skeptic_note": "Five-year survival numbers online mostly describe people diagnosed years ago. A small trial tested CBT-I, a sleep program that keeps screens and worry out of bed, with cancer caregivers; it was preliminary, and this is one borrowed step.",
+    "citation_url": "https://doi.org/10.1017/s1478951520001017",
+    "haptic_pattern": {
+      "cycles": 11,
+      "inhale_ms": 3000,
+      "top_up_inhale_ms": 0,
+      "exhale_ms": 7000,
+      "pause_ms": 1500,
+      "intensity_milli": 400
+    },
+    "transcript": [
+      "It's two forty in the morning, and you're reading survival statistics in the dark with one eye closed.",
+      "It probably feels like homework. One more table and you'll be ready.",
+      "A couple of things about those numbers. A five-year figure describes people who were diagnosed at least five years ago, with whatever treatment they had then. And it describes a crowd. It can't pick one person out of it, and the person you're worried about is most likely asleep three feet away.",
+      "Also, you're tired, and tired people read fine print badly. Daytime you is better at this. Daytime you can also call the nurse.",
+      "So put the phone face down. Across the room, if you can stand it.",
+      "Breathe in for three. And out for seven, slow enough to be a little boring.",
+      "Again. In for three. Out for seven.",
+      "If there's one question you really want answered, write it on paper. One line. It'll keep until morning, and the care team is a better place for it than a forum thread from 2014.",
+      "In for three. Out for seven.",
+      "If you're still wide awake in a while, get up. Sit somewhere dim and dull. Come back to bed when your eyes get heavy. The bed is for sleeping. The research department is closed.",
+      "In for three. Out for seven. Nobody is going to post the answer tonight."
+    ]
+  },
+  {
+    "id": "insurance-hold-music",
+    "situation": "insurance_hold_music",
+    "title": "On hold with prior auth (minute 38)",
+    "subtitle": "90 seconds to drop your shoulders off your ears",
+    "duration_seconds": 90,
+    "evidence_mechanism": "somatic_pmr",
+    "skeptic_note": "Brief tension-and-release gives pent-up jaw and shoulder tension an exit while hold music loops. A small oncology-caregiver pilot trial found it feasible and useful for building confidence with relaxation.",
+    "citation_url": "https://doi.org/10.1177/15347354221098984",
+    "haptic_pattern": {
+      "cycles": 6,
+      "inhale_ms": 4000,
+      "top_up_inhale_ms": 0,
+      "exhale_ms": 7000,
+      "pause_ms": 3000,
+      "intensity_milli": 620
+    },
+    "transcript": [
+      "Still on hold. Put them on speaker and turn it down until the flute is somebody else's problem.",
+      "We're going to use the wait. You'll squeeze something, then let it go. If any part of you already hurts, skip that part.",
+      "Start with your fists. Squeeze like you're holding the prior authorization form. Five, four, three, two, one. And drop it. Let your fingers uncurl on their own.",
+      "Shoulders. Pull them up to your ears. You may find they were already there. Hold. And let them fall, like a bag of groceries.",
+      "Jaw. Teeth together, gently, because nobody needs a dental claim on top of this. Hold. And let go, so there's a little gap.",
+      "One long breath out.",
+      "Fists again, while the recording tells you how important your call is. Squeeze. Hold. And let go.",
+      "Before a person picks up, get a piece of paper and leave room for three things. Today's date. The name of whoever answers. The reference number for the call.",
+      "You'll want that later. You're getting good at this, and I'm sorry you have to be."
+    ]
+  },
+  {
+    "id": "after-bad-news",
+    "situation": "after_bad_news",
+    "title": "Right after a rough appointment",
+    "subtitle": "2 minutes of zero-fixing grounding",
+    "duration_seconds": 140,
+    "evidence_mechanism": "act_cognitive_defusion",
+    "skeptic_note": "You do not have to solve next month in the hallway. ACT-informed grounding anchors attention to physical weight, cool air, and the next single ordinary hour instead of demanding fake optimism.",
+    "citation_url": "https://doi.org/10.1038/s41598-025-07280-3",
+    "haptic_pattern": {
+      "cycles": 12,
+      "inhale_ms": 3000,
+      "top_up_inhale_ms": 1000,
+      "exhale_ms": 6000,
+      "pause_ms": 1500,
+      "intensity_milli": 460
+    },
+    "transcript": [
+      "You don't have to do anything with what you just heard. Not for the next two minutes.",
+      "Find something solid. A wall, a bench, the side of the car. Let it hold some of your weight.",
+      "Look at three ordinary things. A door handle. Somebody's coffee. The sign about parking validation.",
+      "Breathe in. One small extra sip at the top. And a long breath out.",
+      "Your mind may already be in next March, making lists and working out who to tell. Let it talk. You don't have to go with it.",
+      "Feel your feet in your shoes. Feel the air, if it's cold in here. Hospitals are always cold.",
+      "In. A little more. And out.",
+      "If you're crying, fine. If you feel nothing at all, that's fine too. Plenty of people go numb first and come apart at a red light on Thursday. There's no correct order.",
+      "In. A little more. And out.",
+      "The next hour only has a few jobs in it. Get to the car. Drink some water. Work out whether anyone needs a text tonight, or whether it can wait until morning. It can usually wait until morning.",
+      "If you missed half of what they said, most people do. Write down the one thing you heard, and call tomorrow for the rest.",
+      "In. And a long way out.",
+      "When you're ready, stand up. You can hold somebody's hand, or you can hold the parking ticket. One door at a time."
+    ]
+  },
+  {
+    "id": "infusion-bay-restless",
+    "situation": "infusion_bay_restless",
+    "title": "Restless in the second chair",
+    "subtitle": "Silent thumb-stone pacer (mute can stay on)",
+    "duration_seconds": 150,
+    "evidence_mechanism": "cyclic_sighing_rct",
+    "skeptic_note": "Gives fidgety hands a quiet physical rhythm while someone you love naps nearby. Based on brief structured breathing tested in healthy adults, not specifically in infusion bays.",
+    "citation_url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+    "haptic_pattern": {
+      "cycles": 15,
+      "inhale_ms": 2000,
+      "top_up_inhale_ms": 1000,
+      "exhale_ms": 6000,
+      "pause_ms": 1000,
+      "intensity_milli": 420
+    },
+    "transcript": [
+      "This one is for the second chair. The one that doesn't recline and didn't come with a blanket.",
+      "You've read every poster. You know which drawer squeaks. The person you came with is asleep, or doing a good impression of it, and your knee has been bouncing for an hour.",
+      "Rest your thumb on the stone, or follow the ring. Nobody can tell. You look like someone checking a score.",
+      "In through the nose. A little sip more. And a long, quiet breath out.",
+      "You don't have to clear your head. Let it wander off and count ceiling tiles. When you notice it's gone, come back to your thumb.",
+      "In. A little more. And out.",
+      "The knee can stop if it wants to. If it doesn't, let it bounce. It's doing its best.",
+      "In. A little more. And out.",
+      "You may have a feeling that you ought to be doing something more useful than sitting here. Somebody opened their eyes a while ago, saw you, and closed them again. That was useful.",
+      "In. A little more. And out.",
+      "Stay on this as long as you like. When you're done, go find the good vending machine. Every floor has one. If what you buy smells like anything, eat it in the hallway.",
+      "And check the time on your parking."
+    ]
+  },
+  {
+    "id": "guilt-about-taking-a-break",
+    "situation": "guilt_about_taking_a_break",
+    "title": "Out for 40 minutes, feeling guilty",
+    "subtitle": "90 seconds to drop the martyr reflex",
+    "duration_seconds": 100,
+    "evidence_mechanism": "threat_system_compassion",
+    "skeptic_note": "Self-blame piles on top of already heavy care work. Stepping out for coffee or a lift is maintenance, not betrayal, though cross-sectional caregiver surveys cannot prove a quick break alone prevents burnout.",
+    "citation_url": "https://doi.org/10.1186/s12912-026-04584-1",
+    "haptic_pattern": {
+      "cycles": 8,
+      "inhale_ms": 4000,
+      "top_up_inhale_ms": 0,
+      "exhale_ms": 6000,
+      "pause_ms": 2000,
+      "intensity_milli": 500
+    },
+    "transcript": [
+      "You're out. Forty minutes, maybe less. And you've spent the first ten of them feeling like you left a baby on a bus.",
+      "So check the facts. Is somebody with them, or are they okay alone for a bit? Is your ringer on? Good. Then there's no emergency here, only a habit that sounds like one.",
+      "Put your feet flat. Breathe in for four. And out for six.",
+      "Nurses get breaks. Bus drivers get breaks. It's in the contract, because tired people make mistakes. You didn't get a contract, so you have to write that part in yourself.",
+      "In for four. Out for six.",
+      "If the guilt keeps talking, be polite to it. I know. I'd rather we were all fine, too. I'm going to drink this while it's hot, and then I'm going home.",
+      "In for four. Out for six.",
+      "You don't have to make this time count, and you don't have to come back glowing. Sit in the car with the seat back. Walk around the block the long way. Stare at the good olives in the grocery store.",
+      "You'll be home soon, and slightly easier to live with."
+    ]
+  },
+  {
+    "id": "sunday-dread",
+    "situation": "sunday_dread",
+    "title": "Sunday 7 PM infusion-week dread",
+    "subtitle": "2-minute week-shrinking reset",
+    "duration_seconds": 135,
+    "evidence_mechanism": "dyadic_coping",
+    "skeptic_note": "A 2021 meta-analysis links shared dyadic coping in couples facing cancer with steadier emotional functioning. Shrink the week to the next concrete block and trade one non-medical question tonight.",
+    "citation_url": "https://doi.org/10.3389/fpsyg.2020.594015",
+    "haptic_pattern": {
+      "cycles": 11,
+      "inhale_ms": 4000,
+      "top_up_inhale_ms": 0,
+      "exhale_ms": 6000,
+      "pause_ms": 2000,
+      "intensity_milli": 500
+    },
+    "transcript": [
+      "Sunday, around seven. The week is standing in the doorway with its coat on.",
+      "Let's make it smaller. One breath first. In for four. And out for six.",
+      "You're probably carrying all of it at once. The appointment, the drive, the thing you promised at work, what everybody is going to eat. Your head keeps going over it so you won't forget.",
+      "So give your head a receipt. Grab any piece of paper and write down tomorrow. Only tomorrow. Where does each of you have to be, and when?",
+      "Wednesday can wait in the hall.",
+      "In for four. Out for six.",
+      "Look at the list and find one thing that somebody else could do. The grocery run. The trash bins. A friend asked how they could help, and they meant it. There are texts for that in Shield, if you're sick of finding the words.",
+      "In for four. Out for six.",
+      "If your person is around, ask them one question tonight that has nothing to do with any of this. Worst haircut of your life. Who plays you in the movie.",
+      "Then each of you name one thing about tomorrow you're not looking forward to. You don't have to fix it. You both know it now, and that's enough for a Sunday.",
+      "In for four. Out for six.",
+      "Leave the paper where you'll see it in the morning. Then go watch something dumb."
+    ]
+  },
+  {
+    "id": "before-sleep",
+    "situation": "before_sleep",
+    "title": "Tired, wired, listening for coughs",
+    "subtitle": "3-minute hypervigilance downshift",
+    "duration_seconds": 185,
+    "evidence_mechanism": "cbt_i_stimulus_control",
+    "skeptic_note": "Your brain keeps running night-shift guard duty. Stimulus control, one piece of CBT-I, keeps the bed for sleep and lets you get up when sleep will not come; a small feasibility trial in cancer caregivers found only early support for the full program.",
+    "citation_url": "https://doi.org/10.1017/s1478951520001017",
+    "haptic_pattern": {
+      "cycles": 15,
+      "inhale_ms": 3500,
+      "top_up_inhale_ms": 0,
+      "exhale_ms": 7000,
+      "pause_ms": 1500,
+      "intensity_milli": 360
+    },
+    "transcript": [
+      "Okay. Lights down. You've been listening for coughs for an hour, and you're very good at it.",
+      "Some part of you signed up for the night shift and never learned how to clock out. Telling it to go to sleep won't help. That has never worked on anybody.",
+      "So give the job to something else. If they might need you in the night, set that up now. A little bell on the nightstand. Your ringer on, for their number only. A baby monitor, if you still have one in the closet.",
+      "There. Something else is listening. You can be off.",
+      "Breathe in for about three. And out for seven. Slow and dull.",
+      "In for three. Out for seven.",
+      "Your brain likes to save its best material for this hour. If something real turns up, write four words on paper in the dark, and deal with the handwriting tomorrow.",
+      "In for three. Out for seven.",
+      "Let your forehead go. Then your jaw. Then your hands. You don't have to do it well. You're already lying down, which is most of the work.",
+      "In for three. Out for seven.",
+      "If you're still awake a good while from now, and getting mad about it, don't lie there and negotiate. Get up. Sit somewhere dim with something boring. The dishwasher manual is good. Come back when your eyes are heavy. It keeps the bed a place for sleeping.",
+      "In for three. Out for seven.",
+      "Nothing on the list can be done at this hour. The insurance company is definitely closed.",
+      "In for three. And a long, slow way out.",
+      "I'm going to stop talking now. Stay with the slow pulse if you like it, or let it run out on its own. Good night."
+    ]
+  },
+  {
+    "id": "unsolicited-advice-rage",
+    "situation": "unsolicited_advice_rage",
+    "title": "Someone just sent a detox PDF",
+    "subtitle": "60 seconds before you type a reply you regret",
+    "duration_seconds": 65,
+    "evidence_mechanism": "somatic_pmr",
+    "skeptic_note": "Let the adrenaline crest for one minute, then tap a polite boundary script inside Shield instead of writing an essay. A 2022 review of 12 trials found muscle relaxation eased anxiety, though every participant was a patient, not a caregiver.",
+    "citation_url": "https://doi.org/10.1016/j.ctcp.2022.101676",
+    "haptic_pattern": {
+      "cycles": 6,
+      "inhale_ms": 2000,
+      "top_up_inhale_ms": 1000,
+      "exhale_ms": 6000,
+      "pause_ms": 1000,
+      "intensity_milli": 650
+    },
+    "transcript": [
+      "Don't hit reply. It's a PDF. It'll still be there in sixty seconds.",
+      "Make two fists. Tighter. They meant well, and you're furious, and you don't have to pick one. Hold it. And let go.",
+      "In through the nose. A sip more. And a long breath out.",
+      "Fists again. Think of the subject line. Squeeze. And drop it.",
+      "In. A sip more. And out.",
+      "You don't owe anyone a review of the literature, and you don't have to explain what you already asked the oncologist. Pick one of the short texts in Shield. Copy it. Send it. Mute the thread until tomorrow.",
+      "In. A sip more. And out.",
+      "You had a very good angry email in there. It was probably funny, too. Read it to your person later, out loud, and don't send it."
+    ]
+  },
+  {
+    "id": "first-day-home-from-hospital",
+    "situation": "first_day_home_from_hospital",
+    "title": "Discharge papers and 14 pill bottles",
+    "subtitle": "2-minute transition reset on the kitchen counter",
+    "duration_seconds": 125,
+    "evidence_mechanism": "dyadic_coping",
+    "skeptic_note": "Transition nights are noisy and overwhelming. Shared coping means picking tonight's two essential tasks together, leaving luggage in the hall, and eating something easy.",
+    "citation_url": "https://doi.org/10.3389/fpsyg.2020.594015",
+    "haptic_pattern": {
+      "cycles": 10,
+      "inhale_ms": 4000,
+      "top_up_inhale_ms": 0,
+      "exhale_ms": 6000,
+      "pause_ms": 2000,
+      "intensity_milli": 520
+    },
+    "transcript": [
+      "You're home. There's a bag in the hallway, a stack of paper on the counter, and more pill bottles than you have shelf.",
+      "Leave the bag. People can step over it.",
+      "Lean on the counter. In for four. And out for six.",
+      "A whole floor of people was doing this yesterday. Now it's the two of you and a folder. Of course it feels like a lot.",
+      "Two jobs tonight, and you pick them together. The first is probably the medicine list. Go by the paper they sent home. If anything on it is confusing, or doesn't match the bottles, don't puzzle it out at midnight. Call the number on the discharge sheet. That's what it's for.",
+      "In for four. Out for six.",
+      "The second job is food. Toast counts.",
+      "The laundry, the mail, and the cousin who wants an update can all be tomorrow.",
+      "In for four. Out for six.",
+      "Ask your person what would make tonight easier. It might be the good pillow. It might be no talking. Then tell them what would help you. That's a fair question to answer, even tonight.",
+      "In for four. Out for six.",
+      "Put the phone number on the fridge. Put the folder somewhere flat. Then sit down, both of you."
+    ]
+  }
+]
