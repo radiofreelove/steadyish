@@ -1,0 +1,9 @@
+# Bare `dart test` at the repository root runs every pure Dart suite.
+# The Flutter twin runs separately with `flutter test`.
+paths:
+  - packages/steadyish_core/test
+  - packages/steadyish_engine/test
+  - apps/steadyish_site/test
+
+concurrency: 4
+timeout: 60s

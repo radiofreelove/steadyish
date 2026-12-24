@@ -1,0 +1,22 @@
+name: steadyish_flutter
+description: Linux design twin and accessibility harness for the Steadyish iOS app. Never shipped to a store.
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  steadyish_core: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^6.1.0
+
+flutter:
+  uses-material-design: false

@@ -1,0 +1,16 @@
+name: steadyish_core
+description: Shared Steadyish contract. Models, Ed25519 and SHA-256 verification, 56 editorial rules, spend math, and code generation.
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  crypto: ^3.0.8
+  cryptography: ^2.9.0
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.30.0
