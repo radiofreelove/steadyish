@@ -1,6 +1,6 @@
 {
   "downloaded_on": "2026-12-24",
-  "changes": "Weights limited to the range below and characters limited to Latin. The default style is named Regular. Outlines are untouched. None of the three licences reserves a font name.",
+  "changes": "Weights limited to the range below and characters limited to Latin. The default style is named Regular. Outlines are untouched. The Besley TTF also has a tighter line box (app_line, in font units), because SwiftUI cannot set one before iOS 26. None of the three licences reserves a font name.",
   "fonts": [
     {
       "role": "display",
@@ -15,10 +15,14 @@
       "project": "https://github.com/indestructible-type/Besley",
       "project_commit": "eb8b1b7f62f9f328e4be345d3e5928fefba3c38e",
       "upstream_sha256": "71f352d8859c787631a0978161d48497a72caa69dcae6996d6712a564df86c1e",
+      "app_line": [
+        1800,
+        -520
+      ],
       "files": [
         {
           "path": "display/Besley-Display.ttf",
-          "sha256": "989fcb1bf1d7ca8b10141fb88f826aafa66bfce77df8bbb38d5a0d65e89e9ae6",
+          "sha256": "c047496b896096154cadc5d07ac0c245a553f9ba770a6461ad19493e90f4b27e",
           "bytes": 86044
         },
         {

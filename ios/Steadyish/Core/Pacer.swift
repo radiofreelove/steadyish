@@ -107,6 +107,32 @@ struct HapticScore: Equatable, Sendable {
         self.taps = taps
     }
 
+    private init(swells: [HapticSwell], taps: [HapticTap]) {
+        self.swells = swells
+        self.taps = taps
+    }
+
+    /// Everything that starts at `ms` or later, moved up so it begins now.
+    func rest(fromMs ms: Int) -> HapticScore {
+        HapticScore(
+            swells: swells.filter { $0.startMs >= ms }.map {
+                HapticSwell(
+                    startMs: $0.startMs - ms,
+                    durationMs: $0.durationMs,
+                    intensityMilli: $0.intensityMilli,
+                    points: $0.points
+                )
+            },
+            taps: taps.filter { $0.atMs >= ms }.map {
+                HapticTap(
+                    atMs: $0.atMs - ms,
+                    intensityMilli: $0.intensityMilli,
+                    sharpnessMilli: $0.sharpnessMilli
+                )
+            }
+        )
+    }
+
     private static func curve(_ phase: HapticPhase, _ ms: Int) -> [HapticSwell.Point] {
         let levels: [(Int, Int)] = switch phase {
         case .inhale:

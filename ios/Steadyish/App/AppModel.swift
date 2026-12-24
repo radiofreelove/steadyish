@@ -1,0 +1,206 @@
+import Foundation
+import Observation
+
+/// The five sheets.
+enum AppSheet: String, CaseIterable, Identifiable, Sendable {
+    case comfort, about, crisis, saved, glossary
+
+    var id: Self { self }
+}
+
+/// Holds the app's one state and connects it to files, network, motor and sound.
+///
+/// Decisions about content and personal lists live in `AppState`, which the
+/// shared test vectors cover. This class only carries them out.
+@MainActor
+@Observable
+final class AppModel {
+    enum Origin: Sendable { case bundled, downloaded }
+
+    private(set) var state = AppState()
+    private(set) var edition: Edition
+    private(set) var origin = Origin.bundled
+    private(set) var problem: FetchProblem?
+    private(set) var openReset: ResetItem?
+    private(set) var clipBytes = 0
+    /// False once a save fails, which means the device is full.
+    private(set) var isKeeping = true
+    var sheet: AppSheet?
+
+    let stone: PocketStoneEngine
+    let player: AudioPlayerService
+
+    @ObservationIgnored private var watermark: Watermark
+    @ObservationIgnored private var fetchedAt: Date?
+    @ObservationIgnored private var hasReadFiles = false
+    @ObservationIgnored private var isRefreshing = false
+    @ObservationIgnored private let fetcher: EditionFetcher
+    @ObservationIgnored private let store: LocalStore
+    @ObservationIgnored private let comfortStore: ComfortStore
+    @ObservationIgnored private let now: @MainActor () -> Date
+
+    private static let freshFor: TimeInterval = 6 * 3600
+
+    init(
+        bundled: Edition,
+        fetcher: EditionFetcher,
+        store: LocalStore,
+        comfortStore: ComfortStore,
+        motor: any HapticMotor,
+        speaker: any SoundSystem,
+        now: @escaping @MainActor () -> Date = { .now },
+        keepAwake: @escaping @MainActor (Bool) -> Void = { _ in }
+    ) {
+        edition = bundled
+        self.fetcher = fetcher
+        self.store = store
+        self.comfortStore = comfortStore
+        self.now = now
+        watermark = Watermark(
+            publishedAt: WireRules.date(fromInstant: bundled.publishedAt) ?? .distantPast,
+            payloadSHA256: ""
+        )
+        let start = ContinuousClock.now
+        let elapsed: @MainActor () -> Duration = { ContinuousClock.now - start }
+        stone = PocketStoneEngine(
+            pattern: bundled.resets[0].hapticPattern,
+            motor: motor,
+            now: elapsed,
+            keepAwake: keepAwake
+        )
+        player = AudioPlayerService(clips: fetcher, speaker: speaker, now: elapsed)
+        state.comfort = comfortStore.load()
+        stone.onStart = { [weak self] in self?.player.pause() }
+        player.onStart = { [weak self] in self?.stone.pause() }
+    }
+
+    // MARK: Events
+
+    func send(_ event: AppEvent) {
+        let before = state
+        state.apply(event)
+        if state.comfort != before.comfort { comfortStore.save(state.comfort) }
+        if state.personal != before.personal { savePersonal() }
+    }
+
+    func open(_ reset: ResetItem) {
+        stone.load(reset.hapticPattern)
+        openReset = reset
+    }
+
+    func closeReset() {
+        player.stop()
+        stone.startOver()
+        openReset = nil
+    }
+
+    func measureClips() async {
+        clipBytes = await fetcher.clipBytes()
+    }
+
+    func clearClips() async {
+        player.stop()
+        await fetcher.clearClips()
+        await measureClips()
+    }
+
+    func hasClip(of reset: ResetItem) async -> Bool {
+        guard let audio = reset.audio else { return false }
+        return await fetcher.hasClip(audio)
+    }
+
+    // MARK: Coming and going
+
+    /// The app is on screen: read what the device holds, then look for news.
+    func resume() async {
+        readPersonal()
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        if fetchedAt == nil, let saved = await fetcher.saved(after: watermark) {
+            fetchedAt = saved.fetchedAt
+            await adopt(saved.guide)
+        }
+        if isDue { await refresh() }
+    }
+
+    /// The app left the screen. The motor cannot run there, a voice can.
+    func leaveScreen() {
+        stone.pause()
+    }
+
+    // MARK: The guide
+
+    /// One line about the guide on screen.
+    var guideLine: String {
+        switch (problem, origin) {
+        case (.refused, _): AppCopy.verifyFailed
+        case (.offline, .downloaded): AppCopy.offlineCached
+        case (_, .bundled): UIText.bundledGuide
+        case (nil, .downloaded): UIText.editionOf.filling(longDay(edition.editionDate))
+        }
+    }
+
+    private var isDue: Bool {
+        guard let fetchedAt else { return true }
+        return !(0..<Self.freshFor).contains(now().timeIntervalSince(fetchedAt))
+    }
+
+    private func refresh() async {
+        do {
+            let guide = try await fetcher.refresh(after: watermark)
+            fetchedAt = now()
+            problem = nil
+            await adopt(guide)
+        } catch {
+            problem = error
+        }
+    }
+
+    private func adopt(_ guide: VerifiedEdition) async {
+        watermark = guide.watermark
+        edition = guide.edition
+        origin = .downloaded
+        send(.applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds))
+        if let open = openReset {
+            if let same = edition.resets.first(where: { $0.id == open.id }) {
+                openReset = same
+            } else {
+                closeReset()
+            }
+        }
+        await fetcher.keepOnly(edition.resets.compactMap(\.audio))
+    }
+
+    // MARK: Files
+
+    private func readPersonal() {
+        guard !hasReadFiles else { return }
+        switch store.load() {
+        case .locked: return
+        case .empty: break
+        case .found(let personal): state.personal = personal
+        }
+        hasReadFiles = true
+    }
+
+    private func savePersonal() {
+        guard hasReadFiles else { return }
+        do {
+            try store.save(state.personal)
+            isKeeping = true
+        } catch {
+            isKeeping = false
+        }
+    }
+}
+
+/// A wire date the way the reader writes dates. The day never shifts with the
+/// time zone.
+func longDay(_ date: String, locale: Locale = .current) -> String {
+    let day = Date.ISO8601FormatStyle().year().month().day()
+    guard let parsed = try? day.parse(String(date.prefix(10))) else { return date }
+    var style = Date.FormatStyle(locale: locale).month(.wide).day().year()
+    style.timeZone = .gmt
+    return parsed.formatted(style)
+}
