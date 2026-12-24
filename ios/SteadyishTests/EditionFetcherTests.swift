@@ -109,11 +109,11 @@ struct EditionFetcherTests {
         #expect(await fetcher().saved(after: newApp) == nil)
     }
 
-    @Test("no connection and bad answers are different problems", arguments: [
+    @Test("no connection and no guide are different problems", arguments: [
         (URLError(.notConnectedToInternet) as any Error, FetchProblem.offline),
         (URLError(.timedOut), .offline),
-        (LoadProblem.status(404), .refused),
-        (LoadProblem.tooLarge, .refused),
+        (LoadProblem.status(404), .missing),
+        (LoadProblem.tooLarge, .missing),
     ])
     func tellsProblemsApart(error: any Error, expected: FetchProblem) async throws {
         await site.serve(.failure(error))

@@ -60,7 +60,7 @@ struct SpokenVersion: View {
             } other: {
                 Button(UIText.startOver) { player.startOver() }.buttonStyle(QuietButtonStyle())
             }
-        case .failed(.offline):
+        case .failed(.offline), .failed(.missing):
             Text(UIText.audioOffline)
             ActionRow { readAloud.buttonStyle(MainButtonStyle()) } other: {
                 play.buttonStyle(QuietButtonStyle())
