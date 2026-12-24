@@ -62,9 +62,11 @@ final class SafeHttpClient implements HttpSender {
        _resolve = resolve ?? InternetAddress.lookup,
        _dial = dial ?? _secureDial;
 
-  /// NCBI allows three requests a second without a key.
+  /// NCBI allows three requests a second without a key. Crossref allows five
+  /// for everyone on the same machine.
   static const politeGaps = {
     'eutils.ncbi.nlm.nih.gov': Duration(milliseconds: 400),
+    'api.crossref.org': Duration(seconds: 1),
   };
 
   /// Name sent with every request, so site owners know who is asking.

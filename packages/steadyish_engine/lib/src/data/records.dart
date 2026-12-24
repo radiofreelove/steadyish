@@ -67,55 +67,19 @@ enum CandidateStatus {
   published,
 }
 
-/// One story that passed the first gate.
-final class CandidateRecord {
-  /// Creates a record.
-  const CandidateRecord({
-    required this.key,
-    required this.sourceId,
-    required this.url,
-    required this.title,
-    required this.publishedOn,
-    required this.sourceText,
-    required this.licenseTier,
-    required this.status,
-  });
+/// Where a finished card stands.
+enum ItemStatus {
+  /// In every new edition.
+  active,
 
-  /// Reads a database row.
-  factory CandidateRecord.fromRow(Map<String, Object?> row) => CandidateRecord(
-    key: row['cluster_key']! as String,
-    sourceId: row['source_id']! as String,
-    url: row['url']! as String,
-    title: row['title']! as String,
-    publishedOn: row['published_on']! as String,
-    sourceText: row['source_text'] as String? ?? '',
-    licenseTier: row['license_tier']! as String,
-    status: CandidateStatus.values.byName(row['pipeline_status']! as String),
-  );
+  /// Passed every gate in a trial run. A person may promote it.
+  shadow,
 
-  /// Study or story, however many links lead to it.
-  final String key;
+  /// Failed an audit. Kept so a person can see why, and never shown.
+  quarantined,
 
-  /// Source that found it.
-  final String sourceId;
-
-  /// Link to the original.
-  final String url;
-
-  /// Title as published.
-  final String title;
-
-  /// Publication day.
-  final String publishedOn;
-
-  /// Text we were given. Deleted after 14 days unless it is public domain.
-  final String sourceText;
-
-  /// How much of the text we may keep.
-  final String licenseTier;
-
-  /// Where it stands.
-  final CandidateStatus status;
+  /// Taken out by a person or by a retraction.
+  retired,
 }
 
 /// One recorded clip.

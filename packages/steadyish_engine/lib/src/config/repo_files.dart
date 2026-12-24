@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:steadyish_core/steadyish_core.dart';
 
+import 'source_config.dart';
+
 /// The checked-out repository, which holds every setting the engine uses.
 final class RepoFiles {
   /// Uses [root] as the repository folder.
@@ -66,6 +68,11 @@ final class RepoFiles {
     shield: json('config/shield_seed.json'),
   );
 
+  /// The eight places new stories come from.
+  late final List<SourceConfig> sources = SourceConfig.readAll(
+    json('config/sources.json'),
+  );
+
   /// How to check each program.
   late final Map<String, WatchPlan> watchPlans = WatchPlan.readAll(
     json('config/lifelines_seed.json'),
@@ -75,7 +82,7 @@ final class RepoFiles {
 /// Optional hints for checking one program's page.
 final class WatchPlan {
   /// Creates a plan.
-  const WatchPlan({this.closedPhrases = const [], this.manyFunds = false});
+  const WatchPlan({this.closedPhrases = const [], this.manyOffers = false});
 
   /// Reads the plan of every program in `config/lifelines_seed.json`.
   static Map<String, WatchPlan> readAll(Object? json) => {
@@ -87,14 +94,25 @@ final class WatchPlan {
         closedPhrases: r.keys.contains('closed_phrases')
             ? r.strings('closed_phrases')
             : const [],
-        manyFunds: r.keys.contains('many_funds') && r.boolean('many_funds'),
+        manyOffers: r.keys.contains('many_offers') && r.boolean('many_offers'),
       ),
   };
 
   /// Extra wording that means "closed" on this page only.
   final List<String> closedPhrases;
 
-  /// True when one page lists many funds. One closed fund says nothing about
-  /// the others there.
-  final bool manyFunds;
+  /// True when one page lists many funds, groups or dates. One closed entry
+  /// says nothing about the others, and neither does one open entry.
+  final bool manyOffers;
+
+  /// Everything that means "closed" on this page.
+  RegExp get closedPattern => closedPhrases.isEmpty
+      ? GrantPatterns.closed
+      : RegExp(
+          [
+            GrantPatterns.closedSource,
+            ...closedPhrases.map(RegExp.escape),
+          ].join('|'),
+          caseSensitive: false,
+        );
 }
