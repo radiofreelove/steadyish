@@ -8,7 +8,7 @@ Nobody approves a card before you see it. This is what has to happen without a p
 | Is it useful to a partner of about forty? | A model from Google scores it. Below 60 of 100 it is dropped. |
 | Is the draft short, plain and honest about limits? | Rules 13 to 50 |
 | Is every claim in the source? | A model from Meta, which has to quote the source. Our code looks up the quote. |
-| Could it hurt or insult a tired reader? | A model from Mistral AI, the same way |
+| Could it hurt or insult a tired reader? | A model from Mistral AI, which answers six yes or no questions |
 
 One no is enough. A card that was refused is held back for good and nobody asks again until it passes.
 
