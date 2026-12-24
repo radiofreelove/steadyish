@@ -1,0 +1,33 @@
+name: I cannot use this
+description: Something gets in the way of VoiceOver, larger text, captions, a switch, or your eyes, ears or hands. This blocks the next release.
+labels: [a11y, release-blocker]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Please leave out personal or health information. Public issues are visible to everyone. You do not have to tell us why you use a setting.
+  - type: checkboxes
+    id: settings
+    attributes:
+      label: What were you using?
+      options:
+        - label: VoiceOver or another screen reader
+        - label: Larger text
+        - label: Switch Control, Voice Control or a keyboard
+        - label: Reduce Motion or Reduce Transparency
+        - label: Increase Contrast, or one of our contrast palettes
+        - label: The text of a recording
+        - label: Haptics
+        - label: None of these
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What did you try to do, and where did it stop?
+      placeholder: With the largest text I could not reach the last program in the list.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: App or website, and which device?
+      placeholder: App, iPad Air, iPadOS 26.5

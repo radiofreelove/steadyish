@@ -1,0 +1,41 @@
+name: A program closed or changed
+description: A card in the guide is wrong about a fund, a rule, an amount or a link.
+labels: [lifelines]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Please leave out personal or health information. Public issues are visible to everyone.
+  - type: input
+    id: program
+    attributes:
+      label: Which program?
+      placeholder: Family Reach
+    validations:
+      required: true
+  - type: dropdown
+    id: wrong
+    attributes:
+      label: What is wrong?
+      options:
+        - It is closed or out of money
+        - It has a waitlist or a season now
+        - It is open, and the card says something else
+        - Who qualifies has changed
+        - The amount has changed
+        - The link is dead or leads somewhere else
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: found
+    attributes:
+      label: What did you find?
+      description: A link to the program's own page helps most. We change a card only when that page, or the program itself, says so.
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When did you see it?
+      placeholder: This morning

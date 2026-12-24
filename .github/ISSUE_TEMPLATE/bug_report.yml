@@ -1,0 +1,39 @@
+name: Something is broken
+description: The app, the website, a recording or the documentation does not do what it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Please leave out personal or health information. Public issues are visible to everyone.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where did it happen?
+      options:
+        - iPhone or iPad app
+        - Website
+        - Recording or haptics
+        - Flutter test twin
+        - Engine or a workflow
+        - Documentation or wiki
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: I opened a reset, pressed play, and heard nothing. The text was there.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: The steps in order, if you remember them.
+  - type: input
+    id: versions
+    attributes:
+      label: Device and version
+      description: For the app, the version is at the bottom of the About page.
+      placeholder: iPhone 15, iOS 26.5, Steadyish 1.0
