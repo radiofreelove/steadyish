@@ -4,6 +4,7 @@
 /// This library never touches the network.
 library;
 
+export 'src/config/site_config.dart';
 export 'src/crypto/audio_digest.dart';
 export 'src/crypto/ed25519.dart';
 export 'src/crypto/signed_edition.dart';
@@ -17,6 +18,7 @@ export 'src/design/mechanism_glossary.dart';
 export 'src/design/ui_text.dart';
 export 'src/enums/wire_enums.dart';
 export 'src/haptics/haptic_pattern.dart';
+export 'src/haptics/haptic_score.dart';
 export 'src/haptics/haptic_validator.dart';
 export 'src/haptics/pacer_frame.dart';
 export 'src/json/json_reader.dart';

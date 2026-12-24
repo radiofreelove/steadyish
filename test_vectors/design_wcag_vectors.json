@@ -1,0 +1,2606 @@
+{
+  "note": "Written by `dart run steadyish_engine codegen`. Dart and Swift tests both read this file.",
+  "contrast": [
+    {
+      "palette": "daylight",
+      "foreground_role": "text_primary",
+      "background_role": "canvas",
+      "foreground": "#1C211A",
+      "background": "#E4E9DA",
+      "ratio_centi": 1323,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "text_secondary",
+      "background_role": "canvas",
+      "foreground": "#3F473A",
+      "background": "#E4E9DA",
+      "ratio_centi": 780,
+      "minimum": 6.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "control_border",
+      "background_role": "canvas",
+      "foreground": "#6A7560",
+      "background": "#E4E9DA",
+      "ratio_centi": 392,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "accent",
+      "background_role": "canvas",
+      "foreground": "#8A3A14",
+      "background": "#E4E9DA",
+      "ratio_centi": 629,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "accent_secondary",
+      "background_role": "canvas",
+      "foreground": "#4A561B",
+      "background": "#E4E9DA",
+      "ratio_centi": 643,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_open",
+      "background_role": "canvas",
+      "foreground": "#3F5A17",
+      "background": "#E4E9DA",
+      "ratio_centi": 631,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_waitlist",
+      "background_role": "canvas",
+      "foreground": "#754B00",
+      "background": "#E4E9DA",
+      "ratio_centi": 614,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_paused",
+      "background_role": "canvas",
+      "foreground": "#8E2F22",
+      "background": "#E4E9DA",
+      "ratio_centi": 657,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_verify",
+      "background_role": "canvas",
+      "foreground": "#45484F",
+      "background": "#E4E9DA",
+      "ratio_centi": 739,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "vial_edge",
+      "background_role": "canvas",
+      "foreground": "#6C7720",
+      "background": "#E4E9DA",
+      "ratio_centi": 394,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "cta_fill",
+      "background_role": "canvas",
+      "foreground": "#29331E",
+      "background": "#E4E9DA",
+      "ratio_centi": 1069,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "crisis_fill",
+      "background_role": "canvas",
+      "foreground": "#7A2915",
+      "background": "#E4E9DA",
+      "ratio_centi": 787,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "text_primary",
+      "background_role": "card",
+      "foreground": "#1C211A",
+      "background": "#F4F7EE",
+      "ratio_centi": 1512,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "text_secondary",
+      "background_role": "card",
+      "foreground": "#3F473A",
+      "background": "#F4F7EE",
+      "ratio_centi": 891,
+      "minimum": 6.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "control_border",
+      "background_role": "card",
+      "foreground": "#6A7560",
+      "background": "#F4F7EE",
+      "ratio_centi": 448,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "accent",
+      "background_role": "card",
+      "foreground": "#8A3A14",
+      "background": "#F4F7EE",
+      "ratio_centi": 719,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "accent_secondary",
+      "background_role": "card",
+      "foreground": "#4A561B",
+      "background": "#F4F7EE",
+      "ratio_centi": 734,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_open",
+      "background_role": "card",
+      "foreground": "#3F5A17",
+      "background": "#F4F7EE",
+      "ratio_centi": 721,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_waitlist",
+      "background_role": "card",
+      "foreground": "#754B00",
+      "background": "#F4F7EE",
+      "ratio_centi": 701,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_paused",
+      "background_role": "card",
+      "foreground": "#8E2F22",
+      "background": "#F4F7EE",
+      "ratio_centi": 751,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_verify",
+      "background_role": "card",
+      "foreground": "#45484F",
+      "background": "#F4F7EE",
+      "ratio_centi": 845,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "vial_edge",
+      "background_role": "card",
+      "foreground": "#6C7720",
+      "background": "#F4F7EE",
+      "ratio_centi": 451,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "cta_fill",
+      "background_role": "card",
+      "foreground": "#29331E",
+      "background": "#F4F7EE",
+      "ratio_centi": 1221,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "crisis_fill",
+      "background_role": "card",
+      "foreground": "#7A2915",
+      "background": "#F4F7EE",
+      "ratio_centi": 899,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "text_primary",
+      "background_role": "inset",
+      "foreground": "#1C211A",
+      "background": "#D8DFCB",
+      "ratio_centi": 1196,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "text_secondary",
+      "background_role": "inset",
+      "foreground": "#3F473A",
+      "background": "#D8DFCB",
+      "ratio_centi": 705,
+      "minimum": 6.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "control_border",
+      "background_role": "inset",
+      "foreground": "#6A7560",
+      "background": "#D8DFCB",
+      "ratio_centi": 354,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "accent",
+      "background_role": "inset",
+      "foreground": "#8A3A14",
+      "background": "#D8DFCB",
+      "ratio_centi": 568,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "accent_secondary",
+      "background_role": "inset",
+      "foreground": "#4A561B",
+      "background": "#D8DFCB",
+      "ratio_centi": 581,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_open",
+      "background_role": "inset",
+      "foreground": "#3F5A17",
+      "background": "#D8DFCB",
+      "ratio_centi": 570,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_waitlist",
+      "background_role": "inset",
+      "foreground": "#754B00",
+      "background": "#D8DFCB",
+      "ratio_centi": 555,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_paused",
+      "background_role": "inset",
+      "foreground": "#8E2F22",
+      "background": "#D8DFCB",
+      "ratio_centi": 594,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_verify",
+      "background_role": "inset",
+      "foreground": "#45484F",
+      "background": "#D8DFCB",
+      "ratio_centi": 668,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "vial_edge",
+      "background_role": "inset",
+      "foreground": "#6C7720",
+      "background": "#D8DFCB",
+      "ratio_centi": 356,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "cta_fill",
+      "background_role": "inset",
+      "foreground": "#29331E",
+      "background": "#D8DFCB",
+      "ratio_centi": 966,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "crisis_fill",
+      "background_role": "inset",
+      "foreground": "#7A2915",
+      "background": "#D8DFCB",
+      "ratio_centi": 711,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "text_primary",
+      "background_role": "dock",
+      "foreground": "#1C211A",
+      "background": "#EDF1E4",
+      "ratio_centi": 1427,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "text_secondary",
+      "background_role": "dock",
+      "foreground": "#3F473A",
+      "background": "#EDF1E4",
+      "ratio_centi": 842,
+      "minimum": 6.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "control_border",
+      "background_role": "dock",
+      "foreground": "#6A7560",
+      "background": "#EDF1E4",
+      "ratio_centi": 423,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "accent",
+      "background_role": "dock",
+      "foreground": "#8A3A14",
+      "background": "#EDF1E4",
+      "ratio_centi": 678,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "accent_secondary",
+      "background_role": "dock",
+      "foreground": "#4A561B",
+      "background": "#EDF1E4",
+      "ratio_centi": 693,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_open",
+      "background_role": "dock",
+      "foreground": "#3F5A17",
+      "background": "#EDF1E4",
+      "ratio_centi": 681,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_waitlist",
+      "background_role": "dock",
+      "foreground": "#754B00",
+      "background": "#EDF1E4",
+      "ratio_centi": 662,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_paused",
+      "background_role": "dock",
+      "foreground": "#8E2F22",
+      "background": "#EDF1E4",
+      "ratio_centi": 709,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "status_verify",
+      "background_role": "dock",
+      "foreground": "#45484F",
+      "background": "#EDF1E4",
+      "ratio_centi": 798,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "vial_edge",
+      "background_role": "dock",
+      "foreground": "#6C7720",
+      "background": "#EDF1E4",
+      "ratio_centi": 425,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "cta_fill",
+      "background_role": "dock",
+      "foreground": "#29331E",
+      "background": "#EDF1E4",
+      "ratio_centi": 1153,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "crisis_fill",
+      "background_role": "dock",
+      "foreground": "#7A2915",
+      "background": "#EDF1E4",
+      "ratio_centi": 849,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "cta_text",
+      "background_role": "cta_fill",
+      "foreground": "#F4F7EE",
+      "background": "#29331E",
+      "ratio_centi": 1221,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "crisis_text",
+      "background_role": "crisis_fill",
+      "foreground": "#F8F1E8",
+      "background": "#7A2915",
+      "ratio_centi": 869,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight",
+      "foreground_role": "vial_mark",
+      "background_role": "vial",
+      "foreground": "#1C211A",
+      "background": "#C6CF57",
+      "ratio_centi": 972,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "text_primary",
+      "background_role": "canvas",
+      "foreground": "#F2EDE4",
+      "background": "#17151A",
+      "ratio_centi": 1554,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "text_secondary",
+      "background_role": "canvas",
+      "foreground": "#CBC2C8",
+      "background": "#17151A",
+      "ratio_centi": 1043,
+      "minimum": 6.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "control_border",
+      "background_role": "canvas",
+      "foreground": "#8E8494",
+      "background": "#17151A",
+      "ratio_centi": 507,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "accent",
+      "background_role": "canvas",
+      "foreground": "#EBA877",
+      "background": "#17151A",
+      "ratio_centi": 897,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "accent_secondary",
+      "background_role": "canvas",
+      "foreground": "#BFC98C",
+      "background": "#17151A",
+      "ratio_centi": 1031,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_open",
+      "background_role": "canvas",
+      "foreground": "#BFD08A",
+      "background": "#17151A",
+      "ratio_centi": 1087,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_waitlist",
+      "background_role": "canvas",
+      "foreground": "#F0C26A",
+      "background": "#17151A",
+      "ratio_centi": 1090,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_paused",
+      "background_role": "canvas",
+      "foreground": "#F29A86",
+      "background": "#17151A",
+      "ratio_centi": 840,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_verify",
+      "background_role": "canvas",
+      "foreground": "#C9C6D2",
+      "background": "#17151A",
+      "ratio_centi": 1078,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "vial_edge",
+      "background_role": "canvas",
+      "foreground": "#A86A33",
+      "background": "#17151A",
+      "ratio_centi": 412,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "cta_fill",
+      "background_role": "canvas",
+      "foreground": "#F2A65E",
+      "background": "#17151A",
+      "ratio_centi": 896,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "crisis_fill",
+      "background_role": "canvas",
+      "foreground": "#F0B9A2",
+      "background": "#17151A",
+      "ratio_centi": 1050,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "text_primary",
+      "background_role": "card",
+      "foreground": "#F2EDE4",
+      "background": "#211E25",
+      "ratio_centi": 1410,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "text_secondary",
+      "background_role": "card",
+      "foreground": "#CBC2C8",
+      "background": "#211E25",
+      "ratio_centi": 946,
+      "minimum": 6.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "control_border",
+      "background_role": "card",
+      "foreground": "#8E8494",
+      "background": "#211E25",
+      "ratio_centi": 460,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "accent",
+      "background_role": "card",
+      "foreground": "#EBA877",
+      "background": "#211E25",
+      "ratio_centi": 814,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "accent_secondary",
+      "background_role": "card",
+      "foreground": "#BFC98C",
+      "background": "#211E25",
+      "ratio_centi": 935,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_open",
+      "background_role": "card",
+      "foreground": "#BFD08A",
+      "background": "#211E25",
+      "ratio_centi": 986,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_waitlist",
+      "background_role": "card",
+      "foreground": "#F0C26A",
+      "background": "#211E25",
+      "ratio_centi": 988,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_paused",
+      "background_role": "card",
+      "foreground": "#F29A86",
+      "background": "#211E25",
+      "ratio_centi": 762,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_verify",
+      "background_role": "card",
+      "foreground": "#C9C6D2",
+      "background": "#211E25",
+      "ratio_centi": 978,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "vial_edge",
+      "background_role": "card",
+      "foreground": "#A86A33",
+      "background": "#211E25",
+      "ratio_centi": 373,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "cta_fill",
+      "background_role": "card",
+      "foreground": "#F2A65E",
+      "background": "#211E25",
+      "ratio_centi": 813,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "crisis_fill",
+      "background_role": "card",
+      "foreground": "#F0B9A2",
+      "background": "#211E25",
+      "ratio_centi": 952,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "text_primary",
+      "background_role": "inset",
+      "foreground": "#F2EDE4",
+      "background": "#2C2832",
+      "ratio_centi": 1236,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "text_secondary",
+      "background_role": "inset",
+      "foreground": "#CBC2C8",
+      "background": "#2C2832",
+      "ratio_centi": 829,
+      "minimum": 6.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "control_border",
+      "background_role": "inset",
+      "foreground": "#8E8494",
+      "background": "#2C2832",
+      "ratio_centi": 403,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "accent",
+      "background_role": "inset",
+      "foreground": "#EBA877",
+      "background": "#2C2832",
+      "ratio_centi": 713,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "accent_secondary",
+      "background_role": "inset",
+      "foreground": "#BFC98C",
+      "background": "#2C2832",
+      "ratio_centi": 820,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_open",
+      "background_role": "inset",
+      "foreground": "#BFD08A",
+      "background": "#2C2832",
+      "ratio_centi": 865,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_waitlist",
+      "background_role": "inset",
+      "foreground": "#F0C26A",
+      "background": "#2C2832",
+      "ratio_centi": 867,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_paused",
+      "background_role": "inset",
+      "foreground": "#F29A86",
+      "background": "#2C2832",
+      "ratio_centi": 668,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_verify",
+      "background_role": "inset",
+      "foreground": "#C9C6D2",
+      "background": "#2C2832",
+      "ratio_centi": 857,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "vial_edge",
+      "background_role": "inset",
+      "foreground": "#A86A33",
+      "background": "#2C2832",
+      "ratio_centi": 327,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "cta_fill",
+      "background_role": "inset",
+      "foreground": "#F2A65E",
+      "background": "#2C2832",
+      "ratio_centi": 713,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "crisis_fill",
+      "background_role": "inset",
+      "foreground": "#F0B9A2",
+      "background": "#2C2832",
+      "ratio_centi": 835,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "text_primary",
+      "background_role": "dock",
+      "foreground": "#F2EDE4",
+      "background": "#1D1A21",
+      "ratio_centi": 1473,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "text_secondary",
+      "background_role": "dock",
+      "foreground": "#CBC2C8",
+      "background": "#1D1A21",
+      "ratio_centi": 989,
+      "minimum": 6.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "control_border",
+      "background_role": "dock",
+      "foreground": "#8E8494",
+      "background": "#1D1A21",
+      "ratio_centi": 481,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "accent",
+      "background_role": "dock",
+      "foreground": "#EBA877",
+      "background": "#1D1A21",
+      "ratio_centi": 851,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "accent_secondary",
+      "background_role": "dock",
+      "foreground": "#BFC98C",
+      "background": "#1D1A21",
+      "ratio_centi": 977,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_open",
+      "background_role": "dock",
+      "foreground": "#BFD08A",
+      "background": "#1D1A21",
+      "ratio_centi": 1031,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_waitlist",
+      "background_role": "dock",
+      "foreground": "#F0C26A",
+      "background": "#1D1A21",
+      "ratio_centi": 1033,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_paused",
+      "background_role": "dock",
+      "foreground": "#F29A86",
+      "background": "#1D1A21",
+      "ratio_centi": 797,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "status_verify",
+      "background_role": "dock",
+      "foreground": "#C9C6D2",
+      "background": "#1D1A21",
+      "ratio_centi": 1022,
+      "minimum": 4.5
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "vial_edge",
+      "background_role": "dock",
+      "foreground": "#A86A33",
+      "background": "#1D1A21",
+      "ratio_centi": 390,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "cta_fill",
+      "background_role": "dock",
+      "foreground": "#F2A65E",
+      "background": "#1D1A21",
+      "ratio_centi": 850,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "crisis_fill",
+      "background_role": "dock",
+      "foreground": "#F0B9A2",
+      "background": "#1D1A21",
+      "ratio_centi": 995,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "cta_text",
+      "background_role": "cta_fill",
+      "foreground": "#1B1216",
+      "background": "#F2A65E",
+      "ratio_centi": 907,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "crisis_text",
+      "background_role": "crisis_fill",
+      "foreground": "#24110C",
+      "background": "#F0B9A2",
+      "ratio_centi": 1048,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground_role": "vial_mark",
+      "background_role": "vial",
+      "foreground": "#1B1216",
+      "background": "#F2A65E",
+      "ratio_centi": 907,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "text_primary",
+      "background_role": "canvas",
+      "foreground": "#0A0D08",
+      "background": "#F1F4E8",
+      "ratio_centi": 1754,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "text_secondary",
+      "background_role": "canvas",
+      "foreground": "#22281E",
+      "background": "#F1F4E8",
+      "ratio_centi": 1355,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "control_border",
+      "background_role": "canvas",
+      "foreground": "#39422F",
+      "background": "#F1F4E8",
+      "ratio_centi": 944,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "accent",
+      "background_role": "canvas",
+      "foreground": "#6A2708",
+      "background": "#F1F4E8",
+      "ratio_centi": 988,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "accent_secondary",
+      "background_role": "canvas",
+      "foreground": "#343E0C",
+      "background": "#F1F4E8",
+      "ratio_centi": 1024,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_open",
+      "background_role": "canvas",
+      "foreground": "#2B400B",
+      "background": "#F1F4E8",
+      "ratio_centi": 1023,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_waitlist",
+      "background_role": "canvas",
+      "foreground": "#553500",
+      "background": "#F1F4E8",
+      "ratio_centi": 994,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_paused",
+      "background_role": "canvas",
+      "foreground": "#6E1D13",
+      "background": "#F1F4E8",
+      "ratio_centi": 1019,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_verify",
+      "background_role": "canvas",
+      "foreground": "#2C2E34",
+      "background": "#F1F4E8",
+      "ratio_centi": 1217,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "vial_edge",
+      "background_role": "canvas",
+      "foreground": "#3F470C",
+      "background": "#F1F4E8",
+      "ratio_centi": 889,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "cta_fill",
+      "background_role": "canvas",
+      "foreground": "#10160A",
+      "background": "#F1F4E8",
+      "ratio_centi": 1651,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "crisis_fill",
+      "background_role": "canvas",
+      "foreground": "#5E1A0A",
+      "background": "#F1F4E8",
+      "ratio_centi": 1157,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "text_primary",
+      "background_role": "card",
+      "foreground": "#0A0D08",
+      "background": "#FBFCF7",
+      "ratio_centi": 1896,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "text_secondary",
+      "background_role": "card",
+      "foreground": "#22281E",
+      "background": "#FBFCF7",
+      "ratio_centi": 1465,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "control_border",
+      "background_role": "card",
+      "foreground": "#39422F",
+      "background": "#FBFCF7",
+      "ratio_centi": 1021,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "accent",
+      "background_role": "card",
+      "foreground": "#6A2708",
+      "background": "#FBFCF7",
+      "ratio_centi": 1068,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "accent_secondary",
+      "background_role": "card",
+      "foreground": "#343E0C",
+      "background": "#FBFCF7",
+      "ratio_centi": 1106,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_open",
+      "background_role": "card",
+      "foreground": "#2B400B",
+      "background": "#FBFCF7",
+      "ratio_centi": 1106,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_waitlist",
+      "background_role": "card",
+      "foreground": "#553500",
+      "background": "#FBFCF7",
+      "ratio_centi": 1074,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_paused",
+      "background_role": "card",
+      "foreground": "#6E1D13",
+      "background": "#FBFCF7",
+      "ratio_centi": 1102,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_verify",
+      "background_role": "card",
+      "foreground": "#2C2E34",
+      "background": "#FBFCF7",
+      "ratio_centi": 1316,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "vial_edge",
+      "background_role": "card",
+      "foreground": "#3F470C",
+      "background": "#FBFCF7",
+      "ratio_centi": 961,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "cta_fill",
+      "background_role": "card",
+      "foreground": "#10160A",
+      "background": "#FBFCF7",
+      "ratio_centi": 1784,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "crisis_fill",
+      "background_role": "card",
+      "foreground": "#5E1A0A",
+      "background": "#FBFCF7",
+      "ratio_centi": 1251,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "text_primary",
+      "background_role": "inset",
+      "foreground": "#0A0D08",
+      "background": "#E5EADA",
+      "ratio_centi": 1593,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "text_secondary",
+      "background_role": "inset",
+      "foreground": "#22281E",
+      "background": "#E5EADA",
+      "ratio_centi": 1230,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "control_border",
+      "background_role": "inset",
+      "foreground": "#39422F",
+      "background": "#E5EADA",
+      "ratio_centi": 858,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "accent",
+      "background_role": "inset",
+      "foreground": "#6A2708",
+      "background": "#E5EADA",
+      "ratio_centi": 897,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "accent_secondary",
+      "background_role": "inset",
+      "foreground": "#343E0C",
+      "background": "#E5EADA",
+      "ratio_centi": 929,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_open",
+      "background_role": "inset",
+      "foreground": "#2B400B",
+      "background": "#E5EADA",
+      "ratio_centi": 929,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_waitlist",
+      "background_role": "inset",
+      "foreground": "#553500",
+      "background": "#E5EADA",
+      "ratio_centi": 902,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_paused",
+      "background_role": "inset",
+      "foreground": "#6E1D13",
+      "background": "#E5EADA",
+      "ratio_centi": 925,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_verify",
+      "background_role": "inset",
+      "foreground": "#2C2E34",
+      "background": "#E5EADA",
+      "ratio_centi": 1105,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "vial_edge",
+      "background_role": "inset",
+      "foreground": "#3F470C",
+      "background": "#E5EADA",
+      "ratio_centi": 808,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "cta_fill",
+      "background_role": "inset",
+      "foreground": "#10160A",
+      "background": "#E5EADA",
+      "ratio_centi": 1499,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "crisis_fill",
+      "background_role": "inset",
+      "foreground": "#5E1A0A",
+      "background": "#E5EADA",
+      "ratio_centi": 1051,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "text_primary",
+      "background_role": "dock",
+      "foreground": "#0A0D08",
+      "background": "#F6F8F0",
+      "ratio_centi": 1825,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "text_secondary",
+      "background_role": "dock",
+      "foreground": "#22281E",
+      "background": "#F6F8F0",
+      "ratio_centi": 1410,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "control_border",
+      "background_role": "dock",
+      "foreground": "#39422F",
+      "background": "#F6F8F0",
+      "ratio_centi": 982,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "accent",
+      "background_role": "dock",
+      "foreground": "#6A2708",
+      "background": "#F6F8F0",
+      "ratio_centi": 1028,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "accent_secondary",
+      "background_role": "dock",
+      "foreground": "#343E0C",
+      "background": "#F6F8F0",
+      "ratio_centi": 1065,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_open",
+      "background_role": "dock",
+      "foreground": "#2B400B",
+      "background": "#F6F8F0",
+      "ratio_centi": 1064,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_waitlist",
+      "background_role": "dock",
+      "foreground": "#553500",
+      "background": "#F6F8F0",
+      "ratio_centi": 1034,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_paused",
+      "background_role": "dock",
+      "foreground": "#6E1D13",
+      "background": "#F6F8F0",
+      "ratio_centi": 1060,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "status_verify",
+      "background_role": "dock",
+      "foreground": "#2C2E34",
+      "background": "#F6F8F0",
+      "ratio_centi": 1266,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "vial_edge",
+      "background_role": "dock",
+      "foreground": "#3F470C",
+      "background": "#F6F8F0",
+      "ratio_centi": 925,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "cta_fill",
+      "background_role": "dock",
+      "foreground": "#10160A",
+      "background": "#F6F8F0",
+      "ratio_centi": 1717,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "crisis_fill",
+      "background_role": "dock",
+      "foreground": "#5E1A0A",
+      "background": "#F6F8F0",
+      "ratio_centi": 1204,
+      "minimum": 3.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "cta_text",
+      "background_role": "cta_fill",
+      "foreground": "#FBFCF7",
+      "background": "#10160A",
+      "ratio_centi": 1784,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "crisis_text",
+      "background_role": "crisis_fill",
+      "foreground": "#FDF6EE",
+      "background": "#5E1A0A",
+      "ratio_centi": 1203,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
+      "foreground_role": "vial_mark",
+      "background_role": "vial",
+      "foreground": "#0A0D08",
+      "background": "#C6CF57",
+      "ratio_centi": 1160,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "text_primary",
+      "background_role": "canvas",
+      "foreground": "#FFFAF1",
+      "background": "#0B0A0D",
+      "ratio_centi": 1899,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "text_secondary",
+      "background_role": "canvas",
+      "foreground": "#EAE3E8",
+      "background": "#0B0A0D",
+      "ratio_centi": 1565,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "control_border",
+      "background_role": "canvas",
+      "foreground": "#C8BFCE",
+      "background": "#0B0A0D",
+      "ratio_centi": 1109,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "accent",
+      "background_role": "canvas",
+      "foreground": "#FFC79E",
+      "background": "#0B0A0D",
+      "ratio_centi": 1308,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "accent_secondary",
+      "background_role": "canvas",
+      "foreground": "#DCE6AC",
+      "background": "#0B0A0D",
+      "ratio_centi": 1500,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_open",
+      "background_role": "canvas",
+      "foreground": "#D9EBA3",
+      "background": "#0B0A0D",
+      "ratio_centi": 1538,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_waitlist",
+      "background_role": "canvas",
+      "foreground": "#FFDC93",
+      "background": "#0B0A0D",
+      "ratio_centi": 1496,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_paused",
+      "background_role": "canvas",
+      "foreground": "#FFBDAE",
+      "background": "#0B0A0D",
+      "ratio_centi": 1235,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_verify",
+      "background_role": "canvas",
+      "foreground": "#E6E3EE",
+      "background": "#0B0A0D",
+      "ratio_centi": 1559,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "vial_edge",
+      "background_role": "canvas",
+      "foreground": "#D08D4E",
+      "background": "#0B0A0D",
+      "ratio_centi": 714,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "cta_fill",
+      "background_role": "canvas",
+      "foreground": "#FFBE7D",
+      "background": "#0B0A0D",
+      "ratio_centi": 1214,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "crisis_fill",
+      "background_role": "canvas",
+      "foreground": "#FFCDBA",
+      "background": "#0B0A0D",
+      "ratio_centi": 1381,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "text_primary",
+      "background_role": "card",
+      "foreground": "#FFFAF1",
+      "background": "#141217",
+      "ratio_centi": 1789,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "text_secondary",
+      "background_role": "card",
+      "foreground": "#EAE3E8",
+      "background": "#141217",
+      "ratio_centi": 1475,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "control_border",
+      "background_role": "card",
+      "foreground": "#C8BFCE",
+      "background": "#141217",
+      "ratio_centi": 1045,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "accent",
+      "background_role": "card",
+      "foreground": "#FFC79E",
+      "background": "#141217",
+      "ratio_centi": 1232,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "accent_secondary",
+      "background_role": "card",
+      "foreground": "#DCE6AC",
+      "background": "#141217",
+      "ratio_centi": 1413,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_open",
+      "background_role": "card",
+      "foreground": "#D9EBA3",
+      "background": "#141217",
+      "ratio_centi": 1449,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_waitlist",
+      "background_role": "card",
+      "foreground": "#FFDC93",
+      "background": "#141217",
+      "ratio_centi": 1409,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_paused",
+      "background_role": "card",
+      "foreground": "#FFBDAE",
+      "background": "#141217",
+      "ratio_centi": 1164,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_verify",
+      "background_role": "card",
+      "foreground": "#E6E3EE",
+      "background": "#141217",
+      "ratio_centi": 1469,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "vial_edge",
+      "background_role": "card",
+      "foreground": "#D08D4E",
+      "background": "#141217",
+      "ratio_centi": 673,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "cta_fill",
+      "background_role": "card",
+      "foreground": "#FFBE7D",
+      "background": "#141217",
+      "ratio_centi": 1144,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "crisis_fill",
+      "background_role": "card",
+      "foreground": "#FFCDBA",
+      "background": "#141217",
+      "ratio_centi": 1301,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "text_primary",
+      "background_role": "inset",
+      "foreground": "#FFFAF1",
+      "background": "#1E1B22",
+      "ratio_centi": 1635,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "text_secondary",
+      "background_role": "inset",
+      "foreground": "#EAE3E8",
+      "background": "#1E1B22",
+      "ratio_centi": 1348,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "control_border",
+      "background_role": "inset",
+      "foreground": "#C8BFCE",
+      "background": "#1E1B22",
+      "ratio_centi": 955,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "accent",
+      "background_role": "inset",
+      "foreground": "#FFC79E",
+      "background": "#1E1B22",
+      "ratio_centi": 1126,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "accent_secondary",
+      "background_role": "inset",
+      "foreground": "#DCE6AC",
+      "background": "#1E1B22",
+      "ratio_centi": 1292,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_open",
+      "background_role": "inset",
+      "foreground": "#D9EBA3",
+      "background": "#1E1B22",
+      "ratio_centi": 1324,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_waitlist",
+      "background_role": "inset",
+      "foreground": "#FFDC93",
+      "background": "#1E1B22",
+      "ratio_centi": 1288,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_paused",
+      "background_role": "inset",
+      "foreground": "#FFBDAE",
+      "background": "#1E1B22",
+      "ratio_centi": 1064,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_verify",
+      "background_role": "inset",
+      "foreground": "#E6E3EE",
+      "background": "#1E1B22",
+      "ratio_centi": 1342,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "vial_edge",
+      "background_role": "inset",
+      "foreground": "#D08D4E",
+      "background": "#1E1B22",
+      "ratio_centi": 615,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "cta_fill",
+      "background_role": "inset",
+      "foreground": "#FFBE7D",
+      "background": "#1E1B22",
+      "ratio_centi": 1045,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "crisis_fill",
+      "background_role": "inset",
+      "foreground": "#FFCDBA",
+      "background": "#1E1B22",
+      "ratio_centi": 1189,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "text_primary",
+      "background_role": "dock",
+      "foreground": "#FFFAF1",
+      "background": "#100E13",
+      "ratio_centi": 1845,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "text_secondary",
+      "background_role": "dock",
+      "foreground": "#EAE3E8",
+      "background": "#100E13",
+      "ratio_centi": 1521,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "control_border",
+      "background_role": "dock",
+      "foreground": "#C8BFCE",
+      "background": "#100E13",
+      "ratio_centi": 1078,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "accent",
+      "background_role": "dock",
+      "foreground": "#FFC79E",
+      "background": "#100E13",
+      "ratio_centi": 1271,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "accent_secondary",
+      "background_role": "dock",
+      "foreground": "#DCE6AC",
+      "background": "#100E13",
+      "ratio_centi": 1458,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_open",
+      "background_role": "dock",
+      "foreground": "#D9EBA3",
+      "background": "#100E13",
+      "ratio_centi": 1495,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_waitlist",
+      "background_role": "dock",
+      "foreground": "#FFDC93",
+      "background": "#100E13",
+      "ratio_centi": 1454,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_paused",
+      "background_role": "dock",
+      "foreground": "#FFBDAE",
+      "background": "#100E13",
+      "ratio_centi": 1201,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "status_verify",
+      "background_role": "dock",
+      "foreground": "#E6E3EE",
+      "background": "#100E13",
+      "ratio_centi": 1515,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "vial_edge",
+      "background_role": "dock",
+      "foreground": "#D08D4E",
+      "background": "#100E13",
+      "ratio_centi": 694,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "cta_fill",
+      "background_role": "dock",
+      "foreground": "#FFBE7D",
+      "background": "#100E13",
+      "ratio_centi": 1180,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "crisis_fill",
+      "background_role": "dock",
+      "foreground": "#FFCDBA",
+      "background": "#100E13",
+      "ratio_centi": 1342,
+      "minimum": 3.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "cta_text",
+      "background_role": "cta_fill",
+      "foreground": "#120A0D",
+      "background": "#FFBE7D",
+      "ratio_centi": 1201,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "crisis_text",
+      "background_role": "crisis_fill",
+      "foreground": "#1A0A06",
+      "background": "#FFCDBA",
+      "ratio_centi": 1348,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground_role": "vial_mark",
+      "background_role": "vial",
+      "foreground": "#120A0D",
+      "background": "#FFBE7D",
+      "ratio_centi": 1201,
+      "minimum": 7.0
+    }
+  ],
+  "blue_ceiling": [
+    {
+      "color": "#BFD4EE",
+      "too_blue": true
+    },
+    {
+      "color": "#2A2440",
+      "too_blue": true
+    },
+    {
+      "color": "#808080",
+      "too_blue": false
+    },
+    {
+      "color": "#E4E9DA",
+      "too_blue": false
+    },
+    {
+      "color": "#F4F7EE",
+      "too_blue": false
+    },
+    {
+      "color": "#D8DFCB",
+      "too_blue": false
+    },
+    {
+      "color": "#EDF1E4",
+      "too_blue": false
+    },
+    {
+      "color": "#17151A",
+      "too_blue": false
+    },
+    {
+      "color": "#211E25",
+      "too_blue": false
+    },
+    {
+      "color": "#2C2832",
+      "too_blue": false
+    },
+    {
+      "color": "#1D1A21",
+      "too_blue": false
+    },
+    {
+      "color": "#F1F4E8",
+      "too_blue": false
+    },
+    {
+      "color": "#FBFCF7",
+      "too_blue": false
+    },
+    {
+      "color": "#E5EADA",
+      "too_blue": false
+    },
+    {
+      "color": "#F6F8F0",
+      "too_blue": false
+    },
+    {
+      "color": "#0B0A0D",
+      "too_blue": false
+    },
+    {
+      "color": "#141217",
+      "too_blue": false
+    },
+    {
+      "color": "#1E1B22",
+      "too_blue": false
+    },
+    {
+      "color": "#100E13",
+      "too_blue": false
+    }
+  ],
+  "text_scale": [
+    {
+      "dynamic_type_milli": 500,
+      "comfort_milli": 1000,
+      "scale_milli": 850
+    },
+    {
+      "dynamic_type_milli": 500,
+      "comfort_milli": 1200,
+      "scale_milli": 850
+    },
+    {
+      "dynamic_type_milli": 500,
+      "comfort_milli": 1400,
+      "scale_milli": 850
+    },
+    {
+      "dynamic_type_milli": 823,
+      "comfort_milli": 1000,
+      "scale_milli": 850
+    },
+    {
+      "dynamic_type_milli": 823,
+      "comfort_milli": 1200,
+      "scale_milli": 987
+    },
+    {
+      "dynamic_type_milli": 823,
+      "comfort_milli": 1400,
+      "scale_milli": 1152
+    },
+    {
+      "dynamic_type_milli": 1000,
+      "comfort_milli": 1000,
+      "scale_milli": 1000
+    },
+    {
+      "dynamic_type_milli": 1000,
+      "comfort_milli": 1200,
+      "scale_milli": 1200
+    },
+    {
+      "dynamic_type_milli": 1000,
+      "comfort_milli": 1400,
+      "scale_milli": 1400
+    },
+    {
+      "dynamic_type_milli": 1118,
+      "comfort_milli": 1000,
+      "scale_milli": 1118
+    },
+    {
+      "dynamic_type_milli": 1118,
+      "comfort_milli": 1200,
+      "scale_milli": 1341
+    },
+    {
+      "dynamic_type_milli": 1118,
+      "comfort_milli": 1400,
+      "scale_milli": 1565
+    },
+    {
+      "dynamic_type_milli": 1235,
+      "comfort_milli": 1000,
+      "scale_milli": 1235
+    },
+    {
+      "dynamic_type_milli": 1235,
+      "comfort_milli": 1200,
+      "scale_milli": 1482
+    },
+    {
+      "dynamic_type_milli": 1235,
+      "comfort_milli": 1400,
+      "scale_milli": 1729
+    },
+    {
+      "dynamic_type_milli": 1786,
+      "comfort_milli": 1000,
+      "scale_milli": 1786
+    },
+    {
+      "dynamic_type_milli": 1786,
+      "comfort_milli": 1200,
+      "scale_milli": 2143
+    },
+    {
+      "dynamic_type_milli": 1786,
+      "comfort_milli": 1400,
+      "scale_milli": 2500
+    },
+    {
+      "dynamic_type_milli": 2353,
+      "comfort_milli": 1000,
+      "scale_milli": 2353
+    },
+    {
+      "dynamic_type_milli": 2353,
+      "comfort_milli": 1200,
+      "scale_milli": 2823
+    },
+    {
+      "dynamic_type_milli": 2353,
+      "comfort_milli": 1400,
+      "scale_milli": 3100
+    },
+    {
+      "dynamic_type_milli": 3118,
+      "comfort_milli": 1000,
+      "scale_milli": 3100
+    },
+    {
+      "dynamic_type_milli": 3118,
+      "comfort_milli": 1200,
+      "scale_milli": 3100
+    },
+    {
+      "dynamic_type_milli": 3118,
+      "comfort_milli": 1400,
+      "scale_milli": 3100
+    }
+  ],
+  "layout": [
+    {
+      "width_pt": 320,
+      "scale_milli": 850,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 2890,
+      "dock_label_centi_pt": 1360,
+      "dock_tab_centi_pt": 9733
+    },
+    {
+      "width_pt": 320,
+      "scale_milli": 1000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 3400,
+      "dock_label_centi_pt": 1600,
+      "dock_tab_centi_pt": 9733
+    },
+    {
+      "width_pt": 320,
+      "scale_milli": 1500,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5100,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 9733
+    },
+    {
+      "width_pt": 320,
+      "scale_milli": 1501,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5103,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 9733
+    },
+    {
+      "width_pt": 320,
+      "scale_milli": 2000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 9733
+    },
+    {
+      "width_pt": 320,
+      "scale_milli": 2001,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 9733
+    },
+    {
+      "width_pt": 320,
+      "scale_milli": 3100,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 9733
+    },
+    {
+      "width_pt": 339,
+      "scale_milli": 850,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 2890,
+      "dock_label_centi_pt": 1360,
+      "dock_tab_centi_pt": 10367
+    },
+    {
+      "width_pt": 339,
+      "scale_milli": 1000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 3400,
+      "dock_label_centi_pt": 1600,
+      "dock_tab_centi_pt": 10367
+    },
+    {
+      "width_pt": 339,
+      "scale_milli": 1500,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5100,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10367
+    },
+    {
+      "width_pt": 339,
+      "scale_milli": 1501,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5103,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10367
+    },
+    {
+      "width_pt": 339,
+      "scale_milli": 2000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10367
+    },
+    {
+      "width_pt": 339,
+      "scale_milli": 2001,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10367
+    },
+    {
+      "width_pt": 339,
+      "scale_milli": 3100,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10367
+    },
+    {
+      "width_pt": 340,
+      "scale_milli": 850,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 2890,
+      "dock_label_centi_pt": 1360,
+      "dock_tab_centi_pt": 10400
+    },
+    {
+      "width_pt": 340,
+      "scale_milli": 1000,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 3400,
+      "dock_label_centi_pt": 1600,
+      "dock_tab_centi_pt": 10400
+    },
+    {
+      "width_pt": 340,
+      "scale_milli": 1500,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5100,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10400
+    },
+    {
+      "width_pt": 340,
+      "scale_milli": 1501,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5103,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10400
+    },
+    {
+      "width_pt": 340,
+      "scale_milli": 2000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10400
+    },
+    {
+      "width_pt": 340,
+      "scale_milli": 2001,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10400
+    },
+    {
+      "width_pt": 340,
+      "scale_milli": 3100,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 10400
+    },
+    {
+      "width_pt": 393,
+      "scale_milli": 850,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 2890,
+      "dock_label_centi_pt": 1360,
+      "dock_tab_centi_pt": 12167
+    },
+    {
+      "width_pt": 393,
+      "scale_milli": 1000,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 3400,
+      "dock_label_centi_pt": 1600,
+      "dock_tab_centi_pt": 12167
+    },
+    {
+      "width_pt": 393,
+      "scale_milli": 1500,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5100,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 12167
+    },
+    {
+      "width_pt": 393,
+      "scale_milli": 1501,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5103,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 12167
+    },
+    {
+      "width_pt": 393,
+      "scale_milli": 2000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 12167
+    },
+    {
+      "width_pt": 393,
+      "scale_milli": 2001,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 12167
+    },
+    {
+      "width_pt": 393,
+      "scale_milli": 3100,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 12167
+    },
+    {
+      "width_pt": 440,
+      "scale_milli": 850,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 2890,
+      "dock_label_centi_pt": 1360,
+      "dock_tab_centi_pt": 13733
+    },
+    {
+      "width_pt": 440,
+      "scale_milli": 1000,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 3400,
+      "dock_label_centi_pt": 1600,
+      "dock_tab_centi_pt": 13733
+    },
+    {
+      "width_pt": 440,
+      "scale_milli": 1500,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5100,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 13733
+    },
+    {
+      "width_pt": 440,
+      "scale_milli": 1501,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5103,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 13733
+    },
+    {
+      "width_pt": 440,
+      "scale_milli": 2000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 13733
+    },
+    {
+      "width_pt": 440,
+      "scale_milli": 2001,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 13733
+    },
+    {
+      "width_pt": 440,
+      "scale_milli": 3100,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 13733
+    },
+    {
+      "width_pt": 744,
+      "scale_milli": 850,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 2890,
+      "dock_label_centi_pt": 1360,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 744,
+      "scale_milli": 1000,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 3400,
+      "dock_label_centi_pt": 1600,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 744,
+      "scale_milli": 1500,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5100,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 744,
+      "scale_milli": 1501,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5103,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 744,
+      "scale_milli": 2000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 744,
+      "scale_milli": 2001,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 744,
+      "scale_milli": 3100,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 1032,
+      "scale_milli": 850,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 2890,
+      "dock_label_centi_pt": 1360,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 1032,
+      "scale_milli": 1000,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 3400,
+      "dock_label_centi_pt": 1600,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 1032,
+      "scale_milli": 1500,
+      "single_column": false,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5100,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 1032,
+      "scale_milli": 1501,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5103,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 1032,
+      "scale_milli": 2000,
+      "single_column": true,
+      "utilities_in_flow": false,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 1032,
+      "scale_milli": 2001,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    },
+    {
+      "width_pt": 1032,
+      "scale_milli": 3100,
+      "single_column": true,
+      "utilities_in_flow": true,
+      "headline_centi_pt": 5600,
+      "dock_label_centi_pt": 2100,
+      "dock_tab_centi_pt": 15333
+    }
+  ],
+  "palette_choice": [
+    {
+      "choice": null,
+      "system_dark": false,
+      "system_high_contrast": false,
+      "palette": "daylight"
+    },
+    {
+      "choice": null,
+      "system_dark": false,
+      "system_high_contrast": true,
+      "palette": "daylight_high_contrast"
+    },
+    {
+      "choice": null,
+      "system_dark": true,
+      "system_high_contrast": false,
+      "palette": "evening"
+    },
+    {
+      "choice": null,
+      "system_dark": true,
+      "system_high_contrast": true,
+      "palette": "evening_high_contrast"
+    },
+    {
+      "choice": "daylight",
+      "system_dark": false,
+      "system_high_contrast": false,
+      "palette": "daylight"
+    },
+    {
+      "choice": "daylight",
+      "system_dark": false,
+      "system_high_contrast": true,
+      "palette": "daylight_high_contrast"
+    },
+    {
+      "choice": "daylight",
+      "system_dark": true,
+      "system_high_contrast": false,
+      "palette": "daylight"
+    },
+    {
+      "choice": "daylight",
+      "system_dark": true,
+      "system_high_contrast": true,
+      "palette": "daylight_high_contrast"
+    },
+    {
+      "choice": "evening",
+      "system_dark": false,
+      "system_high_contrast": false,
+      "palette": "evening"
+    },
+    {
+      "choice": "evening",
+      "system_dark": false,
+      "system_high_contrast": true,
+      "palette": "evening_high_contrast"
+    },
+    {
+      "choice": "evening",
+      "system_dark": true,
+      "system_high_contrast": false,
+      "palette": "evening"
+    },
+    {
+      "choice": "evening",
+      "system_dark": true,
+      "system_high_contrast": true,
+      "palette": "evening_high_contrast"
+    },
+    {
+      "choice": "daylight_high_contrast",
+      "system_dark": false,
+      "system_high_contrast": false,
+      "palette": "daylight_high_contrast"
+    },
+    {
+      "choice": "daylight_high_contrast",
+      "system_dark": false,
+      "system_high_contrast": true,
+      "palette": "daylight_high_contrast"
+    },
+    {
+      "choice": "daylight_high_contrast",
+      "system_dark": true,
+      "system_high_contrast": false,
+      "palette": "daylight_high_contrast"
+    },
+    {
+      "choice": "daylight_high_contrast",
+      "system_dark": true,
+      "system_high_contrast": true,
+      "palette": "daylight_high_contrast"
+    },
+    {
+      "choice": "evening_high_contrast",
+      "system_dark": false,
+      "system_high_contrast": false,
+      "palette": "evening_high_contrast"
+    },
+    {
+      "choice": "evening_high_contrast",
+      "system_dark": false,
+      "system_high_contrast": true,
+      "palette": "evening_high_contrast"
+    },
+    {
+      "choice": "evening_high_contrast",
+      "system_dark": true,
+      "system_high_contrast": false,
+      "palette": "evening_high_contrast"
+    },
+    {
+      "choice": "evening_high_contrast",
+      "system_dark": true,
+      "system_high_contrast": true,
+      "palette": "evening_high_contrast"
+    }
+  ]
+}

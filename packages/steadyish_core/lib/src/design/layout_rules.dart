@@ -53,6 +53,12 @@ abstract final class LayoutRules {
   static double bodyPt({required int basePt, required int scaleMilli}) =>
       basePt * scaleMilli / 1000;
 
+  /// Size of a dock label.
+  static double dockLabelPt({required int basePt, required int scaleMilli}) {
+    final size = basePt * scaleMilli / 1000;
+    return size > dockLabelCapPt ? dockLabelCapPt : size;
+  }
+
   /// Whether Comfort and About sit in the page instead of the top strip.
   static bool utilitiesInFlow({required int scaleMilli}) =>
       scaleMilli > utilitiesInFlowAboveMilli;

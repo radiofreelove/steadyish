@@ -1,0 +1,788 @@
+{
+  "format": "steadyish.edition",
+  "version": 1,
+  "edition_date": "2026-12-24",
+  "published_at": "2026-12-24T00:00:00Z",
+  "weekly_drop": [],
+  "lifelines": [
+    {
+      "id": "cleaning-for-a-reason",
+      "name": "Cleaning for a Reason",
+      "category": "house_and_meals",
+      "kids_only": false,
+      "tagline": "Two free home cleanings while treatment is going on.",
+      "what_it_actually_is": "A nonprofit that matches homes with local cleaning companies who donate the work. Most partners do two visits, one a month for two months. You sign up online, or a friend can nominate you.",
+      "who_really_qualifies": "A person with cancer, any age and any type, in the US or Canada. It covers active treatment, recovery from surgery, and hospice. We found no income test.",
+      "the_catch": "A partner cleaner has to work near you, and many take only a couple of homes a month. It is general cleaning, not a deep clean.",
+      "apply_minutes": 5,
+      "url": "https://cleaningforareason.org/patients/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "culinary-care",
+      "name": "Culinary Care",
+      "category": "house_and_meals",
+      "kids_only": false,
+      "tagline": "Restaurant meals brought to chemo, for both of you.",
+      "what_it_actually_is": "Local restaurants cook, and the meal comes to the infusion center. It feeds the patient and whoever is in the second chair. You fill out a form, have a welcome call, then log in and order ahead.",
+      "who_really_qualifies": "People in chemo in Chicago or Dallas, plus the person sitting with them. Those were the only two cities listed when we looked.",
+      "the_catch": "Only two cities. It covers chemo days at the hospital, and you can't order the same day. The welcome call can take a while to get.",
+      "apply_minutes": 10,
+      "url": "https://culinarycare.org/register",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "take-them-a-meal",
+      "name": "Take Them A Meal",
+      "category": "house_and_meals",
+      "kids_only": false,
+      "tagline": "A sign-up sheet that stops six lasagnas landing on Tuesday.",
+      "what_it_actually_is": "A free online calendar for organizing dinners. One person sets the dates, the allergies and the drop-off notes. Everybody else picks a day and types in what they are bringing. No account needed.",
+      "who_really_qualifies": "Any household with friends who keep asking how to help. Hand the organizing to one of them, so it isn't your job too.",
+      "the_catch": "It only works if people nearby will cook or pay for takeout. The site also has a paid store, which you can ignore.",
+      "apply_minutes": 10,
+      "url": "https://takethemameal.com/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "dollar-for",
+      "name": "Dollar For",
+      "category": "money_and_bills",
+      "kids_only": false,
+      "tagline": "Helps you use the hospital's own discount policy.",
+      "what_it_actually_is": "Nonprofit hospitals have to offer financial aid, and a lot of patients never hear about it. Dollar For checks whether you fit your hospital's rules, then helps with the paperwork. They don't charge for it.",
+      "who_really_qualifies": "It turns on income and household size. In 2025 the average cutoff was about twice the poverty line for free care, and about three times for a discount. Having insurance doesn't rule you out.",
+      "the_catch": "Every hospital sets its own limits. The clock runs 240 days from the first bill. Doctors who bill separately may not honor the hospital's yes.",
+      "apply_minutes": 20,
+      "url": "https://dollarfor.org/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "family-reach",
+      "name": "Family Reach",
+      "category": "money_and_bills",
+      "kids_only": false,
+      "tagline": "Grants for rent, utilities, groceries and the drive.",
+      "what_it_actually_is": "Small grants for the bills that aren't medical. The money usually goes straight to the landlord or the utility. They also have free financial planners who will talk with caregivers about budgets and debt.",
+      "who_really_qualifies": "Someone in active cancer treatment in the US, with household income at or below three times the federal poverty line.",
+      "the_catch": "You can't send it in yourself. A member of the care team has to, so find the social worker. Hospice and long-term hormone treatment are left out, and funding comes and goes.",
+      "apply_minutes": 30,
+      "url": "https://familyreach.org/get-help/financial-assistance/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "patient-advocate-foundation",
+      "name": "Patient Advocate Foundation",
+      "category": "money_and_bills",
+      "kids_only": false,
+      "tagline": "A case manager to help with the insurance denial.",
+      "what_it_actually_is": "Free case managers who help with denied claims, appeals and approvals. They also run funds that help pay for copays and, for some illnesses, premiums.",
+      "who_really_qualifies": "People with a serious diagnosis who are in treatment or recently were. The patient has to be a US citizen or permanent resident, and be treated in the US.",
+      "the_catch": "The money side works fund by fund, each with its own income limit. The group merged with PAN Foundation in 2026, so old links and phone numbers may land somewhere new.",
+      "apply_minutes": 20,
+      "url": "https://www.patientadvocate.org/connect-with-services/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "pan-foundation",
+      "name": "PAN Foundation",
+      "category": "money_and_bills",
+      "kids_only": false,
+      "tagline": "Grants for copays on expensive cancer drugs.",
+      "what_it_actually_is": "Funds, sorted by diagnosis, that help with copays and sometimes rides to care. PAN is now part of Patient Advocate Foundation, and its funds moved into a program called TotalAssist.",
+      "who_really_qualifies": "You need insurance, a diagnosis with an open fund, and income under that fund's limit. Limits run from three to five times the federal poverty line.",
+      "the_catch": "Funds open and close with little notice, first come, first served. The old waitlist is gone, so sign up for the alerts instead.",
+      "apply_minutes": 15,
+      "url": "https://www.panfoundation.org/find-disease-fund/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "healthwell-foundation",
+      "name": "HealthWell Foundation",
+      "category": "money_and_bills",
+      "kids_only": false,
+      "tagline": "Copay help, plus a small fund for the caregiver's own counseling.",
+      "what_it_actually_is": "Grants, sorted by diagnosis, for copays and premiums. One fund is for you: it helps pay for counseling and related prescriptions when looking after someone with cancer has worn you down.",
+      "who_really_qualifies": "Income up to five times the federal poverty line, and insurance that covers part of the cost. For the caregiver fund, you live with the patient and they already have a HealthWell cancer grant.",
+      "the_catch": "The caregiver fund tops out at $2,000, and you apply by phone. The other funds open and close as money comes in.",
+      "apply_minutes": 20,
+      "url": "https://www.healthwellfoundation.org/disease-funds/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "good-days",
+      "name": "Good Days",
+      "category": "money_and_bills",
+      "kids_only": false,
+      "tagline": "Help with copays, premiums and travel, when a fund is open.",
+      "what_it_actually_is": "A patient fund that pays toward drug copays. It also has programs for insurance premiums and for getting to treatment.",
+      "who_really_qualifies": "The patient needs a covered diagnosis, a Social Security number, treatment in the US, income up to five times the poverty line, and insurance that pays at least half.",
+      "the_catch": "Each disease has its own program, and closed ones take no applications. Help lasts through the end of the calendar year, so expect to apply again.",
+      "apply_minutes": 20,
+      "url": "https://mygooddays.org/patients/how-to-apply/qualify/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "triage-cancer",
+      "name": "Triage Cancer",
+      "category": "work_and_legal",
+      "kids_only": false,
+      "tagline": "Plain charts of the leave laws in your state.",
+      "what_it_actually_is": "A nonprofit that explains the legal side of cancer. Its charts show which states pay you to take time off for a partner, how federal leave works, and where to start with an insurance appeal.",
+      "who_really_qualifies": "People in the US dealing with cancer, partners included. There is nothing to apply for.",
+      "the_catch": "It teaches, but it won't be your lawyer. Federal leave is unpaid and depends on your employer's size and how long you have worked there. Only some states pay.",
+      "apply_minutes": 10,
+      "url": "https://triagecancer.org/paid-leave-for-caregivers",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "cancer-and-careers",
+      "name": "Cancer and Careers",
+      "category": "work_and_legal",
+      "kids_only": false,
+      "tagline": "How to keep a job while all this is going on.",
+      "what_it_actually_is": "Free guides on working through cancer: the practical side, the legal side, and looking for something new. The site has a section for caregivers, and coaches who will read your resume.",
+      "who_really_qualifies": "Patients, survivors and the people who look after them. The guides are free to read, and they will mail you printed ones.",
+      "the_catch": "Most of it is written for the person with cancer, so you will be translating a little. The resume review is feedback, not a rewrite.",
+      "apply_minutes": 5,
+      "url": "https://www.cancerandcareers.org/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "corporate-angel-network",
+      "name": "Corporate Angel Network",
+      "category": "travel_and_flights",
+      "kids_only": false,
+      "tagline": "Spare seats on company jets, for trips to treatment.",
+      "what_it_actually_is": "Companies donate empty seats on planes that are already flying. The patient can use one for treatment, a checkup, a trial or a second opinion, and one person can come along.",
+      "who_really_qualifies": "Cancer patients and stem cell donors who are stable enough to fly, can climb the plane's stairs, and don't need oxygen or an IV on board. Income doesn't matter.",
+      "the_catch": "A plane has to be going your way. Ask at least 10 business days ahead, and keep a backup booked, because no flight is promised.",
+      "apply_minutes": 15,
+      "url": "https://www.corpangelnetwork.org/patient-eligibility",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "lazarex-cancer-foundation",
+      "name": "Lazarex Cancer Foundation",
+      "category": "travel_and_flights",
+      "kids_only": false,
+      "tagline": "Pays back travel costs for clinical trials.",
+      "what_it_actually_is": "If the trial is far away, Lazarex can pay back hotels, flights, gas, parking and tolls. Families have said that included the person who came along.",
+      "who_really_qualifies": "People with cancer who are joining a clinical trial. There is an income limit, and we couldn't confirm the current number.",
+      "the_catch": "You spend first and get paid back, so keep every receipt. It is only for trials. Ask about limits before you book.",
+      "apply_minutes": 30,
+      "url": "https://lazarex.org/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "joes-house",
+      "name": "Joe's House",
+      "category": "travel_and_flights",
+      "kids_only": false,
+      "tagline": "A list of cheaper places to stay near the hospital.",
+      "what_it_actually_is": "A directory of more than 2,000 places near US cancer centers: hospitality houses, apartments, and hotels with a patient discount. Search by city or hospital, or call their toll-free line.",
+      "who_really_qualifies": "People traveling for treatment, and their families. Each place sets its own rules.",
+      "the_catch": "It is a directory, so you book with the place itself. The cheapest houses often need a referral, so ask the hospital social worker to call.",
+      "apply_minutes": 10,
+      "url": "https://www.joeshouse.org/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "first-descents-caregivers",
+      "name": "First Descents (Caregivers)",
+      "category": "resets_and_retreats",
+      "kids_only": false,
+      "tagline": "A free week outdoors with other young caregivers.",
+      "what_it_actually_is": "Group trips built around one outdoor sport. The 2026 caregiver trips included surfing in the Outer Banks and climbing in Estes Park. The program is free, and there are travel scholarships.",
+      "who_really_qualifies": "You are 18 to 45, and you look after someone with cancer who was diagnosed at 15 to 39 and is 18 to 45 now. One caregiver per patient.",
+      "the_catch": "The age window is firm and dates are few. There is a separate track for MS caregivers, so check that you are on the cancer one.",
+      "apply_minutes": 25,
+      "url": "https://firstdescents.org/caregiver-eligibility-criteria/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "epic-experience",
+      "name": "Epic Experience",
+      "category": "resets_and_retreats",
+      "kids_only": false,
+      "tagline": "Outdoor day trips where survivors can bring their person.",
+      "what_it_actually_is": "Local one-day outings, like a hike or a paddle, with time to talk afterward. Survivors and caregivers go together.",
+      "who_really_qualifies": "Adults who have had cancer, usually with one caregiver each. The free week-long camps are only for the person who was diagnosed.",
+      "the_catch": "The big Colorado camps don't take partners or friends. The day trips do, but only in certain cities.",
+      "apply_minutes": 10,
+      "url": "https://epicexperience.org/epic-adventures/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "cactus-cancer-society",
+      "name": "Cactus Cancer Society",
+      "category": "peer_low_pressure",
+      "kids_only": false,
+      "tagline": "Online game nights and workshops that feel nothing like a clinic.",
+      "what_it_actually_is": "Free online programs for younger adults: art and writing workshops, a book club, game nights, and a short weekly journaling drop-in. Some workshops mail you the supplies.",
+      "who_really_qualifies": "Ages 18 to 45, if you have had cancer or you are looking after someone who does.",
+      "the_catch": "Groups are small and fill up. You need a webcam for most of it, and past 45 it isn't meant for you.",
+      "apply_minutes": 5,
+      "url": "https://cactuscancer.org/programs/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "well-spouse-association",
+      "name": "Well Spouse Association",
+      "category": "peer_low_pressure",
+      "kids_only": false,
+      "tagline": "Other people whose husband, wife or partner is seriously ill.",
+      "what_it_actually_is": "Monthly support groups by phone, online and in person, run by people in the same spot. No professionals and no patients in the room.",
+      "who_really_qualifies": "Husbands, wives and partners of someone with a long illness or disability. It isn't only cancer.",
+      "the_catch": "Membership was $39 a year when we looked, though your first group is free. You may be the only cancer household there.",
+      "apply_minutes": 5,
+      "url": "https://wellspouse.org/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "jacks-caregiver-coalition",
+      "name": "Jack's Caregiver Coalition",
+      "category": "peer_low_pressure",
+      "kids_only": false,
+      "tagline": "A caregiver club started with men in mind.",
+      "what_it_actually_is": "Free get-togethers, online groups and one-to-one support for people looking after someone. The tone is blunt and practical, and a lot of the talking happens while doing something else.",
+      "who_really_qualifies": "Unpaid caregivers 18 and up. A few programs are only for men, and the rest take everybody.",
+      "the_catch": "In-person events are in Minnesota. Elsewhere in the US and Canada, it is online.",
+      "apply_minutes": 5,
+      "url": "https://www.jackscaregiverco.org/programs",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "cancercare-message-boards",
+      "name": "CancerCare message boards",
+      "category": "peer_low_pressure",
+      "kids_only": false,
+      "tagline": "A partner support group you can type to at midnight.",
+      "what_it_actually_is": "A 15-week group on a private message board, led by an oncology social worker. No video and no set time. There is one for spouses and partners, one for LGBTQ+ partners, and one for younger partners.",
+      "who_really_qualifies": "Spouses and partners of someone with cancer who live in the US. The younger group is for ages 20 to 39.",
+      "the_catch": "Groups start on set dates and you have to register. It is all in writing, so it won't suit you if you need to hear a voice.",
+      "apply_minutes": 10,
+      "url": "https://www.cancercare.org/support_groups",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "bmt-infonet",
+      "name": "BMT InfoNet",
+      "category": "peer_low_pressure",
+      "kids_only": false,
+      "tagline": "For households facing a stem cell transplant or CAR T.",
+      "what_it_actually_is": "They match you, by phone or email, with someone who has been through it, and that includes caregivers. They also publish plain guides to the long recovery.",
+      "who_really_qualifies": "Patients, caregivers and family members dealing with a transplant or CAR T-cell therapy. It is free.",
+      "the_catch": "It is only for transplant and CAR T. If that isn't the treatment at your house, skip this one.",
+      "apply_minutes": 5,
+      "url": "https://bmtinfonet.org/",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "kesem",
+      "name": "Kesem",
+      "category": "kids_at_home",
+      "kids_only": true,
+      "tagline": "Free summer camp for kids whose parent has cancer.",
+      "what_it_actually_is": "Overnight camp in the summer, plus online clubs and day programs the rest of the year. The other kids already get it, so nobody has to explain.",
+      "who_really_qualifies": "Kids 6 to 18 whose parent has cancer, had cancer, or died of it. It has to be a parent, not a grandparent or a sibling.",
+      "the_catch": "Places fill by location. A doctor has to sign a health form before camp, and the interest form does not hold a spot.",
+      "apply_minutes": 20,
+      "url": "https://www.kesem.org/programs-services/camp-kesem",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "bright-spot-network",
+      "name": "Bright Spot Network",
+      "category": "kids_at_home",
+      "kids_only": true,
+      "tagline": "For parents with cancer and very small kids.",
+      "what_it_actually_is": "Free picture books about cancer, small family grants, and online groups. One group is for partners who are also chasing small children.",
+      "who_really_qualifies": "Families where a parent or guardian has cancer. Grants are for homes with kids from birth to 6. The books suit preschool and the first years of school.",
+      "the_catch": "The grants are small, and we couldn't see how often they open. Group dates change, so look at the calendar.",
+      "apply_minutes": 10,
+      "url": "https://www.brightspotnetwork.org/services",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    },
+    {
+      "id": "pickles-group",
+      "name": "Pickles Group",
+      "category": "kids_at_home",
+      "kids_only": true,
+      "tagline": "Online groups for kids whose parent has cancer.",
+      "what_it_actually_is": "A five-week Sunday group for kids, held online. There is a monthly group for harder situations, and a free kit to help you explain things at home.",
+      "who_really_qualifies": "Kids 6 to 18 with a parent or guardian who has cancer. The kit is free for any family.",
+      "the_catch": "The five-week group runs about four times a year, so you may wait for the next one. In-person events are in Chicago.",
+      "apply_minutes": 10,
+      "url": "https://www.picklesgroup.org/picklesfamilies",
+      "live_status": "verify_on_site",
+      "status_note": "We have not confirmed this one yet. Check the site before you plan around it.",
+      "last_checked_at": "2026-12-24T00:00:00Z"
+    }
+  ],
+  "resets": [
+    {
+      "id": "parked-car-before-clinic",
+      "situation": "parked_car_before_clinic",
+      "title": "Level P3, engine off",
+      "subtitle": "90 seconds before you walk into the building",
+      "duration_seconds": 95,
+      "evidence_mechanism": "cyclic_sighing_rct",
+      "skeptic_note": "In a 28-day trial of mostly healthy young adults, not cancer caregivers, five minutes a day of double-inhale, slow-exhale breathing lifted mood and slowed breathing more than mindfulness meditation did. This is 90 seconds, so think of it as a sample, not the dose they tested.",
+      "citation_url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+      "haptic_pattern": {
+        "cycles": 9,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 550
+      },
+      "audio": null,
+      "transcript": "Okay. Engine's off. You have about ninety seconds before anyone needs you to find an elevator.\n\nKeep your eyes open if closing them feels weird. Pick something boring to look at. The concrete pillar is fine.\n\nBreathe in through your nose. Before you let it go, sneak in one more little sip of air on top. Now a long, slow breath out through your mouth, like you're fogging up a window.\n\nAgain. In. One more sip. And a long way out.\n\nYou don't have to feel calm. Nobody is grading this. You're giving your body one slow thing to do before it walks into a fast building.\n\nIn. Sip. And out.\n\nLet your hands come off the wheel. Unstick your tongue from the roof of your mouth, where it has apparently been living since Tuesday.\n\nIn. Sip. And out. Two more of those, at your own speed.\n\nGood enough. Now the practical stuff. Parking ticket. Phone. The folder with all the paper in it. Take a picture of the sign that says which level you're on, because you won't remember later.\n\nYou know where the door is. You can walk at a normal speed."
+    },
+    {
+      "id": "waiting-on-scan-results",
+      "situation": "waiting_on_scan_results",
+      "title": "MyChart is open, breath is shallow",
+      "subtitle": "3 minutes to unhook from disaster-movie brain",
+      "duration_seconds": 180,
+      "evidence_mechanism": "act_cognitive_defusion",
+      "skeptic_note": "ACT does not pretend the scan is fine; it helps you notice the disaster movie as a movie. A 2025 review of eight caregiver trials found it eased anxiety and depression, though those were full courses, not three minutes in a chair.",
+      "citation_url": "https://doi.org/10.1038/s41598-025-07280-3",
+      "haptic_pattern": {
+        "cycles": 15,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 480
+      },
+      "audio": null,
+      "transcript": "So the portal is open, and you've refreshed it so many times that your thumb does it without you.\n\nPut the phone face down for three minutes. Whatever is in there, or isn't, will still be there when you pick it up.\n\nRight now your brain is probably running a movie. There's a hospital hallway in it. Maybe a phone call. Brains do this. They would take a terrible ending over no ending at all, so they write you one.\n\nYou don't have to argue with the movie, and you don't have to swap in a cheerful one. See if you can notice that it's a movie, and that you're in a chair.\n\nHere's something to try. Take the loudest thought in there and put five words in front of it. I'm having the thought that. So, this is going to be bad, becomes, I'm having the thought that this is going to be bad.\n\nSay it in your head once. Slowly.\n\nIt's the same fear, a few inches farther away. A few inches is what we're after.\n\nBreathe in for four. And out for six.\n\nIf this scene had a title, what would it be? The One With the Phone Call, maybe. You've seen it before. You could probably do the dialogue.\n\nIn for four. Out for six.\n\nWhen the next thought turns up, give it the same treatment. I'm having the thought that I should have pushed for an earlier appointment. I'm having the thought that everyone else handles this better. Okay. Noted. Those are thoughts. The scan hasn't said anything.\n\nIn for four. Out for six.\n\nFeel where your weight is. On the chair, or the edge of the tub, or wherever you went to be alone with this.\n\nYou still don't know, and not knowing is lousy. You can not know and drink a glass of water. You can not know and fold a towel.\n\nIf you're going to check again, pick a time. Twenty minutes from now, say. Set an alarm for it, so you don't have to be the alarm.\n\nOne more. In for four. And a slow way out."
+    },
+    {
+      "id": "snapped-over-dishes",
+      "situation": "snapped_over_dishes",
+      "title": "You snapped over something tiny",
+      "subtitle": "2 minutes for threat-system biology and a clean repair",
+      "duration_seconds": 120,
+      "evidence_mechanism": "threat_system_compassion",
+      "skeptic_note": "Chronic caregiving keeps stress high and self-judgment loud. In a 2026 study of 312 cancer caregivers, self-compassion tracked with lower reported burden, though cross-sectional data cannot prove cause.",
+      "citation_url": "https://doi.org/10.1186/s12912-026-04584-1",
+      "haptic_pattern": {
+        "cycles": 10,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 500
+      },
+      "audio": null,
+      "transcript": "Right. So you just lost it over a spatula.\n\nNobody is bleeding, and it was never about the spatula.\n\nYour body has been on guard for weeks. It's been listening for coughs and phone calls, on four hours of sleep and some cereal. Then somebody put the wrong thing in the wrong drawer, and an alarm that was already half pulled went off.\n\nThat explains it. It doesn't get you out of the apology, and we'll get there in a minute.\n\nPut both hands flat on the counter. Breathe in for four. And out for six.\n\nThere may be a voice telling you that you're a terrible person who yells at someone with cancer. Think about what you'd say to a friend who did exactly this. Probably something like, you're exhausted, go say sorry, and eat a sandwich. You're allowed to take your own advice.\n\nIn for four. Out for six.\n\nOkay, the repair. Keep it short, and leave out the word but. I snapped at you about the dishes. That wasn't fair. I'm sorry. I'm worn out, and that isn't your fault.\n\nThen stop talking. No closing argument. They don't have to make you feel better about it.\n\nIn for four. Out for six.\n\nGo say it now, while it's still small. You can do the spatula later."
+    },
+    {
+      "id": "two-forty-am-doomscroll",
+      "situation": "two_forty_am_doomscroll",
+      "title": "2:40 AM survival-curve spiral",
+      "subtitle": "2-minute phone-down circuit breaker",
+      "duration_seconds": 130,
+      "evidence_mechanism": "cbt_i_stimulus_control",
+      "skeptic_note": "Five-year survival numbers online mostly describe people diagnosed years ago. A small trial tested CBT-I, a sleep program that keeps screens and worry out of bed, with cancer caregivers; it was preliminary, and this is one borrowed step.",
+      "citation_url": "https://doi.org/10.1017/s1478951520001017",
+      "haptic_pattern": {
+        "cycles": 11,
+        "inhale_ms": 3000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 7000,
+        "pause_ms": 1500,
+        "intensity_milli": 400
+      },
+      "audio": null,
+      "transcript": "It's two forty in the morning, and you're reading survival statistics in the dark with one eye closed.\n\nIt probably feels like homework. One more table and you'll be ready.\n\nA couple of things about those numbers. A five-year figure describes people who were diagnosed at least five years ago, with whatever treatment they had then. And it describes a crowd. It can't pick one person out of it, and the person you're worried about is most likely asleep three feet away.\n\nAlso, you're tired, and tired people read fine print badly. Daytime you is better at this. Daytime you can also call the nurse.\n\nSo put the phone face down. Across the room, if you can stand it.\n\nBreathe in for three. And out for seven, slow enough to be a little boring.\n\nAgain. In for three. Out for seven.\n\nIf there's one question you really want answered, write it on paper. One line. It'll keep until morning, and the care team is a better place for it than a forum thread from 2014.\n\nIn for three. Out for seven.\n\nIf you're still wide awake in a while, get up. Sit somewhere dim and dull. Come back to bed when your eyes get heavy. The bed is for sleeping. The research department is closed.\n\nIn for three. Out for seven. Nobody is going to post the answer tonight."
+    },
+    {
+      "id": "insurance-hold-music",
+      "situation": "insurance_hold_music",
+      "title": "On hold with prior auth (minute 38)",
+      "subtitle": "90 seconds to drop your shoulders off your ears",
+      "duration_seconds": 90,
+      "evidence_mechanism": "somatic_pmr",
+      "skeptic_note": "Brief tension-and-release gives pent-up jaw and shoulder tension an exit while hold music loops. A small oncology-caregiver pilot trial found it feasible and useful for building confidence with relaxation.",
+      "citation_url": "https://doi.org/10.1177/15347354221098984",
+      "haptic_pattern": {
+        "cycles": 6,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 7000,
+        "pause_ms": 3000,
+        "intensity_milli": 620
+      },
+      "audio": null,
+      "transcript": "Still on hold. Put them on speaker and turn it down until the flute is somebody else's problem.\n\nWe're going to use the wait. You'll squeeze something, then let it go. If any part of you already hurts, skip that part.\n\nStart with your fists. Squeeze like you're holding the prior authorization form. Five, four, three, two, one. And drop it. Let your fingers uncurl on their own.\n\nShoulders. Pull them up to your ears. You may find they were already there. Hold. And let them fall, like a bag of groceries.\n\nJaw. Teeth together, gently, because nobody needs a dental claim on top of this. Hold. And let go, so there's a little gap.\n\nOne long breath out.\n\nFists again, while the recording tells you how important your call is. Squeeze. Hold. And let go.\n\nBefore a person picks up, get a piece of paper and leave room for three things. Today's date. The name of whoever answers. The reference number for the call.\n\nYou'll want that later. You're getting good at this, and I'm sorry you have to be."
+    },
+    {
+      "id": "after-bad-news",
+      "situation": "after_bad_news",
+      "title": "Right after a rough appointment",
+      "subtitle": "2 minutes of zero-fixing grounding",
+      "duration_seconds": 140,
+      "evidence_mechanism": "act_cognitive_defusion",
+      "skeptic_note": "You do not have to solve next month in the hallway. ACT-informed grounding anchors attention to physical weight, cool air, and the next single ordinary hour instead of demanding fake optimism.",
+      "citation_url": "https://doi.org/10.1038/s41598-025-07280-3",
+      "haptic_pattern": {
+        "cycles": 12,
+        "inhale_ms": 3000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1500,
+        "intensity_milli": 460
+      },
+      "audio": null,
+      "transcript": "You don't have to do anything with what you just heard. Not for the next two minutes.\n\nFind something solid. A wall, a bench, the side of the car. Let it hold some of your weight.\n\nLook at three ordinary things. A door handle. Somebody's coffee. The sign about parking validation.\n\nBreathe in. One small extra sip at the top. And a long breath out.\n\nYour mind may already be in next March, making lists and working out who to tell. Let it talk. You don't have to go with it.\n\nFeel your feet in your shoes. Feel the air, if it's cold in here. Hospitals are always cold.\n\nIn. A little more. And out.\n\nIf you're crying, fine. If you feel nothing at all, that's fine too. Plenty of people go numb first and come apart at a red light on Thursday. There's no correct order.\n\nIn. A little more. And out.\n\nThe next hour only has a few jobs in it. Get to the car. Drink some water. Work out whether anyone needs a text tonight, or whether it can wait until morning. It can usually wait until morning.\n\nIf you missed half of what they said, most people do. Write down the one thing you heard, and call tomorrow for the rest.\n\nIn. And a long way out.\n\nWhen you're ready, stand up. You can hold somebody's hand, or you can hold the parking ticket. One door at a time."
+    },
+    {
+      "id": "infusion-bay-restless",
+      "situation": "infusion_bay_restless",
+      "title": "Restless in the second chair",
+      "subtitle": "Silent thumb-stone pacer (mute can stay on)",
+      "duration_seconds": 150,
+      "evidence_mechanism": "cyclic_sighing_rct",
+      "skeptic_note": "Gives fidgety hands a quiet physical rhythm while someone you love naps nearby. Based on brief structured breathing tested in healthy adults, not specifically in infusion bays.",
+      "citation_url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+      "haptic_pattern": {
+        "cycles": 15,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 420
+      },
+      "audio": null,
+      "transcript": "This one is for the second chair. The one that doesn't recline and didn't come with a blanket.\n\nYou've read every poster. You know which drawer squeaks. The person you came with is asleep, or doing a good impression of it, and your knee has been bouncing for an hour.\n\nRest your thumb on the stone, or follow the ring. Nobody can tell. You look like someone checking a score.\n\nIn through the nose. A little sip more. And a long, quiet breath out.\n\nYou don't have to clear your head. Let it wander off and count ceiling tiles. When you notice it's gone, come back to your thumb.\n\nIn. A little more. And out.\n\nThe knee can stop if it wants to. If it doesn't, let it bounce. It's doing its best.\n\nIn. A little more. And out.\n\nYou may have a feeling that you ought to be doing something more useful than sitting here. Somebody opened their eyes a while ago, saw you, and closed them again. That was useful.\n\nIn. A little more. And out.\n\nStay on this as long as you like. When you're done, go find the good vending machine. Every floor has one. If what you buy smells like anything, eat it in the hallway.\n\nAnd check the time on your parking."
+    },
+    {
+      "id": "guilt-about-taking-a-break",
+      "situation": "guilt_about_taking_a_break",
+      "title": "Out for 40 minutes, feeling guilty",
+      "subtitle": "90 seconds to drop the martyr reflex",
+      "duration_seconds": 100,
+      "evidence_mechanism": "threat_system_compassion",
+      "skeptic_note": "Self-blame piles on top of already heavy care work. Stepping out for coffee or a lift is maintenance, not betrayal, though cross-sectional caregiver surveys cannot prove a quick break alone prevents burnout.",
+      "citation_url": "https://doi.org/10.1186/s12912-026-04584-1",
+      "haptic_pattern": {
+        "cycles": 8,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 500
+      },
+      "audio": null,
+      "transcript": "You're out. Forty minutes, maybe less. And you've spent the first ten of them feeling like you left a baby on a bus.\n\nSo check the facts. Is somebody with them, or are they okay alone for a bit? Is your ringer on? Good. Then there's no emergency here, only a habit that sounds like one.\n\nPut your feet flat. Breathe in for four. And out for six.\n\nNurses get breaks. Bus drivers get breaks. It's in the contract, because tired people make mistakes. You didn't get a contract, so you have to write that part in yourself.\n\nIn for four. Out for six.\n\nIf the guilt keeps talking, be polite to it. I know. I'd rather we were all fine, too. I'm going to drink this while it's hot, and then I'm going home.\n\nIn for four. Out for six.\n\nYou don't have to make this time count, and you don't have to come back glowing. Sit in the car with the seat back. Walk around the block the long way. Stare at the good olives in the grocery store.\n\nYou'll be home soon, and slightly easier to live with."
+    },
+    {
+      "id": "sunday-dread",
+      "situation": "sunday_dread",
+      "title": "Sunday 7 PM infusion-week dread",
+      "subtitle": "2-minute week-shrinking reset",
+      "duration_seconds": 135,
+      "evidence_mechanism": "dyadic_coping",
+      "skeptic_note": "A 2021 meta-analysis links shared dyadic coping in couples facing cancer with steadier emotional functioning. Shrink the week to the next concrete block and trade one non-medical question tonight.",
+      "citation_url": "https://doi.org/10.3389/fpsyg.2020.594015",
+      "haptic_pattern": {
+        "cycles": 11,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 500
+      },
+      "audio": null,
+      "transcript": "Sunday, around seven. The week is standing in the doorway with its coat on.\n\nLet's make it smaller. One breath first. In for four. And out for six.\n\nYou're probably carrying all of it at once. The appointment, the drive, the thing you promised at work, what everybody is going to eat. Your head keeps going over it so you won't forget.\n\nSo give your head a receipt. Grab any piece of paper and write down tomorrow. Only tomorrow. Where does each of you have to be, and when?\n\nWednesday can wait in the hall.\n\nIn for four. Out for six.\n\nLook at the list and find one thing that somebody else could do. The grocery run. The trash bins. A friend asked how they could help, and they meant it. There are texts for that in Shield, if you're sick of finding the words.\n\nIn for four. Out for six.\n\nIf your person is around, ask them one question tonight that has nothing to do with any of this. Worst haircut of your life. Who plays you in the movie.\n\nThen each of you name one thing about tomorrow you're not looking forward to. You don't have to fix it. You both know it now, and that's enough for a Sunday.\n\nIn for four. Out for six.\n\nLeave the paper where you'll see it in the morning. Then go watch something dumb."
+    },
+    {
+      "id": "before-sleep",
+      "situation": "before_sleep",
+      "title": "Tired, wired, listening for coughs",
+      "subtitle": "3-minute hypervigilance downshift",
+      "duration_seconds": 185,
+      "evidence_mechanism": "cbt_i_stimulus_control",
+      "skeptic_note": "Your brain keeps running night-shift guard duty. Stimulus control, one piece of CBT-I, keeps the bed for sleep and lets you get up when sleep will not come; a small feasibility trial in cancer caregivers found only early support for the full program.",
+      "citation_url": "https://doi.org/10.1017/s1478951520001017",
+      "haptic_pattern": {
+        "cycles": 15,
+        "inhale_ms": 3500,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 7000,
+        "pause_ms": 1500,
+        "intensity_milli": 360
+      },
+      "audio": null,
+      "transcript": "Okay. Lights down. You've been listening for coughs for an hour, and you're very good at it.\n\nSome part of you signed up for the night shift and never learned how to clock out. Telling it to go to sleep won't help. That has never worked on anybody.\n\nSo give the job to something else. If they might need you in the night, set that up now. A little bell on the nightstand. Your ringer on, for their number only. A baby monitor, if you still have one in the closet.\n\nThere. Something else is listening. You can be off.\n\nBreathe in for about three. And out for seven. Slow and dull.\n\nIn for three. Out for seven.\n\nYour brain likes to save its best material for this hour. If something real turns up, write four words on paper in the dark, and deal with the handwriting tomorrow.\n\nIn for three. Out for seven.\n\nLet your forehead go. Then your jaw. Then your hands. You don't have to do it well. You're already lying down, which is most of the work.\n\nIn for three. Out for seven.\n\nIf you're still awake a good while from now, and getting mad about it, don't lie there and negotiate. Get up. Sit somewhere dim with something boring. The dishwasher manual is good. Come back when your eyes are heavy. It keeps the bed a place for sleeping.\n\nIn for three. Out for seven.\n\nNothing on the list can be done at this hour. The insurance company is definitely closed.\n\nIn for three. And a long, slow way out.\n\nI'm going to stop talking now. Stay with the slow pulse if you like it, or let it run out on its own. Good night."
+    },
+    {
+      "id": "unsolicited-advice-rage",
+      "situation": "unsolicited_advice_rage",
+      "title": "Someone just sent a detox PDF",
+      "subtitle": "60 seconds before you type a reply you regret",
+      "duration_seconds": 65,
+      "evidence_mechanism": "somatic_pmr",
+      "skeptic_note": "Let the adrenaline crest for one minute, then tap a polite boundary script inside Shield instead of writing an essay. A 2022 review of 12 trials found muscle relaxation eased anxiety, though every participant was a patient, not a caregiver.",
+      "citation_url": "https://doi.org/10.1016/j.ctcp.2022.101676",
+      "haptic_pattern": {
+        "cycles": 6,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 650
+      },
+      "audio": null,
+      "transcript": "Don't hit reply. It's a PDF. It'll still be there in sixty seconds.\n\nMake two fists. Tighter. They meant well, and you're furious, and you don't have to pick one. Hold it. And let go.\n\nIn through the nose. A sip more. And a long breath out.\n\nFists again. Think of the subject line. Squeeze. And drop it.\n\nIn. A sip more. And out.\n\nYou don't owe anyone a review of the literature, and you don't have to explain what you already asked the oncologist. Pick one of the short texts in Shield. Copy it. Send it. Mute the thread until tomorrow.\n\nIn. A sip more. And out.\n\nYou had a very good angry email in there. It was probably funny, too. Read it to your person later, out loud, and don't send it."
+    },
+    {
+      "id": "first-day-home-from-hospital",
+      "situation": "first_day_home_from_hospital",
+      "title": "Discharge papers and 14 pill bottles",
+      "subtitle": "2-minute transition reset on the kitchen counter",
+      "duration_seconds": 125,
+      "evidence_mechanism": "dyadic_coping",
+      "skeptic_note": "Transition nights are noisy and overwhelming. Shared coping means picking tonight's two essential tasks together, leaving luggage in the hall, and eating something easy.",
+      "citation_url": "https://doi.org/10.3389/fpsyg.2020.594015",
+      "haptic_pattern": {
+        "cycles": 10,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 520
+      },
+      "audio": null,
+      "transcript": "You're home. There's a bag in the hallway, a stack of paper on the counter, and more pill bottles than you have shelf.\n\nLeave the bag. People can step over it.\n\nLean on the counter. In for four. And out for six.\n\nA whole floor of people was doing this yesterday. Now it's the two of you and a folder. Of course it feels like a lot.\n\nTwo jobs tonight, and you pick them together. The first is probably the medicine list. Go by the paper they sent home. If anything on it is confusing, or doesn't match the bottles, don't puzzle it out at midnight. Call the number on the discharge sheet. That's what it's for.\n\nIn for four. Out for six.\n\nThe second job is food. Toast counts.\n\nThe laundry, the mail, and the cousin who wants an update can all be tomorrow.\n\nIn for four. Out for six.\n\nAsk your person what would make tonight easier. It might be the good pillow. It might be no talking. Then tell them what would help you. That's a fair question to answer, even tonight.\n\nIn for four. Out for six.\n\nPut the phone number on the fridge. Put the folder somewhere flat. Then sit down, both of you."
+    }
+  ],
+  "shield_scripts": [
+    {
+      "id": "update-no-questions",
+      "category": "updates_no_interrogation",
+      "title": "Share an update without starting a 40-question thread",
+      "prompt_hint": "When everyone texts 'Any news?' after a scan or infusion.",
+      "body": "Quick update on [Partner]: we made it through today and [Partner] is resting. We are still processing the details with the team and will share more once we have energy on [Day]. No need to reply with questions. Just knowing you are pulling for us helps."
+    },
+    {
+      "id": "update-group-boundary",
+      "category": "updates_no_interrogation",
+      "title": "Delegate family updates to one trusted point person",
+      "prompt_hint": "When repeating the same update seven times breaks you.",
+      "body": "Hey all, we are stretched thin trying to reply individually after appointments. Going forward [Name] is going to pass along short updates when there is real news. Thank you for understanding why we are mostly offline right now."
+    },
+    {
+      "id": "update-still-waiting",
+      "category": "updates_no_interrogation",
+      "title": "Still waiting on results",
+      "prompt_hint": "When portal limbo drags past 48 hours.",
+      "body": "Nothing new yet on [Partner]. We are in the waiting-room phase between tests and results, which is the worst part. I promise we will text when we actually know something."
+    },
+    {
+      "id": "errands-tuesday",
+      "category": "concrete_errand_delegation",
+      "title": "Turn vague offers into real errands",
+      "prompt_hint": "When someone texts: 'Let me know if you need anything.'",
+      "body": "Thank you for offering. Honestly the biggest help right now is picking one concrete job: dropping a bag of groceries on the porch [Day] after 5, or taking our trash bins to the curb. No need to knock or stay, we are mostly horizontal this week."
+    },
+    {
+      "id": "errands-food-drop",
+      "category": "concrete_errand_delegation",
+      "title": "Porch-drop dinner without small talk",
+      "prompt_hint": "When you need real food, not a living-room hosting shift.",
+      "body": "If you still want to bring dinner on [Day], leaving it on the porch and texting 'dropped' would save us tonight. We love seeing you, we just have zero hosting battery right now."
+    },
+    {
+      "id": "errands-gift-card",
+      "category": "concrete_errand_delegation",
+      "title": "Redirect flowers toward something actually useful",
+      "prompt_hint": "When friends ask what to send.",
+      "body": "Thank you for thinking of us. We already have plenty of flowers to keep alive, so a grocery, coffee, or takeout card helps us way more on long clinic days."
+    },
+    {
+      "id": "cures-polite-wall",
+      "category": "shutting_down_unsolicited_cures",
+      "title": "Close down unsolicited supplement or diet links",
+      "prompt_hint": "When a relative forwards an alkaline-water or miracle-berry article.",
+      "body": "I know you are sending this because you care about [Partner]. Right now we are sticking strictly with the oncology team's plan and pausing outside research so we do not lose our minds reading conflicting links."
+    },
+    {
+      "id": "cures-firm-stop",
+      "category": "shutting_down_unsolicited_cures",
+      "title": "Firm reset after repeated cure pitches",
+      "prompt_hint": "Second or third time someone pushes unproven treatments.",
+      "body": "Thanks for caring, [Name]. I need to draw a clear line here: please stop sending alternative-treatment links or diet advice. What genuinely helps us is just normal conversation and a funny meme."
+    },
+    {
+      "id": "cures-war-story",
+      "category": "shutting_down_unsolicited_cures",
+      "title": "Sidestep scary anecdote stories",
+      "prompt_hint": "When someone launches into a cousin's nightmare outcome.",
+      "body": "I appreciate you sharing, though every case turns out so differently that hearing other people's medical stories spikes my anxiety right now. Mind if we switch gears to something lighter?"
+    },
+    {
+      "id": "boundary-no-visitors",
+      "category": "holding_boundaries_rest",
+      "title": "No visitors this week without guilt",
+      "prompt_hint": "When well-meaning guests want to swing by.",
+      "body": "We are keeping the house quiet and visitor-free through [Day] while [Partner] recovers energy. Thank you for rolling with it; we will reach out when we are ready for company."
+    },
+    {
+      "id": "boundary-work-flex",
+      "category": "holding_boundaries_rest",
+      "title": "Short work heads-up for clinic mornings",
+      "prompt_hint": "Quick Slack or email boundary for a manager.",
+      "body": "Heads up: I will be offline from 8:00 to 11:30 on [Day] for a family medical appointment and will catch up asynchronously right after. Please ping me directly if anything truly urgent breaks."
+    },
+    {
+      "id": "boundary-off-topic-night",
+      "category": "holding_boundaries_rest",
+      "title": "Ask a friend for 20 minutes of zero-cancer talk",
+      "prompt_hint": "When you miss feeling like your normal 40-year-old self.",
+      "body": "Hey [Name], are you free for a quick call or walk on [Day]? Ground rule: zero cancer talk for 20 minutes. Tell me the dumbest thing that happened at work this week."
+    }
+  ],
+  "still_us_prompts": [
+    {
+      "id": "fake-trip-48h",
+      "title": "Fake 48-hour getaway",
+      "body": "If we vanished Friday morning with zero medical bags and unlimited coffee, pick one city we have never visited and only talk about what we are eating first.",
+      "minutes": 5
+    },
+    {
+      "id": "worst-movies",
+      "title": "Bottom three movies",
+      "body": "Rank the three worst movies you have ever watched together and defend number one in 60 seconds like a pretentious film critic.",
+      "minutes": 4
+    },
+    {
+      "id": "lottery-boring",
+      "title": "Boring lottery win",
+      "body": "Skip yachts and mansions. What is the single pettiest, most unreasonably satisfying convenience we would buy immediately?",
+      "minutes": 4
+    },
+    {
+      "id": "high-school-soundtrack",
+      "title": "Embarrassing CD tower",
+      "body": "Name one album from 1998 to 2005 that you would still play loud in the car when nobody is judging you.",
+      "minutes": 5
+    },
+    {
+      "id": "unpopular-food",
+      "title": "Defend one unpopular food hill",
+      "body": "Give your sharpest argument for a food opinion that gets you booed at family dinners.",
+      "minutes": 3
+    },
+    {
+      "id": "dream-house-odd",
+      "title": "One unnecessary house feature",
+      "body": "If physics and budgets vanished, what weird room or gadget goes in our dream house first?",
+      "minutes": 4
+    },
+    {
+      "id": "tiny-win-ordinary",
+      "title": "One ordinary win today",
+      "body": "Name one completely mundane good thing from the last 24 hours. No medical words allowed.",
+      "minutes": 3
+    },
+    {
+      "id": "first-concert",
+      "title": "First concert confession",
+      "body": "Compare first concerts, who dragged you there, and whether the T-shirt survived.",
+      "minutes": 5
+    },
+    {
+      "id": "perfect-saturday",
+      "title": "Boringly good Saturday",
+      "body": "Describe a wildly ordinary Saturday: coffee, weather, playlist, errand, dinner. The duller the better.",
+      "minutes": 5
+    },
+    {
+      "id": "pet-peeve-trade",
+      "title": "Harmless habit roast",
+      "body": "Each person gets to gently tease one harmless, hilarious non-health quirk about the other (dishwasher loading counts).",
+      "minutes": 4
+    },
+    {
+      "id": "dinner-draft",
+      "title": "Five-round takeout draft",
+      "body": "Draft your all-time perfect takeout order: appetizer, main, side, drink, dessert. No vetoes.",
+      "minutes": 4
+    },
+    {
+      "id": "no-phone-song",
+      "title": "One full song",
+      "body": "Pick one song neither of you has played in years. Listen all the way through without scrolling.",
+      "minutes": 4
+    }
+  ],
+  "crisis_helplines": [
+    {
+      "name": "988 Suicide & Crisis Lifeline",
+      "action_label": "Call or text 988",
+      "phone_or_sms": "988",
+      "url": "https://988lifeline.org",
+      "availability": "Free, confidential, 24/7, English & Spanish (US)"
+    },
+    {
+      "name": "Cancer Support Helpline",
+      "action_label": "Call 888-793-9355",
+      "phone_or_sms": "888-793-9355",
+      "url": "https://www.cancersupportcommunity.org/cancer-support-helpline",
+      "availability": "Free. Weekdays, 9 AM to 9 PM Eastern, not overnight (US)"
+    }
+  ],
+  "retired_ids": []
+}

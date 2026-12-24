@@ -1,0 +1,1486 @@
+{
+  "note": "Written by `dart run steadyish_engine codegen`. Dart and Swift tests both read this file.",
+  "cases": [
+    {
+      "name": "first launch",
+      "events": [],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "open Shield",
+      "events": [
+        {
+          "type": "select_tab",
+          "tab": "shield"
+        }
+      ],
+      "state": {
+        "tab": "shield",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "open Resets, then Lifelines",
+      "events": [
+        {
+          "type": "select_tab",
+          "tab": "resets"
+        },
+        {
+          "type": "select_tab",
+          "tab": "lifelines"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "filter and clear",
+      "events": [
+        {
+          "type": "select_category",
+          "category": "money_and_bills"
+        },
+        {
+          "type": "select_category",
+          "category": null
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "kids filter while hidden",
+      "events": [
+        {
+          "type": "select_category",
+          "category": "kids_at_home"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "kids filter while shown",
+      "events": [
+        {
+          "type": "set_include_kids",
+          "include": true
+        },
+        {
+          "type": "select_category",
+          "category": "kids_at_home"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": "kids_at_home",
+        "personal": {
+          "include_kids": true,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "kids switched off while filtered",
+      "events": [
+        {
+          "type": "set_include_kids",
+          "include": true
+        },
+        {
+          "type": "select_category",
+          "category": "kids_at_home"
+        },
+        {
+          "type": "set_include_kids",
+          "include": false
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "save two, let one go",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "family-reach"
+          ],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "keep a reset on top",
+      "events": [
+        {
+          "type": "toggle_favorite_reset",
+          "id": "sunday-dread"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [
+            "sunday-dread"
+          ],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "read, unread",
+      "events": [
+        {
+          "type": "toggle_drop_read",
+          "id": "one"
+        },
+        {
+          "type": "toggle_drop_read",
+          "id": "two"
+        },
+        {
+          "type": "toggle_drop_read",
+          "id": "one"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [
+            "two"
+          ],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "fill the card",
+      "events": [
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": "Refill the script"
+        },
+        {
+          "type": "edit_urgent",
+          "slot": 1,
+          "text": "Call about the claim "
+        },
+        {
+          "type": "edit_urgent",
+          "slot": 2,
+          "text": "A third thing"
+        },
+        {
+          "type": "toggle_urgent",
+          "slot": 0
+        },
+        {
+          "type": "toggle_urgent",
+          "slot": 2
+        },
+        {
+          "type": "edit_delegate",
+          "text": "Laundry"
+        },
+        {
+          "type": "toggle_delegate"
+        },
+        {
+          "type": "edit_leave_undone",
+          "text": "The lawn"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "Refill the script",
+                "done": true
+              },
+              {
+                "text": "Call about the claim ",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "Laundry",
+              "done": true
+            },
+            "leave_undone": "The lawn"
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "empty a finished line",
+      "events": [
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": "Refill"
+        },
+        {
+          "type": "toggle_urgent",
+          "slot": 0
+        },
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": " "
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": " ",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "paste a messy paragraph",
+      "events": [
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": "Line one\nline two\u0007‮ long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long "
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "Line one line two long long long long long long long long long long long long long long long long long long long long lo",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "reset for tomorrow",
+      "events": [
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": "Refill"
+        },
+        {
+          "type": "reset_for_tomorrow"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": {
+          "urgent": [
+            {
+              "text": "Refill",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "reset, then undo",
+      "events": [
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": "Refill"
+        },
+        {
+          "type": "toggle_urgent",
+          "slot": 0
+        },
+        {
+          "type": "reset_for_tomorrow"
+        },
+        {
+          "type": "undo_reset"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "Refill",
+                "done": true
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "reset, type, undo does nothing",
+      "events": [
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": "Refill"
+        },
+        {
+          "type": "reset_for_tomorrow"
+        },
+        {
+          "type": "edit_urgent",
+          "slot": 0,
+          "text": "New"
+        },
+        {
+          "type": "undo_reset"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "New",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "fill the blanks",
+      "events": [
+        {
+          "type": "set_fill_value",
+          "token": "partner",
+          "text": "Sam"
+        },
+        {
+          "type": "set_fill_value",
+          "token": "day",
+          "text": "Tuesday"
+        },
+        {
+          "type": "set_fill_value",
+          "token": "day",
+          "text": ""
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {
+            "partner": "Sam"
+          }
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "comfort",
+      "events": [
+        {
+          "type": "set_palette",
+          "palette": "evening_high_contrast"
+        },
+        {
+          "type": "set_scale",
+          "scale_milli": 1400
+        },
+        {
+          "type": "set_scale",
+          "scale_milli": 5000
+        },
+        {
+          "type": "set_thumb_side",
+          "side": "left"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": "evening_high_contrast",
+          "scale_milli": 1400,
+          "thumb_side": "left"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "back to the device palette",
+      "events": [
+        {
+          "type": "set_palette",
+          "palette": "evening"
+        },
+        {
+          "type": "set_palette",
+          "palette": null
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "a retired program",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "old-fund"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "toggle_favorite_reset",
+          "id": "old-reset"
+        },
+        {
+          "type": "toggle_drop_read",
+          "id": "one"
+        },
+        {
+          "type": "toggle_drop_read",
+          "id": "two"
+        },
+        {
+          "type": "apply_edition",
+          "drop_ids": [
+            "two"
+          ],
+          "retired_ids": [
+            "old-fund",
+            "old-reset"
+          ]
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "dollar-for"
+          ],
+          "favorite_resets": [],
+          "read_drops": [
+            "two"
+          ],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 2
+      }
+    },
+    {
+      "name": "notice dismissed",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "old-fund"
+        },
+        {
+          "type": "apply_edition",
+          "drop_ids": [],
+          "retired_ids": [
+            "old-fund"
+          ]
+        },
+        {
+          "type": "dismiss_retired_notice"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    }
+  ],
+  "restores": [
+    {
+      "name": "nothing stored",
+      "stored": null,
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [],
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    },
+    {
+      "name": "nonsense",
+      "stored": "x",
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [],
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    },
+    {
+      "name": "one damaged field",
+      "stored": {
+        "include_kids": true,
+        "saved_lifelines": [
+          "dollar-for",
+          7,
+          "NOT A SLUG",
+          "dollar-for"
+        ],
+        "favorite_resets": "gone",
+        "triage": {
+          "urgent": [
+            {
+              "text": "Refill",
+              "done": true
+            }
+          ],
+          "delegate": 5,
+          "leave_undone": "Lawn"
+        },
+        "fill_values": {
+          "partner": "Sam",
+          "day": " ",
+          "stranger": "x"
+        }
+      },
+      "personal": {
+        "include_kids": true,
+        "saved_lifelines": [
+          "dollar-for"
+        ],
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "Refill",
+              "done": true
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": "Lawn"
+        },
+        "fill_values": {
+          "partner": "Sam"
+        }
+      }
+    },
+    {
+      "name": "a third urgent line",
+      "stored": {
+        "triage": {
+          "urgent": [
+            {
+              "text": "a",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": true
+            },
+            {
+              "text": "c",
+              "done": false
+            }
+          ]
+        }
+      },
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [],
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "a",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "first launch",
+      "events": [],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure"
+      ],
+      "lifelines": [
+        "cleaning-for-a-reason",
+        "culinary-care",
+        "take-them-a-meal",
+        "dollar-for",
+        "family-reach",
+        "patient-advocate-foundation",
+        "pan-foundation",
+        "healthwell-foundation",
+        "good-days",
+        "triage-cancer",
+        "cancer-and-careers",
+        "corporate-angel-network",
+        "lazarex-cancer-foundation",
+        "joes-house",
+        "first-descents-caregivers",
+        "epic-experience",
+        "cactus-cancer-society",
+        "well-spouse-association",
+        "jacks-caregiver-coalition",
+        "cancercare-message-boards",
+        "bmt-infonet"
+      ],
+      "saved": [],
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "work and legal",
+      "events": [
+        {
+          "type": "select_category",
+          "category": "work_and_legal"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure"
+      ],
+      "lifelines": [
+        "triage-cancer",
+        "cancer-and-careers"
+      ],
+      "saved": [],
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "kids at home",
+      "events": [
+        {
+          "type": "set_include_kids",
+          "include": true
+        },
+        {
+          "type": "select_category",
+          "category": "kids_at_home"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure",
+        "kids_at_home"
+      ],
+      "lifelines": [
+        "kesem",
+        "bright-spot-network",
+        "pickles-group"
+      ],
+      "saved": [],
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "saved and kept",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "kesem"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "gone"
+        },
+        {
+          "type": "toggle_favorite_reset",
+          "id": "sunday-dread"
+        },
+        {
+          "type": "toggle_favorite_reset",
+          "id": "before-sleep"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure"
+      ],
+      "lifelines": [
+        "cleaning-for-a-reason",
+        "culinary-care",
+        "take-them-a-meal",
+        "dollar-for",
+        "family-reach",
+        "patient-advocate-foundation",
+        "pan-foundation",
+        "healthwell-foundation",
+        "good-days",
+        "triage-cancer",
+        "cancer-and-careers",
+        "corporate-angel-network",
+        "lazarex-cancer-foundation",
+        "joes-house",
+        "first-descents-caregivers",
+        "epic-experience",
+        "cactus-cancer-society",
+        "well-spouse-association",
+        "jacks-caregiver-coalition",
+        "cancercare-message-boards",
+        "bmt-infonet"
+      ],
+      "saved": [
+        "kesem",
+        "dollar-for"
+      ],
+      "resets": [
+        "sunday-dread",
+        "before-sleep",
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    }
+  ]
+}

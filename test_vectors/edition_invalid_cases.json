@@ -1,0 +1,801 @@
+{
+  "note": "Written by `dart run steadyish_engine codegen`. Dart and Swift tests both read this file.",
+  "now": "2027-01-18T12:00:00Z",
+  "trusted_keys": {
+    "test-key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+  },
+  "envelopes": [
+    {
+      "name": "not JSON",
+      "text": "hello",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "an empty file",
+      "text": "",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "a list",
+      "text": "[]",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "another format",
+      "text": "{\"format\":\"other\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "a later version",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":2,\"key_id\":\"test-key\",\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "version as text",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":\"1\",\"key_id\":\"test-key\",\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "no key id",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "payload not base64",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"%%%%\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "payload without padding",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"AQ\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "payload with a line break",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\\n\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "empty payload",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "signature too short",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8\"}",
+      "expect": "malformed_envelope"
+    },
+    {
+      "name": "a key nobody trusts",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"2031-09\",\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "unknown_key"
+    },
+    {
+      "name": "one payload bit changed",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJpZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "bad_signature"
+    },
+    {
+      "name": "one signature bit changed",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRW5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "bad_signature"
+    },
+    {
+      "name": "signed, but not an edition",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJoZWxsbyI6InRoZXJlIn0=\",\"signature\":\"ELis1m6+JUkoaRS5Yqpm3ZJs+nxYku0dJnRxWOtrgc5/2Z0uhcmbkEgiM4w91z01nfk7Iysbk578eYPQgIK8AQ==\"}",
+      "expect": "malformed_payload"
+    },
+    {
+      "name": "signed, but not JSON",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"bm90IGpzb24=\",\"signature\":\"TBcMaJoofAQP1uSqQ3FwzuiSYO/D77ZQiErUb5BUFUL2CPnzI0/NpdeQdpi3fU3ycQRsHwAi06pkoYTT1VjXBA==\"}",
+      "expect": "malformed_payload"
+    },
+    {
+      "name": "older than the last one shown",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJmb3JtYXQiOiJzdGVhZHlpc2guZWRpdGlvbiIsInZlcnNpb24iOjEsImVkaXRpb25fZGF0ZSI6IjIwMjctMDEtMTgiLCJwdWJsaXNoZWRfYXQiOiIyMDI3LTAxLTE4VDExOjEzOjAyWiIsIndlZWtseV9kcm9wIjpbeyJpZCI6IjhhNDFiMmMwLTdkMWUtNGIzYS05YzUyLTFhMmIzYzRkNWU2ZiIsImtpbmQiOiJjYXJlZ2l2ZXJfc3R1ZHkiLCJiYWRnZSI6IlRyaWFsOiBicmVhdGhpbmciLCJoZWFkbGluZSI6IkZpdmUgbWludXRlcyBvZiBzbG93IHNpZ2hpbmcgbGlmdGVkIG1vb2QgbW9yZSB0aGFuIG1lZGl0YXRpb24gZGlkLiIsIndoeV90aGlzX2hlbHBzX2F0XzQwIjoiSWYgc2l0dGluZyBzdGlsbCB3aXRoIHlvdXIgZXllcyBjbG9zZWQgbWFrZXMgeW91IHdhbnQgdG8gY2xpbWIgdGhlIHdhbGxzLCB5b3UgaGF2ZSBjb21wYW55LiIsImtleV90YWtlYXdheXMiOlt7ImxhYmVsIjoiVGhlIG1vdmUiLCJ0ZXh0IjoiVHdvIHNob3J0IGluaGFsZXMgdGhyb3VnaCB0aGUgbm9zZSwgdGhlbiBvbmUgbG9uZyBleGhhbGUuIn0seyJsYWJlbCI6IlRoZSBjYXRjaCIsInRleHQiOiJUaGUgdHJpYWwgZW5yb2xsZWQgaGVhbHRoeSBhZHVsdHMsIG5vdCBjYW5jZXIgY2FyZWdpdmVycy4ifV0sInNrZXB0aWNfbm90ZSI6IkEgc21hbGwgbnVkZ2UsIG5vdCBhIHN1YnN0aXR1dGUgZm9yIHNsZWVwIG9yIHBhaWQgbGVhdmUuIiwicHJpbWFyeV9zb3VyY2UiOnsidGl0bGUiOiJCcmllZiBzdHJ1Y3R1cmVkIHJlc3BpcmF0aW9uIHByYWN0aWNlcyBlbmhhbmNlIG1vb2QgYW5kIHJlZHVjZSBwaHlzaW9sb2dpY2FsIGFyb3VzYWwiLCJwdWJsaXNoZXIiOiJDZWxsIFJlcG9ydHMgTWVkaWNpbmUiLCJ1cmwiOiJodHRwczovL2RvaS5vcmcvMTAuMTAxNi9qLnhjcm0uMjAyMi4xMDA4OTUiLCJwdWJsaXNoZWRfb24iOiIyMDIzLTAxLTEwIn0sImF1ZGl0Ijp7InJ1bGVzX3Bhc3NlZCI6NTYsImRyYWZ0ZXJfbW9kZWwiOiJnZW1pbmktaGVsaXVtIiwiYXVkaXRvcl9tb2RlbHMiOlsiQGNmL21ldGEvbGxhbWEtNC1zY291dC0xN2ItMTZlLWluc3RydWN0IiwiQGNmL21pc3RyYWxhaS9taXN0cmFsLXNtYWxsLTMuMS0yNGItaW5zdHJ1Y3QiXX19XSwibGlmZWxpbmVzIjpbeyJpZCI6ImNsZWFuaW5nLWZvci1hLXJlYXNvbiIsIm5hbWUiOiJDbGVhbmluZyBmb3IgYSBSZWFzb24iLCJjYXRlZ29yeSI6ImhvdXNlX2FuZF9tZWFscyIsImtpZHNfb25seSI6ZmFsc2UsInRhZ2xpbmUiOiJGcmVlIGhvbWUgY2xlYW5pbmcgZHVyaW5nIGNhbmNlciB0cmVhdG1lbnQuIiwid2hhdF9pdF9hY3R1YWxseV9pcyI6Ik1hdGNoZXMgaG9tZXMgd2l0aCBsb2NhbCBjbGVhbmVycyB3aG8gZG9uYXRlIHRoZWlyIHRpbWUuIiwid2hvX3JlYWxseV9xdWFsaWZpZXMiOiJQZW9wbGUgaW4gYWN0aXZlIGNhbmNlciB0cmVhdG1lbnQuIiwidGhlX2NhdGNoIjoiSXQgZGVwZW5kcyBvbiB3aGV0aGVyIGEgcGFydG5lciBjbGVhbmVyIHdvcmtzIG5lYXIgeW91LiIsImFwcGx5X21pbnV0ZXMiOjUsInVybCI6Imh0dHBzOi8vY2xlYW5pbmdmb3JhcmVhc29uLm9yZy9wYXRpZW50cy8iLCJsaXZlX3N0YXR1cyI6Im9wZW4iLCJzdGF0dXNfbm90ZSI6IkZvcm0gd2FzIG9wZW4gYXQgdGhlIGxhc3QgY2hlY2suIiwibGFzdF9jaGVja2VkX2F0IjoiMjAyNy0wMS0xOFQxMToxMDowMFoifV0sInJlc2V0cyI6W3siaWQiOiJwYXJrZWQtY2FyLWJlZm9yZS1jbGluaWMiLCJzaXR1YXRpb24iOiJwYXJrZWRfY2FyX2JlZm9yZV9jbGluaWMiLCJ0aXRsZSI6IkxldmVsIFAzLCBlbmdpbmUgb2ZmIiwic3VidGl0bGUiOiI5MCBzZWNvbmRzIGJlZm9yZSB5b3Ugd2FsayBpbnRvIHRoZSBidWlsZGluZyIsImR1cmF0aW9uX3NlY29uZHMiOjk1LCJldmlkZW5jZV9tZWNoYW5pc20iOiJjeWNsaWNfc2lnaGluZ19yY3QiLCJza2VwdGljX25vdGUiOiJPbmUgdHJpYWwsIGhlYWx0aHkgYWR1bHRzLiBNb29kIGdvdCBiZXR0ZXIuIEhlYXJ0IHJhdGUgbG9va2VkIHRoZSBzYW1lIGluIGV2ZXJ5IGdyb3VwLiIsImNpdGF0aW9uX3VybCI6Imh0dHBzOi8vZG9pLm9yZy8xMC4xMDE2L2oueGNybS4yMDIyLjEwMDg5NSIsImhhcHRpY19wYXR0ZXJuIjp7ImN5Y2xlcyI6OSwiaW5oYWxlX21zIjoyMDAwLCJ0b3BfdXBfaW5oYWxlX21zIjoxMDAwLCJleGhhbGVfbXMiOjYwMDAsInBhdXNlX21zIjoxMDAwLCJpbnRlbnNpdHlfbWlsbGkiOjU1MH0sImF1ZGlvIjp7InVybCI6Imh0dHBzOi8vcmVhZHN0ZWFkeWlzaC5jb20vYXVkaW8vdjEvcGFya2VkLWNhci1iZWZvcmUtY2xpbmljLmExYjJjM2Q0ZTVmNi5tNGEiLCJzaGEyNTYiOiJhMWIyYzNkNGU1ZjYwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiZHVyYXRpb25fc2Vjb25kcyI6OTUsImJ5dGVzIjo3Njg0MTIsInZvaWNlX2lkIjoic3RlYWR5aXNoLWRyeS13YXJtLXYxIiwiY29kZWMiOiJhYWMtbGMtNjRrLW1vbm8tNDhrIn0sInRyYW5zY3JpcHQiOiJPa2F5LiBFbmdpbmUgaXMgb2ZmLiBLZWVwIHlvdXIgZXllcyBvcGVuIGlmIGNsb3NpbmcgdGhlbSBmZWVscyB3ZWlyZC4ifSx7ImlkIjoic3VuZGF5LWRyZWFkIiwic2l0dWF0aW9uIjoic3VuZGF5X2RyZWFkIiwidGl0bGUiOiJTdW5kYXksIDcgUE0iLCJzdWJ0aXRsZSI6IlR3byBtaW51dGVzIHRvIG1ha2UgdGhlIHdlZWsgc21hbGxlciIsImR1cmF0aW9uX3NlY29uZHMiOjEzNSwiZXZpZGVuY2VfbWVjaGFuaXNtIjoiZHlhZGljX2NvcGluZyIsInNrZXB0aWNfbm90ZSI6IkNvdXBsZXMgd2hvIGNvcGUgYXMgYSB0ZWFtIHJlcG9ydCBmZWVsaW5nIGJldHRlci4gVGhhdCBpcyBhIGxpbmssIG5vdCBwcm9vZi4iLCJjaXRhdGlvbl91cmwiOiJodHRwczovL2RvaS5vcmcvMTAuMzM4OS9mcHN5Zy4yMDIwLjU5NDAxNSIsImhhcHRpY19wYXR0ZXJuIjp7ImN5Y2xlcyI6MTEsImluaGFsZV9tcyI6NDAwMCwidG9wX3VwX2luaGFsZV9tcyI6MCwiZXhoYWxlX21zIjo2MDAwLCJwYXVzZV9tcyI6MjAwMCwiaW50ZW5zaXR5X21pbGxpIjo1MDB9LCJhdWRpbyI6bnVsbCwidHJhbnNjcmlwdCI6IlN1bmRheSBuaWdodC4gVGhlIHdlZWsgaXMgc3RhbmRpbmcgaW4gdGhlIGRvb3J3YXkuIn1dLCJzaGllbGRfc2NyaXB0cyI6W3siaWQiOiJlcnJhbmRzLXR1ZXNkYXkiLCJjYXRlZ29yeSI6ImNvbmNyZXRlX2VycmFuZF9kZWxlZ2F0aW9uIiwidGl0bGUiOiJUdXJuIHZhZ3VlIG9mZmVycyBpbnRvIHJlYWwgZXJyYW5kcyIsInByb21wdF9oaW50IjoiV2hlbiBzb21lb25lIHNheXMgdG8gbGV0IHRoZW0ga25vdyBpZiB5b3UgbmVlZCBhbnl0aGluZy4iLCJib2R5IjoiVGhhbmsgeW91LCBbTmFtZV0uIFRoZSBtb3N0IGhlbHBmdWwgdGhpbmcgaXMgZ3JvY2VyaWVzIG9uIHRoZSBwb3JjaCBbRGF5XSBhZnRlciA1LiJ9XSwic3RpbGxfdXNfcHJvbXB0cyI6W3siaWQiOiJmYWtlLXRyaXAtNDhoIiwidGl0bGUiOiJGYWtlIDQ4LWhvdXIgZ2V0YXdheSIsImJvZHkiOiJQaWNrIG9uZSBjaXR5IGFuZCBvbmx5IHRhbGsgYWJvdXQgd2hhdCB3ZSBlYXQgZmlyc3QuIiwibWludXRlcyI6NX1dLCJjcmlzaXNfaGVscGxpbmVzIjpbeyJuYW1lIjoiOTg4IFN1aWNpZGUgJiBDcmlzaXMgTGlmZWxpbmUiLCJhY3Rpb25fbGFiZWwiOiJDYWxsIG9yIHRleHQgOTg4IiwicGhvbmVfb3Jfc21zIjoiOTg4IiwidXJsIjoiaHR0cHM6Ly85ODhsaWZlbGluZS5vcmciLCJhdmFpbGFiaWxpdHkiOiJGcmVlLCBjb25maWRlbnRpYWwsIDI0LzcgKFVTKSJ9LHsibmFtZSI6IkNhbmNlciBTdXBwb3J0IEhlbHBsaW5lIiwiYWN0aW9uX2xhYmVsIjoiQ2FsbCA4ODgtNzkzLTkzNTUiLCJwaG9uZV9vcl9zbXMiOiI4ODgtNzkzLTkzNTUiLCJ1cmwiOiJodHRwczovL3d3dy5jYW5jZXJzdXBwb3J0Y29tbXVuaXR5Lm9yZy9jYW5jZXItc3VwcG9ydC1oZWxwbGluZSIsImF2YWlsYWJpbGl0eSI6IkZyZWUgKFVTKSJ9XSwicmV0aXJlZF9pZHMiOlsib2xkLXByb2dyYW0iXX0=\",\"signature\":\"jY9FOV4/3kRdDhhNgBDetCZ5xMNZpclxJPgb4BT71+cqcmkDQy8x35RjaCWGfN4C3uMrVvkBBBD/fBNy555rBw==\"}",
+      "expect": "stale",
+      "watermark": {
+        "last_published_at": "2027-01-18T11:13:03Z",
+        "last_payload_sha256": "f5ab7f9151366db7c42a138f5ec558b4c5bf72de39888cbf461de9d194cac916"
+      }
+    },
+    {
+      "name": "same time, other contents",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJmb3JtYXQiOiJzdGVhZHlpc2guZWRpdGlvbiIsInZlcnNpb24iOjEsImVkaXRpb25fZGF0ZSI6IjIwMjctMDEtMTgiLCJwdWJsaXNoZWRfYXQiOiIyMDI3LTAxLTE4VDExOjEzOjAyWiIsIndlZWtseV9kcm9wIjpbeyJpZCI6IjhhNDFiMmMwLTdkMWUtNGIzYS05YzUyLTFhMmIzYzRkNWU2ZiIsImtpbmQiOiJjYXJlZ2l2ZXJfc3R1ZHkiLCJiYWRnZSI6IlRyaWFsOiBicmVhdGhpbmciLCJoZWFkbGluZSI6IkZpdmUgbWludXRlcyBvZiBzbG93IHNpZ2hpbmcgbGlmdGVkIG1vb2QgbW9yZSB0aGFuIG1lZGl0YXRpb24gZGlkLiIsIndoeV90aGlzX2hlbHBzX2F0XzQwIjoiSWYgc2l0dGluZyBzdGlsbCB3aXRoIHlvdXIgZXllcyBjbG9zZWQgbWFrZXMgeW91IHdhbnQgdG8gY2xpbWIgdGhlIHdhbGxzLCB5b3UgaGF2ZSBjb21wYW55LiIsImtleV90YWtlYXdheXMiOlt7ImxhYmVsIjoiVGhlIG1vdmUiLCJ0ZXh0IjoiVHdvIHNob3J0IGluaGFsZXMgdGhyb3VnaCB0aGUgbm9zZSwgdGhlbiBvbmUgbG9uZyBleGhhbGUuIn0seyJsYWJlbCI6IlRoZSBjYXRjaCIsInRleHQiOiJUaGUgdHJpYWwgZW5yb2xsZWQgaGVhbHRoeSBhZHVsdHMsIG5vdCBjYW5jZXIgY2FyZWdpdmVycy4ifV0sInNrZXB0aWNfbm90ZSI6IkEgc21hbGwgbnVkZ2UsIG5vdCBhIHN1YnN0aXR1dGUgZm9yIHNsZWVwIG9yIHBhaWQgbGVhdmUuIiwicHJpbWFyeV9zb3VyY2UiOnsidGl0bGUiOiJCcmllZiBzdHJ1Y3R1cmVkIHJlc3BpcmF0aW9uIHByYWN0aWNlcyBlbmhhbmNlIG1vb2QgYW5kIHJlZHVjZSBwaHlzaW9sb2dpY2FsIGFyb3VzYWwiLCJwdWJsaXNoZXIiOiJDZWxsIFJlcG9ydHMgTWVkaWNpbmUiLCJ1cmwiOiJodHRwczovL2RvaS5vcmcvMTAuMTAxNi9qLnhjcm0uMjAyMi4xMDA4OTUiLCJwdWJsaXNoZWRfb24iOiIyMDIzLTAxLTEwIn0sImF1ZGl0Ijp7InJ1bGVzX3Bhc3NlZCI6NTYsImRyYWZ0ZXJfbW9kZWwiOiJnZW1pbmktaGVsaXVtIiwiYXVkaXRvcl9tb2RlbHMiOlsiQGNmL21ldGEvbGxhbWEtNC1zY291dC0xN2ItMTZlLWluc3RydWN0IiwiQGNmL21pc3RyYWxhaS9taXN0cmFsLXNtYWxsLTMuMS0yNGItaW5zdHJ1Y3QiXX19XSwibGlmZWxpbmVzIjpbeyJpZCI6ImNsZWFuaW5nLWZvci1hLXJlYXNvbiIsIm5hbWUiOiJDbGVhbmluZyBmb3IgYSBSZWFzb24iLCJjYXRlZ29yeSI6ImhvdXNlX2FuZF9tZWFscyIsImtpZHNfb25seSI6ZmFsc2UsInRhZ2xpbmUiOiJGcmVlIGhvbWUgY2xlYW5pbmcgZHVyaW5nIGNhbmNlciB0cmVhdG1lbnQuIiwid2hhdF9pdF9hY3R1YWxseV9pcyI6Ik1hdGNoZXMgaG9tZXMgd2l0aCBsb2NhbCBjbGVhbmVycyB3aG8gZG9uYXRlIHRoZWlyIHRpbWUuIiwid2hvX3JlYWxseV9xdWFsaWZpZXMiOiJQZW9wbGUgaW4gYWN0aXZlIGNhbmNlciB0cmVhdG1lbnQuIiwidGhlX2NhdGNoIjoiSXQgZGVwZW5kcyBvbiB3aGV0aGVyIGEgcGFydG5lciBjbGVhbmVyIHdvcmtzIG5lYXIgeW91LiIsImFwcGx5X21pbnV0ZXMiOjUsInVybCI6Imh0dHBzOi8vY2xlYW5pbmdmb3JhcmVhc29uLm9yZy9wYXRpZW50cy8iLCJsaXZlX3N0YXR1cyI6Im9wZW4iLCJzdGF0dXNfbm90ZSI6IkZvcm0gd2FzIG9wZW4gYXQgdGhlIGxhc3QgY2hlY2suIiwibGFzdF9jaGVja2VkX2F0IjoiMjAyNy0wMS0xOFQxMToxMDowMFoifV0sInJlc2V0cyI6W3siaWQiOiJwYXJrZWQtY2FyLWJlZm9yZS1jbGluaWMiLCJzaXR1YXRpb24iOiJwYXJrZWRfY2FyX2JlZm9yZV9jbGluaWMiLCJ0aXRsZSI6IkxldmVsIFAzLCBlbmdpbmUgb2ZmIiwic3VidGl0bGUiOiI5MCBzZWNvbmRzIGJlZm9yZSB5b3Ugd2FsayBpbnRvIHRoZSBidWlsZGluZyIsImR1cmF0aW9uX3NlY29uZHMiOjk1LCJldmlkZW5jZV9tZWNoYW5pc20iOiJjeWNsaWNfc2lnaGluZ19yY3QiLCJza2VwdGljX25vdGUiOiJPbmUgdHJpYWwsIGhlYWx0aHkgYWR1bHRzLiBNb29kIGdvdCBiZXR0ZXIuIEhlYXJ0IHJhdGUgbG9va2VkIHRoZSBzYW1lIGluIGV2ZXJ5IGdyb3VwLiIsImNpdGF0aW9uX3VybCI6Imh0dHBzOi8vZG9pLm9yZy8xMC4xMDE2L2oueGNybS4yMDIyLjEwMDg5NSIsImhhcHRpY19wYXR0ZXJuIjp7ImN5Y2xlcyI6OSwiaW5oYWxlX21zIjoyMDAwLCJ0b3BfdXBfaW5oYWxlX21zIjoxMDAwLCJleGhhbGVfbXMiOjYwMDAsInBhdXNlX21zIjoxMDAwLCJpbnRlbnNpdHlfbWlsbGkiOjU1MH0sImF1ZGlvIjp7InVybCI6Imh0dHBzOi8vcmVhZHN0ZWFkeWlzaC5jb20vYXVkaW8vdjEvcGFya2VkLWNhci1iZWZvcmUtY2xpbmljLmExYjJjM2Q0ZTVmNi5tNGEiLCJzaGEyNTYiOiJhMWIyYzNkNGU1ZjYwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiZHVyYXRpb25fc2Vjb25kcyI6OTUsImJ5dGVzIjo3Njg0MTIsInZvaWNlX2lkIjoic3RlYWR5aXNoLWRyeS13YXJtLXYxIiwiY29kZWMiOiJhYWMtbGMtNjRrLW1vbm8tNDhrIn0sInRyYW5zY3JpcHQiOiJPa2F5LiBFbmdpbmUgaXMgb2ZmLiBLZWVwIHlvdXIgZXllcyBvcGVuIGlmIGNsb3NpbmcgdGhlbSBmZWVscyB3ZWlyZC4ifSx7ImlkIjoic3VuZGF5LWRyZWFkIiwic2l0dWF0aW9uIjoic3VuZGF5X2RyZWFkIiwidGl0bGUiOiJTdW5kYXksIDcgUE0iLCJzdWJ0aXRsZSI6IlR3byBtaW51dGVzIHRvIG1ha2UgdGhlIHdlZWsgc21hbGxlciIsImR1cmF0aW9uX3NlY29uZHMiOjEzNSwiZXZpZGVuY2VfbWVjaGFuaXNtIjoiZHlhZGljX2NvcGluZyIsInNrZXB0aWNfbm90ZSI6IkNvdXBsZXMgd2hvIGNvcGUgYXMgYSB0ZWFtIHJlcG9ydCBmZWVsaW5nIGJldHRlci4gVGhhdCBpcyBhIGxpbmssIG5vdCBwcm9vZi4iLCJjaXRhdGlvbl91cmwiOiJodHRwczovL2RvaS5vcmcvMTAuMzM4OS9mcHN5Zy4yMDIwLjU5NDAxNSIsImhhcHRpY19wYXR0ZXJuIjp7ImN5Y2xlcyI6MTEsImluaGFsZV9tcyI6NDAwMCwidG9wX3VwX2luaGFsZV9tcyI6MCwiZXhoYWxlX21zIjo2MDAwLCJwYXVzZV9tcyI6MjAwMCwiaW50ZW5zaXR5X21pbGxpIjo1MDB9LCJhdWRpbyI6bnVsbCwidHJhbnNjcmlwdCI6IlN1bmRheSBuaWdodC4gVGhlIHdlZWsgaXMgc3RhbmRpbmcgaW4gdGhlIGRvb3J3YXkuIn1dLCJzaGllbGRfc2NyaXB0cyI6W3siaWQiOiJlcnJhbmRzLXR1ZXNkYXkiLCJjYXRlZ29yeSI6ImNvbmNyZXRlX2VycmFuZF9kZWxlZ2F0aW9uIiwidGl0bGUiOiJUdXJuIHZhZ3VlIG9mZmVycyBpbnRvIHJlYWwgZXJyYW5kcyIsInByb21wdF9oaW50IjoiV2hlbiBzb21lb25lIHNheXMgdG8gbGV0IHRoZW0ga25vdyBpZiB5b3UgbmVlZCBhbnl0aGluZy4iLCJib2R5IjoiVGhhbmsgeW91LCBbTmFtZV0uIFRoZSBtb3N0IGhlbHBmdWwgdGhpbmcgaXMgZ3JvY2VyaWVzIG9uIHRoZSBwb3JjaCBbRGF5XSBhZnRlciA1LiJ9XSwic3RpbGxfdXNfcHJvbXB0cyI6W3siaWQiOiJmYWtlLXRyaXAtNDhoIiwidGl0bGUiOiJGYWtlIDQ4LWhvdXIgZ2V0YXdheSIsImJvZHkiOiJQaWNrIG9uZSBjaXR5IGFuZCBvbmx5IHRhbGsgYWJvdXQgd2hhdCB3ZSBlYXQgZmlyc3QuIiwibWludXRlcyI6NX1dLCJjcmlzaXNfaGVscGxpbmVzIjpbeyJuYW1lIjoiOTg4IFN1aWNpZGUgJiBDcmlzaXMgTGlmZWxpbmUiLCJhY3Rpb25fbGFiZWwiOiJDYWxsIG9yIHRleHQgOTg4IiwicGhvbmVfb3Jfc21zIjoiOTg4IiwidXJsIjoiaHR0cHM6Ly85ODhsaWZlbGluZS5vcmciLCJhdmFpbGFiaWxpdHkiOiJGcmVlLCBjb25maWRlbnRpYWwsIDI0LzcgKFVTKSJ9LHsibmFtZSI6IkNhbmNlciBTdXBwb3J0IEhlbHBsaW5lIiwiYWN0aW9uX2xhYmVsIjoiQ2FsbCA4ODgtNzkzLTkzNTUiLCJwaG9uZV9vcl9zbXMiOiI4ODgtNzkzLTkzNTUiLCJ1cmwiOiJodHRwczovL3d3dy5jYW5jZXJzdXBwb3J0Y29tbXVuaXR5Lm9yZy9jYW5jZXItc3VwcG9ydC1oZWxwbGluZSIsImF2YWlsYWJpbGl0eSI6IkZyZWUgKFVTKSJ9XSwicmV0aXJlZF9pZHMiOlsib2xkLXByb2dyYW0iXX0=\",\"signature\":\"jY9FOV4/3kRdDhhNgBDetCZ5xMNZpclxJPgb4BT71+cqcmkDQy8x35RjaCWGfN4C3uMrVvkBBBD/fBNy555rBw==\"}",
+      "expect": "stale",
+      "watermark": {
+        "last_published_at": "2027-01-18T11:13:02Z",
+        "last_payload_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "name": "dated two days and a second ahead",
+      "text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJmb3JtYXQiOiJzdGVhZHlpc2guZWRpdGlvbiIsInZlcnNpb24iOjEsImVkaXRpb25fZGF0ZSI6IjIwMjctMDEtMTgiLCJwdWJsaXNoZWRfYXQiOiIyMDI3LTAxLTIwVDEyOjAwOjAxWiIsIndlZWtseV9kcm9wIjpbeyJpZCI6IjhhNDFiMmMwLTdkMWUtNGIzYS05YzUyLTFhMmIzYzRkNWU2ZiIsImtpbmQiOiJjYXJlZ2l2ZXJfc3R1ZHkiLCJiYWRnZSI6IlRyaWFsOiBicmVhdGhpbmciLCJoZWFkbGluZSI6IkZpdmUgbWludXRlcyBvZiBzbG93IHNpZ2hpbmcgbGlmdGVkIG1vb2QgbW9yZSB0aGFuIG1lZGl0YXRpb24gZGlkLiIsIndoeV90aGlzX2hlbHBzX2F0XzQwIjoiSWYgc2l0dGluZyBzdGlsbCB3aXRoIHlvdXIgZXllcyBjbG9zZWQgbWFrZXMgeW91IHdhbnQgdG8gY2xpbWIgdGhlIHdhbGxzLCB5b3UgaGF2ZSBjb21wYW55LiIsImtleV90YWtlYXdheXMiOlt7ImxhYmVsIjoiVGhlIG1vdmUiLCJ0ZXh0IjoiVHdvIHNob3J0IGluaGFsZXMgdGhyb3VnaCB0aGUgbm9zZSwgdGhlbiBvbmUgbG9uZyBleGhhbGUuIn0seyJsYWJlbCI6IlRoZSBjYXRjaCIsInRleHQiOiJUaGUgdHJpYWwgZW5yb2xsZWQgaGVhbHRoeSBhZHVsdHMsIG5vdCBjYW5jZXIgY2FyZWdpdmVycy4ifV0sInNrZXB0aWNfbm90ZSI6IkEgc21hbGwgbnVkZ2UsIG5vdCBhIHN1YnN0aXR1dGUgZm9yIHNsZWVwIG9yIHBhaWQgbGVhdmUuIiwicHJpbWFyeV9zb3VyY2UiOnsidGl0bGUiOiJCcmllZiBzdHJ1Y3R1cmVkIHJlc3BpcmF0aW9uIHByYWN0aWNlcyBlbmhhbmNlIG1vb2QgYW5kIHJlZHVjZSBwaHlzaW9sb2dpY2FsIGFyb3VzYWwiLCJwdWJsaXNoZXIiOiJDZWxsIFJlcG9ydHMgTWVkaWNpbmUiLCJ1cmwiOiJodHRwczovL2RvaS5vcmcvMTAuMTAxNi9qLnhjcm0uMjAyMi4xMDA4OTUiLCJwdWJsaXNoZWRfb24iOiIyMDIzLTAxLTEwIn0sImF1ZGl0Ijp7InJ1bGVzX3Bhc3NlZCI6NTYsImRyYWZ0ZXJfbW9kZWwiOiJnZW1pbmktaGVsaXVtIiwiYXVkaXRvcl9tb2RlbHMiOlsiQGNmL21ldGEvbGxhbWEtNC1zY291dC0xN2ItMTZlLWluc3RydWN0IiwiQGNmL21pc3RyYWxhaS9taXN0cmFsLXNtYWxsLTMuMS0yNGItaW5zdHJ1Y3QiXX19XSwibGlmZWxpbmVzIjpbeyJpZCI6ImNsZWFuaW5nLWZvci1hLXJlYXNvbiIsIm5hbWUiOiJDbGVhbmluZyBmb3IgYSBSZWFzb24iLCJjYXRlZ29yeSI6ImhvdXNlX2FuZF9tZWFscyIsImtpZHNfb25seSI6ZmFsc2UsInRhZ2xpbmUiOiJGcmVlIGhvbWUgY2xlYW5pbmcgZHVyaW5nIGNhbmNlciB0cmVhdG1lbnQuIiwid2hhdF9pdF9hY3R1YWxseV9pcyI6Ik1hdGNoZXMgaG9tZXMgd2l0aCBsb2NhbCBjbGVhbmVycyB3aG8gZG9uYXRlIHRoZWlyIHRpbWUuIiwid2hvX3JlYWxseV9xdWFsaWZpZXMiOiJQZW9wbGUgaW4gYWN0aXZlIGNhbmNlciB0cmVhdG1lbnQuIiwidGhlX2NhdGNoIjoiSXQgZGVwZW5kcyBvbiB3aGV0aGVyIGEgcGFydG5lciBjbGVhbmVyIHdvcmtzIG5lYXIgeW91LiIsImFwcGx5X21pbnV0ZXMiOjUsInVybCI6Imh0dHBzOi8vY2xlYW5pbmdmb3JhcmVhc29uLm9yZy9wYXRpZW50cy8iLCJsaXZlX3N0YXR1cyI6Im9wZW4iLCJzdGF0dXNfbm90ZSI6IkZvcm0gd2FzIG9wZW4gYXQgdGhlIGxhc3QgY2hlY2suIiwibGFzdF9jaGVja2VkX2F0IjoiMjAyNy0wMS0xOFQxMToxMDowMFoifV0sInJlc2V0cyI6W3siaWQiOiJwYXJrZWQtY2FyLWJlZm9yZS1jbGluaWMiLCJzaXR1YXRpb24iOiJwYXJrZWRfY2FyX2JlZm9yZV9jbGluaWMiLCJ0aXRsZSI6IkxldmVsIFAzLCBlbmdpbmUgb2ZmIiwic3VidGl0bGUiOiI5MCBzZWNvbmRzIGJlZm9yZSB5b3Ugd2FsayBpbnRvIHRoZSBidWlsZGluZyIsImR1cmF0aW9uX3NlY29uZHMiOjk1LCJldmlkZW5jZV9tZWNoYW5pc20iOiJjeWNsaWNfc2lnaGluZ19yY3QiLCJza2VwdGljX25vdGUiOiJPbmUgdHJpYWwsIGhlYWx0aHkgYWR1bHRzLiBNb29kIGdvdCBiZXR0ZXIuIEhlYXJ0IHJhdGUgbG9va2VkIHRoZSBzYW1lIGluIGV2ZXJ5IGdyb3VwLiIsImNpdGF0aW9uX3VybCI6Imh0dHBzOi8vZG9pLm9yZy8xMC4xMDE2L2oueGNybS4yMDIyLjEwMDg5NSIsImhhcHRpY19wYXR0ZXJuIjp7ImN5Y2xlcyI6OSwiaW5oYWxlX21zIjoyMDAwLCJ0b3BfdXBfaW5oYWxlX21zIjoxMDAwLCJleGhhbGVfbXMiOjYwMDAsInBhdXNlX21zIjoxMDAwLCJpbnRlbnNpdHlfbWlsbGkiOjU1MH0sImF1ZGlvIjp7InVybCI6Imh0dHBzOi8vcmVhZHN0ZWFkeWlzaC5jb20vYXVkaW8vdjEvcGFya2VkLWNhci1iZWZvcmUtY2xpbmljLmExYjJjM2Q0ZTVmNi5tNGEiLCJzaGEyNTYiOiJhMWIyYzNkNGU1ZjYwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiZHVyYXRpb25fc2Vjb25kcyI6OTUsImJ5dGVzIjo3Njg0MTIsInZvaWNlX2lkIjoic3RlYWR5aXNoLWRyeS13YXJtLXYxIiwiY29kZWMiOiJhYWMtbGMtNjRrLW1vbm8tNDhrIn0sInRyYW5zY3JpcHQiOiJPa2F5LiBFbmdpbmUgaXMgb2ZmLiBLZWVwIHlvdXIgZXllcyBvcGVuIGlmIGNsb3NpbmcgdGhlbSBmZWVscyB3ZWlyZC4ifSx7ImlkIjoic3VuZGF5LWRyZWFkIiwic2l0dWF0aW9uIjoic3VuZGF5X2RyZWFkIiwidGl0bGUiOiJTdW5kYXksIDcgUE0iLCJzdWJ0aXRsZSI6IlR3byBtaW51dGVzIHRvIG1ha2UgdGhlIHdlZWsgc21hbGxlciIsImR1cmF0aW9uX3NlY29uZHMiOjEzNSwiZXZpZGVuY2VfbWVjaGFuaXNtIjoiZHlhZGljX2NvcGluZyIsInNrZXB0aWNfbm90ZSI6IkNvdXBsZXMgd2hvIGNvcGUgYXMgYSB0ZWFtIHJlcG9ydCBmZWVsaW5nIGJldHRlci4gVGhhdCBpcyBhIGxpbmssIG5vdCBwcm9vZi4iLCJjaXRhdGlvbl91cmwiOiJodHRwczovL2RvaS5vcmcvMTAuMzM4OS9mcHN5Zy4yMDIwLjU5NDAxNSIsImhhcHRpY19wYXR0ZXJuIjp7ImN5Y2xlcyI6MTEsImluaGFsZV9tcyI6NDAwMCwidG9wX3VwX2luaGFsZV9tcyI6MCwiZXhoYWxlX21zIjo2MDAwLCJwYXVzZV9tcyI6MjAwMCwiaW50ZW5zaXR5X21pbGxpIjo1MDB9LCJhdWRpbyI6bnVsbCwidHJhbnNjcmlwdCI6IlN1bmRheSBuaWdodC4gVGhlIHdlZWsgaXMgc3RhbmRpbmcgaW4gdGhlIGRvb3J3YXkuIn1dLCJzaGllbGRfc2NyaXB0cyI6W3siaWQiOiJlcnJhbmRzLXR1ZXNkYXkiLCJjYXRlZ29yeSI6ImNvbmNyZXRlX2VycmFuZF9kZWxlZ2F0aW9uIiwidGl0bGUiOiJUdXJuIHZhZ3VlIG9mZmVycyBpbnRvIHJlYWwgZXJyYW5kcyIsInByb21wdF9oaW50IjoiV2hlbiBzb21lb25lIHNheXMgdG8gbGV0IHRoZW0ga25vdyBpZiB5b3UgbmVlZCBhbnl0aGluZy4iLCJib2R5IjoiVGhhbmsgeW91LCBbTmFtZV0uIFRoZSBtb3N0IGhlbHBmdWwgdGhpbmcgaXMgZ3JvY2VyaWVzIG9uIHRoZSBwb3JjaCBbRGF5XSBhZnRlciA1LiJ9XSwic3RpbGxfdXNfcHJvbXB0cyI6W3siaWQiOiJmYWtlLXRyaXAtNDhoIiwidGl0bGUiOiJGYWtlIDQ4LWhvdXIgZ2V0YXdheSIsImJvZHkiOiJQaWNrIG9uZSBjaXR5IGFuZCBvbmx5IHRhbGsgYWJvdXQgd2hhdCB3ZSBlYXQgZmlyc3QuIiwibWludXRlcyI6NX1dLCJjcmlzaXNfaGVscGxpbmVzIjpbeyJuYW1lIjoiOTg4IFN1aWNpZGUgJiBDcmlzaXMgTGlmZWxpbmUiLCJhY3Rpb25fbGFiZWwiOiJDYWxsIG9yIHRleHQgOTg4IiwicGhvbmVfb3Jfc21zIjoiOTg4IiwidXJsIjoiaHR0cHM6Ly85ODhsaWZlbGluZS5vcmciLCJhdmFpbGFiaWxpdHkiOiJGcmVlLCBjb25maWRlbnRpYWwsIDI0LzcgKFVTKSJ9LHsibmFtZSI6IkNhbmNlciBTdXBwb3J0IEhlbHBsaW5lIiwiYWN0aW9uX2xhYmVsIjoiQ2FsbCA4ODgtNzkzLTkzNTUiLCJwaG9uZV9vcl9zbXMiOiI4ODgtNzkzLTkzNTUiLCJ1cmwiOiJodHRwczovL3d3dy5jYW5jZXJzdXBwb3J0Y29tbXVuaXR5Lm9yZy9jYW5jZXItc3VwcG9ydC1oZWxwbGluZSIsImF2YWlsYWJpbGl0eSI6IkZyZWUgKFVTKSJ9XSwicmV0aXJlZF9pZHMiOlsib2xkLXByb2dyYW0iXX0=\",\"signature\":\"jZPMIisQaSjIvgW5SDi7SoCvGYmHyES/I9+/ZFLvBydrc1lZIwI4pW0dZa2Es1Oz7Ttq6mVCduDCk9EhOIdKBA==\"}",
+      "expect": "from_the_future"
+    }
+  ],
+  "payload_patches": [
+    {
+      "name": "another format",
+      "path": [
+        "format"
+      ],
+      "value": "steadyish.envelope",
+      "expect_path": "$.format"
+    },
+    {
+      "name": "a later version",
+      "path": [
+        "version"
+      ],
+      "value": 2,
+      "expect_path": "$.version"
+    },
+    {
+      "name": "version as a fraction",
+      "path": [
+        "version"
+      ],
+      "value": 1.5,
+      "expect_path": "$.version"
+    },
+    {
+      "name": "a day that does not exist",
+      "path": [
+        "edition_date"
+      ],
+      "value": "2027-02-30",
+      "expect_path": "$.edition_date"
+    },
+    {
+      "name": "a day in another order",
+      "path": [
+        "edition_date"
+      ],
+      "value": "01/18/2027",
+      "expect_path": "$.edition_date"
+    },
+    {
+      "name": "a time with an offset",
+      "path": [
+        "published_at"
+      ],
+      "value": "2027-01-18T11:13:02+01:00",
+      "expect_path": "$.published_at"
+    },
+    {
+      "name": "a time with fractions",
+      "path": [
+        "published_at"
+      ],
+      "value": "2027-01-18T11:13:02.500Z",
+      "expect_path": "$.published_at"
+    },
+    {
+      "name": "an hour that does not exist",
+      "path": [
+        "published_at"
+      ],
+      "value": "2027-01-18T24:13:02Z",
+      "expect_path": "$.published_at"
+    },
+    {
+      "name": "five weekly cards",
+      "path": [
+        "weekly_drop"
+      ],
+      "value": [
+        {
+          "id": "card-0",
+          "kind": "caregiver_study",
+          "badge": "Trial: breathing",
+          "headline": "Five minutes of slow sighing lifted mood more than meditation did.",
+          "why_this_helps_at_40": "If sitting still with your eyes closed makes you want to climb the walls, you have company.",
+          "key_takeaways": [
+            {
+              "label": "The move",
+              "text": "Two short inhales through the nose, then one long exhale."
+            },
+            {
+              "label": "The catch",
+              "text": "The trial enrolled healthy adults, not cancer caregivers."
+            }
+          ],
+          "skeptic_note": "A small nudge, not a substitute for sleep or paid leave.",
+          "primary_source": {
+            "title": "Brief structured respiration practices enhance mood and reduce physiological arousal",
+            "publisher": "Cell Reports Medicine",
+            "url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+            "published_on": "2023-01-10"
+          },
+          "audit": {
+            "rules_passed": 56,
+            "drafter_model": "gemini-helium",
+            "auditor_models": [
+              "@cf/meta/llama-4-scout-17b-16e-instruct",
+              "@cf/mistralai/mistral-small-3.1-24b-instruct"
+            ]
+          }
+        },
+        {
+          "id": "card-1",
+          "kind": "caregiver_study",
+          "badge": "Trial: breathing",
+          "headline": "Five minutes of slow sighing lifted mood more than meditation did.",
+          "why_this_helps_at_40": "If sitting still with your eyes closed makes you want to climb the walls, you have company.",
+          "key_takeaways": [
+            {
+              "label": "The move",
+              "text": "Two short inhales through the nose, then one long exhale."
+            },
+            {
+              "label": "The catch",
+              "text": "The trial enrolled healthy adults, not cancer caregivers."
+            }
+          ],
+          "skeptic_note": "A small nudge, not a substitute for sleep or paid leave.",
+          "primary_source": {
+            "title": "Brief structured respiration practices enhance mood and reduce physiological arousal",
+            "publisher": "Cell Reports Medicine",
+            "url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+            "published_on": "2023-01-10"
+          },
+          "audit": {
+            "rules_passed": 56,
+            "drafter_model": "gemini-helium",
+            "auditor_models": [
+              "@cf/meta/llama-4-scout-17b-16e-instruct",
+              "@cf/mistralai/mistral-small-3.1-24b-instruct"
+            ]
+          }
+        },
+        {
+          "id": "card-2",
+          "kind": "caregiver_study",
+          "badge": "Trial: breathing",
+          "headline": "Five minutes of slow sighing lifted mood more than meditation did.",
+          "why_this_helps_at_40": "If sitting still with your eyes closed makes you want to climb the walls, you have company.",
+          "key_takeaways": [
+            {
+              "label": "The move",
+              "text": "Two short inhales through the nose, then one long exhale."
+            },
+            {
+              "label": "The catch",
+              "text": "The trial enrolled healthy adults, not cancer caregivers."
+            }
+          ],
+          "skeptic_note": "A small nudge, not a substitute for sleep or paid leave.",
+          "primary_source": {
+            "title": "Brief structured respiration practices enhance mood and reduce physiological arousal",
+            "publisher": "Cell Reports Medicine",
+            "url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+            "published_on": "2023-01-10"
+          },
+          "audit": {
+            "rules_passed": 56,
+            "drafter_model": "gemini-helium",
+            "auditor_models": [
+              "@cf/meta/llama-4-scout-17b-16e-instruct",
+              "@cf/mistralai/mistral-small-3.1-24b-instruct"
+            ]
+          }
+        },
+        {
+          "id": "card-3",
+          "kind": "caregiver_study",
+          "badge": "Trial: breathing",
+          "headline": "Five minutes of slow sighing lifted mood more than meditation did.",
+          "why_this_helps_at_40": "If sitting still with your eyes closed makes you want to climb the walls, you have company.",
+          "key_takeaways": [
+            {
+              "label": "The move",
+              "text": "Two short inhales through the nose, then one long exhale."
+            },
+            {
+              "label": "The catch",
+              "text": "The trial enrolled healthy adults, not cancer caregivers."
+            }
+          ],
+          "skeptic_note": "A small nudge, not a substitute for sleep or paid leave.",
+          "primary_source": {
+            "title": "Brief structured respiration practices enhance mood and reduce physiological arousal",
+            "publisher": "Cell Reports Medicine",
+            "url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+            "published_on": "2023-01-10"
+          },
+          "audit": {
+            "rules_passed": 56,
+            "drafter_model": "gemini-helium",
+            "auditor_models": [
+              "@cf/meta/llama-4-scout-17b-16e-instruct",
+              "@cf/mistralai/mistral-small-3.1-24b-instruct"
+            ]
+          }
+        },
+        {
+          "id": "card-4",
+          "kind": "caregiver_study",
+          "badge": "Trial: breathing",
+          "headline": "Five minutes of slow sighing lifted mood more than meditation did.",
+          "why_this_helps_at_40": "If sitting still with your eyes closed makes you want to climb the walls, you have company.",
+          "key_takeaways": [
+            {
+              "label": "The move",
+              "text": "Two short inhales through the nose, then one long exhale."
+            },
+            {
+              "label": "The catch",
+              "text": "The trial enrolled healthy adults, not cancer caregivers."
+            }
+          ],
+          "skeptic_note": "A small nudge, not a substitute for sleep or paid leave.",
+          "primary_source": {
+            "title": "Brief structured respiration practices enhance mood and reduce physiological arousal",
+            "publisher": "Cell Reports Medicine",
+            "url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+            "published_on": "2023-01-10"
+          },
+          "audit": {
+            "rules_passed": 56,
+            "drafter_model": "gemini-helium",
+            "auditor_models": [
+              "@cf/meta/llama-4-scout-17b-16e-instruct",
+              "@cf/mistralai/mistral-small-3.1-24b-instruct"
+            ]
+          }
+        }
+      ],
+      "expect_path": "$.weekly_drop"
+    },
+    {
+      "name": "a card kind nobody knows",
+      "path": [
+        "weekly_drop",
+        0,
+        "kind"
+      ],
+      "value": "horoscope",
+      "expect_path": "$.weekly_drop[0].kind"
+    },
+    {
+      "name": "one takeaway",
+      "path": [
+        "weekly_drop",
+        0,
+        "key_takeaways"
+      ],
+      "value": [
+        {
+          "label": "The catch",
+          "text": "Only one line."
+        }
+      ],
+      "expect_path": "$.weekly_drop[0].key_takeaways"
+    },
+    {
+      "name": "a blank headline",
+      "path": [
+        "weekly_drop",
+        0,
+        "headline"
+      ],
+      "value": "   ",
+      "expect_path": "$.weekly_drop[0].headline"
+    },
+    {
+      "name": "a source without https",
+      "path": [
+        "weekly_drop",
+        0,
+        "primary_source",
+        "url"
+      ],
+      "value": "http://example.org/a",
+      "expect_path": "$.weekly_drop[0].primary_source.url"
+    },
+    {
+      "name": "one auditor",
+      "path": [
+        "weekly_drop",
+        0,
+        "audit",
+        "auditor_models"
+      ],
+      "value": [
+        "only-one"
+      ],
+      "expect_path": "$.weekly_drop[0].audit.auditor_models"
+    },
+    {
+      "name": "no rules passed",
+      "path": [
+        "weekly_drop",
+        0,
+        "audit",
+        "rules_passed"
+      ],
+      "value": 0,
+      "expect_path": "$.weekly_drop[0].audit.rules_passed"
+    },
+    {
+      "name": "no programs",
+      "path": [
+        "lifelines"
+      ],
+      "value": [],
+      "expect_path": "$.lifelines"
+    },
+    {
+      "name": "programs as an object",
+      "path": [
+        "lifelines"
+      ],
+      "value": {},
+      "expect_path": "$.lifelines"
+    },
+    {
+      "name": "the same program twice",
+      "path": [
+        "lifelines"
+      ],
+      "value": [
+        {
+          "id": "cleaning-for-a-reason",
+          "name": "Cleaning for a Reason",
+          "category": "house_and_meals",
+          "kids_only": false,
+          "tagline": "Free home cleaning during cancer treatment.",
+          "what_it_actually_is": "Matches homes with local cleaners who donate their time.",
+          "who_really_qualifies": "People in active cancer treatment.",
+          "the_catch": "It depends on whether a partner cleaner works near you.",
+          "apply_minutes": 5,
+          "url": "https://cleaningforareason.org/patients/",
+          "live_status": "open",
+          "status_note": "Form was open at the last check.",
+          "last_checked_at": "2027-01-18T11:10:00Z"
+        },
+        {
+          "id": "cleaning-for-a-reason",
+          "name": "Cleaning for a Reason",
+          "category": "house_and_meals",
+          "kids_only": false,
+          "tagline": "Free home cleaning during cancer treatment.",
+          "what_it_actually_is": "Matches homes with local cleaners who donate their time.",
+          "who_really_qualifies": "People in active cancer treatment.",
+          "the_catch": "It depends on whether a partner cleaner works near you.",
+          "apply_minutes": 5,
+          "url": "https://cleaningforareason.org/patients/",
+          "live_status": "open",
+          "status_note": "Form was open at the last check.",
+          "last_checked_at": "2027-01-18T11:10:00Z"
+        }
+      ],
+      "expect_path": "$.lifelines[1].id"
+    },
+    {
+      "name": "an id with capitals",
+      "path": [
+        "lifelines",
+        0,
+        "id"
+      ],
+      "value": "Cleaning-For-A-Reason",
+      "expect_path": "$.lifelines[0].id"
+    },
+    {
+      "name": "no catch",
+      "path": [
+        "lifelines",
+        0,
+        "the_catch"
+      ],
+      "remove": true,
+      "expect_path": "$.lifelines[0].the_catch"
+    },
+    {
+      "name": "a blank catch",
+      "path": [
+        "lifelines",
+        0,
+        "the_catch"
+      ],
+      "value": "",
+      "expect_path": "$.lifelines[0].the_catch"
+    },
+    {
+      "name": "a category nobody knows",
+      "path": [
+        "lifelines",
+        0,
+        "category"
+      ],
+      "value": "crystals",
+      "expect_path": "$.lifelines[0].category"
+    },
+    {
+      "name": "a status nobody knows",
+      "path": [
+        "lifelines",
+        0,
+        "live_status"
+      ],
+      "value": "probably_open",
+      "expect_path": "$.lifelines[0].live_status"
+    },
+    {
+      "name": "kids flag as a number",
+      "path": [
+        "lifelines",
+        0,
+        "kids_only"
+      ],
+      "value": 1,
+      "expect_path": "$.lifelines[0].kids_only"
+    },
+    {
+      "name": "minutes as text",
+      "path": [
+        "lifelines",
+        0,
+        "apply_minutes"
+      ],
+      "value": "5",
+      "expect_path": "$.lifelines[0].apply_minutes"
+    },
+    {
+      "name": "zero minutes",
+      "path": [
+        "lifelines",
+        0,
+        "apply_minutes"
+      ],
+      "value": 0,
+      "expect_path": "$.lifelines[0].apply_minutes"
+    },
+    {
+      "name": "a link with a login",
+      "path": [
+        "lifelines",
+        0,
+        "url"
+      ],
+      "value": "https://user:pass@example.org/",
+      "expect_path": "$.lifelines[0].url"
+    },
+    {
+      "name": "a link with an odd port",
+      "path": [
+        "lifelines",
+        0,
+        "url"
+      ],
+      "value": "https://example.org:8443/",
+      "expect_path": "$.lifelines[0].url"
+    },
+    {
+      "name": "a link to a bare host",
+      "path": [
+        "lifelines",
+        0,
+        "url"
+      ],
+      "value": "https://localhost/",
+      "expect_path": "$.lifelines[0].url"
+    },
+    {
+      "name": "a link that is not a link",
+      "path": [
+        "lifelines",
+        0,
+        "url"
+      ],
+      "value": "click here",
+      "expect_path": "$.lifelines[0].url"
+    },
+    {
+      "name": "checked at null",
+      "path": [
+        "lifelines",
+        0,
+        "last_checked_at"
+      ],
+      "value": null,
+      "expect_path": "$.lifelines[0].last_checked_at"
+    },
+    {
+      "name": "a situation with hyphens",
+      "path": [
+        "resets",
+        0,
+        "situation"
+      ],
+      "value": "parked-car",
+      "expect_path": "$.resets[0].situation"
+    },
+    {
+      "name": "a mechanism nobody knows",
+      "path": [
+        "resets",
+        0,
+        "evidence_mechanism"
+      ],
+      "value": "moonlight",
+      "expect_path": "$.resets[0].evidence_mechanism"
+    },
+    {
+      "name": "a reset that is too short",
+      "path": [
+        "resets",
+        0,
+        "duration_seconds"
+      ],
+      "value": 59,
+      "expect_path": "$.resets[0].duration_seconds"
+    },
+    {
+      "name": "a reset that is too long",
+      "path": [
+        "resets",
+        0,
+        "duration_seconds"
+      ],
+      "value": 261,
+      "expect_path": "$.resets[0].duration_seconds"
+    },
+    {
+      "name": "two breaths",
+      "path": [
+        "resets",
+        0,
+        "haptic_pattern",
+        "cycles"
+      ],
+      "value": 2,
+      "expect_path": "$.resets[0].haptic_pattern"
+    },
+    {
+      "name": "a buzz instead of a breath",
+      "path": [
+        "resets",
+        0,
+        "haptic_pattern",
+        "intensity_milli"
+      ],
+      "value": 900,
+      "expect_path": "$.resets[0].haptic_pattern"
+    },
+    {
+      "name": "no rest",
+      "path": [
+        "resets",
+        0,
+        "haptic_pattern",
+        "pause_ms"
+      ],
+      "value": 0,
+      "expect_path": "$.resets[0].haptic_pattern"
+    },
+    {
+      "name": "a clip on another server",
+      "path": [
+        "resets",
+        0,
+        "audio",
+        "url"
+      ],
+      "value": "https://example.org/audio/v1/parked-car-before-clinic.a1b2c3d4e5f6.m4a",
+      "expect_path": "$.resets[0].audio.url"
+    },
+    {
+      "name": "a clip named after another hash",
+      "path": [
+        "resets",
+        0,
+        "audio",
+        "sha256"
+      ],
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expect_path": "$.resets[0].audio.url"
+    },
+    {
+      "name": "a clip hash in capitals",
+      "path": [
+        "resets",
+        0,
+        "audio",
+        "sha256"
+      ],
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expect_path": "$.resets[0].audio.sha256"
+    },
+    {
+      "name": "a clip over the size limit",
+      "path": [
+        "resets",
+        0,
+        "audio",
+        "bytes"
+      ],
+      "value": 1500001,
+      "expect_path": "$.resets[0].audio.bytes"
+    },
+    {
+      "name": "another codec",
+      "path": [
+        "resets",
+        0,
+        "audio",
+        "codec"
+      ],
+      "value": "mp3",
+      "expect_path": "$.resets[0].audio.codec"
+    },
+    {
+      "name": "no transcript",
+      "path": [
+        "resets",
+        0,
+        "transcript"
+      ],
+      "remove": true,
+      "expect_path": "$.resets[0].transcript"
+    },
+    {
+      "name": "a script kind nobody knows",
+      "path": [
+        "shield_scripts",
+        0,
+        "category"
+      ],
+      "value": "passive_aggressive",
+      "expect_path": "$.shield_scripts[0].category"
+    },
+    {
+      "name": "a prompt that takes an hour",
+      "path": [
+        "still_us_prompts",
+        0,
+        "minutes"
+      ],
+      "value": 60,
+      "expect_path": "$.still_us_prompts[0].minutes"
+    },
+    {
+      "name": "a phone number with letters",
+      "path": [
+        "crisis_helplines",
+        0,
+        "phone_or_sms"
+      ],
+      "value": "988 now",
+      "expect_path": "$.crisis_helplines[0].phone_or_sms"
+    },
+    {
+      "name": "no 988",
+      "path": [
+        "crisis_helplines"
+      ],
+      "value": [
+        {
+          "name": "Cancer Support Helpline",
+          "action_label": "Call 888-793-9355",
+          "phone_or_sms": "888-793-9355",
+          "url": "https://www.cancersupportcommunity.org/cancer-support-helpline",
+          "availability": "Free (US)"
+        }
+      ],
+      "expect_path": "$.crisis_helplines"
+    },
+    {
+      "name": "retired and still listed",
+      "path": [
+        "retired_ids"
+      ],
+      "value": [
+        "cleaning-for-a-reason"
+      ],
+      "expect_path": "$.retired_ids"
+    }
+  ]
+}

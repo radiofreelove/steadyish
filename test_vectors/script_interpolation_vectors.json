@@ -1,0 +1,153 @@
+{
+  "note": "Written by `dart run steadyish_engine codegen`. Dart and Swift tests both read this file.",
+  "fills": [
+    {
+      "name": "everything filled",
+      "body": "Hi [Name]. [Partner] is resting. Try [Day], [Name].",
+      "values": {
+        "name": "Dana",
+        "partner": "Sam",
+        "day": "Tuesday"
+      },
+      "text": "Hi Dana. Sam is resting. Try Tuesday, Dana.",
+      "missing": []
+    },
+    {
+      "name": "nothing filled",
+      "body": "Hi [Name]. [Partner] is resting. Try [Day], [Name].",
+      "values": {},
+      "text": "Hi [Name]. [Partner] is resting. Try [Day], [Name].",
+      "missing": [
+        "name",
+        "partner",
+        "day"
+      ]
+    },
+    {
+      "name": "one blank left",
+      "body": "Hi [Name]. [Partner] is resting. Try [Day], [Name].",
+      "values": {
+        "name": "Dana",
+        "partner": "Sam"
+      },
+      "text": "Hi Dana. Sam is resting. Try [Day], Dana.",
+      "missing": [
+        "day"
+      ]
+    },
+    {
+      "name": "a value that looks like a blank",
+      "body": "[Name], [Partner].",
+      "values": {
+        "name": "[Partner]",
+        "partner": "Sam"
+      },
+      "text": "[Partner], Sam.",
+      "missing": []
+    },
+    {
+      "name": "only spaces typed",
+      "body": "Hi [Name].",
+      "values": {
+        "name": "   "
+      },
+      "text": "Hi [Name].",
+      "missing": [
+        "name"
+      ]
+    },
+    {
+      "name": "hidden direction marks",
+      "body": "Hi [Name].",
+      "values": {
+        "name": "Da‮na⁩"
+      },
+      "text": "Hi Dana.",
+      "missing": []
+    },
+    {
+      "name": "a pasted line break",
+      "body": "Hi [Name].",
+      "values": {
+        "name": "Dana\nLee"
+      },
+      "text": "Hi Dana Lee.",
+      "missing": []
+    },
+    {
+      "name": "other scripts",
+      "body": "[Name] / [Partner]",
+      "values": {
+        "name": "李雷",
+        "partner": "Zoë"
+      },
+      "text": "李雷 / Zoë",
+      "missing": []
+    },
+    {
+      "name": "a dollar sign and a backslash",
+      "body": "Hi [Name].",
+      "values": {
+        "name": "$1 \\1 $&"
+      },
+      "text": "Hi $1 \\1 $&.",
+      "missing": []
+    },
+    {
+      "name": "brackets that are not blanks",
+      "body": "See [link] and [name].",
+      "values": {
+        "name": "Dana"
+      },
+      "text": "See [link] and [name].",
+      "missing": []
+    },
+    {
+      "name": "no blanks at all",
+      "body": "All good.",
+      "values": {
+        "name": "Dana"
+      },
+      "text": "All good.",
+      "missing": []
+    }
+  ],
+  "cleaned": [
+    {
+      "value": "",
+      "cleaned": ""
+    },
+    {
+      "value": "  Dana   Lee ",
+      "cleaned": "Dana Lee"
+    },
+    {
+      "value": "Da​na",
+      "cleaned": "Dana"
+    },
+    {
+      "value": "A　B C",
+      "cleaned": "A B C"
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👩‍👧",
+      "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👩"
+    },
+    {
+      "value": "👩‍👧‍👦",
+      "cleaned": "👩‍👧‍👦"
+    },
+    {
+      "value": "Tab\tNew\r\nLine\u0000End",
+      "cleaned": "Tab New LineEnd"
+    },
+    {
+      "value": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy zzz",
+      "cleaned": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    }
+  ]
+}
