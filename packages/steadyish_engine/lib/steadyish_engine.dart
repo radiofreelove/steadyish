@@ -15,6 +15,8 @@ export 'src/alerts/run_log.dart';
 export 'src/alerts/spend_watch.dart';
 export 'src/audio/audio_studio.dart';
 export 'src/audio/ffmpeg_encoder.dart';
+export 'src/cli/check_sentence.dart';
+export 'src/cli/codegen_command.dart';
 export 'src/cli/engine.dart';
 export 'src/cli/engine_cli.dart';
 export 'src/cli/engine_world.dart';
