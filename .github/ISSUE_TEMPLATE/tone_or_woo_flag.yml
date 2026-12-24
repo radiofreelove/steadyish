@@ -1,0 +1,47 @@
+name: This sentence sounds wrong
+description: A card, a reset or a text sounds like toxic positivity, woo, therapy, medical advice or a pamphlet.
+labels: [rules, tone]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Please leave out personal or health information. Public issues are visible to everyone.
+  - type: textarea
+    id: sentence
+    attributes:
+      label: The sentence
+      description: Copy it exactly, or as well as you remember it.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where did you read or hear it?
+      placeholder: Resets, "On hold with prior auth"
+    validations:
+      required: true
+  - type: dropdown
+    id: sounds_like
+    attributes:
+      label: It sounds like
+      options:
+        - Toxic positivity
+        - Woo or a miracle cure
+        - Therapy or medical advice
+        - A pamphlet for someone else
+        - Guilt, a streak or a scolding
+        - Plain wrong for the moment it is meant for
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Anything you want to add
+      description: Optional. How it landed is reason enough.
+  - type: textarea
+    id: check
+    attributes:
+      label: For developers
+      description: >-
+        Optional. The number of the rule that should have stopped it, and what
+        `dart run steadyish_engine check-sentence "the sentence"` prints today.

@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: You need somebody to talk to now
+    url: https://988lifeline.org
+    about: Call or text 988 in the United States, day or night. Nobody watches these issues around the clock.
+  - name: Help with the app or with a caregiving question
+    url: https://readsteadyish.com/support
+    about: Answers to common questions, and the Cancer Support Helpline.
+  - name: A mistake that should be corrected in public
+    url: https://readsteadyish.com/corrections
+    about: What we got wrong so far, and how to tell us in private.
+  - name: A security problem
+    url: https://github.com/radiofreelove/steadyish/security/policy
+    about: Please report it in private. We answer within five working days.
