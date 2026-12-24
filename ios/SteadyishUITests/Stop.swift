@@ -62,7 +62,10 @@ enum Stop: String, CaseIterable {
     func leave(_ reader: Reader) {
         switch self {
         case .lifelines, .resets, .today, .texts, .stillUs: break
-        case .program: if let fold = try? fold(reader) { reader.tap(fold) }
+        case .program:
+            // A card far above the screen does not exist until it is near.
+            reader.scrollToTop()
+            if let fold = try? fold(reader) { reader.tap(fold) }
         case .reset: reader.tap(reader.button(UIText.allResets))
         case .comfort, .about, .crisis, .saved: reader.closeSheet()
         case .glossary:

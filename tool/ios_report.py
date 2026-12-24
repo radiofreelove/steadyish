@@ -62,6 +62,14 @@ def show(picture):
     print("::endgroup::")
 
 
+def tell(note):
+    """Prints a text attachment, folded away in GitHub's log."""
+    print(f"::group::Text: {note.stem}")
+    for line in note.read_text(errors="replace").splitlines()[:400]:
+        print(f"  {line[:300]}")
+    print("::endgroup::")
+
+
 def unpack(log, pictures):
     """Writes the pictures that a GitHub log carries."""
     pictures.mkdir(parents=True, exist_ok=True)
@@ -75,6 +83,15 @@ def unpack(log, pictures):
             name = None
         elif name:
             text.append(line)
+
+
+def unused(path):
+    """Adds a number if there is a file with this name already."""
+    number, free = 1, path
+    while free.exists():
+        number += 1
+        free = path.with_stem(f"{path.stem} {number}")
+    return free
 
 
 def keep_pictures(bundle, pictures):
@@ -93,10 +110,9 @@ def keep_pictures(bundle, pictures):
                     continue
                 # Xcode adds a number and a UUID to the name given in the test.
                 name = re.sub(r"_\d+_[0-9A-F-]{36}(?=\.\w+$)", "", item["suggestedHumanReadableName"])
-                kept = pictures / re.sub(r"[^\w .-]", "-", name)
+                kept = unused(pictures / re.sub(r"[^\w .-]", "-", name))
                 shutil.copy(file, kept)
-                if file.suffix.lower() != ".txt":
-                    show(kept)
+                tell(kept) if file.suffix.lower() == ".txt" else show(kept)
 
 
 def main():
