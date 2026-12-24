@@ -1,0 +1,75 @@
+{
+  "note": "Written by `dart run steadyish_engine codegen`. Dart and Swift tests both read this file.",
+  "cases": [
+    {
+      "name": "RFC 8032 test 1, empty message",
+      "message": "",
+      "signature": "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw==",
+      "public_key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+      "valid": true
+    },
+    {
+      "name": "RFC 8032 test 2, one byte",
+      "message": "cg==",
+      "signature": "kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA==",
+      "public_key": "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=",
+      "valid": true
+    },
+    {
+      "name": "RFC 8032 test 3, two bytes",
+      "message": "r4I=",
+      "signature": "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK5n92CYTcZZSnwV6XFu0o3AJ77O6h7ECg==",
+      "public_key": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+      "valid": true
+    },
+    {
+      "name": "message changed",
+      "message": "roI=",
+      "signature": "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK5n92CYTcZZSnwV6XFu0o3AJ77O6h7ECg==",
+      "public_key": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+      "valid": false
+    },
+    {
+      "name": "message longer",
+      "message": "r4IA",
+      "signature": "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK5n92CYTcZZSnwV6XFu0o3AJ77O6h7ECg==",
+      "public_key": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+      "valid": false
+    },
+    {
+      "name": "first half changed",
+      "message": "r4I=",
+      "signature": "Y5HWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK5n92CYTcZZSnwV6XFu0o3AJ77O6h7ECg==",
+      "public_key": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+      "valid": false
+    },
+    {
+      "name": "second half changed",
+      "message": "r4I=",
+      "signature": "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK9n92CYTcZZSnwV6XFu0o3AJ77O6h7ECg==",
+      "public_key": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+      "valid": false
+    },
+    {
+      "name": "another key",
+      "message": "r4I=",
+      "signature": "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK5n92CYTcZZSnwV6XFu0o3AJ77O6h7ECg==",
+      "public_key": "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=",
+      "valid": false
+    },
+    {
+      "name": "second spelling of a good signature",
+      "message": "r4I=",
+      "signature": "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wF05Gwp3kE6YQE7wN3R6VuSnwV6XFu0o3AJ77O6h7EGg==",
+      "public_key": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+      "valid": false
+    },
+    {
+      "name": "signature too short",
+      "message": "r4I=",
+      "signature": "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK5n92CYTcZZSnwV6XFu0o3AJ77O6h7E",
+      "public_key": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+      "valid": false
+    }
+  ]
+}

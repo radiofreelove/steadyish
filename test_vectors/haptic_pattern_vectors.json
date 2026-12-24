@@ -1,0 +1,8454 @@
+{
+  "note": "Written by `dart run steadyish_engine codegen`. Dart and Swift tests both read this file.",
+  "valid": [
+    {
+      "name": "parked-car-before-clinic",
+      "pattern": {
+        "cycles": 9,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 550
+      },
+      "total_ms": 90000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 2000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 3000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 10000,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 13000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 20000,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 22000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 23000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 30000,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 32000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 33000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 40000,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 42000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 43000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 50000,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 52000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 53000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 62000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 63000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 70000,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 73000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 80000,
+          "duration_ms": 2000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 82000,
+          "duration_ms": 1000,
+          "intensity_milli": 550,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 83000,
+          "duration_ms": 6000,
+          "intensity_milli": 330,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          220,
+          350
+        ],
+        [
+          3000,
+          220,
+          350
+        ],
+        [
+          10000,
+          220,
+          350
+        ],
+        [
+          13000,
+          220,
+          350
+        ],
+        [
+          20000,
+          220,
+          350
+        ],
+        [
+          23000,
+          220,
+          350
+        ],
+        [
+          30000,
+          220,
+          350
+        ],
+        [
+          33000,
+          220,
+          350
+        ],
+        [
+          40000,
+          220,
+          350
+        ],
+        [
+          43000,
+          220,
+          350
+        ],
+        [
+          50000,
+          220,
+          350
+        ],
+        [
+          53000,
+          220,
+          350
+        ],
+        [
+          60000,
+          220,
+          350
+        ],
+        [
+          63000,
+          220,
+          350
+        ],
+        [
+          70000,
+          220,
+          350
+        ],
+        [
+          73000,
+          220,
+          350
+        ],
+        [
+          80000,
+          220,
+          350
+        ],
+        [
+          83000,
+          220,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 1999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 199,
+          "finished": false
+        },
+        {
+          "ms": 2000,
+          "phase": "top_up",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 200,
+          "finished": false
+        },
+        {
+          "ms": 3000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 300,
+          "finished": false
+        },
+        {
+          "ms": 9999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 10000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 30000,
+          "phase": "inhale",
+          "breath": 4,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 45000,
+          "phase": "exhale",
+          "breath": 5,
+          "phase_progress_milli": 333,
+          "turn_milli": 500,
+          "finished": false
+        },
+        {
+          "ms": 89999,
+          "phase": "pause",
+          "breath": 9,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 90000,
+          "phase": "pause",
+          "breath": 9,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 95000,
+          "phase": "pause",
+          "breath": 9,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "waiting-on-scan-results",
+      "pattern": {
+        "cycles": 15,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 480
+      },
+      "total_ms": 180000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 4000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 16000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 24000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 28000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 36000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 40000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 48000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 52000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 64000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 76000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 84000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 88000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 96000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 100000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 108000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 112000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 120000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 124000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 132000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 136000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 144000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 148000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 156000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 160000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 168000,
+          "duration_ms": 4000,
+          "intensity_milli": 480,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 172000,
+          "duration_ms": 6000,
+          "intensity_milli": 288,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          192,
+          350
+        ],
+        [
+          4000,
+          192,
+          350
+        ],
+        [
+          12000,
+          192,
+          350
+        ],
+        [
+          16000,
+          192,
+          350
+        ],
+        [
+          24000,
+          192,
+          350
+        ],
+        [
+          28000,
+          192,
+          350
+        ],
+        [
+          36000,
+          192,
+          350
+        ],
+        [
+          40000,
+          192,
+          350
+        ],
+        [
+          48000,
+          192,
+          350
+        ],
+        [
+          52000,
+          192,
+          350
+        ],
+        [
+          60000,
+          192,
+          350
+        ],
+        [
+          64000,
+          192,
+          350
+        ],
+        [
+          72000,
+          192,
+          350
+        ],
+        [
+          76000,
+          192,
+          350
+        ],
+        [
+          84000,
+          192,
+          350
+        ],
+        [
+          88000,
+          192,
+          350
+        ],
+        [
+          96000,
+          192,
+          350
+        ],
+        [
+          100000,
+          192,
+          350
+        ],
+        [
+          108000,
+          192,
+          350
+        ],
+        [
+          112000,
+          192,
+          350
+        ],
+        [
+          120000,
+          192,
+          350
+        ],
+        [
+          124000,
+          192,
+          350
+        ],
+        [
+          132000,
+          192,
+          350
+        ],
+        [
+          136000,
+          192,
+          350
+        ],
+        [
+          144000,
+          192,
+          350
+        ],
+        [
+          148000,
+          192,
+          350
+        ],
+        [
+          156000,
+          192,
+          350
+        ],
+        [
+          160000,
+          192,
+          350
+        ],
+        [
+          168000,
+          192,
+          350
+        ],
+        [
+          172000,
+          192,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 3999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 4000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 11999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 12000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 60000,
+          "phase": "inhale",
+          "breath": 6,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 90000,
+          "phase": "exhale",
+          "breath": 8,
+          "phase_progress_milli": 333,
+          "turn_milli": 500,
+          "finished": false
+        },
+        {
+          "ms": 179999,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 180000,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 185000,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "snapped-over-dishes",
+      "pattern": {
+        "cycles": 10,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 500
+      },
+      "total_ms": 120000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 4000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 16000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 24000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 28000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 36000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 40000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 48000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 52000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 64000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 76000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 84000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 88000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 96000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 100000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 108000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 112000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          200,
+          350
+        ],
+        [
+          4000,
+          200,
+          350
+        ],
+        [
+          12000,
+          200,
+          350
+        ],
+        [
+          16000,
+          200,
+          350
+        ],
+        [
+          24000,
+          200,
+          350
+        ],
+        [
+          28000,
+          200,
+          350
+        ],
+        [
+          36000,
+          200,
+          350
+        ],
+        [
+          40000,
+          200,
+          350
+        ],
+        [
+          48000,
+          200,
+          350
+        ],
+        [
+          52000,
+          200,
+          350
+        ],
+        [
+          60000,
+          200,
+          350
+        ],
+        [
+          64000,
+          200,
+          350
+        ],
+        [
+          72000,
+          200,
+          350
+        ],
+        [
+          76000,
+          200,
+          350
+        ],
+        [
+          84000,
+          200,
+          350
+        ],
+        [
+          88000,
+          200,
+          350
+        ],
+        [
+          96000,
+          200,
+          350
+        ],
+        [
+          100000,
+          200,
+          350
+        ],
+        [
+          108000,
+          200,
+          350
+        ],
+        [
+          112000,
+          200,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 3999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 4000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 11999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 12000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 40000,
+          "phase": "exhale",
+          "breath": 4,
+          "phase_progress_milli": 0,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 60000,
+          "phase": "inhale",
+          "breath": 6,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 119999,
+          "phase": "pause",
+          "breath": 10,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 120000,
+          "phase": "pause",
+          "breath": 10,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 125000,
+          "phase": "pause",
+          "breath": 10,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "two-forty-am-doomscroll",
+      "pattern": {
+        "cycles": 11,
+        "inhale_ms": 3000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 7000,
+        "pause_ms": 1500,
+        "intensity_milli": 400
+      },
+      "total_ms": 126500,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 3000,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 11500,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 14500,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 23000,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 26000,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 34500,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 37500,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 46000,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 49000,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 57500,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 60500,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 69000,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 80500,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 83500,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 92000,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 95000,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 103500,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 106500,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 115000,
+          "duration_ms": 3000,
+          "intensity_milli": 400,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 118000,
+          "duration_ms": 7000,
+          "intensity_milli": 240,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          160,
+          350
+        ],
+        [
+          3000,
+          160,
+          350
+        ],
+        [
+          11500,
+          160,
+          350
+        ],
+        [
+          14500,
+          160,
+          350
+        ],
+        [
+          23000,
+          160,
+          350
+        ],
+        [
+          26000,
+          160,
+          350
+        ],
+        [
+          34500,
+          160,
+          350
+        ],
+        [
+          37500,
+          160,
+          350
+        ],
+        [
+          46000,
+          160,
+          350
+        ],
+        [
+          49000,
+          160,
+          350
+        ],
+        [
+          57500,
+          160,
+          350
+        ],
+        [
+          60500,
+          160,
+          350
+        ],
+        [
+          69000,
+          160,
+          350
+        ],
+        [
+          72000,
+          160,
+          350
+        ],
+        [
+          80500,
+          160,
+          350
+        ],
+        [
+          83500,
+          160,
+          350
+        ],
+        [
+          92000,
+          160,
+          350
+        ],
+        [
+          95000,
+          160,
+          350
+        ],
+        [
+          103500,
+          160,
+          350
+        ],
+        [
+          106500,
+          160,
+          350
+        ],
+        [
+          115000,
+          160,
+          350
+        ],
+        [
+          118000,
+          160,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 2999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 260,
+          "finished": false
+        },
+        {
+          "ms": 3000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 260,
+          "finished": false
+        },
+        {
+          "ms": 11499,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 11500,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 42166,
+          "phase": "exhale",
+          "breath": 4,
+          "phase_progress_milli": 666,
+          "turn_milli": 666,
+          "finished": false
+        },
+        {
+          "ms": 63250,
+          "phase": "exhale",
+          "breath": 6,
+          "phase_progress_milli": 392,
+          "turn_milli": 500,
+          "finished": false
+        },
+        {
+          "ms": 126499,
+          "phase": "pause",
+          "breath": 11,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 126500,
+          "phase": "pause",
+          "breath": 11,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 131500,
+          "phase": "pause",
+          "breath": 11,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "insurance-hold-music",
+      "pattern": {
+        "cycles": 6,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 7000,
+        "pause_ms": 3000,
+        "intensity_milli": 620
+      },
+      "total_ms": 84000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 4000,
+          "intensity_milli": 620,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 4000,
+          "duration_ms": 7000,
+          "intensity_milli": 372,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 14000,
+          "duration_ms": 4000,
+          "intensity_milli": 620,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 18000,
+          "duration_ms": 7000,
+          "intensity_milli": 372,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 28000,
+          "duration_ms": 4000,
+          "intensity_milli": 620,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 32000,
+          "duration_ms": 7000,
+          "intensity_milli": 372,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 42000,
+          "duration_ms": 4000,
+          "intensity_milli": 620,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 46000,
+          "duration_ms": 7000,
+          "intensity_milli": 372,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 56000,
+          "duration_ms": 4000,
+          "intensity_milli": 620,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 7000,
+          "intensity_milli": 372,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 70000,
+          "duration_ms": 4000,
+          "intensity_milli": 620,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 74000,
+          "duration_ms": 7000,
+          "intensity_milli": 372,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          248,
+          350
+        ],
+        [
+          4000,
+          248,
+          350
+        ],
+        [
+          14000,
+          248,
+          350
+        ],
+        [
+          18000,
+          248,
+          350
+        ],
+        [
+          28000,
+          248,
+          350
+        ],
+        [
+          32000,
+          248,
+          350
+        ],
+        [
+          42000,
+          248,
+          350
+        ],
+        [
+          46000,
+          248,
+          350
+        ],
+        [
+          56000,
+          248,
+          350
+        ],
+        [
+          60000,
+          248,
+          350
+        ],
+        [
+          70000,
+          248,
+          350
+        ],
+        [
+          74000,
+          248,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 3999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 285,
+          "finished": false
+        },
+        {
+          "ms": 4000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 285,
+          "finished": false
+        },
+        {
+          "ms": 13999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 14000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 28000,
+          "phase": "inhale",
+          "breath": 3,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 42000,
+          "phase": "inhale",
+          "breath": 4,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 83999,
+          "phase": "pause",
+          "breath": 6,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 84000,
+          "phase": "pause",
+          "breath": 6,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 89000,
+          "phase": "pause",
+          "breath": 6,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "after-bad-news",
+      "pattern": {
+        "cycles": 12,
+        "inhale_ms": 3000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1500,
+        "intensity_milli": 460
+      },
+      "total_ms": 138000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 3000,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 4000,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 11500,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 14500,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 15500,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 23000,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 26000,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 27000,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 34500,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 37500,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 38500,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 46000,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 49000,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 50000,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 57500,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 60500,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 61500,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 69000,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 73000,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 80500,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 83500,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 84500,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 92000,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 95000,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 96000,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 103500,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 106500,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 107500,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 115000,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 118000,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 119000,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 126500,
+          "duration_ms": 3000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1500,
+              450
+            ],
+            [
+              3000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 129500,
+          "duration_ms": 1000,
+          "intensity_milli": 460,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 130500,
+          "duration_ms": 6000,
+          "intensity_milli": 276,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          184,
+          350
+        ],
+        [
+          4000,
+          184,
+          350
+        ],
+        [
+          11500,
+          184,
+          350
+        ],
+        [
+          15500,
+          184,
+          350
+        ],
+        [
+          23000,
+          184,
+          350
+        ],
+        [
+          27000,
+          184,
+          350
+        ],
+        [
+          34500,
+          184,
+          350
+        ],
+        [
+          38500,
+          184,
+          350
+        ],
+        [
+          46000,
+          184,
+          350
+        ],
+        [
+          50000,
+          184,
+          350
+        ],
+        [
+          57500,
+          184,
+          350
+        ],
+        [
+          61500,
+          184,
+          350
+        ],
+        [
+          69000,
+          184,
+          350
+        ],
+        [
+          73000,
+          184,
+          350
+        ],
+        [
+          80500,
+          184,
+          350
+        ],
+        [
+          84500,
+          184,
+          350
+        ],
+        [
+          92000,
+          184,
+          350
+        ],
+        [
+          96000,
+          184,
+          350
+        ],
+        [
+          103500,
+          184,
+          350
+        ],
+        [
+          107500,
+          184,
+          350
+        ],
+        [
+          115000,
+          184,
+          350
+        ],
+        [
+          119000,
+          184,
+          350
+        ],
+        [
+          126500,
+          184,
+          350
+        ],
+        [
+          130500,
+          184,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 2999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 260,
+          "finished": false
+        },
+        {
+          "ms": 3000,
+          "phase": "top_up",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 260,
+          "finished": false
+        },
+        {
+          "ms": 4000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 347,
+          "finished": false
+        },
+        {
+          "ms": 11499,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 11500,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 46000,
+          "phase": "inhale",
+          "breath": 5,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 69000,
+          "phase": "inhale",
+          "breath": 7,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 137999,
+          "phase": "pause",
+          "breath": 12,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 138000,
+          "phase": "pause",
+          "breath": 12,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 143000,
+          "phase": "pause",
+          "breath": 12,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "infusion-bay-restless",
+      "pattern": {
+        "cycles": 15,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 420
+      },
+      "total_ms": 150000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 2000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 3000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 10000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 13000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 20000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 22000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 23000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 30000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 32000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 33000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 40000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 42000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 43000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 50000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 52000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 53000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 62000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 63000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 70000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 73000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 80000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 82000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 83000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 90000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 92000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 93000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 100000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 102000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 103000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 110000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 112000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 113000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 120000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 122000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 123000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 130000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 132000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 133000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 140000,
+          "duration_ms": 2000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 142000,
+          "duration_ms": 1000,
+          "intensity_milli": 420,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 143000,
+          "duration_ms": 6000,
+          "intensity_milli": 252,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          168,
+          350
+        ],
+        [
+          3000,
+          168,
+          350
+        ],
+        [
+          10000,
+          168,
+          350
+        ],
+        [
+          13000,
+          168,
+          350
+        ],
+        [
+          20000,
+          168,
+          350
+        ],
+        [
+          23000,
+          168,
+          350
+        ],
+        [
+          30000,
+          168,
+          350
+        ],
+        [
+          33000,
+          168,
+          350
+        ],
+        [
+          40000,
+          168,
+          350
+        ],
+        [
+          43000,
+          168,
+          350
+        ],
+        [
+          50000,
+          168,
+          350
+        ],
+        [
+          53000,
+          168,
+          350
+        ],
+        [
+          60000,
+          168,
+          350
+        ],
+        [
+          63000,
+          168,
+          350
+        ],
+        [
+          70000,
+          168,
+          350
+        ],
+        [
+          73000,
+          168,
+          350
+        ],
+        [
+          80000,
+          168,
+          350
+        ],
+        [
+          83000,
+          168,
+          350
+        ],
+        [
+          90000,
+          168,
+          350
+        ],
+        [
+          93000,
+          168,
+          350
+        ],
+        [
+          100000,
+          168,
+          350
+        ],
+        [
+          103000,
+          168,
+          350
+        ],
+        [
+          110000,
+          168,
+          350
+        ],
+        [
+          113000,
+          168,
+          350
+        ],
+        [
+          120000,
+          168,
+          350
+        ],
+        [
+          123000,
+          168,
+          350
+        ],
+        [
+          130000,
+          168,
+          350
+        ],
+        [
+          133000,
+          168,
+          350
+        ],
+        [
+          140000,
+          168,
+          350
+        ],
+        [
+          143000,
+          168,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 1999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 199,
+          "finished": false
+        },
+        {
+          "ms": 2000,
+          "phase": "top_up",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 200,
+          "finished": false
+        },
+        {
+          "ms": 3000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 300,
+          "finished": false
+        },
+        {
+          "ms": 9999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 10000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 50000,
+          "phase": "inhale",
+          "breath": 6,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 75000,
+          "phase": "exhale",
+          "breath": 8,
+          "phase_progress_milli": 333,
+          "turn_milli": 500,
+          "finished": false
+        },
+        {
+          "ms": 149999,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 150000,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 155000,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "guilt-about-taking-a-break",
+      "pattern": {
+        "cycles": 8,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 500
+      },
+      "total_ms": 96000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 4000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 16000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 24000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 28000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 36000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 40000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 48000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 52000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 64000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 76000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 84000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 88000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          200,
+          350
+        ],
+        [
+          4000,
+          200,
+          350
+        ],
+        [
+          12000,
+          200,
+          350
+        ],
+        [
+          16000,
+          200,
+          350
+        ],
+        [
+          24000,
+          200,
+          350
+        ],
+        [
+          28000,
+          200,
+          350
+        ],
+        [
+          36000,
+          200,
+          350
+        ],
+        [
+          40000,
+          200,
+          350
+        ],
+        [
+          48000,
+          200,
+          350
+        ],
+        [
+          52000,
+          200,
+          350
+        ],
+        [
+          60000,
+          200,
+          350
+        ],
+        [
+          64000,
+          200,
+          350
+        ],
+        [
+          72000,
+          200,
+          350
+        ],
+        [
+          76000,
+          200,
+          350
+        ],
+        [
+          84000,
+          200,
+          350
+        ],
+        [
+          88000,
+          200,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 3999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 4000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 11999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 12000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 32000,
+          "phase": "exhale",
+          "breath": 3,
+          "phase_progress_milli": 666,
+          "turn_milli": 666,
+          "finished": false
+        },
+        {
+          "ms": 48000,
+          "phase": "inhale",
+          "breath": 5,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 95999,
+          "phase": "pause",
+          "breath": 8,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 96000,
+          "phase": "pause",
+          "breath": 8,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 101000,
+          "phase": "pause",
+          "breath": 8,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "sunday-dread",
+      "pattern": {
+        "cycles": 11,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 500
+      },
+      "total_ms": 132000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 4000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 16000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 24000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 28000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 36000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 40000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 48000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 52000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 64000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 76000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 84000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 88000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 96000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 100000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 108000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 112000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 120000,
+          "duration_ms": 4000,
+          "intensity_milli": 500,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 124000,
+          "duration_ms": 6000,
+          "intensity_milli": 300,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          200,
+          350
+        ],
+        [
+          4000,
+          200,
+          350
+        ],
+        [
+          12000,
+          200,
+          350
+        ],
+        [
+          16000,
+          200,
+          350
+        ],
+        [
+          24000,
+          200,
+          350
+        ],
+        [
+          28000,
+          200,
+          350
+        ],
+        [
+          36000,
+          200,
+          350
+        ],
+        [
+          40000,
+          200,
+          350
+        ],
+        [
+          48000,
+          200,
+          350
+        ],
+        [
+          52000,
+          200,
+          350
+        ],
+        [
+          60000,
+          200,
+          350
+        ],
+        [
+          64000,
+          200,
+          350
+        ],
+        [
+          72000,
+          200,
+          350
+        ],
+        [
+          76000,
+          200,
+          350
+        ],
+        [
+          84000,
+          200,
+          350
+        ],
+        [
+          88000,
+          200,
+          350
+        ],
+        [
+          96000,
+          200,
+          350
+        ],
+        [
+          100000,
+          200,
+          350
+        ],
+        [
+          108000,
+          200,
+          350
+        ],
+        [
+          112000,
+          200,
+          350
+        ],
+        [
+          120000,
+          200,
+          350
+        ],
+        [
+          124000,
+          200,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 3999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 4000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 11999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 12000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 44000,
+          "phase": "exhale",
+          "breath": 4,
+          "phase_progress_milli": 666,
+          "turn_milli": 666,
+          "finished": false
+        },
+        {
+          "ms": 66000,
+          "phase": "exhale",
+          "breath": 6,
+          "phase_progress_milli": 333,
+          "turn_milli": 500,
+          "finished": false
+        },
+        {
+          "ms": 131999,
+          "phase": "pause",
+          "breath": 11,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 132000,
+          "phase": "pause",
+          "breath": 11,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 137000,
+          "phase": "pause",
+          "breath": 11,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "before-sleep",
+      "pattern": {
+        "cycles": 15,
+        "inhale_ms": 3500,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 7000,
+        "pause_ms": 1500,
+        "intensity_milli": 360
+      },
+      "total_ms": 180000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 3500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 15500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 24000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 27500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 36000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 39500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 48000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 51500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 63500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 75500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 84000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 87500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 96000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 99500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 108000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 111500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 120000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 123500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 132000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 135500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 144000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 147500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 156000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 159500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 168000,
+          "duration_ms": 3500,
+          "intensity_milli": 360,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1750,
+              450
+            ],
+            [
+              3500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 171500,
+          "duration_ms": 7000,
+          "intensity_milli": 216,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3500,
+              450
+            ],
+            [
+              7000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          144,
+          350
+        ],
+        [
+          3500,
+          144,
+          350
+        ],
+        [
+          12000,
+          144,
+          350
+        ],
+        [
+          15500,
+          144,
+          350
+        ],
+        [
+          24000,
+          144,
+          350
+        ],
+        [
+          27500,
+          144,
+          350
+        ],
+        [
+          36000,
+          144,
+          350
+        ],
+        [
+          39500,
+          144,
+          350
+        ],
+        [
+          48000,
+          144,
+          350
+        ],
+        [
+          51500,
+          144,
+          350
+        ],
+        [
+          60000,
+          144,
+          350
+        ],
+        [
+          63500,
+          144,
+          350
+        ],
+        [
+          72000,
+          144,
+          350
+        ],
+        [
+          75500,
+          144,
+          350
+        ],
+        [
+          84000,
+          144,
+          350
+        ],
+        [
+          87500,
+          144,
+          350
+        ],
+        [
+          96000,
+          144,
+          350
+        ],
+        [
+          99500,
+          144,
+          350
+        ],
+        [
+          108000,
+          144,
+          350
+        ],
+        [
+          111500,
+          144,
+          350
+        ],
+        [
+          120000,
+          144,
+          350
+        ],
+        [
+          123500,
+          144,
+          350
+        ],
+        [
+          132000,
+          144,
+          350
+        ],
+        [
+          135500,
+          144,
+          350
+        ],
+        [
+          144000,
+          144,
+          350
+        ],
+        [
+          147500,
+          144,
+          350
+        ],
+        [
+          156000,
+          144,
+          350
+        ],
+        [
+          159500,
+          144,
+          350
+        ],
+        [
+          168000,
+          144,
+          350
+        ],
+        [
+          171500,
+          144,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 3499,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 291,
+          "finished": false
+        },
+        {
+          "ms": 3500,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 291,
+          "finished": false
+        },
+        {
+          "ms": 11999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 12000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 60000,
+          "phase": "inhale",
+          "breath": 6,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 90000,
+          "phase": "exhale",
+          "breath": 8,
+          "phase_progress_milli": 357,
+          "turn_milli": 500,
+          "finished": false
+        },
+        {
+          "ms": 179999,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 180000,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 185000,
+          "phase": "pause",
+          "breath": 15,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "unsolicited-advice-rage",
+      "pattern": {
+        "cycles": 6,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 650
+      },
+      "total_ms": 60000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 2000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 2000,
+          "duration_ms": 1000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 3000,
+          "duration_ms": 6000,
+          "intensity_milli": 390,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 10000,
+          "duration_ms": 2000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 1000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 13000,
+          "duration_ms": 6000,
+          "intensity_milli": 390,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 20000,
+          "duration_ms": 2000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 22000,
+          "duration_ms": 1000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 23000,
+          "duration_ms": 6000,
+          "intensity_milli": 390,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 30000,
+          "duration_ms": 2000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 32000,
+          "duration_ms": 1000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 33000,
+          "duration_ms": 6000,
+          "intensity_milli": 390,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 40000,
+          "duration_ms": 2000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 42000,
+          "duration_ms": 1000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 43000,
+          "duration_ms": 6000,
+          "intensity_milli": 390,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 50000,
+          "duration_ms": 2000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              1000,
+              450
+            ],
+            [
+              2000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 52000,
+          "duration_ms": 1000,
+          "intensity_milli": 650,
+          "points": [
+            [
+              0,
+              500
+            ],
+            [
+              1000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 53000,
+          "duration_ms": 6000,
+          "intensity_milli": 390,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          260,
+          350
+        ],
+        [
+          3000,
+          260,
+          350
+        ],
+        [
+          10000,
+          260,
+          350
+        ],
+        [
+          13000,
+          260,
+          350
+        ],
+        [
+          20000,
+          260,
+          350
+        ],
+        [
+          23000,
+          260,
+          350
+        ],
+        [
+          30000,
+          260,
+          350
+        ],
+        [
+          33000,
+          260,
+          350
+        ],
+        [
+          40000,
+          260,
+          350
+        ],
+        [
+          43000,
+          260,
+          350
+        ],
+        [
+          50000,
+          260,
+          350
+        ],
+        [
+          53000,
+          260,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 1999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 199,
+          "finished": false
+        },
+        {
+          "ms": 2000,
+          "phase": "top_up",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 200,
+          "finished": false
+        },
+        {
+          "ms": 3000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 300,
+          "finished": false
+        },
+        {
+          "ms": 9999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 10000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 20000,
+          "phase": "inhale",
+          "breath": 3,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 30000,
+          "phase": "inhale",
+          "breath": 4,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 59999,
+          "phase": "pause",
+          "breath": 6,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 60000,
+          "phase": "pause",
+          "breath": 6,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 65000,
+          "phase": "pause",
+          "breath": 6,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "first-day-home-from-hospital",
+      "pattern": {
+        "cycles": 10,
+        "inhale_ms": 4000,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 6000,
+        "pause_ms": 2000,
+        "intensity_milli": 520
+      },
+      "total_ms": 120000,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 4000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 12000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 16000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 24000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 28000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 36000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 40000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 48000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 52000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 60000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 64000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 72000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 76000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 84000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 88000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 96000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 100000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 108000,
+          "duration_ms": 4000,
+          "intensity_milli": 520,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              2000,
+              450
+            ],
+            [
+              4000,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 112000,
+          "duration_ms": 6000,
+          "intensity_milli": 312,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              3000,
+              450
+            ],
+            [
+              6000,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          208,
+          350
+        ],
+        [
+          4000,
+          208,
+          350
+        ],
+        [
+          12000,
+          208,
+          350
+        ],
+        [
+          16000,
+          208,
+          350
+        ],
+        [
+          24000,
+          208,
+          350
+        ],
+        [
+          28000,
+          208,
+          350
+        ],
+        [
+          36000,
+          208,
+          350
+        ],
+        [
+          40000,
+          208,
+          350
+        ],
+        [
+          48000,
+          208,
+          350
+        ],
+        [
+          52000,
+          208,
+          350
+        ],
+        [
+          60000,
+          208,
+          350
+        ],
+        [
+          64000,
+          208,
+          350
+        ],
+        [
+          72000,
+          208,
+          350
+        ],
+        [
+          76000,
+          208,
+          350
+        ],
+        [
+          84000,
+          208,
+          350
+        ],
+        [
+          88000,
+          208,
+          350
+        ],
+        [
+          96000,
+          208,
+          350
+        ],
+        [
+          100000,
+          208,
+          350
+        ],
+        [
+          108000,
+          208,
+          350
+        ],
+        [
+          112000,
+          208,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 3999,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 4000,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 11999,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 12000,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 40000,
+          "phase": "exhale",
+          "breath": 4,
+          "phase_progress_milli": 0,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 60000,
+          "phase": "inhale",
+          "breath": 6,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 119999,
+          "phase": "pause",
+          "breath": 10,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 120000,
+          "phase": "pause",
+          "breath": 10,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 125000,
+          "phase": "pause",
+          "breath": 10,
+          "phase_progress_milli": 999,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "name": "smallest allowed",
+      "pattern": {
+        "cycles": 3,
+        "inhale_ms": 500,
+        "top_up_inhale_ms": 0,
+        "exhale_ms": 500,
+        "pause_ms": 500,
+        "intensity_milli": 200
+      },
+      "total_ms": 4500,
+      "swells": [
+        {
+          "start_ms": 0,
+          "duration_ms": 500,
+          "intensity_milli": 200,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              250,
+              450
+            ],
+            [
+              500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 500,
+          "duration_ms": 500,
+          "intensity_milli": 120,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              250,
+              450
+            ],
+            [
+              500,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 1500,
+          "duration_ms": 500,
+          "intensity_milli": 200,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              250,
+              450
+            ],
+            [
+              500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 2000,
+          "duration_ms": 500,
+          "intensity_milli": 120,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              250,
+              450
+            ],
+            [
+              500,
+              80
+            ]
+          ]
+        },
+        {
+          "start_ms": 3000,
+          "duration_ms": 500,
+          "intensity_milli": 200,
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              250,
+              450
+            ],
+            [
+              500,
+              1000
+            ]
+          ]
+        },
+        {
+          "start_ms": 3500,
+          "duration_ms": 500,
+          "intensity_milli": 120,
+          "points": [
+            [
+              0,
+              1000
+            ],
+            [
+              250,
+              450
+            ],
+            [
+              500,
+              80
+            ]
+          ]
+        }
+      ],
+      "taps": [
+        [
+          0,
+          80,
+          350
+        ],
+        [
+          500,
+          80,
+          350
+        ],
+        [
+          1500,
+          80,
+          350
+        ],
+        [
+          2000,
+          80,
+          350
+        ],
+        [
+          3000,
+          80,
+          350
+        ],
+        [
+          3500,
+          80,
+          350
+        ]
+      ],
+      "frames": [
+        {
+          "ms": -1,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 0,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 499,
+          "phase": "inhale",
+          "breath": 1,
+          "phase_progress_milli": 998,
+          "turn_milli": 332,
+          "finished": false
+        },
+        {
+          "ms": 500,
+          "phase": "exhale",
+          "breath": 1,
+          "phase_progress_milli": 0,
+          "turn_milli": 333,
+          "finished": false
+        },
+        {
+          "ms": 1499,
+          "phase": "pause",
+          "breath": 1,
+          "phase_progress_milli": 998,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 1500,
+          "phase": "inhale",
+          "breath": 2,
+          "phase_progress_milli": 0,
+          "turn_milli": 0,
+          "finished": false
+        },
+        {
+          "ms": 2250,
+          "phase": "exhale",
+          "breath": 2,
+          "phase_progress_milli": 500,
+          "turn_milli": 500,
+          "finished": false
+        },
+        {
+          "ms": 4499,
+          "phase": "pause",
+          "breath": 3,
+          "phase_progress_milli": 998,
+          "turn_milli": 999,
+          "finished": false
+        },
+        {
+          "ms": 4500,
+          "phase": "pause",
+          "breath": 3,
+          "phase_progress_milli": 998,
+          "turn_milli": 999,
+          "finished": true
+        },
+        {
+          "ms": 9500,
+          "phase": "pause",
+          "breath": 3,
+          "phase_progress_milli": 998,
+          "turn_milli": 999,
+          "finished": true
+        }
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "name": "too few breaths",
+      "pattern": {
+        "cycles": 2,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 550
+      },
+      "fields": [
+        "cycles"
+      ]
+    },
+    {
+      "name": "too many breaths",
+      "pattern": {
+        "cycles": 25,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 550
+      },
+      "fields": [
+        "cycles"
+      ]
+    },
+    {
+      "name": "a gasp",
+      "pattern": {
+        "cycles": 9,
+        "inhale_ms": 499,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 550
+      },
+      "fields": [
+        "inhale_ms"
+      ]
+    },
+    {
+      "name": "a very long inhale",
+      "pattern": {
+        "cycles": 9,
+        "inhale_ms": 8001,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 550
+      },
+      "fields": [
+        "inhale_ms"
+      ]
+    },
+    {
+      "name": "a twitch on top",
+      "pattern": {
+        "cycles": 9,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 200,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 550
+      },
+      "fields": [
+        "top_up_inhale_ms"
+      ]
+    },
+    {
+      "name": "no rest",
+      "pattern": {
+        "cycles": 9,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 0,
+        "intensity_milli": 550
+      },
+      "fields": [
+        "pause_ms"
+      ]
+    },
+    {
+      "name": "too faint",
+      "pattern": {
+        "cycles": 9,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 199
+      },
+      "fields": [
+        "intensity_milli"
+      ]
+    },
+    {
+      "name": "too strong",
+      "pattern": {
+        "cycles": 9,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 6000,
+        "pause_ms": 1000,
+        "intensity_milli": 851
+      },
+      "fields": [
+        "intensity_milli"
+      ]
+    },
+    {
+      "name": "two things wrong",
+      "pattern": {
+        "cycles": 0,
+        "inhale_ms": 2000,
+        "top_up_inhale_ms": 1000,
+        "exhale_ms": 9000,
+        "pause_ms": 1000,
+        "intensity_milli": 550
+      },
+      "fields": [
+        "cycles",
+        "exhale_ms"
+      ]
+    }
+  ]
+}

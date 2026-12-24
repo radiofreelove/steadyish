@@ -1,0 +1,151 @@
+{
+  "note": "Written by `dart run steadyish_engine codegen`. Dart and Swift tests both read this file.",
+  "now": "2027-01-18T12:00:00Z",
+  "trusted_keys": {
+    "test-key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+  },
+  "envelope_text": "{\"format\":\"steadyish.signed-edition\",\"version\":1,\"key_id\":\"test-key\",\"payload\":\"eyJmb3JtYXQiOiJzdGVhZHlpc2guZWRpdGlvbiIsInZlcnNpb24iOjEsImVkaXRpb25fZGF0ZSI6IjIwMjctMDEtMTgiLCJwdWJsaXNoZWRfYXQiOiIyMDI3LTAxLTE4VDExOjEzOjAyWiIsIndlZWtseV9kcm9wIjpbeyJpZCI6IjhhNDFiMmMwLTdkMWUtNGIzYS05YzUyLTFhMmIzYzRkNWU2ZiIsImtpbmQiOiJjYXJlZ2l2ZXJfc3R1ZHkiLCJiYWRnZSI6IlRyaWFsOiBicmVhdGhpbmciLCJoZWFkbGluZSI6IkZpdmUgbWludXRlcyBvZiBzbG93IHNpZ2hpbmcgbGlmdGVkIG1vb2QgbW9yZSB0aGFuIG1lZGl0YXRpb24gZGlkLiIsIndoeV90aGlzX2hlbHBzX2F0XzQwIjoiSWYgc2l0dGluZyBzdGlsbCB3aXRoIHlvdXIgZXllcyBjbG9zZWQgbWFrZXMgeW91IHdhbnQgdG8gY2xpbWIgdGhlIHdhbGxzLCB5b3UgaGF2ZSBjb21wYW55LiIsImtleV90YWtlYXdheXMiOlt7ImxhYmVsIjoiVGhlIG1vdmUiLCJ0ZXh0IjoiVHdvIHNob3J0IGluaGFsZXMgdGhyb3VnaCB0aGUgbm9zZSwgdGhlbiBvbmUgbG9uZyBleGhhbGUuIn0seyJsYWJlbCI6IlRoZSBjYXRjaCIsInRleHQiOiJUaGUgdHJpYWwgZW5yb2xsZWQgaGVhbHRoeSBhZHVsdHMsIG5vdCBjYW5jZXIgY2FyZWdpdmVycy4ifV0sInNrZXB0aWNfbm90ZSI6IkEgc21hbGwgbnVkZ2UsIG5vdCBhIHN1YnN0aXR1dGUgZm9yIHNsZWVwIG9yIHBhaWQgbGVhdmUuIiwicHJpbWFyeV9zb3VyY2UiOnsidGl0bGUiOiJCcmllZiBzdHJ1Y3R1cmVkIHJlc3BpcmF0aW9uIHByYWN0aWNlcyBlbmhhbmNlIG1vb2QgYW5kIHJlZHVjZSBwaHlzaW9sb2dpY2FsIGFyb3VzYWwiLCJwdWJsaXNoZXIiOiJDZWxsIFJlcG9ydHMgTWVkaWNpbmUiLCJ1cmwiOiJodHRwczovL2RvaS5vcmcvMTAuMTAxNi9qLnhjcm0uMjAyMi4xMDA4OTUiLCJwdWJsaXNoZWRfb24iOiIyMDIzLTAxLTEwIn0sImF1ZGl0Ijp7InJ1bGVzX3Bhc3NlZCI6NTYsImRyYWZ0ZXJfbW9kZWwiOiJnZW1pbmktaGVsaXVtIiwiYXVkaXRvcl9tb2RlbHMiOlsiQGNmL21ldGEvbGxhbWEtNC1zY291dC0xN2ItMTZlLWluc3RydWN0IiwiQGNmL21pc3RyYWxhaS9taXN0cmFsLXNtYWxsLTMuMS0yNGItaW5zdHJ1Y3QiXX19XSwibGlmZWxpbmVzIjpbeyJpZCI6ImNsZWFuaW5nLWZvci1hLXJlYXNvbiIsIm5hbWUiOiJDbGVhbmluZyBmb3IgYSBSZWFzb24iLCJjYXRlZ29yeSI6ImhvdXNlX2FuZF9tZWFscyIsImtpZHNfb25seSI6ZmFsc2UsInRhZ2xpbmUiOiJGcmVlIGhvbWUgY2xlYW5pbmcgZHVyaW5nIGNhbmNlciB0cmVhdG1lbnQuIiwid2hhdF9pdF9hY3R1YWxseV9pcyI6Ik1hdGNoZXMgaG9tZXMgd2l0aCBsb2NhbCBjbGVhbmVycyB3aG8gZG9uYXRlIHRoZWlyIHRpbWUuIiwid2hvX3JlYWxseV9xdWFsaWZpZXMiOiJQZW9wbGUgaW4gYWN0aXZlIGNhbmNlciB0cmVhdG1lbnQuIiwidGhlX2NhdGNoIjoiSXQgZGVwZW5kcyBvbiB3aGV0aGVyIGEgcGFydG5lciBjbGVhbmVyIHdvcmtzIG5lYXIgeW91LiIsImFwcGx5X21pbnV0ZXMiOjUsInVybCI6Imh0dHBzOi8vY2xlYW5pbmdmb3JhcmVhc29uLm9yZy9wYXRpZW50cy8iLCJsaXZlX3N0YXR1cyI6Im9wZW4iLCJzdGF0dXNfbm90ZSI6IkZvcm0gd2FzIG9wZW4gYXQgdGhlIGxhc3QgY2hlY2suIiwibGFzdF9jaGVja2VkX2F0IjoiMjAyNy0wMS0xOFQxMToxMDowMFoifV0sInJlc2V0cyI6W3siaWQiOiJwYXJrZWQtY2FyLWJlZm9yZS1jbGluaWMiLCJzaXR1YXRpb24iOiJwYXJrZWRfY2FyX2JlZm9yZV9jbGluaWMiLCJ0aXRsZSI6IkxldmVsIFAzLCBlbmdpbmUgb2ZmIiwic3VidGl0bGUiOiI5MCBzZWNvbmRzIGJlZm9yZSB5b3Ugd2FsayBpbnRvIHRoZSBidWlsZGluZyIsImR1cmF0aW9uX3NlY29uZHMiOjk1LCJldmlkZW5jZV9tZWNoYW5pc20iOiJjeWNsaWNfc2lnaGluZ19yY3QiLCJza2VwdGljX25vdGUiOiJPbmUgdHJpYWwsIGhlYWx0aHkgYWR1bHRzLiBNb29kIGdvdCBiZXR0ZXIuIEhlYXJ0IHJhdGUgbG9va2VkIHRoZSBzYW1lIGluIGV2ZXJ5IGdyb3VwLiIsImNpdGF0aW9uX3VybCI6Imh0dHBzOi8vZG9pLm9yZy8xMC4xMDE2L2oueGNybS4yMDIyLjEwMDg5NSIsImhhcHRpY19wYXR0ZXJuIjp7ImN5Y2xlcyI6OSwiaW5oYWxlX21zIjoyMDAwLCJ0b3BfdXBfaW5oYWxlX21zIjoxMDAwLCJleGhhbGVfbXMiOjYwMDAsInBhdXNlX21zIjoxMDAwLCJpbnRlbnNpdHlfbWlsbGkiOjU1MH0sImF1ZGlvIjp7InVybCI6Imh0dHBzOi8vcmVhZHN0ZWFkeWlzaC5jb20vYXVkaW8vdjEvcGFya2VkLWNhci1iZWZvcmUtY2xpbmljLmExYjJjM2Q0ZTVmNi5tNGEiLCJzaGEyNTYiOiJhMWIyYzNkNGU1ZjYwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiZHVyYXRpb25fc2Vjb25kcyI6OTUsImJ5dGVzIjo3Njg0MTIsInZvaWNlX2lkIjoic3RlYWR5aXNoLWRyeS13YXJtLXYxIiwiY29kZWMiOiJhYWMtbGMtNjRrLW1vbm8tNDhrIn0sInRyYW5zY3JpcHQiOiJPa2F5LiBFbmdpbmUgaXMgb2ZmLiBLZWVwIHlvdXIgZXllcyBvcGVuIGlmIGNsb3NpbmcgdGhlbSBmZWVscyB3ZWlyZC4ifSx7ImlkIjoic3VuZGF5LWRyZWFkIiwic2l0dWF0aW9uIjoic3VuZGF5X2RyZWFkIiwidGl0bGUiOiJTdW5kYXksIDcgUE0iLCJzdWJ0aXRsZSI6IlR3byBtaW51dGVzIHRvIG1ha2UgdGhlIHdlZWsgc21hbGxlciIsImR1cmF0aW9uX3NlY29uZHMiOjEzNSwiZXZpZGVuY2VfbWVjaGFuaXNtIjoiZHlhZGljX2NvcGluZyIsInNrZXB0aWNfbm90ZSI6IkNvdXBsZXMgd2hvIGNvcGUgYXMgYSB0ZWFtIHJlcG9ydCBmZWVsaW5nIGJldHRlci4gVGhhdCBpcyBhIGxpbmssIG5vdCBwcm9vZi4iLCJjaXRhdGlvbl91cmwiOiJodHRwczovL2RvaS5vcmcvMTAuMzM4OS9mcHN5Zy4yMDIwLjU5NDAxNSIsImhhcHRpY19wYXR0ZXJuIjp7ImN5Y2xlcyI6MTEsImluaGFsZV9tcyI6NDAwMCwidG9wX3VwX2luaGFsZV9tcyI6MCwiZXhoYWxlX21zIjo2MDAwLCJwYXVzZV9tcyI6MjAwMCwiaW50ZW5zaXR5X21pbGxpIjo1MDB9LCJhdWRpbyI6bnVsbCwidHJhbnNjcmlwdCI6IlN1bmRheSBuaWdodC4gVGhlIHdlZWsgaXMgc3RhbmRpbmcgaW4gdGhlIGRvb3J3YXkuIn1dLCJzaGllbGRfc2NyaXB0cyI6W3siaWQiOiJlcnJhbmRzLXR1ZXNkYXkiLCJjYXRlZ29yeSI6ImNvbmNyZXRlX2VycmFuZF9kZWxlZ2F0aW9uIiwidGl0bGUiOiJUdXJuIHZhZ3VlIG9mZmVycyBpbnRvIHJlYWwgZXJyYW5kcyIsInByb21wdF9oaW50IjoiV2hlbiBzb21lb25lIHNheXMgdG8gbGV0IHRoZW0ga25vdyBpZiB5b3UgbmVlZCBhbnl0aGluZy4iLCJib2R5IjoiVGhhbmsgeW91LCBbTmFtZV0uIFRoZSBtb3N0IGhlbHBmdWwgdGhpbmcgaXMgZ3JvY2VyaWVzIG9uIHRoZSBwb3JjaCBbRGF5XSBhZnRlciA1LiJ9XSwic3RpbGxfdXNfcHJvbXB0cyI6W3siaWQiOiJmYWtlLXRyaXAtNDhoIiwidGl0bGUiOiJGYWtlIDQ4LWhvdXIgZ2V0YXdheSIsImJvZHkiOiJQaWNrIG9uZSBjaXR5IGFuZCBvbmx5IHRhbGsgYWJvdXQgd2hhdCB3ZSBlYXQgZmlyc3QuIiwibWludXRlcyI6NX1dLCJjcmlzaXNfaGVscGxpbmVzIjpbeyJuYW1lIjoiOTg4IFN1aWNpZGUgJiBDcmlzaXMgTGlmZWxpbmUiLCJhY3Rpb25fbGFiZWwiOiJDYWxsIG9yIHRleHQgOTg4IiwicGhvbmVfb3Jfc21zIjoiOTg4IiwidXJsIjoiaHR0cHM6Ly85ODhsaWZlbGluZS5vcmciLCJhdmFpbGFiaWxpdHkiOiJGcmVlLCBjb25maWRlbnRpYWwsIDI0LzcgKFVTKSJ9LHsibmFtZSI6IkNhbmNlciBTdXBwb3J0IEhlbHBsaW5lIiwiYWN0aW9uX2xhYmVsIjoiQ2FsbCA4ODgtNzkzLTkzNTUiLCJwaG9uZV9vcl9zbXMiOiI4ODgtNzkzLTkzNTUiLCJ1cmwiOiJodHRwczovL3d3dy5jYW5jZXJzdXBwb3J0Y29tbXVuaXR5Lm9yZy9jYW5jZXItc3VwcG9ydC1oZWxwbGluZSIsImF2YWlsYWJpbGl0eSI6IkZyZWUgKFVTKSJ9XSwicmV0aXJlZF9pZHMiOlsib2xkLXByb2dyYW0iXX0=\",\"signature\":\"jY9FOV4/3kRdDhhNgBDetCZ5xMNZpclxJPgb4BT71+cqcmkDQy8x35RjaCWGfN4C3uMrVvkBBBD/fBNy555rBw==\"}",
+  "payload_sha256": "f5ab7f9151366db7c42a138f5ec558b4c5bf72de39888cbf461de9d194cac916",
+  "payload": {
+    "format": "steadyish.edition",
+    "version": 1,
+    "edition_date": "2027-01-18",
+    "published_at": "2027-01-18T11:13:02Z",
+    "weekly_drop": [
+      {
+        "id": "8a41b2c0-7d1e-4b3a-9c52-1a2b3c4d5e6f",
+        "kind": "caregiver_study",
+        "badge": "Trial: breathing",
+        "headline": "Five minutes of slow sighing lifted mood more than meditation did.",
+        "why_this_helps_at_40": "If sitting still with your eyes closed makes you want to climb the walls, you have company.",
+        "key_takeaways": [
+          {
+            "label": "The move",
+            "text": "Two short inhales through the nose, then one long exhale."
+          },
+          {
+            "label": "The catch",
+            "text": "The trial enrolled healthy adults, not cancer caregivers."
+          }
+        ],
+        "skeptic_note": "A small nudge, not a substitute for sleep or paid leave.",
+        "primary_source": {
+          "title": "Brief structured respiration practices enhance mood and reduce physiological arousal",
+          "publisher": "Cell Reports Medicine",
+          "url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+          "published_on": "2023-01-10"
+        },
+        "audit": {
+          "rules_passed": 56,
+          "drafter_model": "gemini-helium",
+          "auditor_models": [
+            "@cf/meta/llama-4-scout-17b-16e-instruct",
+            "@cf/mistralai/mistral-small-3.1-24b-instruct"
+          ]
+        }
+      }
+    ],
+    "lifelines": [
+      {
+        "id": "cleaning-for-a-reason",
+        "name": "Cleaning for a Reason",
+        "category": "house_and_meals",
+        "kids_only": false,
+        "tagline": "Free home cleaning during cancer treatment.",
+        "what_it_actually_is": "Matches homes with local cleaners who donate their time.",
+        "who_really_qualifies": "People in active cancer treatment.",
+        "the_catch": "It depends on whether a partner cleaner works near you.",
+        "apply_minutes": 5,
+        "url": "https://cleaningforareason.org/patients/",
+        "live_status": "open",
+        "status_note": "Form was open at the last check.",
+        "last_checked_at": "2027-01-18T11:10:00Z"
+      }
+    ],
+    "resets": [
+      {
+        "id": "parked-car-before-clinic",
+        "situation": "parked_car_before_clinic",
+        "title": "Level P3, engine off",
+        "subtitle": "90 seconds before you walk into the building",
+        "duration_seconds": 95,
+        "evidence_mechanism": "cyclic_sighing_rct",
+        "skeptic_note": "One trial, healthy adults. Mood got better. Heart rate looked the same in every group.",
+        "citation_url": "https://doi.org/10.1016/j.xcrm.2022.100895",
+        "haptic_pattern": {
+          "cycles": 9,
+          "inhale_ms": 2000,
+          "top_up_inhale_ms": 1000,
+          "exhale_ms": 6000,
+          "pause_ms": 1000,
+          "intensity_milli": 550
+        },
+        "audio": {
+          "url": "https://readsteadyish.com/audio/v1/parked-car-before-clinic.a1b2c3d4e5f6.m4a",
+          "sha256": "a1b2c3d4e5f60000000000000000000000000000000000000000000000000000",
+          "duration_seconds": 95,
+          "bytes": 768412,
+          "voice_id": "steadyish-dry-warm-v1",
+          "codec": "aac-lc-64k-mono-48k"
+        },
+        "transcript": "Okay. Engine is off. Keep your eyes open if closing them feels weird."
+      },
+      {
+        "id": "sunday-dread",
+        "situation": "sunday_dread",
+        "title": "Sunday, 7 PM",
+        "subtitle": "Two minutes to make the week smaller",
+        "duration_seconds": 135,
+        "evidence_mechanism": "dyadic_coping",
+        "skeptic_note": "Couples who cope as a team report feeling better. That is a link, not proof.",
+        "citation_url": "https://doi.org/10.3389/fpsyg.2020.594015",
+        "haptic_pattern": {
+          "cycles": 11,
+          "inhale_ms": 4000,
+          "top_up_inhale_ms": 0,
+          "exhale_ms": 6000,
+          "pause_ms": 2000,
+          "intensity_milli": 500
+        },
+        "audio": null,
+        "transcript": "Sunday night. The week is standing in the doorway."
+      }
+    ],
+    "shield_scripts": [
+      {
+        "id": "errands-tuesday",
+        "category": "concrete_errand_delegation",
+        "title": "Turn vague offers into real errands",
+        "prompt_hint": "When someone says to let them know if you need anything.",
+        "body": "Thank you, [Name]. The most helpful thing is groceries on the porch [Day] after 5."
+      }
+    ],
+    "still_us_prompts": [
+      {
+        "id": "fake-trip-48h",
+        "title": "Fake 48-hour getaway",
+        "body": "Pick one city and only talk about what we eat first.",
+        "minutes": 5
+      }
+    ],
+    "crisis_helplines": [
+      {
+        "name": "988 Suicide & Crisis Lifeline",
+        "action_label": "Call or text 988",
+        "phone_or_sms": "988",
+        "url": "https://988lifeline.org",
+        "availability": "Free, confidential, 24/7 (US)"
+      },
+      {
+        "name": "Cancer Support Helpline",
+        "action_label": "Call 888-793-9355",
+        "phone_or_sms": "888-793-9355",
+        "url": "https://www.cancersupportcommunity.org/cancer-support-helpline",
+        "availability": "Free (US)"
+      }
+    ],
+    "retired_ids": [
+      "old-program"
+    ]
+  }
+}
