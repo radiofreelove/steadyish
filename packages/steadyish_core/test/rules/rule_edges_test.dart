@@ -29,6 +29,8 @@ void main() {
   group('tone rules catch the sneaky versions', () {
     for (final (text, rule) in [
       ('Stay positive, it helps.', RuleId.toxicPositivityReason),
+      ('This happened for a reason.', RuleId.toxicPositivityReason),
+      ('Maybe it all happens for a reason.', RuleId.toxicPositivityReason),
       ('A blessing in disguise, honestly.', RuleId.toxicPositivityReason),
       ('She is losing her battle.', RuleId.toxicHeroWarrior),
       ('Put on your own oxygen mask first.', RuleId.patronizingSelfCareCliche),
