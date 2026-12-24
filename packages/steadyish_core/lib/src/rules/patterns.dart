@@ -47,7 +47,7 @@ abstract final class TonePatterns {
 
   /// Rule 25.
   static final positivity = _i(
-    r'\b(?:everything\s+happens\s+for\s+a\s+reason|blessings?\s+in\s+disguise'
+    r'\b(?:happen(?:s|ed)?\s+for\s+a\s+reason|blessings?\s+in\s+disguise'
     r'|good\s+vibes(?:\s+only)?|(?:stay|stays|staying|be|think)\s+positive'
     r'|positive\s+vibes|silver\s+lining|god\s+never\s+gives'
     r'|stay(?:s|ing)?\s+strong|hang\s+in\s+there'
