@@ -27,6 +27,9 @@ abstract final class LayoutRules {
   /// Space between the dock and the screen edges.
   static const dockMarginPt = 14;
 
+  /// From this width the dock and the utilities share one row at the bottom.
+  static const oneBarFromPt = 620;
+
   /// Dock labels stop here. Holding a tab shows the large version.
   static const dockLabelCapPt = 21.0;
 
@@ -62,6 +65,9 @@ abstract final class LayoutRules {
   /// Whether Comfort and About sit in the page instead of the top strip.
   static bool utilitiesInFlow({required int scaleMilli}) =>
       scaleMilli > utilitiesInFlowAboveMilli;
+
+  /// Whether the dock and the utilities fit in one row.
+  static bool oneBar({required int widthPt}) => widthPt >= oneBarFromPt;
 
   /// Width of one dock tab on a screen this wide.
   static double dockTabWidthPt({required int widthPt}) {

@@ -624,6 +624,8 @@ enum UIText {
     static let comfort = "Comfort"
     static let about = "About"
     static let close = "Close"
+    static let folded = "Folded"
+    static let unfolded = "Unfolded"
     static let undo = "Undo"
     static let editionOf = "Checked guide from {}"
     static let bundledGuide = "Showing the guide that came with the app."
@@ -638,10 +640,12 @@ enum UIText {
     static let skepticNote = "Skeptic's note"
     static let fieldGuide = "Field guide"
     static let allCategories = "All"
+    static let category = "Category"
     static let whatItIs = "What it actually is"
     static let whoQualifies = "Who really qualifies"
     static let theCatch = "The catch"
     static let minutesToApply = "{} min to apply"
+    static let programDetails = "What it is and who qualifies"
     static let lastChecked = "Last checked {}"
     static let openSite = "Visit their site"
     static let save = "Save"
@@ -652,8 +656,10 @@ enum UIText {
     static let resetsLead = "Pick the moment you are in. Each one takes one to three minutes."
     static let seconds = "{} sec"
     static let minutes = "{} min"
+    static let allResets = "All resets"
     static let pacerLabel = "Breathing pacer"
-    static let pacerHint = "Touch and hold to start. Lift to pause."
+    static let holdToStart = "Hold to start"
+    static let paused = "Paused"
     static let startHandsFree = "Start without holding"
     static let pausePacer = "Pause"
     static let resumePacer = "Carry on"
@@ -669,11 +675,11 @@ enum UIText {
     static let downloading = "Downloading"
     static let play = "Play"
     static let pause = "Pause"
+    static let playedOf = "{} of {}"
     static let noRecording = "No recording yet. Your device can read this one aloud."
     static let audioOffline = "The recording did not download. Your device can read it aloud."
     static let audioRejected = "The recording did not match its signature, so it was not played. Your device can read it aloud."
     static let readAloud = "Read aloud on this device"
-    static let stopReading = "Stop reading"
     static let transcript = "Every word of it"
     static let keepOnTop = "Keep on top"
     static let keptOnTop = "Kept on top"
@@ -681,6 +687,9 @@ enum UIText {
     static let whyItMightHelp = "Why this might help"
     static let shieldLead = "A short list for today, texts for the group chat, and five minutes about anything else."
     static let staysHere = "Stays on this device."
+    static let notKept = "This device is full, so what you add now will not be saved."
+    static let partToday = "Today"
+    static let partTexts = "Texts"
     static let urgentFirst = "Something that cannot wait"
     static let urgentSecond = "One more, if you must"
     static let delegateLabel = "Hand this one off"
@@ -720,6 +729,8 @@ enum UIText {
     static let writeUs = "Write to the editor"
     static let visitChairside = "Visit Chairside"
     static let version = "Version {}"
+    static let fontCredit = "Set in Besley and Atkinson Hyperlegible, both under the SIL Open Font License 1.1."
+    static let readTheCode = "Read the source code"
     static let emergency = "If someone is in danger right now, call 911."
     static let call988 = "Call 988"
     static let text988 = "Text 988"
@@ -1080,6 +1091,7 @@ enum TypeFaces {
 /// Type sizes in points.
 enum TypeSize {
     static let screenTitle: CGFloat = 34
+    static let sectionTitle: CGFloat = 27
     static let cardTitle: CGFloat = 22
     static let lead: CGFloat = 20
     static let body: CGFloat = 17
@@ -1131,6 +1143,7 @@ enum LayoutLimits {
     static let readingWidth: CGFloat = 680
     static let dockMaxWidth: CGFloat = 460
     static let dockMargin: CGFloat = 14
+    static let oneBarFrom: CGFloat = 620
     static let singleColumnBelow: CGFloat = 340
 }
 

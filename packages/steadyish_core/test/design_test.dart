@@ -237,6 +237,8 @@ void main() {
     test('moves Comfort and About into the page above double size', () {
       expect(LayoutRules.utilitiesInFlow(scaleMilli: 2000), isFalse);
       expect(LayoutRules.utilitiesInFlow(scaleMilli: 2001), isTrue);
+      expect(LayoutRules.oneBar(widthPt: 440), isFalse);
+      expect(LayoutRules.oneBar(widthPt: 667), isTrue);
     });
 
     test('three dock tabs always fit side by side, even at 320 points', () {

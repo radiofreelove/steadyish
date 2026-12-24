@@ -450,6 +450,7 @@ void _design(StringBuffer out, DesignTokens tokens) {
     'reading_width': LayoutRules.readingWidthPt,
     'dock_max_width': LayoutRules.dockMaxWidthPt,
     'dock_margin': LayoutRules.dockMarginPt,
+    'one_bar_from': LayoutRules.oneBarFromPt,
     'single_column_below': LayoutRules.singleColumnBelowPt,
   });
   out
