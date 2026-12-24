@@ -77,9 +77,12 @@ jobs:
             build/ios-pictures
           retention-days: 7
 
+  # Only after the unit tests. GitHub cancels a job that waits 15 minutes for a
+  # Mac, so the walks must not stand in the same line, and a broken unit test
+  # should not cost four of them.
   screens:
     name: Screens, ${{ matrix.name }}
-    needs: plan
+    needs: [plan, parity]
     if: needs.plan.outputs.scope == 'full'
     runs-on: macos-26
     timeout-minutes: 90
