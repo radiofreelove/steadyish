@@ -250,4 +250,31 @@ void main() {
         1000;
     expect(() => Edition.fromJson(json), _failsAt('haptic_pattern'));
   });
+
+  group('JSON reader', () {
+    test('lists its keys in file order', () {
+      expect(JsonReader(<String, Object?>{'b': 1, 'a': 2}, r'$').keys, [
+        'b',
+        'a',
+      ]);
+    });
+
+    test('reads a list of whole numbers inside a range', () {
+      final r = JsonReader(<String, Object?>{
+        'ok': [1, 5],
+        'high': [1, 6],
+        'mixed': [1, '5'],
+        'fraction': [1.5],
+        'none': <Object?>[],
+      }, r'$');
+      expect(r.integers('ok', min: 1, max: 5), [1, 5]);
+      for (final key in ['high', 'mixed', 'fraction', 'none', 'missing']) {
+        expect(
+          () => r.integers(key, min: 1, max: 5),
+          _failsAt('\$.$key'),
+          reason: key,
+        );
+      }
+    });
+  });
 }

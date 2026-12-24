@@ -1,0 +1,444 @@
+import '../design/design_tokens.dart';
+import '../enums/wire_enums.dart';
+import 'script_fill.dart';
+
+/// The three equal tabs.
+enum AppTab {
+  /// Practical programs.
+  lifelines('lifelines'),
+
+  /// Brief resets.
+  resets('resets'),
+
+  /// Boundary texts, today's card and off-topic prompts.
+  shield('shield');
+
+  const AppTab(this.wire);
+
+  /// Name used in storage and test vectors.
+  final String wire;
+}
+
+/// Which side the one-handed controls sit on.
+enum ThumbSide {
+  /// Right thumb.
+  right('right'),
+
+  /// Left thumb.
+  left('left');
+
+  const ThumbSide(this.wire);
+
+  /// Name used in storage and test vectors.
+  final String wire;
+}
+
+/// How the app looks. Nothing in here is personal.
+final class ComfortSettings {
+  /// Creates settings.
+  const ComfortSettings({
+    this.palette,
+    this.scaleMilli = 1000,
+    this.thumbSide = ThumbSide.right,
+  });
+
+  /// Restores settings, using the default for anything damaged.
+  factory ComfortSettings.fromJson(Object? json) {
+    final map = _map(json);
+    final scale = map['scale_milli'];
+    return ComfortSettings(
+      palette: _byWire(PaletteId.values, (v) => v.wire, map['palette']),
+      scaleMilli: scale is int && scales.contains(scale) ? scale : 1000,
+      thumbSide:
+          _byWire(ThumbSide.values, (v) => v.wire, map['thumb_side']) ??
+          ThumbSide.right,
+    );
+  }
+
+  /// Text sizes on offer, in thousandths.
+  static const scales = [1000, 1200, 1400];
+
+  /// Chosen palette, or null to match the device.
+  final PaletteId? palette;
+
+  /// Extra text scale on top of the system setting, in thousandths.
+  final int scaleMilli;
+
+  /// Side for one-handed controls.
+  final ThumbSide thumbSide;
+
+  /// Picks the palette to draw. If the device asks for more contrast, a
+  /// chosen palette gets its high-contrast twin.
+  PaletteId resolvePalette({
+    required bool systemDark,
+    required bool systemHighContrast,
+  }) {
+    final dark = palette?.isDark ?? systemDark;
+    final strong = (palette?.isHighContrast ?? false) || systemHighContrast;
+    return PaletteId.values.firstWhere(
+      (p) => p.isDark == dark && p.isHighContrast == strong,
+    );
+  }
+
+  /// Returns a copy with some values replaced.
+  ComfortSettings copyWith({int? scaleMilli, ThumbSide? thumbSide}) =>
+      ComfortSettings(
+        palette: palette,
+        scaleMilli: scaleMilli ?? this.scaleMilli,
+        thumbSide: thumbSide ?? this.thumbSide,
+      );
+
+  /// Returns a copy with another palette, or null to match the device.
+  ComfortSettings withPalette(PaletteId? palette) => ComfortSettings(
+    palette: palette,
+    scaleMilli: scaleMilli,
+    thumbSide: thumbSide,
+  );
+
+  /// Writes the storage form.
+  Map<String, Object?> toJson() => {
+    'palette': palette?.wire,
+    'scale_milli': scaleMilli,
+    'thumb_side': thumbSide.wire,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ComfortSettings &&
+      other.palette == palette &&
+      other.scaleMilli == scaleMilli &&
+      other.thumbSide == thumbSide;
+
+  @override
+  int get hashCode => Object.hash(palette, scaleMilli, thumbSide);
+}
+
+/// One line on today's card.
+final class TriageItem {
+  /// Creates a line.
+  const TriageItem({this.text = '', this.done = false});
+
+  factory TriageItem._restore(Object? json) {
+    final map = _map(json);
+    final text = map['text'];
+    return const TriageItem()
+        .withText(text is String ? text : '')
+        .withDone(done: map['done'] == true);
+  }
+
+  /// Longest line kept, in Unicode scalars.
+  static const maxScalars = 120;
+
+  /// Cuts [value] down to one safe line. Spaces at the end survive, so
+  /// typing feels normal.
+  static String clip(String value) =>
+      String.fromCharCodes(ScriptFill.singleLine(value).runes.take(maxScalars));
+
+  /// What to do.
+  final String text;
+
+  /// Whether it is done.
+  final bool done;
+
+  /// True when there is nothing to read.
+  bool get isBlank => text.trim().isEmpty;
+
+  /// Returns a copy with new text. A blank line is never done.
+  TriageItem withText(String value) {
+    final clipped = clip(value);
+    return TriageItem(text: clipped, done: done && clipped.trim().isNotEmpty);
+  }
+
+  /// Returns a copy checked or unchecked. A blank line stays unchecked.
+  TriageItem withDone({required bool done}) =>
+      TriageItem(text: text, done: done && !isBlank);
+
+  /// Writes the storage form.
+  Map<String, Object?> toJson() => {'text': text, 'done': done};
+
+  @override
+  bool operator ==(Object other) =>
+      other is TriageItem && other.text == text && other.done == done;
+
+  @override
+  int get hashCode => Object.hash(text, done);
+}
+
+/// Two urgent things, one to hand off, and one to let go.
+final class TriageCard {
+  /// Creates a card.
+  const TriageCard({
+    this.first = const TriageItem(),
+    this.second = const TriageItem(),
+    this.delegate = const TriageItem(),
+    this.leaveUndone = '',
+  });
+
+  factory TriageCard._restore(Object? json) {
+    final map = _map(json);
+    final urgent = map['urgent'];
+    Object? slot(int i) =>
+        urgent is List<Object?> && i < urgent.length ? urgent[i] : null;
+    final leave = map['leave_undone'];
+    return TriageCard(
+      first: TriageItem._restore(slot(0)),
+      second: TriageItem._restore(slot(1)),
+      delegate: TriageItem._restore(map['delegate']),
+      leaveUndone: TriageItem.clip(leave is String ? leave : ''),
+    );
+  }
+
+  /// First urgent thing.
+  final TriageItem first;
+
+  /// Second urgent thing. There is no third.
+  final TriageItem second;
+
+  /// Something for someone else to do.
+  final TriageItem delegate;
+
+  /// Something to leave undone on purpose.
+  final String leaveUndone;
+
+  /// The two urgent things.
+  List<TriageItem> get urgent => [first, second];
+
+  /// True when nothing is written down.
+  bool get isBlank =>
+      first.isBlank &&
+      second.isBlank &&
+      delegate.isBlank &&
+      leaveUndone.trim().isEmpty;
+
+  /// Returns a copy with some lines replaced.
+  TriageCard copyWith({
+    TriageItem? first,
+    TriageItem? second,
+    TriageItem? delegate,
+    String? leaveUndone,
+  }) => TriageCard(
+    first: first ?? this.first,
+    second: second ?? this.second,
+    delegate: delegate ?? this.delegate,
+    leaveUndone: leaveUndone ?? this.leaveUndone,
+  );
+
+  /// Writes the storage form.
+  Map<String, Object?> toJson() => {
+    'urgent': [first.toJson(), second.toJson()],
+    'delegate': delegate.toJson(),
+    'leave_undone': leaveUndone,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is TriageCard &&
+      other.first == first &&
+      other.second == second &&
+      other.delegate == delegate &&
+      other.leaveUndone == leaveUndone;
+
+  @override
+  int get hashCode => Object.hash(first, second, delegate, leaveUndone);
+}
+
+/// Everything the reader saved or typed. It stays on the device.
+final class PersonalState {
+  /// Creates personal state.
+  const PersonalState({
+    this.includeKids = false,
+    this.savedLifelines = const [],
+    this.favoriteResets = const [],
+    this.readDrops = const [],
+    this.triage = const TriageCard(),
+    this.fillValues = const {},
+  });
+
+  /// Restores saved state. One damaged field falls back to its default and
+  /// leaves the rest alone.
+  factory PersonalState.fromJson(Object? json) {
+    final map = _map(json);
+    final fills = _map(map['fill_values']);
+    return PersonalState(
+      includeKids: map['include_kids'] == true,
+      savedLifelines: _ids(map['saved_lifelines']),
+      favoriteResets: _ids(map['favorite_resets']),
+      readDrops: _ids(map['read_drops']),
+      triage: TriageCard._restore(map['triage']),
+      fillValues: {
+        for (final token in ScriptToken.values)
+          if (fills[token.wire] case final String value)
+            if (value.trim().isNotEmpty) token: TriageItem.clip(value),
+      },
+    );
+  }
+
+  static List<String> _ids(Object? json) {
+    if (json is! List<Object?>) return const [];
+    final slug = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
+    return {
+      for (final id in json)
+        if (id is String && id.length <= 80 && slug.hasMatch(id)) id,
+    }.toList(growable: false);
+  }
+
+  /// Whether programs for children show up.
+  final bool includeKids;
+
+  /// Saved programs, oldest first.
+  final List<String> savedLifelines;
+
+  /// Resets kept at the top, oldest first.
+  final List<String> favoriteResets;
+
+  /// Weekly Drop cards already read.
+  final List<String> readDrops;
+
+  /// Today's card.
+  final TriageCard triage;
+
+  /// What the reader typed into the blanks.
+  final Map<ScriptToken, String> fillValues;
+
+  /// Returns a copy with some values replaced.
+  PersonalState copyWith({
+    bool? includeKids,
+    List<String>? savedLifelines,
+    List<String>? favoriteResets,
+    List<String>? readDrops,
+    TriageCard? triage,
+    Map<ScriptToken, String>? fillValues,
+  }) => PersonalState(
+    includeKids: includeKids ?? this.includeKids,
+    savedLifelines: savedLifelines ?? this.savedLifelines,
+    favoriteResets: favoriteResets ?? this.favoriteResets,
+    readDrops: readDrops ?? this.readDrops,
+    triage: triage ?? this.triage,
+    fillValues: fillValues ?? this.fillValues,
+  );
+
+  /// Writes the storage form.
+  Map<String, Object?> toJson() => {
+    'include_kids': includeKids,
+    'saved_lifelines': savedLifelines,
+    'favorite_resets': favoriteResets,
+    'read_drops': readDrops,
+    'triage': triage.toJson(),
+    'fill_values': {
+      for (final token in ScriptToken.values) token.wire: ?fillValues[token],
+    },
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is PersonalState &&
+      other.includeKids == includeKids &&
+      _same(other.savedLifelines, savedLifelines) &&
+      _same(other.favoriteResets, favoriteResets) &&
+      _same(other.readDrops, readDrops) &&
+      other.triage == triage &&
+      ScriptToken.values.every((t) => other.fillValues[t] == fillValues[t]);
+
+  @override
+  int get hashCode => Object.hash(
+    includeKids,
+    Object.hashAll(savedLifelines),
+    Object.hashAll(favoriteResets),
+    Object.hashAll(readDrops),
+    triage,
+  );
+
+  static bool _same(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+/// The whole app in one value.
+final class AppState {
+  /// Creates a state. The default is a first launch.
+  const AppState({
+    this.tab = AppTab.lifelines,
+    this.category,
+    this.personal = const PersonalState(),
+    this.comfort = const ComfortSettings(),
+    this.clearedTriage,
+    this.retiredNotice = 0,
+  });
+
+  /// Tab on screen.
+  final AppTab tab;
+
+  /// Category filter, or null for all.
+  final LifelineCategory? category;
+
+  /// Saved and typed things.
+  final PersonalState personal;
+
+  /// How the app looks.
+  final ComfortSettings comfort;
+
+  /// Yesterday's card, kept in memory so one tap can bring it back.
+  final TriageCard? clearedTriage;
+
+  /// Saved things that were retired and not yet mentioned.
+  final int retiredNotice;
+
+  /// Returns a copy with some values replaced.
+  AppState copyWith({
+    AppTab? tab,
+    PersonalState? personal,
+    ComfortSettings? comfort,
+    int? retiredNotice,
+  }) => AppState(
+    tab: tab ?? this.tab,
+    category: category,
+    personal: personal ?? this.personal,
+    comfort: comfort ?? this.comfort,
+    clearedTriage: clearedTriage,
+    retiredNotice: retiredNotice ?? this.retiredNotice,
+  );
+
+  /// Returns a copy with another filter, or null for all.
+  AppState withCategory(LifelineCategory? category) => AppState(
+    tab: tab,
+    category: category,
+    personal: personal,
+    comfort: comfort,
+    clearedTriage: clearedTriage,
+    retiredNotice: retiredNotice,
+  );
+
+  /// Returns a copy with another card and undo copy.
+  AppState withTriage(TriageCard triage, {TriageCard? cleared}) => AppState(
+    tab: tab,
+    category: category,
+    personal: personal.copyWith(triage: triage),
+    comfort: comfort,
+    clearedTriage: cleared,
+    retiredNotice: retiredNotice,
+  );
+
+  /// Writes everything, for the shared test vectors.
+  Map<String, Object?> toJson() => {
+    'tab': tab.wire,
+    'category': category?.wire,
+    'personal': personal.toJson(),
+    'comfort': comfort.toJson(),
+    'cleared_triage': clearedTriage?.toJson(),
+    'retired_notice': retiredNotice,
+  };
+}
+
+Map<String, Object?> _map(Object? json) =>
+    json is Map<String, Object?> ? json : const {};
+
+T? _byWire<T>(List<T> values, String Function(T) wire, Object? raw) {
+  for (final value in values) {
+    if (wire(value) == raw) return value;
+  }
+  return null;
+}

@@ -1,0 +1,190 @@
+import '../enums/wire_enums.dart';
+import '../model/edition.dart';
+import 'app_event.dart';
+import 'app_state.dart';
+
+/// Every change the app can make to its own state.
+///
+/// Swift runs the same table of cases from `state_machine_vectors.json`.
+abstract final class SteadyishStateMachine {
+  /// Applies [event] to [state].
+  static AppState reduce(AppState state, AppEvent event) {
+    final personal = state.personal;
+    final triage = personal.triage;
+    return switch (event) {
+      SelectTab(:final tab) => state.copyWith(tab: tab),
+      SelectCategory(:final category) =>
+        category == LifelineCategory.kidsAtHome && !personal.includeKids
+            ? state
+            : state.withCategory(category),
+      SetIncludeKids(:final include) =>
+        state
+            .withCategory(
+              !include && state.category == LifelineCategory.kidsAtHome
+                  ? null
+                  : state.category,
+            )
+            .copyWith(personal: personal.copyWith(includeKids: include)),
+      ToggleSavedLifeline(:final id) => state.copyWith(
+        personal: personal.copyWith(
+          savedLifelines: _toggled(personal.savedLifelines, id),
+        ),
+      ),
+      ToggleFavoriteReset(:final id) => state.copyWith(
+        personal: personal.copyWith(
+          favoriteResets: _toggled(personal.favoriteResets, id),
+        ),
+      ),
+      ToggleDropRead(:final id) => state.copyWith(
+        personal: personal.copyWith(
+          readDrops: _toggled(personal.readDrops, id),
+        ),
+      ),
+      EditUrgent(slot: 0, :final text) => state.withTriage(
+        triage.copyWith(first: triage.first.withText(text)),
+      ),
+      EditUrgent(slot: 1, :final text) => state.withTriage(
+        triage.copyWith(second: triage.second.withText(text)),
+      ),
+      EditUrgent() => state,
+      ToggleUrgent(slot: 0) => state.withTriage(
+        triage.copyWith(first: triage.first.withDone(done: !triage.first.done)),
+        cleared: state.clearedTriage,
+      ),
+      ToggleUrgent(slot: 1) => state.withTriage(
+        triage.copyWith(
+          second: triage.second.withDone(done: !triage.second.done),
+        ),
+        cleared: state.clearedTriage,
+      ),
+      ToggleUrgent() => state,
+      EditDelegate(:final text) => state.withTriage(
+        triage.copyWith(delegate: triage.delegate.withText(text)),
+      ),
+      ToggleDelegate() => state.withTriage(
+        triage.copyWith(
+          delegate: triage.delegate.withDone(done: !triage.delegate.done),
+        ),
+        cleared: state.clearedTriage,
+      ),
+      EditLeaveUndone(:final text) => state.withTriage(
+        triage.copyWith(leaveUndone: TriageItem.clip(text)),
+      ),
+      ResetForTomorrow() =>
+        triage.isBlank
+            ? state
+            : state.withTriage(const TriageCard(), cleared: triage),
+      UndoReset() => switch (state.clearedTriage) {
+        final TriageCard card => state.withTriage(card),
+        null => state,
+      },
+      SetFillValue(:final token, :final text) => state.copyWith(
+        personal: personal.copyWith(
+          fillValues: {...personal.fillValues, token: TriageItem.clip(text)}
+            ..removeWhere((_, value) => value.isEmpty),
+        ),
+      ),
+      SetPalette(:final palette) => state.copyWith(
+        comfort: state.comfort.withPalette(palette),
+      ),
+      SetScale(:final scaleMilli) =>
+        ComfortSettings.scales.contains(scaleMilli)
+            ? state.copyWith(
+                comfort: state.comfort.copyWith(scaleMilli: scaleMilli),
+              )
+            : state,
+      SetThumbSide(:final side) => state.copyWith(
+        comfort: state.comfort.copyWith(thumbSide: side),
+      ),
+      ApplyEdition(:final dropIds, :final retiredIds) => _applied(
+        state,
+        dropIds.toSet(),
+        retiredIds.toSet(),
+      ),
+      DismissRetiredNotice() => state.copyWith(retiredNotice: 0),
+    };
+  }
+
+  static List<String> _toggled(List<String> ids, String id) => [
+    for (final other in ids)
+      if (other != id) other,
+    if (!ids.contains(id)) id,
+  ];
+
+  static AppState _applied(
+    AppState state,
+    Set<String> dropIds,
+    Set<String> retired,
+  ) {
+    List<String> live(List<String> ids) => [
+      for (final id in ids)
+        if (!retired.contains(id)) id,
+    ];
+    final personal = state.personal;
+    final saved = live(personal.savedLifelines);
+    final favorites = live(personal.favoriteResets);
+    final lost =
+        personal.savedLifelines.length -
+        saved.length +
+        personal.favoriteResets.length -
+        favorites.length;
+    return state.copyWith(
+      personal: personal.copyWith(
+        savedLifelines: saved,
+        favoriteResets: favorites,
+        readDrops: [
+          for (final id in personal.readDrops)
+            if (dropIds.contains(id)) id,
+        ],
+      ),
+      retiredNotice: state.retiredNotice + lost,
+    );
+  }
+}
+
+/// What the current state shows from an edition.
+abstract final class AppView {
+  /// Categories offered as filters.
+  static List<LifelineCategory> categories(AppState state) => [
+    for (final category in LifelineCategory.values)
+      if (category != LifelineCategory.kidsAtHome || state.personal.includeKids)
+        category,
+  ];
+
+  /// Programs that match the filters, paused ones last.
+  static List<Lifeline> lifelines(Edition edition, AppState state) {
+    final shown = [
+      for (final l in edition.lifelines)
+        if ((!l.kidsOnly || state.personal.includeKids) &&
+            (state.category == null || l.category == state.category))
+          l,
+    ];
+    return [
+      for (final l in shown)
+        if (l.liveStatus != LiveStatus.paused) l,
+      for (final l in shown)
+        if (l.liveStatus == LiveStatus.paused) l,
+    ];
+  }
+
+  /// Saved programs still in the edition, oldest first.
+  static List<Lifeline> savedLifelines(Edition edition, AppState state) {
+    final byId = {for (final l in edition.lifelines) l.id: l};
+    return [for (final id in state.personal.savedLifelines) ?byId[id]];
+  }
+
+  /// Resets with favorites first.
+  static List<ResetItem> resets(Edition edition, AppState state) {
+    final favorites = state.personal.favoriteResets.toSet();
+    return [
+      for (final r in edition.resets)
+        if (favorites.contains(r.id)) r,
+      for (final r in edition.resets)
+        if (!favorites.contains(r.id)) r,
+    ];
+  }
+
+  /// True when no Weekly Drop card is left to read.
+  static bool caughtUp(Edition edition, AppState state) =>
+      edition.weeklyDrop.every((c) => state.personal.readDrops.contains(c.id));
+}

@@ -1,0 +1,65 @@
+/// Layout decisions that Flutter and SwiftUI must make the same way.
+abstract final class LayoutRules {
+  /// Smallest text scale.
+  static const minScaleMilli = 850;
+
+  /// Largest text scale.
+  static const maxScaleMilli = 3100;
+
+  /// Headlines stop here so a long word still fits a 320-point screen.
+  static const headlineCapPt = 56.0;
+
+  /// Above this scale everything stacks in one column.
+  static const singleColumnAboveMilli = 1500;
+
+  /// Below this width everything stacks in one column.
+  static const singleColumnBelowPt = 340;
+
+  /// Above this scale Comfort and About leave the top strip for the page.
+  static const utilitiesInFlowAboveMilli = 2000;
+
+  /// Widest column of text.
+  static const readingWidthPt = 680;
+
+  /// Widest dock, so tabs stay under a thumb on an iPad.
+  static const dockMaxWidthPt = 460;
+
+  /// Space between the dock and the screen edges.
+  static const dockMarginPt = 14;
+
+  /// Dock labels stop here. Holding a tab shows the large version.
+  static const dockLabelCapPt = 21.0;
+
+  /// System text size times the Comfort setting, kept in range.
+  static int textScaleMilli({
+    required int dynamicTypeMilli,
+    required int comfortMilli,
+  }) => (dynamicTypeMilli * comfortMilli ~/ 1000).clamp(
+    minScaleMilli,
+    maxScaleMilli,
+  );
+
+  /// Whether side-by-side content should stack.
+  static bool singleColumn({required int widthPt, required int scaleMilli}) =>
+      scaleMilli > singleColumnAboveMilli || widthPt < singleColumnBelowPt;
+
+  /// Size of a headline.
+  static double headlinePt({required int basePt, required int scaleMilli}) {
+    final size = basePt * scaleMilli / 1000;
+    return size > headlineCapPt ? headlineCapPt : size;
+  }
+
+  /// Size of anything that is not a headline.
+  static double bodyPt({required int basePt, required int scaleMilli}) =>
+      basePt * scaleMilli / 1000;
+
+  /// Whether Comfort and About sit in the page instead of the top strip.
+  static bool utilitiesInFlow({required int scaleMilli}) =>
+      scaleMilli > utilitiesInFlowAboveMilli;
+
+  /// Width of one dock tab on a screen this wide.
+  static double dockTabWidthPt({required int widthPt}) {
+    final available = widthPt - 2 * dockMarginPt;
+    return (available > dockMaxWidthPt ? dockMaxWidthPt : available) / 3;
+  }
+}
