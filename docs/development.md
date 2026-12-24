@@ -83,7 +83,7 @@ The website has its own program. `dart run steadyish_site` writes 19 files to `b
 | `packages/steadyish_engine/test` | The whole pipeline against an invented internet, a fake Cloudflare with a real SQLite database, and a fake Gemini. The audio tests run the real FFmpeg. |
 | `packages/steadyish_engine/test/docs_test.dart` | Runs what these pages tell you to run |
 | `apps/steadyish_site/test` | Every page as a browser would get it |
-| `apps/steadyish_flutter/test` | Every screen of the twin at three text sizes, from a 320 x 568 phone to a 13-inch iPad, in four palettes |
+| `apps/steadyish_flutter/test` | Every screen of the twin on seven devices at five text sizes, contrast in the four palettes, and seven golden pictures |
 | `ios/SteadyishTests` | The Swift half of the shared cases, the services and the hardware seams |
 | `ios/SteadyishUITests` | A reader's walk through the app, three accessibility audits and the store pictures |
 
@@ -97,7 +97,7 @@ Write the test first and watch it fail. Then look at this table for what has to 
 | --- | --- |
 | A file in `config/` | Run `codegen` |
 | A color, size or font | Run `codegen`, redraw the twin's pictures with `flutter test --update-goldens apps/steadyish_flutter/test/goldens_test.dart`, and look at them |
-| A rule | Both cases in `rule_fixtures.dart`, [editorial rules](editorial-rules.md) and `wiki/Rules-explained.md` |
+| A rule | A sentence in `rule_edges_test.dart`, [editorial rules](editorial-rules.md) and `wiki/Rules-explained.md` |
 | A price or a cap | `spend.dart`, [spending caps](spending-caps.md) and `wiki/Spending-caps-and-costs.md` |
 | A program | [Lifelines](lifelines-and-watchdog.md), `wiki/Underground-lifelines.md` and [the corrections file](../config/corrections.json) if it was wrong |
 | A workflow | [Operations](operations.md), and pin every action to a full commit |

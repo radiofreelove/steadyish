@@ -26,4 +26,4 @@ Issues are public, and search engines read them. Please do not post names, diagn
 
 ## What we cannot do
 
-Steadyish is not medical advice, therapy or a crisis service. We cannot help with a treatment decision, tell you whether a program will accept you, or speak to one for you. For treatment questions, ask the care team. Most cancer centers also have a social worker or a nurse navigator, and asking for them is free.
+Steadyish is not medical advice, therapy or a crisis service. We cannot help with a treatment decision, tell you whether a program will accept you, or speak to one for you. For treatment questions, ask the care team, and ask whether there is a social worker or a nurse navigator you can talk to.

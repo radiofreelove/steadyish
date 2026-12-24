@@ -109,7 +109,7 @@ These run while an edition is put together. One failure and nothing gets signed.
 
 ## Exceptions on purpose
 
-Rules 23 to 30, 32 to 34 and 40 are switched off for the texts in Shield. A text that turns down a miracle cure has to be able to say what it is turning down. The rules about crisis language and typing stay on.
+Rules 23 to 30, 32 to 34 and 40 are switched off for the texts in Shield. A text that turns down a `miracle cure` has to be able to say so. The rules about crisis language and typing stay on.
 
 Four rules look at the words around a match before they object:
 
