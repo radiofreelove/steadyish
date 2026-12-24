@@ -454,6 +454,12 @@ void _design(StringBuffer out, DesignTokens tokens) {
     'single_column_below': LayoutRules.singleColumnBelowPt,
   });
   out
+    ..writeln('/// Sizes a headline may take, as shares of its full size.')
+    ..writeln(
+      'let headlineSteps: [CGFloat] = '
+      '[${LayoutRules.headlineSteps.join(', ')}]',
+    )
+    ..writeln()
     ..writeln('/// Text scale limits, in thousandths.')
     ..writeln('enum TextScale {')
     ..writeln('    static let minMilli = ${LayoutRules.minScaleMilli}')

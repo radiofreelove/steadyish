@@ -731,7 +731,7 @@ enum UIText {
     static let version = "Version {}"
     static let fontCredit = "Set in Besley and Atkinson Hyperlegible, both under the SIL Open Font License 1.1."
     static let readTheCode = "Read the source code"
-    static let emergency = "If someone is in danger right now, call 911."
+    static let emergency = "If someone is in danger right now, call\u{00A0}911."
     static let call988 = "Call 988"
     static let text988 = "Text 988"
     static let callHelpline = "Call 888-793-9355"
@@ -1146,6 +1146,9 @@ enum LayoutLimits {
     static let oneBarFrom: CGFloat = 660
     static let singleColumnBelow: CGFloat = 340
 }
+
+/// Sizes a headline may take, as shares of its full size.
+let headlineSteps: [CGFloat] = [1.0, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64, 0.58, 0.52]
 
 /// Text scale limits, in thousandths.
 enum TextScale {

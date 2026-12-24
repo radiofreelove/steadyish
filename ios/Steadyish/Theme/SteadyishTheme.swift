@@ -90,7 +90,7 @@ enum TextStyle {
         }
     }
 
-    func font(_ theme: Theme) -> UIFont {
+    func font(_ theme: Theme, step: CGFloat = 1) -> UIFont {
         let isStrong = switch self {
         case .strong, .control, .dock: true
         default: theme.isBold
@@ -100,7 +100,14 @@ enum TextStyle {
             .name: face.postscriptName,
             .init(rawValue: kCTFontVariationAttribute as String): [Self.weightAxis: weight],
         ])
-        return UIFont(descriptor: descriptor, size: size(scaleMilli: theme.scaleMilli))
+        return UIFont(descriptor: descriptor, size: size(scaleMilli: theme.scaleMilli) * step)
+    }
+
+    /// Width of the longest word at full size.
+    func longestWord(in text: String, _ theme: Theme) -> CGFloat {
+        let font = font(theme)
+        let words = text.split(separator: " ")
+        return words.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
     }
 
     /// The tag `wght` as a number.
@@ -110,9 +117,10 @@ enum TextStyle {
 private struct StyledText: ViewModifier {
     @Environment(\.theme) private var theme
     let style: TextStyle
+    var step: CGFloat = 1
 
     func body(content: Content) -> some View {
-        let font = style.font(theme)
+        let font = style.font(theme, step: step)
         content
             .font(Font(font as CTFont))
             .lineSpacing(max(0, font.pointSize * style.face.lineHeight - font.lineHeight))
@@ -123,6 +131,38 @@ private struct StyledText: ViewModifier {
 extension View {
     func textStyle(_ style: TextStyle) -> some View {
         modifier(StyledText(style: style))
+    }
+}
+
+/// A title. With large text it gives up size before it breaks a word in two.
+struct Headline: View {
+    @Environment(\.theme) private var theme
+    private let text: String
+    private let style: TextStyle
+    private let traits: AccessibilityTraits
+
+    /// `isHeading` lets VoiceOver jump to it.
+    init(_ text: String, _ style: TextStyle, isHeading: Bool = true) {
+        self.text = text
+        self.style = style
+        traits = isHeading ? .isHeader : []
+    }
+
+    var body: some View {
+        if theme.stacks {
+            let longest = style.longestWord(in: text, theme)
+            ViewThatFits(in: .horizontal) {
+                ForEach(headlineSteps, id: \.self) { step in
+                    words(step).frame(idealWidth: longest * step, maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        } else {
+            words(1)
+        }
+    }
+
+    private func words(_ step: CGFloat) -> some View {
+        Text(text).modifier(StyledText(style: style, step: step)).accessibilityAddTraits(traits)
     }
 }
 

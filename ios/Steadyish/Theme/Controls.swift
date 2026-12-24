@@ -46,7 +46,7 @@ private struct ButtonFace<Label: View>: View {
             .textStyle(.control)
             .multilineTextAlignment(.center)
             .foregroundStyle(text)
-            .padding(.horizontal, Space.page)
+            .padding(.horizontal, theme.margin)
             .padding(.vertical, Space.snug)
             .frame(maxWidth: theme.stacks ? .infinity : nil, minHeight: ControlSize.primaryControl)
             .background(fill, in: shape)
@@ -163,7 +163,8 @@ struct LinkButton<Style: ButtonStyle>: View {
     let style: Style
 
     var body: some View {
-        Button(title) {
+        // A phone number may go on in the next line after each dash.
+        Button(title.replacingOccurrences(of: "-", with: "-\u{200B}")) {
             if let url = URL(string: address) { openURL(url) }
         }
         .buttonStyle(style)

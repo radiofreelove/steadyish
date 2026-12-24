@@ -153,7 +153,7 @@ struct PageTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.tight) {
-            Text(title).textStyle(.screenTitle).accessibilityAddTraits(.isHeader)
+            Headline(title, .screenTitle)
             Text(lead).foregroundStyle(theme.textSecondary)
         }
     }

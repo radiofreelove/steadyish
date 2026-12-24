@@ -71,7 +71,7 @@ struct ProgramCard: View {
                 Text(UIText.minutesToApply.filling(program.applyMinutes))
             }
             VStack(alignment: .leading, spacing: Space.snug) {
-                Text(program.name).textStyle(.cardTitle).accessibilityAddTraits(.isHeader)
+                Headline(program.name, .cardTitle)
                 Text(program.tagline)
                 MarginNote(label: UIText.theCatch, text: program.theCatch, color: theme.accent)
                 DisclosureGroup(UIText.programDetails, isExpanded: $isUnfolded) { details }
@@ -161,7 +161,7 @@ private struct DropCard: View {
                 Text(item.kind.label)
             }
             VStack(alignment: .leading, spacing: Space.snug) {
-                Text(item.headline).textStyle(.cardTitle).accessibilityAddTraits(.isHeader)
+                Headline(item.headline, .cardTitle)
                 Text(item.whyThisHelpsAt40)
                 ForEach(item.keyTakeaways, id: \.label) { LabeledText(label: $0.label, text: $0.text) }
                 MarginNote(label: UIText.skepticNote, text: item.skepticNote, color: theme.accentSecondary)

@@ -360,7 +360,7 @@ enum UiText {
   readTheCode('Read the source code'),
 
   /// Always on the crisis card.
-  emergency('If someone is in danger right now, call 911.'),
+  emergency('If someone is in danger right now, call\u00A0911.'),
 
   /// Calls 988.
   call988('Call 988'),

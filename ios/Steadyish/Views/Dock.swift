@@ -77,15 +77,14 @@ struct UtilityBar: View {
                 about
             }
         } else {
+            // The free space sits next to 988, so 320 points still hold all three.
             HStack(spacing: Space.tight) {
                 if theme.thumbSide == .right {
                     about
                     comfort
-                    Spacer(minLength: 0)
-                    crisis
+                    crisis.frame(maxWidth: .infinity, alignment: .trailing)
                 } else {
-                    crisis
-                    Spacer(minLength: 0)
+                    crisis.frame(maxWidth: .infinity, alignment: .leading)
                     comfort
                     about
                 }
@@ -103,7 +102,7 @@ struct UtilityBar: View {
 
     private var crisis: some View {
         button(
-            theme.utilitiesInFlow ? AppCopy.crisisLinkLabel : UIText.crisisShort,
+            UIText.crisisShort,
             .crisis,
             text: theme.crisisText,
             fill: theme.crisisFill
@@ -117,7 +116,7 @@ struct UtilityBar: View {
                 .textStyle(theme.utilitiesInFlow ? .control : .dock)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(text)
-                .padding(.horizontal, Space.base)
+                .padding(.horizontal, theme.utilitiesInFlow ? Space.base : Space.snug)
                 .padding(.vertical, Space.tight)
                 .frame(
                     maxWidth: theme.utilitiesInFlow ? .infinity : nil,

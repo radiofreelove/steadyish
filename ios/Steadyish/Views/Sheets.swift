@@ -66,7 +66,7 @@ private struct SheetTitle: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).textStyle(.screenTitle).accessibilityAddTraits(.isHeader)
+        Headline(text, .screenTitle)
     }
 }
 
@@ -152,7 +152,7 @@ private struct AboutSheet: View {
             link(UIText.visitChairside, SiteConfig.companion)
         }
         VStack(alignment: .leading, spacing: Space.hair) {
-            Text(AppCopy.dedicationHeader).textStyle(.cardTitle).accessibilityAddTraits(.isHeader)
+            Headline(AppCopy.dedicationHeader, .cardTitle)
             Text(AppCopy.dedicationBody)
         }
         VStack(alignment: .leading, spacing: Space.tight) {
@@ -187,10 +187,10 @@ private struct CrisisSheet: View {
         ForEach(helplines, id: \.phoneOrSms) { line in
             Card {
                 VStack(alignment: .leading, spacing: Space.snug) {
-                    Text(line.name).textStyle(.cardTitle).accessibilityAddTraits(.isHeader)
+                    Headline(line.name, .cardTitle)
                     Text(line.availability)
                     // Written out for an iPad, which cannot make the call.
-                    Text(line.phoneOrSms).textStyle(.sectionTitle).textSelection(.enabled)
+                    Headline(line.phoneOrSms, .sectionTitle, isHeading: false).textSelection(.enabled)
                     actions(line)
                 }
                 .padding(theme.cardPadding)
@@ -243,7 +243,7 @@ private struct GlossarySheet: View {
         ForEach(entries, id: \.mechanism) { entry in
             Card {
                 VStack(alignment: .leading, spacing: Space.snug) {
-                    Text(entry.mechanism.label).textStyle(.cardTitle).accessibilityAddTraits(.isHeader)
+                    Headline(entry.mechanism.label, .cardTitle)
                     Text(entry.whatItIs)
                     LabeledText(label: UIText.whatStudiesShow, text: entry.whatStudiesShow)
                     LinkButton(

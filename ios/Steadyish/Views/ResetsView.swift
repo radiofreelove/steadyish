@@ -39,7 +39,7 @@ struct ResetsView: View {
 
     private func row(_ reset: ResetItem) -> some View {
         VStack(alignment: .leading, spacing: Space.hair) {
-            Text(reset.title).textStyle(.cardTitle)
+            Headline(reset.title, .cardTitle, isHeading: false)
             Text(reset.subtitle).foregroundStyle(theme.textSecondary)
             if model.state.personal.favoriteResets.contains(reset.id) {
                 HStack(spacing: Space.tight) {
