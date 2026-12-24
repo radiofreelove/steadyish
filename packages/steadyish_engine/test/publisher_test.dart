@@ -209,7 +209,7 @@ void main() {
       await expectLater(
         publisher().publish(const []),
         throwsA(
-          isA<PublishProblem>().having((p) => p.step, 'step', 'read back'),
+          isA<DeployProblem>().having((p) => p.step, 'step', 'read back'),
         ),
       );
       expect(await store.lastPublishedAt(), isNull);
@@ -228,7 +228,7 @@ void main() {
       );
       await expectLater(
         publisher().publish(const []),
-        throwsA(isA<PublishProblem>().having((p) => p.step, 'step', 'headers')),
+        throwsA(isA<DeployProblem>().having((p) => p.step, 'step', 'headers')),
       );
     });
 

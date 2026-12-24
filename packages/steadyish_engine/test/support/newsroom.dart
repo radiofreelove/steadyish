@@ -62,7 +62,7 @@ final class Newsroom {
           },
         }, status: crossrefDown ? 503 : 200),
       )
-      ..on('generativelanguage.googleapis.com', _gemini)
+      ..on('generativelanguage.googleapis.com', gemini)
       ..onModel('llama', (_) => workersAi(quotes))
       ..onModel('mistral', (_) => workersAi(safety));
   }
@@ -130,7 +130,8 @@ final class Newsroom {
     );
   }
 
-  HttpReply _gemini(HttpCall call) {
+  /// Answers as the text model.
+  HttpReply gemini(HttpCall call) {
     final request = utf8.decode(call.body!);
     final isTriage = request.contains('"usefulness"');
     if (!isTriage) draftPrompts.add(request);

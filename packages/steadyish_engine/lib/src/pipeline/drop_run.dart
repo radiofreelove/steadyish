@@ -271,7 +271,7 @@ final class DropRun {
         () => _writer.ask(
           _repo.models.draft,
           writerPrompt,
-          stage: 'draft',
+          stage: 'draft_drop',
           values: {
             ..._about(keeper.story),
             'kind': keeper.kind.label,

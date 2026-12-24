@@ -55,29 +55,40 @@ final class FfmpegEncoder {
   final int _maxSeconds;
   final int _maxBytes;
 
+  /// Usual bit rate.
+  static const kilobits = 64;
+
   /// Settings from the plan: -16 LUFS, mono, 48 kHz, 64 kbit/s AAC, index
   /// first. Tags are dropped, so the same take always gives the same file.
-  static const settings = [
+  static List<String> settings({int kilobits = kilobits}) => [
     '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', //
-    '-ac', '1', '-ar', '48000', '-c:a', 'aac', '-b:a', '64k',
+    '-ac', '1', '-ar', '48000', '-c:a', 'aac', '-b:a', '${kilobits}k',
     '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
     '-movflags', '+faststart',
   ];
 
   /// Encodes [wav] and checks the result.
+  ///
+  /// At 64 kbit/s the size limit comes after about three minutes. A longer
+  /// take has already been paid for, so it gets a slightly lower rate instead
+  /// of a trip to the bin.
   Future<EncodedClip> encode(Uint8List wav) async {
     final dir = await Directory.systemTemp.createTemp('steadyish_audio');
     try {
       final raw = File('${dir.path}/raw.wav');
       final out = File('${dir.path}/out.m4a');
       await raw.writeAsBytes(wav);
-      await _run(ffmpeg, [
+      Future<void> encodeAt(int kilobits) => _run(ffmpeg, [
         '-nostdin', '-hide_banner', '-loglevel', 'error', '-y', //
-        '-i', raw.path, ...settings, out.path,
+        '-i', raw.path, ...settings(kilobits: kilobits), out.path,
       ]);
+      await encodeAt(kilobits);
       final seconds = await _seconds(out.path);
-      final bytes = await out.readAsBytes();
       if (seconds > _maxSeconds) throw AudioProblem('$seconds seconds long');
+      if (await out.length() > _maxBytes) {
+        await encodeAt(_maxBytes * 8 * 95 ~/ (seconds * 100 * 1000));
+      }
+      final bytes = await out.readAsBytes();
       if (bytes.length > _maxBytes) {
         throw AudioProblem('${bytes.length} bytes');
       }

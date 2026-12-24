@@ -74,6 +74,14 @@ void main() {
     );
   });
 
+  test('makes a long paid take fit instead of throwing it away', () async {
+    final limit = repo.models.voice.maxClipBytes;
+    final clip = await encoder.encode(hum(seconds: 260));
+    expect(clip.bytes.length, lessThanOrEqualTo(limit));
+    expect(clip.bytes.length, greaterThan(limit * 0.8), reason: 'no waste');
+    expect(clip.durationSeconds, 260);
+  });
+
   test('says so plainly when ffmpeg is missing', () async {
     final none = FfmpegEncoder(repo.models.voice, ffmpeg: 'no-such-program');
     await expectLater(

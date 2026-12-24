@@ -25,6 +25,11 @@ final class RunLog {
     ].join(' '),
   );
 
+  /// Prints a sentence that the program itself wrote. Never pass a reply, a
+  /// draft or page text here.
+  void say(String ownWords) =>
+      _write(_secrets.any(ownWords.contains) ? '(withheld)' : ownWords);
+
   String _safe(Object value) {
     final text = switch (value) {
       Enum(:final name) => name,
