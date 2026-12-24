@@ -18,8 +18,9 @@ import '../sources/source_reader.dart';
 /// What a run did, in numbers that are safe to print.
 typedef Tally = Map<String, int>;
 
-/// The outcome of a writing stage, with the cap that ended it early, if any.
-typedef WriteResult = ({Tally tally, SpendStop? stop});
+/// The outcome of a writing stage, with the cap or the broken service that
+/// ended it early, if any.
+typedef WriteResult = ({Tally tally, SpendStop? stop, StageAborted? trouble});
 
 /// Finds stories, writes cards about the best ones, and checks each card.
 ///
@@ -142,6 +143,7 @@ final class DropRun {
     var held = 0;
     var finished = 0;
     SpendStop? stop;
+    StageAborted? trouble;
     final room = live
         ? min(cardsPerRun, WireLimits.maxWeeklyDrop - await _cardsOnShow())
         : cardsPerTrial;
@@ -157,14 +159,16 @@ final class DropRun {
           }
         }
         keepers.sort((a, b) => b.usefulness.compareTo(a.usefulness));
-        final writing = CircuitBreaker();
+        // Two breakers, because a good draft says nothing about the auditors.
+        final drafting = CircuitBreaker();
+        final auditing = CircuitBreaker();
         for (final keeper in keepers) {
           if (finished == room) break;
           try {
-            final card = await _draft(writing, keeper);
+            final card = await _draft(drafting, keeper);
             if (card == null) continue;
             drafted++;
-            if (await _audit(writing, keeper, card, live: live)) {
+            if (await _audit(auditing, keeper, card, live: live)) {
               finished++;
             } else {
               held++;
@@ -177,7 +181,8 @@ final class DropRun {
       } on SpendRefused catch (refused) {
         stop = refused.stop;
         _log.event('writing_stopped', {'reason': refused.stop});
-      } on StageAborted {
+      } on StageAborted catch (aborted) {
+        trouble = aborted;
         _log.event('writing_stopped', {'reason': 'repeated_failures'});
       }
     }
@@ -189,7 +194,7 @@ final class DropRun {
       'finished': finished,
     };
     _log.event('writing', tally);
-    return (tally: tally, stop: stop);
+    return (tally: tally, stop: stop, trouble: trouble);
   }
 
   Future<int> _cardsOnShow() async =>

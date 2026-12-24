@@ -210,6 +210,8 @@ final class Engine {
       final written = await run.write(live: live);
       await _spending.check(written.stop);
       if (live) await _publishWithCurrentClips();
+      // The guide is out. A person still has to hear that writing is broken.
+      if (written.trouble case final trouble?) throw trouble;
       return (
         tally: {...tally, ...written.tally},
         stop: written.stop,

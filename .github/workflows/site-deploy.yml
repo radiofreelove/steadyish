@@ -28,9 +28,8 @@ concurrency:
 jobs:
   deploy:
     name: Build, upload and read back
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    # It follows red runs too, because they may have published before they went red.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: site

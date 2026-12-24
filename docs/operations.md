@@ -26,7 +26,7 @@ The four workflows that can spend money share one queue, so they never overlap. 
 | --- | --- | --- |
 | When an issue opens | Read it, act on it or close it with a reason | Maintainer |
 | Every week | Look through Dependabot's pull requests and merge the green ones | Maintainer |
-| On the 1st of each month | Compare Google AI Studio with both ledgers. Open three programs and compare them with their cards. See that the schedules still ran, because GitHub switches them off after 60 days without activity in a public repository. | Maintainer, and the owner for five minutes |
+| On the 1st of each month | Compare Google AI Studio with both ledgers. Open three programs and compare them with their cards. See that the schedules still ran, because GitHub switches them off after 60 days without activity in a public repository. Search the last log of "Weekly Drop" for `source_down`, because a run goes on without a source that stopped answering. | Maintainer, and the owner for five minutes |
 | Every quarter | Read what Apple, Google and Cloudflare are about to retire: Xcode versions and model names | Maintainer |
 | Every year | Renew the domain and the Cloudflare token, move `security.txt` to a new date before December 1, 2027, and change the signing key | Owner and maintainer |
 
@@ -40,9 +40,9 @@ Steadyish should stay under $2.50 a month and both apps together under $12.00.
 
 ## Reading a run
 
-Open Actions and choose the run. The log is a list of events with names and numbers, such as `checked id=dollar-for verdict=open`. It never shows the text of a draft, a page or a key, because anyone can read the logs of a public repository.
+Open Actions and choose the run. The log is a list of events with names and numbers, such as `checked id=dollar-for verdict=open status=open failures=0`. It never shows the text of a draft, a page or a key, because anyone can read the logs of a public repository.
 
-A red run has published nothing, or has finished publishing and failed to confirm it. Run it again once. If it fails the same way, look at the last event, and at the status pages of Cloudflare and Google.
+A red run has published nothing, or it published and then found something a person should know: the new files did not show up, or the models failed twice in a row and no more cards were written. Run it again once. If it fails the same way, look at the last event, and at the status pages of Cloudflare and Google.
 
 Cards from a trial run are in the database. Cloudflare's dashboard has a console for it under Storage and databases, D1, `steadyish-state`:
 
@@ -96,9 +96,9 @@ Scheduled runs go on in trial mode and publish nothing, and what is online stays
 Time: five minutes.
 
 1. In Google AI Studio, open the API keys of the project `gen-lang-client-0965078933` and delete the key named `Steadyish`. Leave the key named `Chairside` alone, because the other app needs it.
-2. Set `AUTOPUBLISH_ENABLED` to `false`, so that nothing keeps trying.
+2. In Actions, open the workflow "Weekly Drop" and choose "Disable workflow" from its menu. Without that it runs red twice a week, because Google turns every request away.
 3. Read `spend-report` and the requests in AI Studio to find out what happened.
-4. To start again, create a new key with the same name, restrict it to the Gemini API, and paste it into the secret `GEMINI_API_KEY` of the environment `publish`. Never paste it into a chat or an issue.
+4. To start again, create a new key with the same name, restrict it to the Gemini API, and paste it into the secret `GEMINI_API_KEY` of the environment `publish`. Never paste it into a chat or an issue. Then enable the workflow.
 
 Lowering the $20.00 cap in AI Studio stops both apps, so use that only when both have to stop.
 

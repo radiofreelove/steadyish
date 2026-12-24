@@ -35,7 +35,7 @@ Answer in two or three plain sentences. If a reader left health information in a
 
 ## On the first of the month
 
-1. Compare Google AI Studio with the ledger. A few cents of difference is normal, because the two close their days at different hours. More than ten cents needs an explanation.
+1. Compare Google AI Studio with the ledger. A difference of more than ten cents needs an explanation.
 2. Pick three programs and compare every line of their cards with their pages. Take different ones each month.
 3. See that the three schedules ran in the last week. GitHub turns them off after 60 days without activity.
 4. Send the owner five lines: money for both apps, what was published, what was corrected, what is open, and what needs a decision.

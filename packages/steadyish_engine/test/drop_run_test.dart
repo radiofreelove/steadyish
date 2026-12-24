@@ -266,6 +266,21 @@ void main() {
       expect(await store.stories(CandidateStatus.pending), hasLength(4));
     });
 
+    test('auditors that stay down end the run after two paid drafts', () async {
+      newsroom.studies = {
+        for (var i = 501; i < 507; i++) i: 'Trial $i for cancer caregivers',
+      };
+      cloud.on(
+        'api.cloudflare.com',
+        (call) => call.url.path.contains('/ai/run/') ? HttpReply(403) : null,
+      );
+      await run().intake();
+      final result = await run().write(live: true);
+      expect(newsroom.draftPrompts, hasLength(2));
+      expect('${result.trouble}', contains('audit_quotes failed: status 403'));
+      expect(await store.stories(CandidateStatus.pending), hasLength(6));
+    });
+
     test('nothing from a story or a draft reaches the log', () async {
       newsroom.studies = {
         for (var i = 501; i < 504; i++) i: 'Trial $i for cancer caregivers',
