@@ -28,7 +28,8 @@ abstract final class LayoutRules {
   static const dockMarginPt = 14;
 
   /// From this width the dock and the utilities share one row at the bottom.
-  static const oneBarFromPt = 620;
+  /// With dock labels at their largest, that row needs 654 points.
+  static const oneBarFromPt = 660;
 
   /// Dock labels stop here. Holding a tab shows the large version.
   static const dockLabelCapPt = 21.0;

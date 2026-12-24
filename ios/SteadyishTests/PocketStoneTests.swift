@@ -116,6 +116,25 @@ struct PocketStoneTests {
         #expect(stone.stage == .paused)
     }
 
+    @Test("knows when a thumb is holding it, so the page can stay put")
+    func isHeld() {
+        #expect(!stone.isHeld)
+        stone.press()
+        #expect(stone.isHeld)
+        stone.lift()
+        #expect(!stone.isHeld)
+        stone.startWithoutHolding()
+        #expect(stone.stage == .running && !stone.isHeld)
+    }
+
+    @Test("fills on the way in, tops up, and empties on the way out")
+    func fullness() {
+        let levels = [0, 1500, 3500, 6500, 9500].map {
+            PacerFrame(pattern: pattern, elapsedMs: $0).fullnessMilli
+        }
+        #expect(levels == [0, 500, 1000, 500, 0])
+    }
+
     @Test("starts over on request")
     func startsOver() {
         stone.press()

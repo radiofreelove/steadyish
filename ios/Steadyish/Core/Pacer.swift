@@ -29,6 +29,16 @@ struct PacerFrame: Equatable, Sendable {
         turnMilli = inTurn * 1000 / pattern.cycleMs
         finished = elapsedMs > last
     }
+
+    /// How full the lungs are, in thousandths. The stone glows with it.
+    var fullnessMilli: Int {
+        switch phase {
+        case .inhale: phaseProgressMilli
+        case .topUp: 1000
+        case .exhale: 1000 - phaseProgressMilli
+        case .pause: 0
+        }
+    }
 }
 
 extension HapticPattern {
