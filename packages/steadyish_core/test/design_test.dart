@@ -234,6 +234,15 @@ void main() {
       );
     });
 
+    test('a headline gives up size before it breaks a word', () {
+      double step(double word) =>
+          LayoutRules.headlineStep(longestWordPt: word, widthPt: 100);
+      expect(step(100), 1);
+      expect(step(101), 0.94);
+      expect(step(190), 0.52);
+      expect(step(900), 0.52, reason: 'half size is where it stops');
+    });
+
     test('moves Comfort and About into the page above double size', () {
       expect(LayoutRules.utilitiesInFlow(scaleMilli: 2000), isFalse);
       expect(LayoutRules.utilitiesInFlow(scaleMilli: 2001), isTrue);

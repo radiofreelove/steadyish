@@ -220,7 +220,7 @@ private struct ScriptCard: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: Space.snug) {
-                Text(script.title).textStyle(.cardTitle).accessibilityAddTraits(.isHeader)
+                Headline(script.title, .cardTitle)
                 Text(script.promptHint).foregroundStyle(theme.textSecondary)
                 Text(marked)
                 if !filled.missing.isEmpty {
@@ -288,7 +288,7 @@ private struct StillUsPart: View {
             Text(UIText.stillUsLead).foregroundStyle(theme.textSecondary)
             Card {
                 VStack(alignment: .leading, spacing: Space.snug) {
-                    Text(prompt.title).textStyle(.cardTitle).accessibilityAddTraits(.isHeader)
+                    Headline(prompt.title, .cardTitle)
                     Text(prompt.body).textStyle(.lead)
                     Text(UIText.minutes.filling(prompt.minutes))
                         .textStyle(.status)

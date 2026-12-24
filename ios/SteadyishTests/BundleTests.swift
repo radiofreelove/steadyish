@@ -30,6 +30,19 @@ struct BundleTests {
         }
     }
 
+    @Test("no word of a headline breaks, even on the narrowest screen with the largest text")
+    func headlines() throws {
+        let guide = Edition.bundled
+        let theme = Theme(scaleMilli: TextScale.maxMilli)
+        let smallest = try #require(headlineSteps.last)
+        let cards = guide.lifelines.map(\.name) + guide.resets.map(\.title) + guide.shieldScripts.map(\.title)
+            + guide.stillUsPrompts.map(\.title) + guide.crisisHelplines.map(\.name)
+        for title in cards {
+            let widest = TextStyle.cardTitle.longestWord(in: title, theme) * smallest
+            #expect(widest <= 320 - 2 * (theme.margin + theme.cardPadding), "\(title)")
+        }
+    }
+
     @Test("each font travels with its license", arguments: [
         "Besley", "AtkinsonHyperlegibleNext", "AtkinsonHyperlegibleMono",
     ])

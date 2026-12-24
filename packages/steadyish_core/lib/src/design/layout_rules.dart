@@ -53,6 +53,29 @@ abstract final class LayoutRules {
     return size > headlineCapPt ? headlineCapPt : size;
   }
 
+  /// Sizes a headline may take, as shares of its full size.
+  static const headlineSteps = [
+    1.0,
+    0.94,
+    0.88,
+    0.82,
+    0.76,
+    0.7,
+    0.64,
+    0.58,
+    0.52,
+  ];
+
+  /// Largest of the [headlineSteps] at which a word that is [longestWordPt]
+  /// long at full size still fits into [widthPt].
+  static double headlineStep({
+    required double longestWordPt,
+    required double widthPt,
+  }) => headlineSteps.firstWhere(
+    (step) => longestWordPt * step <= widthPt,
+    orElse: () => headlineSteps.last,
+  );
+
   /// Size of anything that is not a headline.
   static double bodyPt({required int basePt, required int scaleMilli}) =>
       basePt * scaleMilli / 1000;

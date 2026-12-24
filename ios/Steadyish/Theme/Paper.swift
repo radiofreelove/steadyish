@@ -139,6 +139,6 @@ struct SectionTitle: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).textStyle(.sectionTitle).accessibilityAddTraits(.isHeader)
+        Headline(text, .sectionTitle)
     }
 }
