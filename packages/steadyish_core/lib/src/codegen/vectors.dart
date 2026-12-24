@@ -206,8 +206,33 @@ Future<Object?> _validEdition(Ed25519Signer signer) async {
     'envelope_text': jsonEncode(envelope.toJson()),
     'payload_sha256': AudioDigest.sha256Hex(envelope.payload),
     'payload': edition.toJson(),
+    'later_fields': _laterFields(),
   };
 }
+
+/// Fields that version 1 does not have. A reader has to skip them, so that a
+/// later edition can carry something new without breaking an older app.
+List<Map<String, Object?>> _laterFields() => [
+  for (final (name, path, value) in <(String, List<Object>, Object?)>[
+    ('the edition', [], 'text'),
+    ('a weekly card', ['weekly_drop', 0], true),
+    ('a takeaway', ['weekly_drop', 0, 'key_takeaways', 0], 4),
+    ('a source', ['weekly_drop', 0, 'primary_source'], 0.5),
+    ('an audit', ['weekly_drop', 0, 'audit'], <Object?>[]),
+    ('a program', ['lifelines', 0], <String, Object?>{}),
+    ('a reset', ['resets', 0], 'text'),
+    ('a haptic pattern', ['resets', 0, 'haptic_pattern'], 250),
+    ('a recording', ['resets', 0, 'audio'], 'text'),
+    ('a text', ['shield_scripts', 0], 'text'),
+    ('a prompt', ['still_us_prompts', 0], 'text'),
+    ('a helpline', ['crisis_helplines', 0], 'text'),
+  ])
+    {
+      'name': name,
+      'path': [...path, 'a_later_field'],
+      'value': value,
+    },
+];
 
 Future<Object?> _invalidEditions(Ed25519Signer signer) async {
   Future<Map<String, Object?>> envelope(Object? payload) async {

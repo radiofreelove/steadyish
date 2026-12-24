@@ -55,6 +55,26 @@ struct SteadyishCoreParityTests {
         }
     }
 
+    @Test("fields added later change nothing", arguments: try VectorFile.validEdition.cases("later_fields"))
+    func laterField(_ vector: VectorCase) throws {
+        let good = try VectorFile.validEdition.load()["payload"]
+        let path = try vector["path"].list
+        let later = try good.setting(path[...], to: vector["value"], isNew: true)
+        #expect(later != good)
+        #expect(try later.decoded(as: Edition.self) == good.decoded(as: Edition.self))
+    }
+
+    @Test("an envelope may gain a field")
+    func laterEnvelopeField() throws {
+        let file = try VectorFile.validEdition.load()
+        let verifier = try EditionVerifier(vector: file)
+        let text = try file["envelope_text"].text
+        let later = "{\"a_later_field\":true," + text.dropFirst()
+        let now = try file["now"].date
+        let verified = try verifier.verify(Data(later.utf8), after: nil, now: now)
+        #expect(try verified.watermark.payloadSHA256 == file["payload_sha256"].text)
+    }
+
     @Test("bad envelopes", arguments: try VectorFile.invalidEditions.cases("envelopes"))
     func invalidEnvelope(_ vector: VectorCase) throws {
         let file = try VectorFile.invalidEditions.load()

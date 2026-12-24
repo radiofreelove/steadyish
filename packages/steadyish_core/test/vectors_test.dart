@@ -90,6 +90,27 @@ void main() {
     expect(verified.edition.toJson(), json['payload']);
   });
 
+  test('fields added later change nothing', () {
+    final json = _load('edition_valid_triad');
+    final additions = _cases(json['later_fields']);
+    expect(additions.length, greaterThan(8));
+    final envelope = _object(jsonDecode(json['envelope_text']! as String));
+    expect(
+      SignedEditionEnvelope.fromJson({...envelope, 'a_later_field': true})
+          .payload,
+      base64Decode(envelope['payload']! as String),
+    );
+    for (final c in additions) {
+      final payload = _patched(jsonDecode(jsonEncode(json['payload'])), c);
+      expect(payload, isNot(json['payload']), reason: c['name']! as String);
+      expect(
+        Edition.fromJson(payload).toJson(),
+        json['payload'],
+        reason: c['name']! as String,
+      );
+    }
+  });
+
   test('every bad edition is refused for the stated reason', () async {
     final json = _load('edition_invalid_cases');
     final verifier = EditionVerifier(trustedKeys: _keys(json['trusted_keys']));
