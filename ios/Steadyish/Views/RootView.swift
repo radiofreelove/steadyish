@@ -43,11 +43,11 @@ private struct MainScreen: View {
                         .padding(.leading, max(Space.page, windowControls(proxy).width))
                         .padding(.trailing, Space.page)
                         .padding(.vertical, Space.tight)
-                    theme.hairline.frame(height: 1)
                 } else {
                     Color.clear.frame(height: windowControls(proxy).height)
                 }
-                // Without the clip, large text would slide under the clock.
+                // A page that touched the edge would reach up behind the clock.
+                theme.hairline.frame(height: 1)
                 pages.clipped()
                 if !keyboardIsUp {
                     theme.hairline.frame(height: 1)

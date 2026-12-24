@@ -110,8 +110,10 @@ struct UtilityBar: View {
         .accessibilityLabel("\(UIText.crisisShort). \(AppCopy.crisisLinkLabel)")
     }
 
+    /// A label that stops growing shows a large preview on a long press.
+    @ViewBuilder
     private func button(_ title: String, _ sheet: AppSheet, text: Color, fill: Color) -> some View {
-        Button { open(sheet) } label: {
+        let button = Button { open(sheet) } label: {
             Text(title)
                 .textStyle(theme.utilitiesInFlow ? .control : .dock)
                 .multilineTextAlignment(.center)
@@ -130,6 +132,10 @@ struct UtilityBar: View {
                 .contentShape(.rect(cornerRadius: Radius.control))
         }
         .buttonStyle(.plain)
-        .accessibilityShowsLargeContentViewer { Text(title) }
+        if theme.utilitiesInFlow {
+            button
+        } else {
+            button.accessibilityShowsLargeContentViewer { Text(title) }
+        }
     }
 }
