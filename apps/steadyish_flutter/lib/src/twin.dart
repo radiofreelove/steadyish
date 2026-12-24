@@ -76,7 +76,7 @@ final class _MainScreen extends StatelessWidget {
             final oneBar = LayoutRules.oneBar(widthPt: box.maxWidth.floor());
             return Column(
               children: [
-                if (showsUtilities && !oneBar) ...[
+                if (showsUtilities && !oneBar)
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: Space.page,
@@ -84,8 +84,8 @@ final class _MainScreen extends StatelessWidget {
                     ),
                     child: utilities,
                   ),
-                  const Hairline(),
-                ],
+                // The page always ends at a line, also below the clock.
+                const Hairline(),
                 Expanded(child: ClipRect(child: _page())),
                 if (!keyboardIsUp) ...[
                   const Hairline(),
