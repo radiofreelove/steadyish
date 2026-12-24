@@ -723,6 +723,7 @@ enum UIText {
     static let noAudio = "Nothing downloaded."
     static let aboutWhy = "Steadyish is for partners in their thirties and forties who got handed a second job nobody applied for. It lists programs that exist, says who they turn away, and keeps the calm-down stuff short."
     static let aboutMaking = "Weekly cards and new scripts are drafted with Google Gemini, then checked against 56 written rules and by two AI models from other companies. The first set of programs, resets and texts was written with Claude and checked against public sources."
+    static let aboutCare = "Nothing here is medical advice. Before you two change anything about treatment, ask the care team."
     static let aboutPrivacy = "No account, no ads, no tracking. The app fetches one public file, and a recording when you ask for it. What you save or type stays on this device."
     static let howWeCheck = "How things get checked"
     static let visitSite = "Visit the website"

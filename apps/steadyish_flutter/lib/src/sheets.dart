@@ -170,6 +170,7 @@ final class SheetFrame extends StatelessWidget {
     return [
       _title(UiText.about.text),
       Words(UiText.aboutWhy.text, kind: TextKind.lead),
+      Words(UiText.aboutCare.text),
       Words(UiText.aboutMaking.text),
       Words(UiText.aboutPrivacy.text),
       column([

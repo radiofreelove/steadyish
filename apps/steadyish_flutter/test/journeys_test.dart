@@ -248,6 +248,7 @@ void main() {
       AppCopy.dedicationBody,
       AppCopy.companionNod,
       AppCopy.disclaimer,
+      UiText.aboutCare.text,
     ]) {
       expect(find.text(line), findsOneWidget);
     }
