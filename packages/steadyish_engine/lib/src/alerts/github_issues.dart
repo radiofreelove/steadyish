@@ -18,10 +18,7 @@ enum IssueLabel {
   spendWarning('spend-warning'),
 
   /// Spending reached the hard stop.
-  spendHalted('spend-halted'),
-
-  /// A run failed and needs a person.
-  runFailed('run-failed');
+  spendHalted('spend-halted');
 
   const IssueLabel(this.wire);
 

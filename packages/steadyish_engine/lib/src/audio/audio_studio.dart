@@ -9,6 +9,9 @@ import '../data/records.dart';
 import '../publish/edition_publisher.dart';
 import 'ffmpeg_encoder.dart';
 
+/// Finished clips, and the cap that ended the session early, if any.
+typedef Session = ({List<Clip> clips, SpendStop? stop});
+
 /// Records the resets, one careful clip at a time.
 final class AudioStudio {
   /// Creates a studio.
@@ -45,7 +48,7 @@ final class AudioStudio {
 
   /// What recording [resets] should cost, in micro-dollars. This counts a
   /// calm reading pace. The guard sets aside more before each call.
-  int estimate(List<ResetItem> resets) => resets.fold(0, (sum, reset) {
+  static int estimate(List<ResetItem> resets) => resets.fold(0, (sum, reset) {
     final words = TextMetrics.wordCount(reset.transcript);
     final breaks = '\n\n'.allMatches(reset.transcript).length;
     final seconds = (words * 60 / 140 + breaks * 2).ceil();
@@ -59,8 +62,9 @@ final class AudioStudio {
   /// Records [resets] until the work or the money runs out.
   ///
   /// Finished clips always come back, even when a later one fails.
-  Future<List<Clip>> record(List<ResetItem> resets) async {
+  Future<Session> record(List<ResetItem> resets) async {
     final clips = <Clip>[];
+    SpendStop? stop;
     final breaker = CircuitBreaker();
     for (final reset in resets) {
       try {
@@ -101,6 +105,7 @@ final class AudioStudio {
           'bytes': record.bytes,
         });
       } on SpendRefused catch (refused) {
+        stop = refused.stop;
         _log.event('recording_stopped', {'reason': refused.stop});
         break;
       } on StageAborted {
@@ -112,6 +117,6 @@ final class AudioStudio {
         _log.event('take_rejected', {'id': reset.id, 'reason': 'encoder'});
       }
     }
-    return clips;
+    return (clips: clips, stop: stop);
   }
 }

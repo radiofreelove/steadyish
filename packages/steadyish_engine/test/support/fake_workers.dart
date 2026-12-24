@@ -140,6 +140,21 @@ final class FakeWorkers {
             .expectedFor(call.url),
       );
     }
+    for (final name in workers) {
+      final worker = live[name];
+      if (worker == null) continue;
+      final config =
+          (worker.metadata['assets']! as Map<String, Object?>)['config']!
+              as Map<String, Object?>;
+      if (config['not_found_handling'] != '404-page') continue;
+      return HttpReply(
+        404,
+        body: worker.files['/404.html']!,
+        url: call.url,
+        headers: HeadersFile.parse(config['_headers']! as String)
+            .expectedFor(call.url),
+      );
+    }
     return HttpReply(404, url: call.url);
   });
 }

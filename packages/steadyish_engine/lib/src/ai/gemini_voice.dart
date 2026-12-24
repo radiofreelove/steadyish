@@ -24,24 +24,33 @@ final class GeminiVoice {
       transcript.trim().replaceAll(RegExp(r'\n{2,}'), ' <long pause>\n\n');
 
   /// The most this clip can cost.
-  static int worstCaseMicroUsd(VoiceRole role, String transcript) =>
-      TtsCost.preflightMicroUsd(
-        transcriptUtf8Bytes: utf8.encode(spokenText(transcript)).length,
-        maxSeconds: role.maxClipSeconds,
-      );
+  static int worstCaseMicroUsd(
+    VoiceRole role,
+    String transcript, {
+    int? maxSeconds,
+  }) => TtsCost.preflightMicroUsd(
+    transcriptUtf8Bytes: utf8.encode(spokenText(transcript)).length,
+    maxSeconds: maxSeconds ?? role.maxClipSeconds,
+  );
 
-  /// Records [transcript] and returns a WAV file.
+  /// Records [transcript] and returns a WAV file. A test take can set a lower
+  /// [maxSeconds].
   Future<Uint8List> speak(
     VoiceRole role, {
     required String transcript,
     String stage = 'tts_render',
+    int? maxSeconds,
   }) async {
     final reply = await _guard.pay(
       PaidCall(
         kind: SpendKind.tts,
         stage: stage,
         modelId: role.modelId,
-        worstCaseMicroUsd: worstCaseMicroUsd(role, transcript),
+        worstCaseMicroUsd: worstCaseMicroUsd(
+          role,
+          transcript,
+          maxSeconds: maxSeconds,
+        ),
         dailyCallCap: role.dailyCallCap,
         url: Uri.parse(role.endpoint),
         apiKey: _apiKey,
@@ -64,7 +73,9 @@ final class GeminiVoice {
           ],
           'response_format': {'type': 'audio'},
           'generation_config': {
-            'max_output_tokens': role.maxOutputTokens,
+            'max_output_tokens': maxSeconds == null
+                ? role.maxOutputTokens
+                : TtsCost.audioTokensForSeconds(maxSeconds),
             'speech_config': [
               {'voice': role.prebuiltVoice},
             ],

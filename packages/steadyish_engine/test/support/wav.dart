@@ -17,18 +17,21 @@ Uint8List hum({required int seconds, double volume = 0.1}) {
     ..add([2, 0, 16, 0])
     ..add('data'.codeUnits)
     ..add(_le32(samples * 2));
-  final pcm = ByteData(samples * 2);
-  for (var i = 0; i < samples; i++) {
+  // Every tone below repeats after exactly one second.
+  final second = ByteData(rate * 2);
+  for (var i = 0; i < rate; i++) {
     final t = i / rate;
     final voice = sin(2 * pi * 140 * t) + 0.5 * sin(2 * pi * 420 * t);
     final burst = 0.55 + 0.45 * sin(2 * pi * 3 * t);
-    pcm.setInt16(
+    second.setInt16(
       i * 2,
       (voice * burst * volume * 20000).round(),
       Endian.little,
     );
   }
-  out.add(pcm.buffer.asUint8List());
+  for (var i = 0; i < seconds; i++) {
+    out.add(second.buffer.asUint8List());
+  }
   return out.takeBytes();
 }
 

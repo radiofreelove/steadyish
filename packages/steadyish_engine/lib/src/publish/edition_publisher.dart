@@ -9,6 +9,7 @@ import '../data/records.dart';
 import '../data/state_store.dart';
 import '../deploy/cf_direct.dart';
 import '../deploy/headers_file.dart';
+import '../deploy/live_check.dart';
 import '../http/http_call.dart';
 
 /// An edition that did not go out. The last one stays up.
@@ -42,7 +43,7 @@ final class EditionPublisher {
     required this._log,
     required this._now,
     Future<void> Function(Duration)? sleep,
-  }) : _sleep = sleep ?? Future<void>.delayed;
+  }) : _live = LiveCheck(_http, sleep: sleep);
 
   final HttpSender _http;
   final StateStore _store;
@@ -52,7 +53,7 @@ final class EditionPublisher {
   final Ed25519Signer _signer;
   final RunLog _log;
   final DateTime Function() _now;
-  final Future<void> Function(Duration) _sleep;
+  final LiveCheck _live;
 
   /// A card stays up for seven days, the day it went out included.
   static const cardDays = 7;
@@ -71,7 +72,12 @@ final class EditionPublisher {
   Future<List<Clip>> liveClips({bool skipGone = false}) async {
     final clips = <Clip>[];
     for (final record in (await _store.audio()).values) {
-      final reply = await _get(Uri.parse(record.toAsset().url), 'old clips');
+      final HttpReply reply;
+      try {
+        reply = await _http.send(HttpCall.get(Uri.parse(record.toAsset().url)));
+      } on HttpProblem catch (problem) {
+        throw PublishProblem('old clips', problem.kind.name);
+      }
       final intact = reply.ok && AudioDigest.matches(reply.body, record.sha256);
       if (intact) {
         clips.add((record: record, bytes: reply.body));
@@ -92,7 +98,7 @@ final class EditionPublisher {
 
   /// Publishes an edition with [clips], and records them once they are live.
   Future<Edition> publish(List<Clip> clips) async {
-    if (!_sameBytes(_signer.publicKey, _keyring.keys[_keyring.activeKeyId]!)) {
+    if (!sameBytes(_signer.publicKey, _keyring.keys[_keyring.activeKeyId]!)) {
       throw const PublishProblem(
         'signing key',
         'EDITION_SIGNING_KEY is not the active key in config/edition_keys.json',
@@ -133,7 +139,13 @@ final class EditionPublisher {
       headers: headers,
       notFound: NotFoundHandling.none,
     );
-    await _readBack(files, HeadersFile.parse(headers));
+    for (final file in files) {
+      await _live.expect(
+        _feed.resolve(file.path),
+        file.bytes,
+        headers: HeadersFile.parse(headers),
+      );
+    }
     await _verify(file, const WatermarkGuard(), 'read back');
 
     for (final clip in clips) {
@@ -224,44 +236,5 @@ final class EditionPublisher {
     } on EditionVerificationException catch (e) {
       throw PublishProblem(step, e.reason.wire);
     }
-  }
-
-  static const _readBackTries = 12;
-
-  /// Reads every file the way a phone would, until it is the new one.
-  Future<void> _readBack(List<AssetFile> files, HeadersFile headers) async {
-    for (final file in files) {
-      final url = _feed.resolve(file.path);
-      for (var attempt = 1; ; attempt++) {
-        final reply = await _get(url, 'read back');
-        if (reply.ok && _sameBytes(reply.body, file.bytes)) {
-          final problems = headers.problems(reply);
-          if (problems.isNotEmpty) {
-            throw PublishProblem('headers', problems.join(', '));
-          }
-          break;
-        }
-        if (attempt == _readBackTries) {
-          throw PublishProblem('read back', '${file.path} is not live');
-        }
-        await _sleep(const Duration(seconds: 5));
-      }
-    }
-  }
-
-  Future<HttpReply> _get(Uri url, String step) async {
-    try {
-      return await _http.send(HttpCall.get(url));
-    } on HttpProblem catch (problem) {
-      throw PublishProblem(step, problem.kind.name);
-    }
-  }
-
-  static bool _sameBytes(List<int> a, List<int> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
   }
 }

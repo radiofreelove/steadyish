@@ -73,7 +73,7 @@ void main() {
   test('records, encodes and measures a take', () async {
     final reset = resets.first;
     takeOf(naturalSeconds(reset));
-    final clip = (await studio().record([reset])).single;
+    final clip = (await studio().record([reset])).clips.single;
     expect(clip.record.resetId, reset.id);
     expect(clip.record.durationSeconds, naturalSeconds(reset));
     expect(clip.record.sha256, AudioDigest.sha256Hex(clip.bytes));
@@ -84,15 +84,16 @@ void main() {
 
   test('throws a cut-off take away instead of shipping it', () async {
     takeOf(8);
-    expect(await studio().record([resets.first]), isEmpty);
+    expect((await studio().record([resets.first])).clips, isEmpty);
     expect(lines, ['take_rejected id=${resets.first.id} reason=pace']);
   });
 
   test('keeps the finished clips when the money runs out', () async {
     final seconds = naturalSeconds(resets[1]);
     takeOf(seconds);
-    final clips = await studio().record(resets.take(5).toList());
-    expect(clips.length, lessThanOrEqualTo(3), reason: 'three clips a run');
+    final session = await studio().record(resets.take(5).toList());
+    expect(session.clips.length, lessThanOrEqualTo(3));
+    expect(session.stop, isNotNull);
     expect(lines.last, startsWith('recording_stopped reason='));
   });
 
@@ -102,13 +103,13 @@ void main() {
       calls++;
       return jsonReply({'error': 'x'}, status: 500);
     });
-    expect(await studio().record(resets.take(3).toList()), isEmpty);
+    expect((await studio().record(resets.take(3).toList())).clips, isEmpty);
     expect(calls, 2);
     expect(lines.last, 'recording_stopped reason=repeated_failures');
   });
 
   test('a price list for the whole job, before any call', () {
-    final estimate = studio().estimate(repo.seed.resets);
+    final estimate = AudioStudio.estimate(repo.seed.resets);
     expect(estimate, inInclusiveRange(300000, 1500000));
     expect(cloud.calls.where((c) => c.url.host.contains('google')), isEmpty);
   });
