@@ -23,6 +23,20 @@ void main() {
       );
     });
 
+    test('the store link stays empty until there is a store page', () {
+      final json = readJsonObject('config/site.json');
+      expect(json, contains('app_store_url'));
+      const url = 'https://apps.apple.com/us/app/id1';
+      expect(
+        SiteConfig.fromJson({...json, 'app_store_url': url}).appStoreUrl,
+        url,
+      );
+      expect(
+        SiteConfig.fromJson({...json, 'app_store_url': null}).appStoreUrl,
+        isNull,
+      );
+    });
+
     test('refuses a feed on another origin and an over-long store name', () {
       for (final (key, value) in [
         ('edition_feed_url', 'https://example.org/edition/v1/latest.json'),

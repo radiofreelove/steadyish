@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="fluid" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#F4F7EE"/>
+<stop offset=".16" stop-color="#C6CF57"/>
+<stop offset=".78" stop-color="#C6CF57"/>
+<stop offset="1" stop-color="#6C7720"/>
+</linearGradient>
+<clipPath id="edge"><rect width="1024" height="1024" rx="230"/></clipPath>
+</defs>
+<g clip-path="url(#edge)" stroke="#1C211A">
+<rect width="1024" height="1024" fill="#29331E" stroke="none"/>
+<rect y="222" width="1024" height="580" fill="url(#fluid)" stroke="none"/>
+<path d="M0 222H1024M0 802H1024" stroke-width="52"/>
+<path d="M290 222V802M734 222V802" stroke-width="62"/>
+<rect x="404" y="324" width="412" height="270" rx="135" fill="#F4F7EE" stroke-width="48"/>
+</g>
+</svg>

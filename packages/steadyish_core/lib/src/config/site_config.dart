@@ -36,6 +36,9 @@ final class SiteConfig {
     : appName = r.string('app_name', maxLength: 30),
       appStoreName = r.string('app_store_name', maxLength: 30),
       appStoreSubtitle = r.string('app_store_subtitle', maxLength: 30),
+      appStoreUrl = r.isNull('app_store_url')
+          ? null
+          : r.httpsUrl('app_store_url'),
       canonicalOrigin = r.httpsUrl('canonical_origin'),
       previewOrigin = r.httpsUrl('preview_origin'),
       editionFeedUrl = r.httpsUrl('edition_feed_url'),
@@ -73,6 +76,9 @@ final class SiteConfig {
 
   /// App Store subtitle.
   final String appStoreSubtitle;
+
+  /// The app's store page, or null until Apple has approved it.
+  final String? appStoreUrl;
 
   /// Website origin, without a final slash.
   final String canonicalOrigin;

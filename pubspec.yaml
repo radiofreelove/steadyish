@@ -11,9 +11,10 @@ workspace:
   - apps/steadyish_site
   - apps/steadyish_flutter
 
-# The root lists the engine so `dart run steadyish_engine <command>` works from
-# the repository root, exactly as the docs and CI write it.
+# The root lists the engine and the site so `dart run steadyish_engine <command>`
+# and `dart run steadyish_site` work from here, exactly as the docs write them.
 dev_dependencies:
   steadyish_engine: any
+  steadyish_site: any
   lints: ^6.1.0
   test: ^1.30.0
