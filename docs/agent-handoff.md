@@ -43,7 +43,7 @@ Start with "Bootstrap audio", task "Test every service once". It makes one tiny 
 ## Working rules that saved time
 
 - A check that fails on your branch and passes on `main` is about your change. Read its message before you change the check.
-- Collect small changes to the app before you push. One full Mac run takes over an hour.
+- Collect small changes to the app before you push. A full Mac run takes most of an hour, and the next push cancels it.
 - When a layout test fails, look at the picture. `tool/ios_report.py --pictures-from` gets them out of the log.
 - Write to readers the way the cards do. If a sentence sounds like a brochure, `check-sentence` often knows it.
 

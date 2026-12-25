@@ -39,6 +39,13 @@ The Google project is shared on purpose, because the account cannot create anoth
 - The dedication and the line about Chairside stay word for word in the app, on the website and in the twin.
 - House style for everything public: straight quotes, no long dashes, no exclamation marks, no emoji, active voice.
 
+## Looks
+
+- Each part of the app has its own paint: marigold, plum and brick. A paint stands for its part and is never borrowed as decoration. [The design system](docs/design-system.md) has the rules and [decision 6](docs/decisions/0006-modern-2027-design-system.md) the reasons.
+- The dock holds the three tabs and nothing else. 988 is always lit, in the tray at the top of every page and every sheet.
+- When a word does not fit, its letters get narrower first and smaller second. No word is ever cut in two, at any text size.
+- The tests hold the floors for contrast, touch and text size. Change a color until it passes, and leave the floor where it is.
+
 ## Money
 
 - Amounts are whole micro-dollars. No floating point anywhere near a budget.

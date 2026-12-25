@@ -1,6 +1,6 @@
 12 exercises for people who do not meditate. Your eyes can stay open, nobody has to know, and there is no chime.
 
-Each one works in two ways. A shape under your thumb paces your breath with silent pulses. A dry voice reads the text, and you can read it yourself.
+Each one works in two ways. A stone on the screen paces your breath with silent pulses under your thumb. A dry voice reads the text, and you can read it yourself.
 
 | When | How long | What it borrows from |
 | --- | --- | --- |
@@ -25,6 +25,6 @@ None of this treats anxiety, insomnia or depression. If a reset does nothing for
 
 ## Good to know
 
-- The pulses need an iPhone. An iPad shows the ring.
+- The pulses need an iPhone. On an iPad, follow the stone with your eyes: it rises as you breathe in and sinks as you breathe out.
 - The pulses work with the mute switch on and stop when you leave the app.
 - The voice keeps going with the screen locked. It is made by a computer, and [AI and audio](AI-and-audio-use.md) says how.

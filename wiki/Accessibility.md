@@ -7,8 +7,8 @@ Large text, strong contrast and big buttons are the normal case here, because th
 | cannot tell colors apart | puts a word and a mark next to every color |
 | use VoiceOver | names every control, and pauses the recording while VoiceOver speaks |
 | cannot hear the recording | shows every word of it |
-| get sick from motion | keeps still when your device asks for less motion |
-| have one free hand | keeps the main buttons at the bottom, on the side you choose |
+| get sick from motion | stops everything that glides when your device asks for less motion, and leaves you the words |
+| have one free hand | keeps the tabs at the bottom of a phone and moves the main buttons to the side you choose |
 | cannot hold a thumb still | lets the stone run by itself |
 
 ## What we have checked, and what we have not

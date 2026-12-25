@@ -296,7 +296,9 @@ void main() {
       'config',
       'test_vectors',
       'apps/steadyish_flutter/lib/src/generated',
+      'apps/steadyish_site/web/icon.svg',
       'apps/steadyish_site/web/styles/tokens.g.css',
+      'assets/brand',
       'ios/Steadyish/Generated',
       'ios/Steadyish/Resources/seed_edition.json',
     ];
@@ -640,8 +642,8 @@ void main() {
 
     test('finds a font that changed', () async {
       expect(
-        await problems({'assets/fonts/body/AtkinsonHyperlegibleNext.ttf': 'x'}),
-        contains('AtkinsonHyperlegibleNext.ttf'),
+        await problems({'assets/fonts/body/RadioCanada.ttf': 'x'}),
+        contains('RadioCanada.ttf'),
       );
     });
 
@@ -655,7 +657,7 @@ void main() {
     test('finds a missing notice', () async {
       expect(
         await problems({'THIRD_PARTY_NOTICES.md': 'Nothing.\n'}),
-        allOf(contains('Besley'), contains('Swift packages')),
+        allOf(contains('Anybody'), contains('Swift packages')),
       );
     });
 

@@ -6,7 +6,7 @@ Date: 2026-12-24
 
 ## Context
 
-The app has to feel right under a thumb, speak with VoiceOver, and play a recording with the screen locked. Apple's own frameworks do these things best. But the agents that build and maintain it work on Linux, and a run on a Mac takes over an hour.
+The app has to feel right under a thumb, speak with VoiceOver, and play a recording with the screen locked. Apple's own frameworks do these things best. But the agents that build and maintain it work on Linux, and a full run on a Mac takes most of an hour.
 
 ## Decision
 

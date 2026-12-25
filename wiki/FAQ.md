@@ -8,7 +8,7 @@ No. There are no ads, sponsors or purchases.
 
 ## Is there an Android app?
 
-No. All 24 programs are on [the website](https://readsteadyish.com/field-guide), which works in any browser. The resets and the texts are in the app.
+No, but [the website](https://readsteadyish.com) works in any browser. It has all 24 programs, the breathing pacer, every word of the resets and the texts.
 
 ## Why does a card say Verify on Site?
 

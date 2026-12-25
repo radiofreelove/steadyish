@@ -14,7 +14,7 @@ Steadyish is written for one tired, skeptical reader. A sentence that would make
 | --- | --- | --- |
 | Lifelines | Help exists, but you find out about it too late and learn who it turns away after the form. | Lists 24 US programs with the limits first, and checks their own pages every week. |
 | Resets | You have three minutes in a parked car and no patience for a gong. | Offers 12 short exercises based on published studies, each with a note on how weak or strong the study is. |
-| Shield | Forty people want an update, and one of them sent a PDF. | Lends you texts to send, a card for today with room for three things, and questions about anything but cancer. |
+| Shield | Forty people want an update, and one of them sent a PDF. | Lends you texts to send, a slate for today with room for two things, and questions about anything but cancer. |
 
 No part is the main one. The tabs, the space on the website and the share of the work are meant to stay even, for reasons in [decision 10](decisions/0010-equal-triad-product-architecture.md).
 

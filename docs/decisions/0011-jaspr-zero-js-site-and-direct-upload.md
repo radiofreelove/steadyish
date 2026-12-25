@@ -10,7 +10,7 @@ The website shows all 24 programs to people who do not want an app or do not hav
 
 ## Decision
 
-Jaspr renders nine pages to plain HTML and CSS with one command, `dart run steadyish_site`. There is no script, and the header `Content-Security-Policy` forbids any. The demonstration on the home page works with radio buttons, `:has()` and `details`.
+Jaspr renders nine pages to plain HTML and CSS with one command, `dart run steadyish_site`. There is no script, and the header `Content-Security-Policy` forbids any. Choosing, filtering and the breathing pacer on the front page work with radio buttons, `:has()`, `details` and CSS animations.
 
 `steadyish_engine deploy-site` uploads the files with Cloudflare's Direct Upload. It hashes each file with BLAKE3, sends what is new, and then fetches the live pages to see that each one arrived with its headers.
 
@@ -24,6 +24,6 @@ Copying the pages by hand. There are nine, and they show live data.
 
 ## Consequences
 
-Some things are harder. There is no button that copies a text, so one click selects it. The preview of the breath cannot react to a thumb.
+Some things are harder. There is no button that copies a text, so one click selects it. The pacer can be started and stopped, but it cannot pause in the middle of a breath and go on from there.
 
 The uploader is about 260 lines of our own Dart, and BLAKE3 comes from the package `hashlib`. If Cloudflare changes the upload interface, the deploy turns red and the old website stays online.

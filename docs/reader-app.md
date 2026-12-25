@@ -10,8 +10,8 @@ The app is written in Swift 6 and SwiftUI for iPhone and iPad, from iOS 17 on. I
 | `Core` | The logic that has a twin in Dart: decoding, signatures, app state, the pacer's timing, layout rules, filling in texts |
 | `Services` | Everything that touches the device: network, files, motor, sound |
 | `App` | The one model that connects the two, and the start |
-| `Theme` | Colors, type and buttons |
-| `Views` | The three parts, the dock, the stone and the five sheets |
+| `Theme` | Paint, lettering, surfaces and keys |
+| `Views` | The three parts, the open reset with its stone, the dock and the tray, and the five sheets |
 | `Resources` | The icon, Apple's privacy file and the guide that ships with the app |
 
 `Core` has no imports beyond Foundation and CryptoKit, so it can be compiled and tested without a phone. The Xcode project itself is not in the repository. XcodeGen makes it from `ios/project.yml`.
@@ -28,7 +28,11 @@ The app never asks for a notification, a location or contacts.
 
 ## What the reader sees
 
-The dock has three tabs: Lifelines, Resets and Shield. Every screen has a "988" button that opens the crisis card, which is part of the app and needs no signal. Comfort and About are in a strip on top, or next to the dock on an iPad.
+Three pages with walls of their own color: Lifelines, Resets and Shield. The dock with the three tabs floats over the bottom of a page, and on an iPad or a phone lying on its side it stands at the edge. It holds the tabs and nothing else.
+
+A small tray at the top holds 988, Comfort and About. It stays there while the page scrolls. 988 opens the crisis card, which is part of the app and needs no signal, and it is also on every sheet that lies over a page.
+
+Opening a reset puts the tabs away. The stone gets the page, the way back is at the top, and one key below the stone starts and pauses it for a free hand.
 
 What a reader saves or types is one small file on the device. [Privacy and security](privacy-and-security.md#what-stays-on-the-device) says how it is protected.
 
@@ -40,7 +44,7 @@ A simulator cannot pulse, and a build machine has no speaker. `HapticMotor` and 
 
 | Tests | What they cover |
 | --- | --- |
-| `SteadyishTests/SteadyishCoreParityTests.swift` | The shared cases from `test_vectors/`, which Dart has to pass too |
+| `SteadyishCoreParityTests.swift` and `DesignParityTests.swift` in `SteadyishTests` | The shared cases from `test_vectors/`, which Dart has to pass too |
 | The rest of `SteadyishTests` | Downloads and what gets refused, files on the device, the pacer, the player, the hardware protocols, the contents of the finished app |
 | `SteadyishUITests` | Eleven walks a reader might take, three accessibility passes over every screen, and the ten store pictures |
 
