@@ -31,7 +31,11 @@ void main() {
   test('writes the documented files and nothing else', () {
     expect(files.keys.toList()..sort(), [
       'apps/steadyish_flutter/lib/src/generated/design_tokens.g.dart',
+      'apps/steadyish_site/web/icon.svg',
       'apps/steadyish_site/web/styles/tokens.g.css',
+      'assets/brand/icon-dark.svg',
+      'assets/brand/icon-tinted.svg',
+      'assets/brand/icon.svg',
       'ios/Steadyish/Generated/SteadyishContract.swift',
       'ios/Steadyish/Resources/seed_edition.json',
       'test_vectors/audio_sha256_vectors.json',

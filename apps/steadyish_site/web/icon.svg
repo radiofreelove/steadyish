@@ -1,18 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 <defs>
-<linearGradient id="fluid" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#F4F7EE"/>
-<stop offset=".16" stop-color="#C6CF57"/>
-<stop offset=".78" stop-color="#C6CF57"/>
-<stop offset="1" stop-color="#6C7720"/>
-</linearGradient>
-<clipPath id="edge"><rect width="1024" height="1024" rx="230"/></clipPath>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#F2A51F"/><stop offset="1" stop-color="#EA9A16"/></linearGradient>
+<clipPath id="tile"><rect width="1024" height="1024" rx="230"/></clipPath>
+<path id="step-0" d="M954 467L965 599L964 665L958 717L946 760L929 798L906 831L877 859L842 883L800 902L748 919L680 932L544 948L407 960L338 960L284 954L238 943L199 927L166 905L137 878L112 844L92 804L75 754L62 689L46 558L35 426L36 361L42 308L54 265L71 227L94 194L123 166L158 143L200 123L252 106L320 93L456 77L593 65L662 65L716 71L762 82L801 98L834 120L863 148L888 181L908 222L925 271L938 336Z"/>
+<clipPath id="cut-0"><use href="#step-0"/></clipPath>
+<linearGradient id="face-0" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#A87395"/><stop offset="0.5" stop-color="#8C4C7E"/><stop offset="1" stop-color="#733B67"/></linearGradient>
+<linearGradient id="side-0" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#4C2144"/><stop offset="1" stop-color="#2A0A24"/></linearGradient>
+<linearGradient id="edge-0" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#EED7CE" stop-opacity="0.95"/><stop offset="0.5" stop-color="#EED7CE" stop-opacity="0.15"/><stop offset="1" stop-color="#EED7CE" stop-opacity="0"/></linearGradient>
+<path id="step-2" d="M854 526L850 617L844 668L833 709L819 743L800 773L778 798L752 818L721 835L685 848L643 857L591 861L498 861L405 858L353 851L311 840L276 826L245 808L220 787L199 761L182 731L169 695L160 654L155 603L155 512L159 421L165 370L176 329L190 294L209 265L231 240L257 219L288 202L324 190L366 181L418 176L511 176L604 180L656 187L698 197L733 211L764 229L789 251L810 277L827 307L840 342L849 383L854 435Z"/>
+<clipPath id="cut-2"><use href="#step-2"/></clipPath>
+<linearGradient id="face-2" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#66335C"/><stop offset="0.5" stop-color="#793E6D"/><stop offset="1" stop-color="#824A75"/></linearGradient>
+<linearGradient id="edge-2" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#EBD5CB" stop-opacity="0"/><stop offset="0.5" stop-color="#EBD5CB" stop-opacity="0.1"/><stop offset="1" stop-color="#EBD5CB" stop-opacity="0.7"/></linearGradient>
+<path id="step-4" d="M760 571L751 626L741 661L730 690L716 714L699 735L680 752L658 766L633 776L606 783L575 786L539 786L484 779L429 770L394 761L365 749L341 735L320 718L303 699L289 677L279 653L272 625L269 594L269 558L276 503L285 448L294 413L306 385L320 360L337 340L356 322L378 309L403 298L430 291L461 288L497 289L552 295L607 304L642 314L670 325L695 339L716 356L733 375L746 397L757 422L764 449L767 480L767 516Z"/>
+<clipPath id="cut-4"><use href="#step-4"/></clipPath>
+<linearGradient id="face-4" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#F5B285"/><stop offset="0.5" stop-color="#F29F6A"/><stop offset="1" stop-color="#DB8556"/></linearGradient>
+<linearGradient id="side-4" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#B85D37"/><stop offset="1" stop-color="#983A1C"/></linearGradient>
+<linearGradient id="edge-4" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#FDE4CB" stop-opacity="0.95"/><stop offset="0.5" stop-color="#FDE4CB" stop-opacity="0.15"/><stop offset="1" stop-color="#FDE4CB" stop-opacity="0"/></linearGradient>
+<path id="step-6" d="M677 604L669 629L661 648L651 664L640 678L628 690L615 699L600 706L584 711L567 714L549 714L529 712L503 707L479 699L460 691L444 681L431 671L420 658L411 645L404 630L399 614L396 596L396 578L398 557L404 531L412 506L420 487L430 471L440 457L453 446L466 436L481 429L497 424L514 421L532 421L552 423L577 429L602 436L621 445L636 454L650 465L661 477L670 491L677 506L682 522L685 539L685 558L682 578Z"/>
+<clipPath id="cut-6"><use href="#step-6"/></clipPath>
+<linearGradient id="face-6" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#FCC797"/><stop offset="0.5" stop-color="#FBBA81"/><stop offset="1" stop-color="#E19967"/></linearGradient>
+<linearGradient id="side-6" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#BB673F"/><stop offset="1" stop-color="#983A1C"/></linearGradient>
+<linearGradient id="edge-6" x1=".14" y1=".02" x2=".81" y2=".98"><stop offset="0" stop-color="#FEE8CE" stop-opacity="0.95"/><stop offset="0.5" stop-color="#FEE8CE" stop-opacity="0.15"/><stop offset="1" stop-color="#FEE8CE" stop-opacity="0"/></linearGradient>
 </defs>
-<g clip-path="url(#edge)" stroke="#1C211A">
-<rect width="1024" height="1024" fill="#29331E" stroke="none"/>
-<rect y="222" width="1024" height="580" fill="url(#fluid)" stroke="none"/>
-<path d="M0 222H1024M0 802H1024" stroke-width="52"/>
-<path d="M290 222V802M734 222V802" stroke-width="62"/>
-<rect x="404" y="324" width="412" height="270" rx="135" fill="#F4F7EE" stroke-width="48"/>
+<g clip-path="url(#tile)">
+<rect width="1024" height="1024" fill="url(#wall)"/>
+<g transform="translate(25.6 -6.11) scale(0.9728)">
+<use href="#step-0" x="20" y="72" fill="#1C0618" fill-opacity=".36"/><use href="#step-0" y="40" fill="url(#side-0)"/>
+<use href="#step-0" fill="url(#face-0)" stroke="url(#edge-0)" stroke-width="9"/>
+<g clip-path="url(#cut-2)"><use href="#step-2" fill="#1C0618"/><use href="#step-2" x="16.8" y="38" fill="url(#face-2)"/></g>
+<use href="#step-2" fill="none" stroke="url(#edge-2)" stroke-width="9"/>
+<g clip-path="url(#cut-2)"><use href="#step-4" x="20" y="72" fill="#5E1A10" fill-opacity=".5"/><use href="#step-4" y="40" fill="url(#side-4)"/></g>
+<use href="#step-4" fill="url(#face-4)" stroke="url(#edge-4)" stroke-width="9"/>
+<g clip-path="url(#cut-4)"><use href="#step-6" x="20" y="72" fill="#5E1A10" fill-opacity=".5"/><use href="#step-6" y="40" fill="url(#side-6)"/></g>
+<use href="#step-6" fill="url(#face-6)" stroke="url(#edge-6)" stroke-width="9"/>
+</g>
 </g>
 </svg>

@@ -7,6 +7,7 @@ import '../json/json_reader.dart';
 import '../seed/seed_content.dart';
 import 'css_tokens.dart';
 import 'flutter_tokens.dart';
+import 'icon_art.dart';
 import 'swift_contract.dart';
 import 'vectors.dart';
 
@@ -74,6 +75,7 @@ abstract final class Codegen {
       'apps/steadyish_flutter/lib/src/generated/design_tokens.g.dart':
           flutterTokens(inputs.tokens),
       'apps/steadyish_site/web/styles/tokens.g.css': cssTokens(inputs.tokens),
+      for (final art in IconArt.values) art.path: iconSvg(inputs.tokens, art),
       'ios/Steadyish/Generated/SteadyishContract.swift': swiftContract(inputs),
       'ios/Steadyish/Resources/seed_edition.json': prettyJson(
         seedEdition.toJson(),

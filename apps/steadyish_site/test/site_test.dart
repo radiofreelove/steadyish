@@ -165,6 +165,24 @@ void main() {
       expect(png.getUint32(20), 630);
       expect(png.getUint8(25), 2, reason: 'RGB, no transparency');
     });
+
+    test('the social card asks and answers what the front page does', () {
+      final front = documents['/']!;
+      final alt = front
+          .querySelector('meta[property="og:image:alt"]')!
+          .attributes['content']!;
+      expect(alt, startsWith(front.querySelector('h1')!.text));
+      final times = [
+        for (final time in front.querySelectorAll('.ask-keys label .time'))
+          time.querySelector('.number')!.text,
+      ];
+      expect(times, hasLength(3));
+      expect(
+        RegExp(r'\d+').allMatches(alt).map((m) => m[0]),
+        times,
+        reason: 'The numbers have changed. Draw the card again.',
+      );
+    });
   });
 
   group('every page', () {
