@@ -9,7 +9,7 @@
 | `/` | A question, three painted levels with the things themselves, and a breathing pacer that works |
 | `/field-guide` | All 24 programs with their limits and labels, and the cards of the Weekly Drop |
 | `/methodology` | How a card gets made, all 56 rules, the models and the limits, and the score of the trial run |
-| `/about` | Who it is for, who writes it, the dedication |
+| `/about` | Who it is for, what it leaves out and who pays for it |
 | `/corrections` | What we got wrong, newest first |
 | `/accessibility` | What a reader can count on, and what nobody has tested yet |
 | `/privacy` | What is fetched and what is stored |

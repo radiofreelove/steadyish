@@ -181,28 +181,20 @@ final class SheetFrame extends StatelessWidget {
       ),
       _link(UiText.writeUs.text, 'mailto:editorial@readsteadyish.com'),
     ]),
-    const Board(
-      role: SurfaceRole.block,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.tight,
-        children: [
-          Words(
-            AppCopy.dedicationHeader,
-            style: TypeStyles.label,
-            ink: Ink.accent,
-            isHeading: true,
-          ),
-          Words(AppCopy.dedicationBody, style: TypeStyles.lead),
-        ],
-      ),
-    ),
     const Words(AppCopy.companionNod),
     KeyRow(
       main: _link(UiText.visitChairside.text, 'https://readchairside.com/'),
     ),
     const Words(AppCopy.disclaimer, style: TypeStyles.note, ink: Ink.soft),
     Words(UiText.fontCredit.text, style: TypeStyles.note, ink: Ink.soft),
+    // Small print, below everything else.
+    const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Words(AppCopy.dedicationHeader, style: TypeStyles.note, ink: Ink.soft),
+        Words(AppCopy.dedicationBody, style: TypeStyles.note, ink: Ink.soft),
+      ],
+    ),
   ];
 
   // ----------------------------------------------------------------- crisis

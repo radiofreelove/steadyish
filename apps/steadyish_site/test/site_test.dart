@@ -534,19 +534,24 @@ void main() {
       expect(page.body!.text, contains('has not run yet'));
     });
 
-    test('about carries the dedication and the companion', () {
-      final about = documents['/about']!.body!.text;
-      expect(about, contains(AppCopy.dedicationHeader));
-      expect(about, contains(AppCopy.dedicationBody));
-      expect(about, contains('Chairside'));
+    test('about points to the companion and ends on a quiet note', () {
+      final about = documents['/about']!;
+      expect(about.body!.text, contains('Chairside'));
       expect(
-        documents['/about']!.querySelector(
-          'a[href="https://readchairside.com"]',
-        ),
+        about.querySelector('a[href="https://readchairside.com"]'),
         isNotNull,
       );
-      // The dedication is a quiet note, so it stays off the front page.
-      expect(documents['/']!.body!.text, isNot(contains('Amanda')));
+      final note = about.querySelector('main .quiet-note')!;
+      expect(
+        [for (final line in note.children) (line.localName, line.text.trim())],
+        [('p', AppCopy.dedicationHeader), ('p', AppCopy.dedicationBody)],
+      );
+      expect(note.parent!.children.last, note);
+      for (final MapEntry(key: route, value: page) in documents.entries) {
+        if (route != '/about') {
+          expect(page.body!.text, isNot(contains(AppCopy.dedicationBody)));
+        }
+      }
     });
 
     test('support puts people first, with links a phone can use', () {

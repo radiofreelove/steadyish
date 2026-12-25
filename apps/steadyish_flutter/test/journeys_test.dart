@@ -2,9 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 import 'package:steadyish_flutter/src/controls.dart';
+import 'package:steadyish_flutter/src/generated/design_tokens.g.dart';
 import 'package:steadyish_flutter/src/lettering.dart';
 import 'package:steadyish_flutter/src/lifelines_tab.dart';
 import 'package:steadyish_flutter/src/pocket_stone.dart';
+import 'package:steadyish_flutter/src/surfaces.dart';
 import 'package:steadyish_flutter/steadyish_flutter.dart';
 
 import 'support/repo.dart';
@@ -242,19 +244,43 @@ void main() {
     }
   });
 
-  testWidgets('names Amanda, Chairside and the limits of all this', (
-    tester,
-  ) async {
+  testWidgets('names Chairside and the limits of all this', (tester) async {
     final stage = await Stage.open(tester, state: const AppState());
     await stage.press(UiText.about.text);
     for (final line in [
-      AppCopy.dedicationHeader,
-      AppCopy.dedicationBody,
       AppCopy.companionNod,
       AppCopy.disclaimer,
       UiText.aboutCare.text,
     ]) {
       expect(find.text(line), findsOneWidget);
+    }
+  });
+
+  testWidgets('ends the About sheet on a quiet note', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.press(UiText.about.text);
+    final lines = tester
+        .widgetList<Words>(
+          find.descendant(
+            of: find.byType(SingleChildScrollView).last,
+            matching: find.byType(Words),
+          ),
+        )
+        .toList();
+    final note = lines.sublist(lines.length - 2);
+    expect(
+      [for (final line in note) line.text],
+      [AppCopy.dedicationHeader, AppCopy.dedicationBody],
+    );
+    // Small print like the lines before it, straight on the wall.
+    for (final line in note) {
+      expect(line.style, TypeStyles.note);
+      expect(line.ink, Ink.soft);
+      expect(line.isHeading, isFalse);
+      expect(
+        find.ancestor(of: find.text(line.text), matching: find.byType(Board)),
+        findsNothing,
+      );
     }
   });
 

@@ -1760,12 +1760,12 @@ a:hover {
   margin-top: 0.25rem;
 }
 
-.dedication > h2 {
-  font-size: var(--type-card-size);
-}
-
-.dedication p {
+/* Small print, below everything else on the page. */
+.quiet-note {
+  max-width: 26rem;
+  margin-top: clamp(3rem, 2rem + 4cqi, 5.5rem);
   color: var(--field-soft);
+  font-size: var(--type-note-size);
 }
 
 /* All 56, across the whole wall. */

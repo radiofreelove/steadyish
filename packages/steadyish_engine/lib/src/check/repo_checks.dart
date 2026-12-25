@@ -476,9 +476,9 @@ Future<List<String>> _codegenParity(RepoTree tree) async => [
           .under(folder, suffix)
           .any((path) => tree.text(path).contains('AppCopy.$name')))
         '$folder does not show AppCopy.$name.',
-  for (final words in ['For Amanda', 'readchairside.com'])
-    if (!tree.has('README.md') || !tree.text('README.md').contains(words))
-      'README.md does not say "$words".',
+  if (!tree.has('README.md') ||
+      !tree.text('README.md').contains('readchairside.com'))
+    'README.md does not say "readchairside.com".',
 ];
 
 // 7. Numbers in the docs match the config.

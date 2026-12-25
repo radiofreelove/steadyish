@@ -29,15 +29,11 @@ No part is the main one. The tabs, the space on the website and the share of the
 
 ## Two lines that stay word for word
 
-The dedication closes the About page, the app's About sheet and the README:
-
-> For Amanda, and for everyone sitting in the second chair trying to hold the whole house together.
-
-The other line points to a sibling project:
+One is the small print at the end of the About page and of the app's About sheet. The other points to a sibling project:
 
 > Looking for plain-language cancer research updates instead? Visit our companion project, Chairside, at readchairside.com.
 
-Both live in `packages/steadyish_core/lib/src/design/app_copy.dart`. Rule 55 refuses an edition when they change, and a check looks for them on the website, in the app and in the twin. The dedication names a real person, and the repository says nothing more about her on purpose. Please do not ask, guess or add to it.
+Both live in `packages/steadyish_core/lib/src/design/app_copy.dart`. Rule 55 refuses an edition when they change, and a check looks for them on the website, in the app and in the twin.
 
 ## Where to go next
 

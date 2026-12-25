@@ -38,7 +38,6 @@ Think about these before the first post, the first mention or the first link:
 - The commit history, with every name and time in it
 - The owner's name in the license and in the store, where Apple shows the name of the account's holder
 - Every issue and every answer. Personal and health information does not belong there, and each form says so.
-- The dedication. It was chosen to say little.
 
 ## The first week
 
