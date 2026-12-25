@@ -2,6 +2,7 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import '../components/marks.dart';
 import '../markup.dart';
 import '../site_inputs.dart';
 import '../site_page.dart';
@@ -18,16 +19,15 @@ SitePage methodologyPage(SiteInputs inputs) {
     description:
         'Where the weekly cards come from, all ${RuleId.values.length} rules '
         'they must pass, which AI models do what, and what it all costs.',
-    body: [
-      h1([t('How things get checked')]),
+    body: wall([
+      const PaintedTitle(['How things', 'get checked'], paint: 'checked'),
       para(
         'An AI model writes a first draft. Plain code and two models from '
         'other companies then look for reasons to throw it out. Whatever is '
         'left gets signed and published, and a person can pull any card.',
         classes: 'lead',
       ),
-      section([
-        h2([t('Where a card starts')]),
+      part('Where a card starts', [
         para(
           'With something public that you can open yourself. Right now that '
           'means ${_list(sources)}, plus the pages of the programs in the '
@@ -39,8 +39,7 @@ SitePage methodologyPage(SiteInputs inputs) {
           'studies we already cite.',
         ),
       ]),
-      section([
-        h2([t('What Open means')]),
+      part('What Open means', [
         para(
           'Once a week a program visits the site of everything in the field '
           'guide. An entry is marked Open only when the program\'s own page '
@@ -51,8 +50,7 @@ SitePage methodologyPage(SiteInputs inputs) {
           'guide](/field-guide#statuses).',
         ),
       ]),
-      section([
-        h2([t('Two auditors from other companies')]),
+      part('Two auditors from other companies', [
         para(
           'Google\'s model writes, so Google\'s model does not get to grade. '
           'Quotes, numbers and eligibility go to '
@@ -71,21 +69,22 @@ SitePage methodologyPage(SiteInputs inputs) {
       ]),
       section([
         h2([t('The ${RuleId.values.length} rules')]),
-        para(
-          'These are ordinary code, so they give the same answer on a Friday '
-          'afternoon as on a Monday morning. Texts that turn down a bad pitch '
-          'are excused from the tone rules, because they have to be able to '
-          'name the miracle berry.',
-          classes: 'rules-lead',
-        ),
+        div([
+          para(
+            'These are ordinary code, so they give the same answer on a Friday '
+            'afternoon as on a Monday morning. Texts that turn down a bad '
+            'pitch are excused from the tone rules, because they have to be '
+            'able to name the miracle berry.',
+          ),
+        ], classes: 'part-body'),
         div(
           [for (final group in RuleGroup.values) ..._ruleGroup(group)],
           id: 'rules',
+          classes: 'rules',
           attributes: const {'data-quoted': ''},
         ),
-      ]),
-      section([
-        h2([t('The signature')]),
+      ], classes: 'part'),
+      part('The signature', [
         para(
           'Each edition is signed with a private key before it goes out. The '
           'app carries the matching public key and refuses a file that was '
@@ -93,16 +92,14 @@ SitePage methodologyPage(SiteInputs inputs) {
           'recording has to match its fingerprint before it plays.',
         ),
       ]),
-      section([
-        h2([t('The voice')]),
+      part('The voice', [
         para(
           'The spoken resets come from ${models.voice.modelId}, Google\'s '
           'text-to-speech model. It is a computer reading a script we wrote. '
           'Every word is printed under the play button.',
         ),
       ]),
-      section([
-        h2([t('What the AI gets to see')]),
+      part('What the AI gets to see', [
         para(
           'Public articles and our own scripts. Nothing you type, save or play '
           'goes to an AI model, because it never leaves your device.',
@@ -114,8 +111,7 @@ SitePage methodologyPage(SiteInputs inputs) {
           'our homework.',
         ),
       ]),
-      section([
-        h2([t('What it costs, and where it stops')]),
+      part('What it costs, and where it stops', [
         para(
           'Before each request, code writes the highest possible price into a '
           'ledger. If that would cross a limit, or the ledger cannot be '
@@ -142,16 +138,14 @@ SitePage methodologyPage(SiteInputs inputs) {
           ]),
         ]),
       ]),
-      section([
-        h2([t('Trial run')]),
+      part('Trial run', [
         para(
           'Before any card goes out, a person reads fifteen of them and '
           'listens to every recording. That trial has not run yet. The score '
           'will be printed here, whatever it is.',
         ),
       ], id: 'trial'),
-      section([
-        h2([t('Who wrote what')]),
+      part('Who wrote what', [
         para(
           'The first programs, resets and texts were written with Claude, an '
           'AI model made by Anthropic, and checked against public sources on '
@@ -161,7 +155,7 @@ SitePage methodologyPage(SiteInputs inputs) {
           '[public](${inputs.site.repositoryUrl}).',
         ),
       ]),
-    ],
+    ]),
   );
 }
 

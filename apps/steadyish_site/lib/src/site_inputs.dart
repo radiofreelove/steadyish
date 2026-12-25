@@ -67,9 +67,9 @@ final class SiteInputs {
       css: file('$web/styles/site.css').readAsStringSync(),
       assets: {
         for (final name in const [
-          'display/Besley-Display',
-          'body/AtkinsonHyperlegibleNext',
-          'mono/AtkinsonHyperlegibleMono',
+          'display/Anybody',
+          'body/RadioCanada',
+          'mono/MartianMono',
         ])
           'fonts/${name.split('/').last}.woff2': file(
             'assets/fonts/$name.woff2',

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:jaspr/server.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import 'breath.dart';
 import 'pages/about.dart';
 import 'pages/accessibility.dart';
 import 'pages/corrections.dart';
@@ -74,36 +75,7 @@ final class _NoOutput implements Stdout {
 }
 
 String _stylesheet(SiteInputs inputs) =>
-    '${inputs.tokenCss}\n${_breathCss(inputs.seed.resets.first.hapticPattern)}'
-    '\n${inputs.css}';
-
-/// Times the breath preview from the same numbers as the app.
-String _breathCss(HapticPattern breath) {
-  String percent(int ms) =>
-      '${(ms * 100 / breath.cycleMs).toStringAsFixed(2)}%';
-  final more = breath.inhaleMs;
-  final out = more + breath.topUpInhaleMs;
-  final rest = out + breath.exhaleMs;
-  String word(String name, int from, int to) =>
-      '@keyframes word-$name {\n'
-      '  0% { opacity: ${from == 0 ? 1 : 0}; }\n'
-      '${from == 0 ? '' : '  ${percent(from)} { opacity: 1; }\n'}'
-      '${to == breath.cycleMs ? '' : '  ${percent(to)} { opacity: 0; }\n'}'
-      '}\n\n';
-  return '/* Written from the first reset in config/resets_seed.json. */\n'
-      ':root {\n'
-      '  --breath: ${breath.cycleMs}ms;\n'
-      '  --breaths: ${breath.cycles};\n'
-      '}\n\n'
-      '@keyframes press {\n'
-      '  0% { transform: none; }\n'
-      '  ${percent(more)} { transform: scale(1.05); }\n'
-      '  ${percent(out)} { transform: scale(1.08); }\n'
-      '  ${percent(rest)}, 100% { transform: none; }\n'
-      '}\n\n'
-      '${word('in', 0, more)}${word('more', more, out)}'
-      '${word('out', out, rest)}${word('rest', rest, breath.cycleMs)}';
-}
+    '${inputs.tokenCss}\n${inputs.css}\n${breathCss(inputs.edition.resets)}';
 
 String _sitemap(List<SitePage> pages, SiteInputs inputs) {
   final out = StringBuffer(

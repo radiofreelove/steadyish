@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show gzip;
 import 'dart:typed_data';
 
 import 'package:html/dom.dart';
@@ -46,11 +47,26 @@ final news = WeeklyDropItem.fromReader(
   }, 'card'),
 );
 
+/// Two made-up mistakes, the older one first.
+const mistakes = [
+  Correction(
+    on: '2027-02-01',
+    title: 'A wrong age limit',
+    detail: 'We said 40. The page says 45.',
+  ),
+  Correction(
+    on: '2027-03-01',
+    title: 'A closed fund',
+    detail: 'We called it open for two days after it closed.',
+  ),
+];
+
 void main() {
   late SiteInputs inputs;
   late Map<String, Uint8List> files;
   late Map<String, Document> documents;
   late Document guideWithNews;
+  late Document correctionsWithMistakes;
 
   String text(String path) => utf8.decode(files[path]!);
 
@@ -61,15 +77,18 @@ void main() {
       for (final MapEntry(key: route, value: path) in pages.entries)
         route: parse(text(path)),
     };
-    final withNews = await buildSite(
-      inputs.withEdition(
-        inputs.seed.toEdition(
-          publishedAt: DateTime.utc(2027, 1, 19),
-          weeklyDrop: [news],
-        ),
-      ),
+    final later = await buildSite(
+      inputs
+          .withEdition(
+            inputs.seed.toEdition(
+              publishedAt: DateTime.utc(2027, 1, 19),
+              weeklyDrop: [news],
+            ),
+          )
+          .withCorrections(mistakes),
     );
-    guideWithNews = parse(utf8.decode(withNews['field-guide.html']!));
+    guideWithNews = parse(utf8.decode(later['field-guide.html']!));
+    correctionsWithMistakes = parse(utf8.decode(later['corrections.html']!));
   });
 
   /// Runs [body] once for every page, naming the page in a failure.
@@ -86,9 +105,9 @@ void main() {
         unorderedEquals([
           ...pages.values,
           css,
-          'fonts/Besley-Display.woff2',
-          'fonts/AtkinsonHyperlegibleNext.woff2',
-          'fonts/AtkinsonHyperlegibleMono.woff2',
+          'fonts/Anybody.woff2',
+          'fonts/RadioCanada.woff2',
+          'fonts/MartianMono.woff2',
           'icon.svg',
           'apple-touch-icon.png',
           'social-card.png',
@@ -107,12 +126,13 @@ void main() {
       }
     });
 
-    test('pages stay light', () {
+    test('pages travel light', () {
+      int sent(String path) => gzip.encode(files[path]!).length;
       for (final path in pages.values) {
-        expect(files[path]!.length, lessThan(140 * 1024), reason: path);
+        expect(sent(path), lessThan(30 * 1024), reason: path);
       }
-      final css = files.entries.singleWhere((e) => e.key.endsWith('.css'));
-      expect(css.value.length, lessThan(60 * 1024));
+      final css = files.keys.singleWhere((path) => path.endsWith('.css'));
+      expect(sent(css), lessThan(18 * 1024));
     });
 
     test('the sitemap lists every page but the error page', () {
@@ -158,6 +178,46 @@ void main() {
         }
       }
       expect(page.outerHtml.toLowerCase(), isNot(contains('javascript:')));
+    });
+
+    onEveryPage('paints its title, and colors the browser to match the wall', (
+      route,
+      page,
+    ) {
+      final title = page.querySelector('h1.painted')!;
+      expect(title.text, isNot(matches(RegExp(r'^ | $|  |\n'))), reason: route);
+      final zone = switch (route) {
+        '/' || '/field-guide' => PaintZone.lifelines,
+        _ => PaintZone.house,
+      };
+      for (final (scheme, palette) in [
+        ('light', PaletteId.daylight),
+        ('dark', PaletteId.evening),
+      ]) {
+        final bar = page.querySelector(
+          'meta[name=theme-color][media="(prefers-color-scheme: $scheme)"]',
+        )!;
+        expect(
+          bar.attributes['content'],
+          inputs.tokens.palettes[palette]!.zones[zone]!.field.fill.hex,
+          reason: route,
+        );
+      }
+    });
+
+    onEveryPage('starts with one choice made in every group', (route, page) {
+      final radios = page.querySelectorAll('input[type=radio]');
+      for (final group in {for (final r in radios) r.attributes['name']}) {
+        expect(
+          radios.where(
+            (radio) =>
+                radio.attributes['name'] == group &&
+                radio.attributes.containsKey('checked'),
+          ),
+          hasLength(1),
+          reason: '$route $group',
+        );
+      }
     });
 
     onEveryPage('has one h1 and no skipped heading', (route, page) {
@@ -486,93 +546,283 @@ void main() {
       );
     });
 
-    test('corrections are listed, newest first', () async {
+    test('corrections are listed, newest first', () {
       expect(documents['/corrections']!.body!.text, contains('Nothing yet'));
-      final corrected = inputs.withCorrections([
-        const Correction(
-          on: '2027-02-01',
-          title: 'A wrong age limit',
-          detail: 'We said 40. The page says 45.',
-        ),
-        const Correction(
-          on: '2027-03-01',
-          title: 'A closed fund',
-          detail: 'We called it open for two days after it closed.',
-        ),
-      ]);
-      final page = parse(
-        utf8.decode((await buildSite(corrected))['corrections.html']!),
-      );
+      final page = correctionsWithMistakes;
       final titles = page.querySelectorAll('article h2').map((h) => h.text);
       expect(titles, ['A closed fund', 'A wrong age limit']);
       expect(page.body!.text, contains('March 1, 2027'));
     });
   });
 
-  test('the front page only offers the app once there is a store page', () {
-    final note = documents['/']!.querySelector('.app-note')!;
-    if (inputs.site.appStoreUrl case final url?) {
-      expect(note.querySelector('a')!.attributes['href'], url);
-    } else {
-      expect(note.text, contains('not in the App Store yet'));
-      expect(note.querySelector('a'), isNull);
-    }
-  });
+  group('the front page', () {
+    late Element front;
+    late String css;
+    setUp(() {
+      front = documents['/']!.querySelector('main')!;
+      css = text(files.keys.singleWhere((p) => p.endsWith('.css')));
+    });
 
-  group('the device studio', () {
-    late Element studio;
-    setUp(() => studio = documents['/']!.querySelector('.studio')!);
+    List<Element> choices(String name) =>
+        front.querySelectorAll('input[type=radio][name=$name]');
 
-    test('switches tabs and light with real radio buttons', () {
-      final tabs = studio.querySelectorAll('input[name=tab]');
-      expect(tabs.map((t) => t.id), [
-        'tab-lifelines',
-        'tab-resets',
-        'tab-shield',
+    test('asks for a minute and answers with something real', () {
+      final edition = inputs.edition;
+      final times = choices('ask');
+      expect(times.map((t) => t.id), [
+        'ask-lifelines',
+        'ask-resets',
+        'ask-shield',
       ]);
-      expect(studio.querySelectorAll('input[name=light]').map((t) => t.id), [
+      expect(times.map((t) => t.classes), [
+        contains('paint-lifelines'),
+        contains('paint-resets'),
+        contains('paint-shield'),
+      ]);
+      final minutes = [for (final p in edition.lifelines) p.applyMinutes]
+        ..sort();
+      final program = edition.lifelines.firstWhere(
+        (p) => p.applyMinutes == minutes.first,
+      );
+      final [first, second, third] = front.querySelectorAll('.answer');
+      expect(first.text, contains(program.name));
+      expect(first.text, contains(program.theCatch));
+      expect(
+        edition.resets.map((r) => r.title),
+        contains(second.querySelector('h2')!.text),
+      );
+      expect(
+        edition.shieldScripts.map((s) => s.body),
+        contains(third.querySelector('.message')!.text),
+      );
+    });
+
+    test('lists every program under its minutes, with the catch', () {
+      final programs = inputs.edition.lifelines;
+      expect(choices('program'), hasLength(programs.length));
+      final floors = front.querySelectorAll('.floor');
+      final minutes = [
+        for (final floor in floors)
+          int.parse(floor.querySelector('.number')!.text),
+      ];
+      expect(
+        minutes,
+        {for (final p in programs) p.applyMinutes}.toList()..sort(),
+      );
+      for (final (i, floor) in floors.indexed) {
+        expect(
+          floor.querySelectorAll('input + label').map((label) => label.text),
+          [
+            for (final p in programs)
+              if (p.applyMinutes == minutes[i]) p.name,
+          ],
+        );
+      }
+      for (final program in programs) {
+        final card = front
+            .querySelector('#program-${program.id}')!
+            .nextElementSibling!
+            .nextElementSibling!;
+        for (final words in [
+          program.name,
+          program.tagline,
+          program.theCatch,
+          program.whoReallyQualifies,
+          program.liveStatus.label,
+        ]) {
+          expect(card.text, contains(words), reason: program.id);
+        }
+        expect(
+          card.querySelector('a[href="/field-guide#${program.id}"]'),
+          isNotNull,
+        );
+        expect(card.querySelector('a[href="${program.url}"]'), isNotNull);
+      }
+    });
+
+    test('draws the stone the apps draw', () {
+      final outlines = front.querySelectorAll('.stone defs > path');
+      expect(outlines, hasLength(StoneShape.steps));
+      for (final (index, outline) in outlines.indexed) {
+        final numbers = [
+          for (final m in RegExp(
+            r'-?\d+(\.\d+)?',
+          ).allMatches(outline.attributes['d']!))
+            double.parse(m[0]!) / 1000,
+        ];
+        final step = StoneShape.step(index, thumbSide: ThumbSide.right);
+        final points = step.outline(numbers.length ~/ 2);
+        expect(points.length, greaterThan(60));
+        for (final (i, (x, y)) in points.indexed) {
+          expect(numbers[2 * i], closeTo(x, 0.001), reason: '$index $i');
+          expect(numbers[2 * i + 1], closeTo(y, 0.001), reason: '$index $i');
+        }
+      }
+    });
+
+    test('moves the stone in the rhythm of the chosen moment', () {
+      final resets = inputs.edition.resets;
+      expect(choices('moment'), hasLength(resets.length));
+      for (final reset in resets) {
+        final pattern = reset.hapticPattern;
+        final rhythm = [
+          'breath',
+          pattern.inhaleMs,
+          pattern.topUpInhaleMs,
+          pattern.exhaleMs,
+          pattern.pauseMs,
+        ].join('-');
+        expect(
+          front.querySelector('#moment-${reset.id}')!.classes,
+          containsAll([rhythm, 'times-${pattern.cycles}']),
+        );
+        expect(css, contains('--breath: ${pattern.cycleMs}ms'));
+        expect(css, contains('--breaths: ${pattern.cycles}'));
+
+        // The keyframes say what the pacer in the apps says at the same time.
+        final frames = RegExp(
+          '@keyframes $rhythm \\{\n(.*?)\n\\}',
+          dotAll: true,
+        ).firstMatch(css)![1]!;
+        final full = {
+          for (final m in RegExp(
+            r'([\d.]+)% \{[^}]*--full: ([\d.]+)',
+          ).allMatches(frames))
+            double.parse(m[1]!): double.parse(m[2]!),
+        };
+        final word = {
+          for (final m in RegExp(
+            r'([\d.]+)% \{[^}]*--word: (\d)',
+          ).allMatches(frames))
+            double.parse(m[1]!): int.parse(m[2]!),
+        };
+        for (var ms = 0; ms < pattern.cycleMs; ms += 250) {
+          final frame = PacerFrame.at(pattern, ms);
+          final percent = ms * 100 / pattern.cycleMs;
+          expect(
+            word.entries.lastWhere((e) => e.key <= percent + 0.001).value,
+            frame.phase.index,
+            reason: '$rhythm at $ms',
+          );
+          final from = full.entries.lastWhere((e) => e.key <= percent + 0.001);
+          final to = full.entries.firstWhere(
+            (e) => e.key > percent + 0.001,
+            orElse: () => from,
+          );
+          final way = to.key == from.key
+              ? 0.0
+              : (percent - from.key) / (to.key - from.key);
+          final eased = way * way * (3 - 2 * way);
+          expect(
+            from.value + (to.value - from.value) * eased,
+            closeTo(frame.fullnessMilli / 1000, 0.004),
+            reason: '$rhythm at $ms',
+          );
+        }
+      }
+      expect(css, contains('cubic-bezier(0.3333, 0, 0.6667, 1)'));
+    });
+
+    test('the key under the stone has a word for each state', () {
+      final key = front.querySelector('label.stage-key')!;
+      expect(key.attributes['for'], 'breathe');
+      String words(String name) => key.querySelector('.when-$name')!.text;
+      expect(words('off').trim(), UiText.startPacer.text);
+      expect(words('on'), 'Stop');
+      expect(words('done'), 'Back to the start');
+    });
+
+    test('writes out what a moment says, and how to breathe', () {
+      for (final reset in inputs.edition.resets) {
+        final card = front.querySelector('#reset-${reset.id}')!;
+        expect(
+          css,
+          contains('#moment-${reset.id}:checked) #reset-${reset.id}'),
+        );
+        for (final words in [
+          reset.title,
+          reset.subtitle,
+          reset.skepticNote,
+          ...reset.paragraphs,
+        ]) {
+          expect(card.text, contains(words), reason: reset.id);
+        }
+        expect(card.querySelector('a[href="${reset.citationUrl}"]'), isNotNull);
+      }
+      expect(
+        front.querySelector('#reset-parked-car-before-clinic')!.text,
+        contains(
+          'In for 2 seconds, a little more for 1, out for 6, rest for 1.',
+        ),
+      );
+      expect(
+        front.querySelector('#reset-before-sleep')!.text,
+        contains('In for 3.5 seconds, out for 7, rest for 1.5.'),
+      );
+    });
+
+    test('shows all the texts by what they are for, blanks marked', () {
+      final scripts = inputs.edition.shieldScripts;
+      expect(choices('kind').map((kind) => kind.nextElementSibling!.text), [
+        for (final kind in ScriptCategory.values) kind.label,
+      ]);
+      final messages = front.querySelectorAll('#shield .message');
+      expect(messages.map((message) => message.text), [
+        for (final kind in ScriptCategory.values)
+          for (final script in scripts)
+            if (script.category == kind) script.body,
+      ]);
+      for (final message in messages) {
+        expect(message.querySelectorAll('.blank').map((blank) => blank.text), [
+          for (final m in RegExp(r'\[\w+\]').allMatches(message.text)) m[0],
+        ]);
+      }
+    });
+
+    test('leads from each prompt to the next, all the way round', () {
+      final prompts = inputs.edition.stillUsPrompts;
+      final ids = [for (final prompt in prompts) 'prompt-${prompt.id}'];
+      expect(choices('prompt').map((prompt) => prompt.id), ids);
+      for (final (i, prompt) in prompts.indexed) {
+        final radio = front.querySelector('#${ids[i]}')!;
+        final card = radio.nextElementSibling!;
+        final title = documents['/']!.getElementById(
+          radio.attributes['aria-labelledby']!,
+        )!;
+        expect(title.text, prompt.title);
+        expect(card.contains(title), isTrue);
+        expect(card.text, contains(prompt.body));
+        expect(
+          card.querySelector('label')!.attributes['for'],
+          ids[(i + 1) % ids.length],
+        );
+      }
+    });
+
+    test('switches between daylight and evening, and starts with yours', () {
+      final lights = choices('light');
+      expect(lights.map((light) => light.id), [
+        'light-device',
         'light-daylight',
         'light-evening',
       ]);
-      for (final name in ['tab', 'light']) {
+      expect(lights.first.attributes, contains('checked'));
+      for (final (id, scheme) in [('daylight', 'light'), ('evening', 'dark')]) {
         expect(
-          studio.querySelectorAll('input[name=$name][checked]'),
-          hasLength(1),
+          css.replaceAll(RegExp(r'\s+'), ' '),
+          contains(':root:has(#light-$id:checked) { color-scheme: $scheme; }'),
         );
       }
     });
 
-    test('shows real entries, scripts and prompts', () {
-      final seed = inputs.edition;
-      expect(
-        studio.querySelectorAll('.panel-lifelines .entry').length,
-        greaterThanOrEqualTo(3),
-      );
-      for (final script in studio.querySelectorAll('.script-text')) {
-        expect(
-          seed.shieldScripts.map((s) => s.body),
-          contains(script.text.trim()),
-        );
+    test('only offers the app once there is a store page', () {
+      final note = front.querySelector('.app-note')!;
+      if (inputs.site.appStoreUrl case final url?) {
+        expect(note.querySelector('a')!.attributes['href'], url);
+      } else {
+        expect(note.text, contains('not in the App Store yet'));
+        expect(note.querySelector('a'), isNull);
       }
-      expect(studio.querySelectorAll('.script-text'), hasLength(4));
-      for (final prompt in studio.querySelectorAll('.prompt-text')) {
-        expect(
-          seed.stillUsPrompts.map((p) => p.body),
-          contains(prompt.text.trim()),
-        );
-      }
-      expect(studio.querySelectorAll('.prompt-text'), hasLength(3));
-    });
-
-    test('the breath preview keeps time with the app', () {
-      final reset = inputs.edition.resets.first;
-      final css = text(files.keys.singleWhere((p) => p.endsWith('.css')));
-      final p = reset.hapticPattern;
-      expect(css, contains('--breath: ${p.cycleMs}ms'));
-      expect(css, contains('--breaths: ${p.cycles}'));
-      final steps = studio.querySelector('.panel-resets')!.text;
-      expect(steps, contains('In for 2 seconds'));
-      expect(steps, contains('out for 6'));
     });
   });
 
@@ -603,36 +853,63 @@ void main() {
 
     test('styles every class in the pages, and no other', () {
       final used = <String>{
-        for (final page in [...documents.values, guideWithNews])
+        for (final page in [
+          ...documents.values,
+          guideWithNews,
+          correctionsWithMistakes,
+        ])
           for (final element in page.querySelectorAll('[class]'))
             ...element.classes,
       };
-      final styled = {
-        for (final m in RegExp(
-          r'\.(-?[a-z][a-z0-9-]*)',
-        ).allMatches(authored.replaceAll(RegExp(r'url\([^)]*\)'), '')))
+      Set<String> styledIn(String css) => {
+        for (final m in RegExp(r'\.(-?[a-z][a-z0-9-]*)').allMatches(
+          css
+              .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
+              .replaceAll(RegExp(r'url\([^)]*\)'), ''),
+        ))
           m[1]!,
       };
-      expect(used.difference(styled), isEmpty, reason: 'classes without CSS');
-      expect(styled.difference(used), isEmpty, reason: 'CSS without classes');
+      expect(
+        used.difference(styledIn(css)),
+        isEmpty,
+        reason: 'classes without CSS',
+      );
+      expect(
+        styledIn(authored).difference(used),
+        isEmpty,
+        reason: 'CSS without classes',
+      );
     });
 
-    test('nothing moves for people who asked for less motion', () {
-      final safe = RegExp(
-        r'@media \(prefers-reduced-motion: no-preference\) \{',
+    test('with less motion the words keep time and the stone holds still', () {
+      final calm = _withoutBlocks(
+        authored,
+        '@media (prefers-reduced-motion: no-preference) {',
       );
-      var depth = 0;
-      var inSafe = false;
-      for (final line in const LineSplitter().convert(authored)) {
-        if (depth == 0) inSafe = safe.hasMatch(line);
-        if (!inSafe) {
-          expect(
-            line,
-            isNot(matches(RegExp(r'^\s*(animation|transition)[a-z-]*:'))),
-          );
-        }
-        depth += '{'.allMatches(line).length - '}'.allMatches(line).length;
-      }
+      final moving = [
+        for (final rule in RegExp(r'([^{}]+)\{([^{}]*)\}').allMatches(calm))
+          if (RegExp(r'\b(animation|transition)[a-z-]*:').hasMatch(rule[2]!))
+            rule[1]!.trim(),
+      ];
+      expect(moving, [
+        '.bench:has(#breathe:checked) :is(.sign, .words)',
+        '.bench:has(#breathe:checked) .breaths::after',
+        '.bench:has(#breathe:checked) .when-on',
+        '.bench:has(#breathe:checked) .when-done',
+      ]);
+      expect(authored, contains('.bench:has(#breathe:checked) .stone {'));
     });
   });
+}
+
+/// [css] without the blocks that start with [opening].
+String _withoutBlocks(String css, String opening) {
+  final start = css.indexOf(opening);
+  if (start < 0) return css;
+  var end = start + opening.length;
+  for (var depth = 1; depth > 0; end++) {
+    if (css[end] == '{') depth++;
+    if (css[end] == '}') depth--;
+  }
+  return css.substring(0, start) + _withoutBlocks(css.substring(end), opening);
 }

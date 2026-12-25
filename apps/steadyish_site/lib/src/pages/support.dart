@@ -2,6 +2,7 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import '../components/marks.dart';
 import '../markup.dart';
 import '../site_inputs.dart';
 import '../site_page.dart';
@@ -18,33 +19,46 @@ SitePage supportPage(SiteInputs inputs) {
         'Call or text 988 at any hour, or the Cancer Support Helpline on '
         'weekdays. Below that, answers about the Steadyish app and site.',
     type: 'ContactPage',
-    body: [
-      h1([t('Support')]),
+    body: wall([
+      const PaintedTitle(['Support'], paint: 'support'),
       section(
         [
           h2([t(AppCopy.crisisLinkLabel)]),
-          para('${AppCopy.crisisPrimary}.'),
-          p([
-            a([t(UiText.call988.text)], href: 'tel:988', classes: 'button'),
-            a([t(UiText.text988.text)], href: 'sms:988', classes: 'button'),
-            a([t('Chat at 988lifeline.org')], href: lifeline.url),
-          ], classes: 'actions'),
-          para('${AppCopy.crisisSecondary}. Weekdays, 9 AM to 9 PM Eastern.'),
-          p([
-            a(
-              [t(UiText.callHelpline.text)],
-              href: 'tel:+1${helpline.phoneOrSms.replaceAll('-', '')}',
-              classes: 'button',
-            ),
-            a([t('About the helpline')], href: helpline.url),
-          ], classes: 'actions'),
-          para(UiText.emergency.text),
+          div([
+            p([t(UiText.crisisShort.text)], classes: 'giant'),
+            para('${AppCopy.crisisPrimary}.'),
+            div([
+              a(
+                [const Mark(Glyph.phone), t(UiText.call988.text)],
+                href: 'tel:988',
+                classes: 'key',
+              ),
+              a(
+                [t(UiText.text988.text)],
+                href: 'sms:988',
+                classes: 'key key-quiet',
+              ),
+              a([t('Chat at 988lifeline.org')], href: lifeline.url),
+            ], classes: 'keys'),
+          ], classes: 'block helpline'),
+          div([
+            p([t(helpline.phoneOrSms)], classes: 'giant giant-long'),
+            para('${AppCopy.crisisSecondary}. Weekdays, 9 AM to 9 PM Eastern.'),
+            div([
+              a(
+                [t(UiText.callHelpline.text)],
+                href: 'tel:+1${helpline.phoneOrSms.replaceAll('-', '')}',
+                classes: 'key',
+              ),
+              a([t('About the helpline')], href: helpline.url),
+            ], classes: 'keys'),
+          ], classes: 'block helpline'),
+          para(UiText.emergency.text, classes: 'lead'),
         ],
         id: 'crisis',
         classes: 'crisis',
       ),
-      section([
-        h2([t('Questions we expect')]),
+      part('Questions we expect', [
         ..._answer(
           'A program says Verify on Site. Is it open?',
           'We could not tell from the outside. Open their page and look for '
@@ -79,8 +93,7 @@ SitePage supportPage(SiteInputs inputs) {
               'a social worker or a nurse navigator you can talk to.',
         ),
       ]),
-      section([
-        h2([t('Write to us')]),
+      part('Write to us', [
         para(
           'Mistakes and ideas go to ${mail(site.editorialContact)}. Privacy '
           'goes to ${mail(site.privacyContact)}, and security problems go to '
@@ -89,7 +102,7 @@ SitePage supportPage(SiteInputs inputs) {
           'names and medical details.',
         ),
       ]),
-    ],
+    ]),
   );
 }
 

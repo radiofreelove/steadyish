@@ -1,9 +1,8 @@
 import 'package:jaspr/dom.dart';
-import 'package:jaspr/server.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import '../components/dossier.dart';
 import '../components/drop_card.dart';
-import '../components/entry.dart';
 import '../components/marks.dart';
 import '../markup.dart';
 import '../site_inputs.dart';
@@ -36,67 +35,69 @@ SitePage fieldGuidePage(SiteInputs inputs) {
         'Free programs for people looking after a partner with cancer: rent, '
         'copays, meals, flights, leave from work. Each with its catch.',
     type: 'CollectionPage',
-    classes: 'page guide',
+    zone: PaintZone.lifelines,
     body: [
-      h1([t('Field guide')]),
-      para(
-        '${edition.lifelines.length} programs for the person doing the '
-        'driving. Each entry gives you the honest catch and roughly how long '
-        'applying takes. The minutes are our estimates.',
-        classes: 'lead',
-      ),
-      if (edition.weeklyDrop.isNotEmpty)
-        section([
-          h2([t(UiText.weeklyDrop.text)]),
-          for (final item in edition.weeklyDrop) DropCard(item),
-          para(AppCopy.verificationFooter, classes: 'dated'),
-        ], classes: 'drop'),
-      section(
-        [
-          h2([t('What the labels mean')]),
-          dl([
-            for (final status in LiveStatus.values) ...[
-              dt([StatusPill(status)]),
-              dd([t(_statusMeaning[status]!)]),
-            ],
-          ]),
-        ],
-        id: 'statuses',
-        classes: 'statuses',
-      ),
-      fieldset([
-        legend([t('Show')]),
-        for (final (id, words) in [
-          ('all', UiText.allCategories.text),
-          for (final category in groups.keys) (_slug(category), category.label),
-        ]) ...[
-          Component.element(
-            tag: 'input',
-            id: 'show-$id',
-            classes: 'unseen',
-            attributes: {
-              'type': 'radio',
-              'name': 'show',
-              if (id == 'all') 'checked': '',
-            },
-          ),
-          label([t(words)], htmlFor: 'show-$id'),
-        ],
-      ], classes: 'filter'),
       div([
-        property('numberOfItems', '${edition.lifelines.length}'),
-        for (final MapEntry(key: category, value: programs) in groups.entries)
+        const PaintedTitle(['Field guide'], paint: 'guide'),
+        div([
+          para(
+            '${edition.lifelines.length} programs for the person doing the '
+            'driving. Each entry gives you the honest catch and roughly how '
+            'long applying takes. The minutes are our estimates.',
+            classes: 'lead',
+          ),
+          section(
+            [
+              h2([t('What the labels mean')]),
+              dl([
+                for (final status in LiveStatus.values) ...[
+                  dt([StatusPlate(status)]),
+                  dd([t(_statusMeaning[status]!)]),
+                ],
+              ]),
+            ],
+            id: 'statuses',
+            classes: 'statuses',
+          ),
+        ], classes: 'guide-top'),
+        if (edition.weeklyDrop.isNotEmpty)
           section([
-            h2([t(category.label)]),
-            for (final program in programs)
-              ProgramEntry(program, position: ++position),
-          ], classes: 'group group-${_slug(category)}'),
-      ], attributes: scope('ItemList', property: 'mainEntity')),
-      para(
-        'Know one that belongs here, or one that has closed? Write to '
-        '[${inputs.site.editorialContact}]'
-        '(mailto:${inputs.site.editorialContact}).',
-      ),
+            h2([t(UiText.weeklyDrop.text)]),
+            div([
+              for (final item in edition.weeklyDrop) DropCard(item),
+            ], classes: 'drop-cards'),
+            para(AppCopy.verificationFooter, classes: 'stamp'),
+          ], classes: 'drop'),
+        fieldset([
+          legend([t('Show')]),
+          for (final (id, words) in [
+            ('all', UiText.allCategories.text),
+            for (final category in groups.keys)
+              (_slug(category), category.label),
+          ])
+            ...choice(
+              'show',
+              'show-$id',
+              words: [t(words)],
+              isChosen: id == 'all',
+            ),
+        ], classes: 'choices filter'),
+        div([
+          property('numberOfItems', '${edition.lifelines.length}'),
+          for (final MapEntry(key: category, value: programs) in groups.entries)
+            section([
+              h2([t(category.label)]),
+              for (final program in programs)
+                Dossier(program, position: ++position),
+            ], classes: 'group group-${_slug(category)}'),
+        ], attributes: scope('ItemList', property: 'mainEntity')),
+        para(
+          'Know one that belongs here, or one that has closed? Write to '
+          '[${inputs.site.editorialContact}]'
+          '(mailto:${inputs.site.editorialContact}).',
+          classes: 'onward',
+        ),
+      ], classes: 'wall guide'),
     ],
   );
 }

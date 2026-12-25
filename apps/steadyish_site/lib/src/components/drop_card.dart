@@ -13,32 +13,22 @@ final class DropCard extends StatelessComponent {
   final WeeklyDropItem item;
 
   @override
-  Component build(BuildContext context) => div([
-    div([
-      span([t(item.kind.label)]),
-      span([
-        t('From '),
-        timeOf(DateTime.parse('${item.primarySource.publishedOn}T00:00:00Z')),
-      ], classes: 'entry-minutes'),
-    ], classes: 'entry-block'),
-    div([
-      h3([t(item.headline)]),
-      p([t(item.whyThisHelpsAt40)]),
-      ul([
-        for (final line in item.keyTakeaways)
-          li([
-            strong([t('${line.label}: ')]),
-            t(line.text),
-          ]),
-      ], classes: 'lines'),
-      div([
-        p([t(UiText.skepticNote.text)], classes: 'catch-label'),
-        p([t(item.skepticNote)]),
-      ], classes: 'catch'),
-      p([
-        a([t(item.primarySource.title)], href: item.primarySource.url),
-        t(' ${item.primarySource.publisher}.'),
-      ], classes: 'entry-link'),
-    ], classes: 'entry-body'),
-  ], classes: 'entry');
+  Component build(BuildContext context) => article([
+    p([
+      t('${item.kind.label}, '),
+      timeOf(DateTime.parse('${item.primarySource.publishedOn}T00:00:00Z')),
+    ], classes: 'stamp'),
+    h3([t(item.headline)]),
+    p([t(item.whyThisHelpsAt40)]),
+    for (final line in item.keyTakeaways) ...[
+      p([t(line.label)], classes: 'catch-label'),
+      p([t(line.text)]),
+    ],
+    p([t(UiText.skepticNote.text)], classes: 'catch-label'),
+    p([t(item.skepticNote)]),
+    p([
+      a([t(item.primarySource.title)], href: item.primarySource.url),
+      t(', ${item.primarySource.publisher}'),
+    ]),
+  ], classes: 'block');
 }

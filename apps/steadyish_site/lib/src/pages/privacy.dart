@@ -1,5 +1,6 @@
 import 'package:jaspr/dom.dart';
 
+import '../components/marks.dart';
 import '../markup.dart';
 import '../site_inputs.dart';
 import '../site_page.dart';
@@ -16,15 +17,14 @@ SitePage privacyPage(SiteInputs inputs) {
     description:
         'No account, no tracking, and nothing you type leaves your device. '
         'What Steadyish fetches, what it keeps and where, in plain words.',
-    body: [
-      h1([t('Privacy')]),
+    body: wall([
+      const PaintedTitle(['Privacy'], paint: 'privacy'),
       para(
         'There is no account and no tracking, and nothing you type leaves '
         'your device. The long version is not much longer.',
         classes: 'lead',
       ),
-      section([
-        h2([t('The app')]),
+      part('The app', [
         para(
           'The app collects no data. It fetches one public file with this '
           'week\'s guide, the same file for everybody, and a voice recording '
@@ -41,15 +41,13 @@ SitePage privacyPage(SiteInputs inputs) {
           'send it with.',
         ),
       ]),
-      section([
-        h2([t('This website')]),
+      part('This website', [
         para(
           'It sets no cookies, runs no scripts, and loads nothing from another '
           'company: no analytics, no fonts, no pictures.',
         ),
       ]),
-      section([
-        h2([t('Delivery')]),
+      part('Delivery', [
         para(
           'Cloudflare delivers this site, the weekly file and the recordings. '
           'Like any web host, it handles the network address each request '
@@ -58,16 +56,14 @@ SitePage privacyPage(SiteInputs inputs) {
           'on a day.',
         ),
       ]),
-      section([
-        h2([t('AI')]),
+      part('AI', [
         para(
           'Nothing you type, save or play goes to an AI model. That work '
           'happens earlier, on public articles and our own scripts. '
           '[How we check](/methodology) says which models and why.',
         ),
       ]),
-      section([
-        h2([t('If you write to us')]),
+      part('If you write to us', [
         para(
           'We use your email to answer you, and it goes on no list. Please '
           'leave out medical details and other people\'s names. Questions '
@@ -86,6 +82,6 @@ SitePage privacyPage(SiteInputs inputs) {
         ),
         t('.'),
       ], classes: 'dated'),
-    ],
+    ]),
   );
 }
