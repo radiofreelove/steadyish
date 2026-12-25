@@ -46,25 +46,6 @@ struct Pixels {
         return counts.filter { $0.value >= enough }.map { Self.contrast(ground, $0.key) }.max() ?? 0
     }
 
-    /// True if letters stop dead at an edge of `frame`: ink on the last line
-    /// inside, and none just outside.
-    func isCut(at frame: CGRect) -> Bool {
-        let (columns, rows) = cells(frame)
-        guard let left = columns.first, let right = columns.last,
-              let top = rows.first, let bottom = rows.last else { return false }
-        let ground = color(left, top)
-        func ink(_ points: [(Int, Int)]) -> Int {
-            points.count { Self.contrast(color($0.0, $0.1), ground) > 2 }
-        }
-        func isCut(_ inside: [(Int, Int)], _ outside: [(Int, Int)]) -> Bool {
-            ink(inside) > 3 && ink(outside) == 0
-        }
-        return isCut(rows.map { (left, $0) }, rows.map { (left - 2, $0) })
-            || isCut(rows.map { (right, $0) }, rows.map { (right + 2, $0) })
-            || isCut(columns.map { ($0, top) }, columns.map { ($0, top - 2) })
-            || isCut(columns.map { ($0, bottom) }, columns.map { ($0, bottom + 2) })
-    }
-
     // MARK: Pieces
 
     private func cells(_ frame: CGRect) -> (Range<Int>, Range<Int>) {

@@ -76,9 +76,24 @@ struct Seen {
     /// Whether it is part of a control. iOS lists the words on a key as well, in
     /// a tab bar even as keys of their own.
     let isPart: Bool
+    /// The key or the card it is printed on.
+    let card: CGRect?
 
     /// Whether something covers a part of it, or it runs past the end of the page.
     var isCovered: Bool { visible != element.frame }
+    /// Whether at least three quarters of it can be seen.
+    var isMostlyInSight: Bool {
+        let whole = element.frame
+        return visible.width * visible.height >= whole.width * whole.height * 0.75
+    }
+
+    /// Whether it is a text that reaches past the edge of its key or its card. A
+    /// painted sign always fits, and only the empty line around it can be taller.
+    var runsOff: Bool {
+        guard let card, element.isText, element.frame.isReal, !isPainted else { return false }
+        return !card.holds(element.frame)
+    }
+
     var isOnPage: Bool { depth > 0 }
     /// Whether it is in a row that scrolls sideways and may run past the edge.
     var isInRow: Bool { depth > 1 }
@@ -95,6 +110,7 @@ struct Outlook {
     var depth = 0
     var isPainted = false
     var isPart = false
+    var card: CGRect?
 }
 
 extension XCUIElementSnapshot {
@@ -108,6 +124,12 @@ extension XCUIElementSnapshot {
     }
 
     var isWorthNaming: Bool { isText || isControl }
+
+    /// A key, or one of the cards and trays that have a name.
+    private var isCard: Bool {
+        let isNamed = elementType == .other && !["", "screen", "painted"].contains(identifier)
+        return (isControl || isNamed) && frame.isReal
+    }
 
     /// What iOS adds to a sheet by itself.
     private var isPartOfIOS: Bool { label == "Sheet Grabber" || identifier == "PopoverDismissRegion" }
@@ -139,11 +161,12 @@ extension XCUIElementSnapshot {
         let visible = outlook.window.contains(frame) ? frame : frame.intersection(outlook.window)
         let itself = Seen(
             element: self, visible: visible, depth: outlook.depth,
-            isPainted: isPainted, isPart: outlook.isPart
+            isPainted: isPainted, isPart: outlook.isPart, card: outlook.card
         )
         var inside = outlook
         inside.isPainted = isPainted
         inside.isPart = outlook.isPart || isControl
+        if isCard { inside.card = frame }
         if isScroller(named: "page") || isScroller(named: "sheet") {
             (inside.window, inside.depth) = (outlook.page, 1)
         } else if outlook.depth > 0, elementType == .scrollView {
@@ -156,4 +179,9 @@ extension XCUIElementSnapshot {
 extension CGRect {
     /// False for the frames of things that are listed and not there.
     var isReal: Bool { !isEmpty && !isNull && !isInfinite && minX.isFinite && minY.isFinite }
+
+    /// Whether `other` lies in here, give or take half a point.
+    func holds(_ other: CGRect) -> Bool {
+        other.minX >= minX - 0.5 && other.maxX <= maxX + 0.5 && other.minY >= minY - 0.5 && other.maxY <= maxY + 0.5
+    }
 }
