@@ -49,10 +49,8 @@ enum Stop: String, CaseIterable {
             turn(to: UIText.stillUsTitle, reader)
             reader.reveal(reader.text(UIText.stillUsLead))
         case .comfort:
-            reader.scrollToTop()
             reader.openSheet(UIText.comfort)
         case .about:
-            reader.scrollToTop()
             reader.openSheet(UIText.about)
         case .crisis:
             reader.openHelp()
