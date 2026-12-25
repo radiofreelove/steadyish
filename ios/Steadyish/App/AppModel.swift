@@ -8,6 +8,13 @@ enum AppSheet: String, CaseIterable, Identifiable, Sendable {
     var id: Self { self }
 }
 
+/// A line about where something comes from, or where it stays.
+struct SmallPrint: Equatable, Sendable {
+    let words: String
+    /// Whether something went wrong. Then it is no small print any more.
+    var isNews = false
+}
+
 /// Holds the app's one state and connects it to files, network, motor and sound.
 ///
 /// Decisions about content and personal lists live in `AppState`, which the
@@ -90,7 +97,7 @@ final class AppModel {
 
     func closeReset() {
         player.stop()
-        stone.startOver()
+        stone.rewind()
         openReset = nil
     }
 
@@ -129,17 +136,32 @@ final class AppModel {
         stone.pause()
     }
 
-    // MARK: The guide
+    // MARK: Small print
 
-    /// One line about the guide on screen.
-    var guideLine: String {
-        switch (problem, origin) {
-        case (.missing, _), (.refused, _): AppCopy.verifyFailed
-        case (.offline, .downloaded): AppCopy.offlineCached
-        case (_, .bundled): UIText.bundledGuide
-        case (nil, .downloaded): UIText.editionOf.filling(longDay(edition.editionDate))
+    /// The line that goes with a part of the app.
+    func smallPrint(of tab: AppTab) -> SmallPrint {
+        switch tab {
+        case .lifelines: whereItComesFrom
+        case .resets: SmallPrint(words: UIText.noScore)
+        case .shield: whereItStays
         }
     }
+
+    private var whereItComesFrom: SmallPrint {
+        switch (problem, origin) {
+        case (.missing, _), (.refused, _): SmallPrint(words: AppCopy.verifyFailed, isNews: true)
+        case (.offline, .downloaded): SmallPrint(words: AppCopy.offlineCached, isNews: true)
+        case (_, .bundled): SmallPrint(words: UIText.bundledGuide)
+        case (nil, .downloaded): SmallPrint(words: UIText.editionOf.filling(longDay(edition.editionDate)))
+        }
+    }
+
+    /// What people type stays on the device, unless there is no room for it.
+    private var whereItStays: SmallPrint {
+        isKeeping ? SmallPrint(words: UIText.staysHere) : SmallPrint(words: UIText.notKept, isNews: true)
+    }
+
+    // MARK: The guide
 
     private var isDue: Bool {
         guard let fetchedAt else { return true }

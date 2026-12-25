@@ -31,39 +31,22 @@ struct SheetContent: View {
         .modifier(FormSized())
     }
 
-    /// Close is where the thumb is. On the far side is 988, unless this is its
-    /// own card.
+    /// Close is where the thumb is. Beside it is 988, unless this is its own
+    /// card.
     private func bar(width: CGFloat) -> some View {
         let margin = LayoutRules.margin(width: width, scaleMilli: look.scaleMilli)
-        return HStack(spacing: Space.tight) {
-            if look.isRightHanded {
-                help
-                Spacer(minLength: 0)
-                close
-            } else {
-                close
-                Spacer(minLength: 0)
-                help
+        return TopRow {
+        } keys: {
+            ThumbRow(spacing: LayoutLimits.dockGap) {
+                if sheet != .crisis { HelpPill { model.sheet = .crisis } }
+            } thumb: {
+                TrayKey(glyph: .close, label: UIText.close, showsLabel: true) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
             }
         }
         .padding(EdgeInsets(top: Space.snug, leading: margin, bottom: Space.tight, trailing: margin))
-        .environment(
-            \.ground,
-            Ground(zone: look.colors.house, room: width - 2 * margin - LayoutLimits.helpKey - Space.tight)
-        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bar")
-    }
-
-    @ViewBuilder private var help: some View {
-        if sheet != .crisis {
-            HelpKey(height: ControlSize.primaryControl) { model.sheet = .crisis }
-        }
-    }
-
-    private var close: some View {
-        ActionKey(title: UIText.close, glyph: .close, action: .tap { dismiss() })
-            .keyboardShortcut(.cancelAction)
     }
 
     private var title: String {

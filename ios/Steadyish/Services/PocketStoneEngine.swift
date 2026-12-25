@@ -23,7 +23,7 @@ protocol HapticMotor: AnyObject {
 @MainActor
 @Observable
 final class PocketStoneEngine {
-    enum Stage: Equatable, Sendable {
+    enum Stage: CaseIterable, Sendable {
         case ready, running, paused, finished
     }
 
@@ -72,7 +72,7 @@ final class PocketStoneEngine {
     // MARK: Controls
 
     func load(_ pattern: HapticPattern) {
-        startOver()
+        rewind()
         self.pattern = pattern
     }
 
@@ -98,7 +98,14 @@ final class PocketStoneEngine {
         halt(at: elapsedMs / pattern.cycleMs * pattern.cycleMs, .paused)
     }
 
+    /// Runs again from the first breath, without a thumb.
     func startOver() {
+        rewind()
+        startWithoutHolding()
+    }
+
+    /// Goes back to the beginning and waits there.
+    func rewind() {
         halt(at: 0, .ready)
     }
 

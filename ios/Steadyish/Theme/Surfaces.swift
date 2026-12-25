@@ -145,42 +145,6 @@ struct CardGrid<Item: Identifiable, Card: View>: View {
     }
 }
 
-/// Small things side by side. What does not fit goes on in the next line.
-struct Flow: Layout {
-    let spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let spots = spots(for: subviews, room: proposal.width ?? .infinity)
-        return CGSize(width: spots.map(\.maxX).max() ?? 0, height: spots.map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, spot) in zip(subviews, spots(for: subviews, room: bounds.width)) {
-            subview.place(
-                at: CGPoint(x: bounds.minX + spot.minX, y: bounds.minY + spot.minY),
-                proposal: ProposedViewSize(spot.size)
-            )
-        }
-    }
-
-    private func spots(for subviews: Subviews, room: CGFloat) -> [CGRect] {
-        var corner = CGPoint.zero
-        var line: CGFloat = 0
-        return subviews.map { subview in
-            let size = subview.sizeThatFits(.unspecified)
-            if corner.x > 0, corner.x + size.width > room {
-                corner = CGPoint(x: 0, y: corner.y + line + spacing)
-                line = 0
-            }
-            defer {
-                corner.x += size.width + spacing
-                line = max(line, size.height)
-            }
-            return CGRect(origin: corner, size: size)
-        }
-    }
-}
-
 extension View {
     /// Puts this view on a surface that has `inset` less room for text.
     func standing(on role: SurfaceRole, inset: CGFloat) -> some View {

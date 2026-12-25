@@ -220,31 +220,6 @@ struct KeyRow: View {
     }
 }
 
-/// A key with a drawing instead of words.
-struct IconKey: View {
-    @Environment(\.ground) private var ground
-
-    let glyph: Glyph
-    let label: String
-    var isMain = false
-    var width = ControlSize.utility
-    var height = ControlSize.utility
-    let action: @MainActor () -> Void
-
-    var body: some View {
-        Button(action: action) { GlyphIcon(glyph, size: height / 2) }
-            .buttonStyle(
-                KeyStyle(
-                    paint: isMain ? ground.mainKey : ground.zone.quiet,
-                    padding: EdgeInsets(0),
-                    minWidth: width,
-                    minHeight: height
-                )
-            )
-            .accessibilityLabel(label)
-    }
-}
-
 /// Things in a row, with one of them where the thumb is.
 struct ThumbRow<Rest: View, Thumb: View>: View {
     @Environment(\.look) private var look
@@ -534,7 +509,8 @@ struct LineField: View {
         return TextField(
             label,
             text: $draft,
-            prompt: hint.map { Text($0).foregroundStyle(ground.color(.soft)) },
+            // Without one, SwiftUI would repeat the label here in a color of its own.
+            prompt: Text(hint ?? "").foregroundStyle(ground.color(.soft)),
             axis: .vertical
         )
         .lettered(look.setting(of: sample, in: .strong, room: ground.room))

@@ -464,6 +464,10 @@ void _design(StringBuffer out, DesignTokens tokens) {
       '    static let tightMarginAboveMilli = '
       '${LayoutRules.tightMarginAboveMilli}',
     )
+    ..writeln(
+      '    static let threeStampLinesUpToMilli = '
+      '${LayoutRules.threeStampLinesUpToMilli}',
+    )
     ..writeln('}')
     ..writeln();
   _stone(out);

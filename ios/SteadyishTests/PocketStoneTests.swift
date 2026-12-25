@@ -135,14 +135,31 @@ struct PocketStoneTests {
         #expect(frames.map(\.stillMilli) == [857, 857, 1000, 0, 0])
     }
 
-    @Test("starts over on request")
+    @Test("starts over with the first breath and needs no thumb for it")
     func startsOver() {
         stone.press()
         clock.ms = 15_000
         stone.lift()
         stone.startOver()
+        #expect(stone.stage == .running && !stone.isHeld)
+        #expect(stone.frame.breath == 1)
+        #expect(motor.played.last?.taps.count == 6)
+        clock.ms = 45_000
+        stone.tick()
+        #expect(stone.stage == .finished)
+        stone.startOver()
+        #expect(stone.stage == .running)
+        #expect(stone.frame.breath == 1)
+    }
+
+    @Test("goes back to the beginning and waits there")
+    func rewinds() {
+        stone.startWithoutHolding()
+        clock.ms = 15_000
+        stone.rewind()
         #expect(stone.stage == .ready)
         #expect(stone.frame.breath == 1)
+        #expect(!motor.isRunning && !clock.awake)
     }
 
     @Test("picks the motor up again when iOS restarts it")

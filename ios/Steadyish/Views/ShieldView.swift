@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct ShieldView: View {
     @Environment(\.look) private var look
     let model: AppModel
+    let smallPrint: SmallPrint?
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -13,19 +14,13 @@ struct ShieldView: View {
                 PageOpening(
                     title: AppCopy.tabShield,
                     lead: UIText.shieldLead,
-                    stamp: model.whereItStays,
-                    height: height,
-                    model: model
+                    smallPrint: smallPrint,
+                    height: height
                 )
                 Console(model: model, scroll: scroll).padding(.top, Space.loose)
             }
         }
     }
-}
-
-private extension AppModel {
-    /// What people type stays here, unless there is no room for it.
-    var whereItStays: String { isKeeping ? UIText.staysHere : UIText.notKept }
 }
 
 /// The three parts of the shield. A wide page shows them all at once.
@@ -282,7 +277,7 @@ private struct Texts: View {
             VStack(alignment: .leading, spacing: Space.snug) {
                 Words(UIText.textsTitle, .section, isHeading: true).accessibilityFocused(titleIsFocused)
                 Board {
-                    Blanks(values: values, note: model.whereItStays) { model.send(.setFillValue($0, $1)) }
+                    Blanks(values: values, note: model.smallPrint(of: .shield).words) { model.send(.setFillValue($0, $1)) }
                 }
             }
             ForEach(ScriptCategory.allCases, id: \.self) { category in
