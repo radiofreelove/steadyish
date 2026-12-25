@@ -57,4 +57,30 @@ void main() {
       }
     });
   });
+
+  group('config/app_store_listing.json', () {
+    final listing = readJsonObject('config/app_store_listing.json');
+
+    test('sends a reviewer only to controls that exist', () {
+      final notes = listing['review_notes']! as String;
+      final named = [
+        for (final match in RegExp('"([^"]+)"').allMatches(notes)) match[1],
+      ];
+      expect(named, contains(UiText.downloadAndPlay.text));
+      expect(
+        named,
+        everyElement(isIn([for (final text in UiText.values) text.text])),
+      );
+    });
+
+    test('describes the stone as it is', () {
+      for (final MapEntry(:key, :value) in listing.entries) {
+        expect(
+          value,
+          isNot(matches(RegExp(r'\b(?:ring|bubble|round stone)\b'))),
+          reason: key,
+        );
+      }
+    });
+  });
 }
