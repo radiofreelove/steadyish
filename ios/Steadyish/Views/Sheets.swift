@@ -168,16 +168,15 @@ private struct AboutSheet: View {
                 .init(title: UIText.readTheCode, address: SiteConfig.repository),
                 .init(title: UIText.writeUs, address: "mailto:\(SiteConfig.editorialContact)"),
             ])
-            Board(role: .block) {
-                VStack(alignment: .leading, spacing: Space.tight) {
-                    Words(AppCopy.dedicationHeader, .label, .accent, isHeading: true)
-                    Words(AppCopy.dedicationBody, .lead)
-                }
-            }
             Words(AppCopy.companionNod)
             KeyRow(main: ActionKey(title: UIText.visitChairside, action: .open(SiteConfig.companion)))
             Words(AppCopy.disclaimer, .note, .soft)
             Words("\(UIText.fontCredit)\n\(UIText.version.filling(version))", .note, .soft)
+            // Small print, below everything else.
+            VStack(alignment: .leading, spacing: 0) {
+                Words(AppCopy.dedicationHeader, .note, .soft)
+                Words(AppCopy.dedicationBody, .note, .soft)
+            }
         }
     }
 

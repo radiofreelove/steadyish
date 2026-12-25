@@ -305,7 +305,7 @@ void main() {
     const said =
         'AppCopy.dedicationHeader AppCopy.dedicationBody AppCopy.companionNod';
     const surfaces = {
-      'README.md': 'For Amanda, and readchairside.com\n',
+      'README.md': 'readchairside.com\n',
       'apps/steadyish_site/lib/about.dart': '// $said',
       'apps/steadyish_flutter/lib/about.dart': '// $said',
       'ios/Steadyish/Views/AboutSheet.swift': '// $said',

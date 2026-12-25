@@ -1,3 +1,4 @@
+import 'package:jaspr/dom.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import '../components/marks.dart';
@@ -5,7 +6,7 @@ import '../markup.dart';
 import '../site_inputs.dart';
 import '../site_page.dart';
 
-/// Why this exists, and the dedication.
+/// Why this exists, what it leaves out and who pays for it.
 SitePage aboutPage(SiteInputs inputs) {
   final site = inputs.site;
   return SitePage(
@@ -66,9 +67,10 @@ SitePage aboutPage(SiteInputs inputs) {
           ),
         ),
       ]),
-      part(AppCopy.dedicationHeader, [
+      aside([
+        para(AppCopy.dedicationHeader),
         para(AppCopy.dedicationBody),
-      ], classes: 'dedication'),
+      ], classes: 'quiet-note'),
     ]),
   );
 }

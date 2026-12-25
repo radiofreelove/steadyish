@@ -34,10 +34,6 @@ Yes. Change whatever does not sound like you.
 
 The same owner. [Chairside](https://readchairside.com) explains cancer research in plain language. Steadyish is about the person in the second chair.
 
-## Who is Amanda?
-
-The dedication names a real person, and we say nothing more about her.
-
 ## Where are the long answers?
 
 In [the FAQ of the repository](https://github.com/radiofreelove/steadyish/blob/main/docs/faq.md).

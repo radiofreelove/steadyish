@@ -103,6 +103,4 @@ The website, the signed guide, the recordings, the database and the auditors run
 
 ---
 
-For Amanda, and for everyone sitting in the second chair trying to hold the whole house together.
-
 Looking for plain-language cancer research updates instead? Visit our companion project, [Chairside](https://readchairside.com), at readchairside.com.

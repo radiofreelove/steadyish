@@ -54,4 +54,4 @@ An independent project with one owner. It is not run by a hospital, a charity or
 
 ## Can I copy it?
 
-The code has an MIT license, so yes. Please replace the name, the dedication and the signing keys, and check every program yourself before you publish a list that people will rely on.
+The code has an MIT license, so yes. Please replace the name and the signing keys, and check every program yourself before you publish a list that people will rely on.
