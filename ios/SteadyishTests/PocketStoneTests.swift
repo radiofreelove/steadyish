@@ -73,7 +73,7 @@ struct PocketStoneTests {
         stone.lift()
         #expect(stone.frame.breath == 2)
         #expect(stone.frame.phase == .inhale)
-        #expect(stone.frame.turnMilli == 0)
+        #expect(stone.frame.fullnessMilli == 0)
         clock.ms = 90_000
         stone.press()
         clock.ms = 91_000
@@ -129,10 +129,10 @@ struct PocketStoneTests {
 
     @Test("fills on the way in, tops up, and empties on the way out")
     func fullness() {
-        let levels = [0, 1500, 3500, 6500, 9500].map {
-            PacerFrame(pattern: pattern, elapsedMs: $0).fullnessMilli
-        }
-        #expect(levels == [0, 500, 1000, 500, 0])
+        let frames = [0, 1500, 3500, 6500, 9500].map { PacerFrame(pattern: pattern, elapsedMs: $0) }
+        #expect(frames.map(\.fullnessMilli) == [0, 428, 928, 500, 0])
+        // With Reduce Motion the stone goes straight to where each part ends.
+        #expect(frames.map(\.stillMilli) == [857, 857, 1000, 0, 0])
     }
 
     @Test("starts over on request")

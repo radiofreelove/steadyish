@@ -38,17 +38,24 @@ enum Stop: String, CaseIterable {
             reader.tap(reader.app.buttons["reset.\(try Self.guide().resets[0].id)"].firstMatch)
             XCTAssertTrue(reader.stone.waitForExistence(timeout: 5))
         case .today:
-            part(UIText.partToday, reader)
+            reader.open(.shield)
+            turn(to: UIText.partToday, reader)
         case .texts:
-            part(UIText.partTexts, reader)
+            reader.open(.shield)
+            turn(to: UIText.partTexts, reader)
+            reader.reveal(reader.text(UIText.textsTitle))
         case .stillUs:
-            part(UIText.stillUsTitle, reader)
+            reader.open(.shield)
+            turn(to: UIText.stillUsTitle, reader)
+            reader.reveal(reader.text(UIText.stillUsLead))
         case .comfort:
+            reader.scrollToTop()
             reader.openSheet(UIText.comfort)
         case .about:
+            reader.scrollToTop()
             reader.openSheet(UIText.about)
         case .crisis:
-            reader.openSheet(Self.crisisButton)
+            reader.openHelp()
         case .saved:
             reader.open(.lifelines)
             reader.openSheet(UIText.openSaved.filling(0))
@@ -58,19 +65,16 @@ enum Stop: String, CaseIterable {
         }
     }
 
+    /// Goes back to where the next stop can start.
     @MainActor
     func leave(_ reader: Reader) {
         switch self {
-        case .lifelines, .resets, .today, .texts, .stillUs: break
-        case .program:
-            // A card far above the screen does not exist until it is near.
-            reader.scrollToTop()
-            if let fold = try? fold(reader) { reader.tap(fold) }
-        case .reset: reader.tap(reader.button(UIText.allResets))
+        case .lifelines, .program, .resets, .today, .texts, .stillUs: break
+        case .reset: reader.push(UIText.allResets)
         case .comfort, .about, .crisis, .saved: reader.closeSheet()
         case .glossary:
             reader.closeSheet()
-            reader.tap(reader.button(UIText.allResets))
+            reader.push(UIText.allResets)
         }
     }
 
@@ -80,17 +84,10 @@ enum Stop: String, CaseIterable {
         return reader.app.otherElements["program.\(first)"].buttons[UIText.programDetails].firstMatch
     }
 
-    /// Chips, or a menu once the text is large.
+    /// A wide page shows all three parts at once and has no switch.
     @MainActor
-    private func part(_ title: String, _ reader: Reader) {
-        reader.open(.shield)
-        if reader.button(title).exists {
-            reader.tap(reader.button(title))
-        } else {
-            let menu = NSPredicate(format: "label BEGINSWITH %@", "\(AppCopy.tabShield), ")
-            reader.tap(reader.app.descendants(matching: .any).matching(menu).firstMatch)
-            XCTAssertTrue(reader.button(title).waitForExistence(timeout: 5))
-            reader.button(title).tap()
-        }
+    private func turn(to part: String, _ reader: Reader) {
+        let key = reader.button(part)
+        if key.exists { reader.tap(key) }
     }
 }

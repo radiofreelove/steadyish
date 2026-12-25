@@ -1,88 +1,277 @@
 import SwiftUI
 
-/// The one main action of a card.
-struct MainButtonStyle: ButtonStyle {
-    @Environment(\.theme) private var theme
-    @Environment(\.isEnabled) private var isEnabled
+/// One of the app's own small drawings. VoiceOver skips it, because the words
+/// are beside it.
+struct GlyphIcon: View {
+    @Environment(\.ground) private var ground
 
-    func makeBody(configuration: Configuration) -> some View {
-        ButtonFace(
-            label: configuration.label,
-            text: isEnabled ? theme.ctaText : theme.textSecondary,
-            fill: isEnabled ? theme.ctaFill : theme.inset,
-            border: isEnabled ? .clear : theme.controlBorder,
-            isPressed: configuration.isPressed
-        )
+    let glyph: Glyph
+    let size: CGFloat
+    let ink: Ink
+
+    init(_ glyph: Glyph, size: CGFloat, _ ink: Ink = .text) {
+        self.glyph = glyph
+        self.size = size
+        self.ink = ink
     }
-}
-
-/// Every other action.
-struct QuietButtonStyle: ButtonStyle {
-    @Environment(\.theme) private var theme
-
-    func makeBody(configuration: Configuration) -> some View {
-        ButtonFace(
-            label: configuration.label,
-            text: theme.textPrimary,
-            fill: theme.card,
-            border: theme.controlBorder,
-            isPressed: configuration.isPressed
-        )
-    }
-}
-
-private struct ButtonFace<Label: View>: View {
-    @Environment(\.theme) private var theme
-    let label: Label
-    let text: Color
-    let fill: Color
-    let border: Color
-    let isPressed: Bool
-
-    private let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
 
     var body: some View {
-        label
-            .textStyle(.control)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(text)
-            .padding(.horizontal, theme.margin)
-            .padding(.vertical, Space.snug)
-            .frame(maxWidth: theme.stacks ? .infinity : nil, minHeight: ControlSize.primaryControl)
-            .background(fill, in: shape)
-            .overlay(shape.strokeBorder(border, lineWidth: 1.5))
-            .opacity(isPressed ? 0.75 : 1)
-            .animation(theme.answer, value: isPressed)
-            .contentShape(shape)
+        let outline = Outline(glyph: glyph)
+        outline
+            .stroke(style: StrokeStyle(lineWidth: Glyph.stroke * size / 24, lineCap: .round, lineJoin: .round))
+            .background { if glyph.isFilled { outline } }
+            .foregroundStyle(ground.color(ink))
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+
+    private struct Outline: Shape {
+        let glyph: Glyph
+
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            for step in glyph.steps {
+                switch step.letter {
+                case "M": path.move(to: step.points[0])
+                case "L": path.addLine(to: step.points[0])
+                case "C": path.addCurve(to: step.points[2], control1: step.points[0], control2: step.points[1])
+                default: path.closeSubpath()
+                }
+            }
+            return path.applying(CGAffineTransform(scaleX: rect.width / 24, y: rect.height / 24))
+        }
     }
 }
 
-/// One choice in a row of choices.
-struct ChipStyle: ButtonStyle {
-    @Environment(\.theme) private var theme
-    let isSelected: Bool
+// MARK: - Keys
+
+/// The body of a key. It goes down under a thumb. A key that is on stays down
+/// and changes its paint.
+struct KeyStyle: ButtonStyle {
+    let paint: KeyPaint
+    var isOn = false
+    /// Its paint while it is on, or the usual one for the surface below it.
+    var sign: KeyPaint?
+    var radius = Radius.key
+    var padding = EdgeInsets(horizontal: Space.base, vertical: Space.tight)
+    var minWidth: CGFloat?
+    var minHeight = ControlSize.primaryControl
+    var maxWidth: CGFloat?
+    var maxHeight: CGFloat?
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .textStyle(.control)
-            .foregroundStyle(isSelected ? theme.ctaText : theme.textPrimary)
-            .padding(.horizontal, Space.base)
-            .padding(.vertical, Space.tight)
-            .frame(maxWidth: theme.stacks ? .infinity : nil, minHeight: ControlSize.utility)
-            .background(isSelected ? theme.ctaFill : theme.card, in: .rect(cornerRadius: Radius.pill))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.pill)
-                    .strokeBorder(isSelected ? theme.ctaFill : theme.controlBorder, lineWidth: 1.5)
-            )
-            .contentShape(.rect(cornerRadius: Radius.pill))
+        KeyCap(style: self, isPressed: configuration.isPressed) { configuration.label }
     }
 }
 
-/// Picks one of a few things: chips in a row, or a menu once the text is
-/// large.
+private struct KeyCap<Label: View>: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    let style: KeyStyle
+    let isPressed: Bool
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        let paint = style.isOn ? style.sign ?? ground.onKey : style.paint
+        let sink = isPressed || style.isOn ? ControlSize.keyTravel : 0
+        label
+            .padding(style.padding)
+            .frame(
+                minWidth: style.minWidth,
+                maxWidth: style.maxWidth,
+                minHeight: style.minHeight,
+                maxHeight: style.maxHeight
+            )
+            .offset(y: sink)
+            .padding(.bottom, ControlSize.keySide)
+            .background {
+                ThickBody(
+                    fill: paint.fill,
+                    lit: paint.lit,
+                    thick: paint.thick,
+                    radius: style.radius,
+                    sink: sink,
+                    isIn: style.isOn
+                )
+            }
+            .contentShape(.rect)
+            .printed(paint.text)
+            .animation(look.answer, value: sink)
+    }
+}
+
+/// A key with words on it.
+struct ActionKey: View {
+    enum Action {
+        case tap(@MainActor () -> Void)
+        /// Opens a web page, a phone call, a text or a mail draft.
+        case open(String)
+        case share(String)
+    }
+
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+    @Environment(\.openURL) private var openURL
+
+    let title: String
+    /// What VoiceOver says, if that is more than `title`.
+    var label: String?
+    var glyph: Glyph?
+    /// Whether it is the one thing people come for.
+    var isMain = false
+    /// Whether it is on, if it can be.
+    var isOn: Bool?
+    /// Whether it takes all the width it gets.
+    var isWide = false
+    /// Whether it is as high as the keys beside it.
+    var isTall = false
+    let action: Action
+
+    private static let padding: CGFloat = 18
+
+    var body: some View {
+        key
+            .buttonStyle(
+                KeyStyle(
+                    paint: isMain ? ground.mainKey : ground.zone.quiet,
+                    isOn: isOn ?? false,
+                    padding: EdgeInsets(horizontal: Self.padding, vertical: Space.tight),
+                    maxWidth: isWide ? .infinity : nil,
+                    maxHeight: isTall ? .infinity : nil
+                )
+            )
+            .accessibilityLabel(label ?? title)
+            .accessibilityAddTraits(isOn == true ? .isSelected : [])
+    }
+
+    @ViewBuilder private var key: some View {
+        switch action {
+        case .tap(let act):
+            Button(action: act) { words }
+        case .open(let address):
+            Button { if let url = URL(string: address) { openURL(url) } } label: { words }
+                .accessibilityRemoveTraits(.isButton)
+                .accessibilityAddTraits(.isLink)
+        case .share(let text):
+            ShareLink(item: text) { words }
+        }
+    }
+
+    private var words: some View {
+        HStack(spacing: Space.tight) {
+            if let glyph { GlyphIcon(glyph, size: Self.glyphSize(look)) }
+            Words(title, .control, isCentered: true)
+        }
+        .room(ground.room - extra(look))
+    }
+
+    private static func glyphSize(_ look: Look) -> CGFloat { look.grown(22, upTo: 48) }
+
+    /// Everything on the key but the words.
+    private func extra(_ look: Look) -> CGFloat {
+        2 * Self.padding + (glyph == nil ? 0 : Self.glyphSize(look) + Space.tight)
+    }
+
+    /// How wide it is with its words on one line.
+    func width(_ look: Look, room: CGFloat) -> CGFloat {
+        let extra = extra(look)
+        return look.length(of: title, in: .control, room: room - extra).rounded(.up) + extra
+    }
+
+    func wide() -> ActionKey {
+        var key = self
+        key.isWide = true
+        return key
+    }
+}
+
+/// One or two keys. The main one is where the thumb is and takes the rest of the
+/// row. If the two do not fit side by side, each gets the full width.
+///
+/// Alone in its row, the one thing people come for takes all of it. Any other
+/// key is as wide as its words.
+struct KeyRow: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    let main: ActionKey
+    var other: ActionKey?
+
+    var body: some View {
+        if let other {
+            if other.width(look, room: ground.room) + Space.tight + main.width(look, room: ground.room) <= ground.room {
+                ThumbRow {
+                    other.fixedSize(horizontal: true, vertical: false)
+                } thumb: {
+                    main.wide()
+                }
+            } else {
+                VStack(spacing: Space.tight) {
+                    main.wide()
+                    other.wide()
+                }
+            }
+        } else if look.stacks || main.isMain {
+            main.wide()
+        } else {
+            main.frame(maxWidth: .infinity, alignment: look.thumbEdge)
+        }
+    }
+}
+
+/// A key with a drawing instead of words.
+struct IconKey: View {
+    @Environment(\.ground) private var ground
+
+    let glyph: Glyph
+    let label: String
+    var isMain = false
+    var width = ControlSize.utility
+    var height = ControlSize.utility
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) { GlyphIcon(glyph, size: height / 2) }
+            .buttonStyle(
+                KeyStyle(
+                    paint: isMain ? ground.mainKey : ground.zone.quiet,
+                    padding: EdgeInsets(0),
+                    minWidth: width,
+                    minHeight: height
+                )
+            )
+            .accessibilityLabel(label)
+    }
+}
+
+/// Things in a row, with one of them where the thumb is.
+struct ThumbRow<Rest: View, Thumb: View>: View {
+    @Environment(\.look) private var look
+
+    var alignment = VerticalAlignment.center
+    var spacing = Space.tight
+    @ViewBuilder let rest: Rest
+    @ViewBuilder let thumb: Thumb
+
+    var body: some View {
+        HStack(alignment: alignment, spacing: spacing) {
+            if !look.isRightHanded { thumb }
+            rest
+            if look.isRightHanded { thumb }
+        }
+    }
+}
+
+// MARK: - Choices
+
+/// Picks one of a few things: keys in a row that scrolls, or a list to open once
+/// the text is large.
 struct ChoiceBar<Value: Hashable>: View {
-    @Environment(\.theme) private var theme
-    /// Said before the choice when it is a menu.
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    /// Said before the choice when it is a list to open.
     let name: String
     let choices: [Value]
     let selection: Value
@@ -90,22 +279,22 @@ struct ChoiceBar<Value: Hashable>: View {
     let select: (Value) -> Void
 
     var body: some View {
-        if theme.stacks { menu } else { chips }
+        if look.stacks { menu } else { keys }
     }
 
-    private var chips: some View {
+    /// The row reaches the edges of the screen, so nobody mistakes it for a
+    /// complete one.
+    private var keys: some View {
         ScrollView(.horizontal) {
             HStack(spacing: Space.tight) {
                 ForEach(choices, id: \.self) { choice in
-                    Button(title(choice)) { select(choice) }
-                        .buttonStyle(ChipStyle(isSelected: choice == selection))
-                        .accessibilityAddTraits(choice == selection ? .isSelected : [])
+                    ActionKey(title: title(choice), isOn: choice == selection, action: .tap { select(choice) })
                 }
             }
-            .padding(.horizontal, theme.margin)
+            .padding(.horizontal, Space.base)
         }
         .scrollIndicators(.hidden)
-        .padding(.horizontal, -theme.margin)
+        .padding(.horizontal, -Space.base)
     }
 
     private var menu: some View {
@@ -120,226 +309,247 @@ struct ChoiceBar<Value: Hashable>: View {
                 }
             }
         } label: {
+            let mark = look.grown(22, upTo: 48)
             HStack(spacing: Space.tight) {
-                Text(title(selection))
-                Image(systemName: "chevron.up.chevron.down").accessibilityHidden(true)
+                GlyphIcon(.choose, size: mark)
+                Words(title(selection), .control, isCentered: true)
             }
+            .room(ground.room - 2 * Space.base - mark - Space.tight)
         }
-        .buttonStyle(QuietButtonStyle())
+        .menuStyle(.button)
+        .buttonStyle(KeyStyle(paint: ground.zone.quiet, maxWidth: .infinity))
         .accessibilityLabel("\(name), \(title(selection))")
     }
 }
 
-/// Puts the main action where the thumb is, or stacks both when they need the
-/// width.
-struct ActionRow<Main: View, Other: View>: View {
-    @Environment(\.theme) private var theme
-    @ViewBuilder let main: Main
-    @ViewBuilder let other: Other
+/// Switches between the parts of a page: equal keys side by side. With large
+/// text they get taller, and their letters narrower.
+struct SwitchKeys<Value: Hashable>: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    let choices: [Value]
+    let selection: Value
+    let title: (Value) -> String
+    var glyph: ((Value) -> Glyph)?
+    let select: (Value) -> Void
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.tight) {
-                if theme.thumbSide == .right { other }
-                main
-                if theme.thumbSide == .left { other }
-            }
-            VStack(alignment: theme.thumbSide == .right ? .trailing : .leading, spacing: Space.tight) {
-                main
-                other
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: theme.thumbEdge)
-    }
-}
-
-/// Opens a web page, a phone call, a text or a mail draft.
-struct LinkButton<Style: ButtonStyle>: View {
-    @Environment(\.openURL) private var openURL
-    let title: String
-    let address: String
-    /// Said after the title, so a list of equal buttons makes sense by ear.
-    var subject = ""
-    let style: Style
-
-    var body: some View {
-        // A phone number may go on in the next line after each dash.
-        Button(title.replacingOccurrences(of: "-", with: "-\u{200B}")) {
-            if let url = URL(string: address) { openURL(url) }
-        }
-        .buttonStyle(style)
-        .accessibilityLabel(subject.isEmpty ? title : "\(title), \(subject)")
-        .accessibilityRemoveTraits(.isButton)
-        .accessibilityAddTraits(.isLink)
-    }
-}
-
-/// A square box with a check mark.
-struct BoxToggleStyle: ToggleStyle {
-    @Environment(\.theme) private var theme
-    @Environment(\.isEnabled) private var isEnabled
-    var showsLabel = true
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: Space.snug) {
-                box(isOn: configuration.isOn)
-                if showsLabel {
-                    configuration.label.multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
+        let gaps = Space.tight * CGFloat(choices.count - 1)
+        let cell = (ground.room - gaps) / CGFloat(choices.count)
+        HStack(spacing: Space.tight) {
+            ForEach(choices, id: \.self) { choice in
+                Button { select(choice) } label: {
+                    VStack(spacing: Space.hair) {
+                        if let glyph { GlyphIcon(glyph(choice), size: look.grown(22, upTo: 40)) }
+                        Words(title(choice), .label, isCentered: true)
+                    }
+                    .room(cell - 2 * Space.hair)
                 }
+                .buttonStyle(
+                    KeyStyle(
+                        paint: ground.zone.quiet,
+                        isOn: choice == selection,
+                        padding: EdgeInsets(horizontal: Space.hair, vertical: Space.tight),
+                        maxWidth: .infinity,
+                        maxHeight: .infinity
+                    )
+                )
+                .accessibilityLabel(title(choice))
+                .accessibilityAddTraits(choice == selection ? .isSelected : [])
             }
-            .frame(minWidth: ControlSize.primaryControl, minHeight: ControlSize.primaryControl)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-        }
-    }
-
-    private func box(isOn: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 6)
-        return shape
-            .fill(isOn ? theme.ctaFill : theme.card)
-            .strokeBorder(isEnabled || isOn ? theme.controlBorder : theme.hairline, lineWidth: 2)
-            .overlay {
-                if isOn {
-                    Image(systemName: "checkmark").font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(theme.ctaText)
-                }
-            }
-            .frame(width: 28, height: 28)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// One of several settings, with a check mark on the chosen one.
-struct ChoiceRow: View {
-    @Environment(\.theme) private var theme
+/// One of several settings, as wide as its room. The chosen one stays down.
+struct ChoiceKey<Sample: View>: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
     let title: String
     let isChosen: Bool
-    let choose: () -> Void
+    let choose: @MainActor () -> Void
+    /// Shows what it does. VoiceOver skips it.
+    @ViewBuilder let sample: Sample
 
     var body: some View {
+        let mark = look.grown(24, upTo: 44)
+        let showsSample = Sample.self != EmptyView.self && !look.stacks
         Button(action: choose) {
             HStack(spacing: Space.snug) {
-                Text(title).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(theme.accent)
-                    .opacity(isChosen ? 1 : 0)
-                    .accessibilityHidden(true)
+                if showsSample { sample.frame(width: 72).accessibilityHidden(true) }
+                Words(title, .control)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .room(ground.room - 2 * Space.base - mark - Space.snug - (showsSample ? 72 + Space.snug : 0))
+                GlyphIcon(.check, size: mark).opacity(isChosen ? 1 : 0)
             }
-            .padding(.horizontal, Space.base)
-            .padding(.vertical, Space.snug)
-            .frame(minHeight: ControlSize.primaryControl)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KeyStyle(paint: ground.zone.quiet, isOn: isChosen, maxWidth: .infinity))
+        .accessibilityLabel(title)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 
-/// A whole row that can be tapped.
-struct RowButtonStyle: ButtonStyle {
-    @Environment(\.theme) private var theme
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .multilineTextAlignment(.leading)
-            .padding(theme.cardPadding)
-            .frame(maxWidth: .infinity, minHeight: ControlSize.primaryControl, alignment: .leading)
-            .background(configuration.isPressed ? theme.inset : .clear)
-            .contentShape(.rect)
-    }
-}
-
-/// Rows with a hairline between them.
-struct RuledRows<Data: RandomAccessCollection, Row: View>: View where Data.Element: Identifiable {
-    @Environment(\.theme) private var theme
-    let items: Data
-    @ViewBuilder let row: (Data.Element) -> Row
+/// A small key that stays down while something is on, and its label.
+struct LatchRow: View {
+    let label: String
+    let isOn: Bool
+    let toggle: @MainActor () -> Void
 
     var body: some View {
-        ForEach(items) { item in
-            if item.id != items.first?.id { theme.hairline.frame(height: 1) }
-            row(item)
+        Button(action: toggle) { Words(label, .strong) }
+            .buttonStyle(Latch(isOn: isOn))
+            .spokenAsSwitch(label, isOn: isOn, toggle: toggle)
+    }
+
+    private struct Latch: ButtonStyle {
+        let isOn: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            Row(isOn: isOn, isPressed: configuration.isPressed, label: configuration.label)
+        }
+
+        private struct Row<Label: View>: View {
+            @Environment(\.ground) private var ground
+            let isOn: Bool
+            let isPressed: Bool
+            let label: Label
+            private let width: CGFloat = 56
+
+            var body: some View {
+                let style = KeyStyle(
+                    paint: ground.zone.quiet,
+                    isOn: isOn,
+                    padding: EdgeInsets(0),
+                    minWidth: width,
+                    minHeight: ControlSize.utility
+                )
+                HStack(spacing: Space.snug) {
+                    KeyCap(style: style, isPressed: isPressed) {
+                        GlyphIcon(.check, size: 28).opacity(isOn ? 1 : 0)
+                    }
+                    label
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .room(ground.room - width - Space.snug)
+                }
+                .contentShape(.rect)
+            }
         }
     }
 }
 
-/// A section that folds away.
-///
-/// The header is a plain button with a spoken state, which UI tests and
-/// VoiceOver both find on every iOS version.
-struct FoldStyle: DisclosureGroupStyle {
-    @Environment(\.theme) private var theme
+extension View {
+    /// Tells VoiceOver that this key is a switch.
+    func spokenAsSwitch(_ label: String, isOn: Bool, toggle: @escaping @MainActor () -> Void) -> some View {
+        accessibilityRepresentation {
+            Toggle(label, isOn: Binding(get: { isOn }, set: { _ in toggle() }))
+        }
+    }
+}
 
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: Space.tight) {
-            Button {
-                withAnimation(theme.settle) { configuration.isExpanded.toggle() }
-            } label: {
+// MARK: - Folds
+
+/// A section that folds away.
+struct Fold<Content: View>: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+    @State private var isOpen = false
+
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let mark = look.grown(20, upTo: 40)
+        VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(look.settle) { isOpen.toggle() } } label: {
                 HStack(spacing: Space.tight) {
-                    configuration.label.textStyle(.control).multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .bold))
-                        .rotationEffect(.degrees(configuration.isExpanded ? 180 : 0))
-                        .accessibilityHidden(true)
-                    Spacer(minLength: 0)
+                    Words(title, .control)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .room(ground.room - mark - Space.tight)
+                    GlyphIcon(.down, size: mark).rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
-                .foregroundStyle(theme.textPrimary)
                 .frame(minHeight: ControlSize.primaryControl)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
-            .accessibilityValue(configuration.isExpanded ? UIText.unfolded : UIText.folded)
-            if configuration.isExpanded { configuration.content }
+            .buttonStyle(Header())
+            .accessibilityLabel(title)
+            .accessibilityValue(isOpen ? UIText.unfolded : UIText.folded)
+            if isOpen {
+                content
+                    .padding(.top, Space.hair)
+                    .padding(.bottom, Space.snug)
+            }
+        }
+    }
+
+    private struct Header: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.transformEnvironment(\.ground) {
+                if configuration.isPressed { $0.print = $0.paint.accent }
+            }
         }
     }
 }
 
+// MARK: - Typing
+
 /// A line the reader types. It never shows more than the app keeps.
 struct LineField: View {
-    @Environment(\.theme) private var theme
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
     @FocusState private var isFocused: Bool
     @State private var draft = ""
+
     let label: String
-    /// Shown inside while the field is empty. Without one, the label sits
-    /// above the field.
+    /// Shown inside while the field is empty, for a field that is part of
+    /// something else. Without one, the field is a well of its own below its
+    /// label.
     var hint: String?
+    var isStruck = false
     let value: String
     let onChange: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.hair) {
-            if hint == nil {
-                Text(label).textStyle(.strong).accessibilityHidden(true)
+        if hint == nil {
+            VStack(alignment: .leading, spacing: Space.hair) {
+                Words(label, .strong).accessibilityHidden(true)
+                Patch(
+                    corners: RectangleCornerRadii(Radius.key),
+                    padding: EdgeInsets(horizontal: Space.snug, vertical: 0)
+                ) {
+                    // The well around the field has its own colors.
+                    WithGround { field(on: $0) }
+                }
             }
-            field
+        } else {
+            field(on: ground)
         }
     }
 
-    private var field: some View {
-        TextField(
+    private func field(on ground: Ground) -> some View {
+        let color = ground.color(.text)
+        let sample = draft.isEmpty ? hint ?? "" : draft
+        return TextField(
             label,
             text: $draft,
-            prompt: hint.map { Text($0).foregroundStyle(theme.textSecondary) },
+            prompt: hint.map { Text($0).foregroundStyle(ground.color(.soft)) },
             axis: .vertical
         )
+        .lettered(look.setting(of: sample, in: .strong, room: ground.room))
+        .foregroundStyle(color)
+        .strikethrough(isStruck, color: color)
+        .tint(color)
         // A hint is gone once something is typed. The label stays.
         .accessibilityLabel(label)
         .focused($isFocused)
         .submitLabel(.done)
-        .padding(.horizontal, Space.snug)
         .padding(.vertical, Space.snug)
         .frame(minHeight: ControlSize.primaryControl)
-        .background(theme.inset, in: .rect(cornerRadius: Radius.control))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.control)
-                .strokeBorder(isFocused ? theme.accent : theme.controlBorder, lineWidth: isFocused ? 2.5 : 1.5)
-        )
+        .overlay(alignment: .bottom) {
+            (isFocused ? color : Color(rgb: ground.paint.edge)).frame(height: isFocused ? 3 : 2)
+        }
         .contentShape(.rect)
         .onTapGesture { isFocused = true }
         .onAppear { draft = value }
@@ -356,5 +566,20 @@ struct LineField: View {
         }
         let line = ScriptFill.clip(typed)
         if line == typed { onChange(line) } else { draft = line }
+    }
+}
+
+/// Hands the ground below a view to code that cannot read the environment.
+struct WithGround<Content: View>: View {
+    @Environment(\.ground) private var ground
+    @ViewBuilder let content: (Ground) -> Content
+
+    var body: some View { content(ground) }
+}
+
+extension RectangleCornerRadii {
+    /// The same corner four times.
+    init(_ all: CGFloat) {
+        self.init(topLeading: all, bottomLeading: all, bottomTrailing: all, topTrailing: all)
     }
 }

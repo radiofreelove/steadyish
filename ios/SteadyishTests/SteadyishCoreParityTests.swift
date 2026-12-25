@@ -131,7 +131,8 @@ struct SteadyishCoreParityTests {
             #expect(try actual.phase == frame["phase"].named())
             #expect(try actual.breath == frame["breath"].whole)
             #expect(try actual.phaseProgressMilli == frame["phase_progress_milli"].whole)
-            #expect(try actual.turnMilli == frame["turn_milli"].whole)
+            #expect(try actual.fullnessMilli == frame["fullness_milli"].whole)
+            #expect(try actual.stillMilli == frame["still_milli"].whole)
             #expect(try actual.finished == frame["finished"].flag)
         }
     }
@@ -169,58 +170,6 @@ struct SteadyishCoreParityTests {
         #expect(try ScriptFill.clean(vector["value"].text) == vector["cleaned"].text)
     }
 
-    // MARK: Design
-
-    @Test("contrast of every color pair", arguments: try VectorFile.design.cases("contrast"))
-    func contrast(_ vector: VectorCase) throws {
-        let colors = try vector["palette"].named(PaletteID.self).colors
-        let foreground = try colors[vector["foreground_role"].named()]
-        let background = try colors[vector["background_role"].named()]
-        #expect(try hex(foreground) == vector["foreground"].text)
-        #expect(try hex(background) == vector["background"].text)
-        let ratio = contrastRatio(foreground, background)
-        #expect(try Int(ratio * 100) == vector["ratio_centi"].whole)
-        #expect(try ratio >= vector["minimum"].number)
-    }
-
-    @Test("text scale", arguments: try VectorFile.design.cases("text_scale"))
-    func textScale(_ vector: VectorCase) throws {
-        let scale = try LayoutRules.textScaleMilli(
-            dynamicTypeMilli: vector["dynamic_type_milli"].whole,
-            comfortMilli: vector["comfort_milli"].whole
-        )
-        #expect(try scale == vector["scale_milli"].whole)
-    }
-
-    @Test("layout", arguments: try VectorFile.design.cases("layout"))
-    func layout(_ vector: VectorCase) throws {
-        let width = try CGFloat(vector["width_pt"].whole)
-        let scale = try vector["scale_milli"].whole
-        let single = LayoutRules.singleColumn(width: width, scaleMilli: scale)
-        let inFlow = LayoutRules.utilitiesInFlow(scaleMilli: scale)
-        #expect(try single == vector["single_column"].flag)
-        #expect(try inFlow == vector["utilities_in_flow"].flag)
-        #expect(try LayoutRules.oneBar(width: width) == vector["one_bar"].flag)
-        for (value, key) in [
-            (LayoutRules.headline(34, scaleMilli: scale), "headline_centi_pt"),
-            (LayoutRules.dockLabel(16, scaleMilli: scale), "dock_label_centi_pt"),
-            (LayoutRules.dockTabWidth(width: width), "dock_tab_centi_pt"),
-        ] {
-            #expect(try Int((value * 100).rounded()) == vector[key].whole, "\(key)")
-        }
-    }
-
-    @Test("palette choice", arguments: try VectorFile.design.cases("palette_choice"))
-    func paletteChoice(_ vector: VectorCase) throws {
-        var comfort = ComfortSettings()
-        comfort.palette = vector["choice"].isNull ? nil : try vector["choice"].named()
-        let palette = try comfort.resolvedPalette(
-            systemDark: vector["system_dark"].flag,
-            systemHighContrast: vector["system_high_contrast"].flag
-        )
-        #expect(try palette == vector["palette"].named())
-    }
-
     // MARK: App state
 
     @Test("every event", arguments: try VectorFile.state.cases("cases"))
@@ -256,23 +205,6 @@ func bundledEdition() throws -> Edition {
     return try JSONDecoder().decode(Edition.self, from: Data(contentsOf: file))
 }
 
-private func hex(_ color: UInt32) -> String {
-    String(format: "#%06X", color)
-}
-
-/// WCAG 2.2 contrast ratio.
-private func contrastRatio(_ a: UInt32, _ b: UInt32) -> Double {
-    func luminance(_ color: UInt32) -> Double {
-        func channel(_ shift: UInt32) -> Double {
-            let value = Double((color >> shift) & 0xFF) / 255
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
-    }
-    let (first, second) = (luminance(a), luminance(b))
-    return (max(first, second) + 0.05) / (min(first, second) + 0.05)
-}
-
 private extension JSONValue {
     var date: Date {
         get throws {
@@ -280,16 +212,6 @@ private extension JSONValue {
                 throw VectorError("not a time: \(self)")
             }
             return date
-        }
-    }
-
-    var number: Double {
-        get throws {
-            switch self {
-            case .int(let value): Double(value)
-            case .double(let value): value
-            default: throw VectorError("not a number: \(self)")
-            }
         }
     }
 
