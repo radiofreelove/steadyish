@@ -26,28 +26,28 @@ targets:
     platform: iOS
     sources:
       - path: Steadyish
-      - path: ../assets/fonts/display/Besley-Display.ttf
+      - path: ../assets/fonts/display/Anybody.ttf
         group: Fonts
         buildPhase: resources
-      - path: ../assets/fonts/body/AtkinsonHyperlegibleNext.ttf
+      - path: ../assets/fonts/body/RadioCanada.ttf
         group: Fonts
         buildPhase: resources
-      - path: ../assets/fonts/mono/AtkinsonHyperlegibleMono.ttf
+      - path: ../assets/fonts/mono/MartianMono.ttf
         group: Fonts
         buildPhase: resources
       # Each font travels with its license.
       - path: ../assets/fonts/display/OFL.txt
-        group: Fonts/Besley
+        group: Fonts/Anybody
         buildPhase:
-          copyFiles: { destination: resources, subpath: Licenses/Besley }
+          copyFiles: { destination: resources, subpath: Licenses/Anybody }
       - path: ../assets/fonts/body/OFL.txt
-        group: Fonts/AtkinsonHyperlegibleNext
+        group: Fonts/RadioCanada
         buildPhase:
-          copyFiles: { destination: resources, subpath: Licenses/AtkinsonHyperlegibleNext }
+          copyFiles: { destination: resources, subpath: Licenses/RadioCanada }
       - path: ../assets/fonts/mono/OFL.txt
-        group: Fonts/AtkinsonHyperlegibleMono
+        group: Fonts/MartianMono
         buildPhase:
-          copyFiles: { destination: resources, subpath: Licenses/AtkinsonHyperlegibleMono }
+          copyFiles: { destination: resources, subpath: Licenses/MartianMono }
     info:
       path: Support/Info.plist
       properties:
@@ -60,9 +60,9 @@ targets:
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
         UIBackgroundModes: [audio]
         UIAppFonts:
-          - Besley-Display.ttf
-          - AtkinsonHyperlegibleNext.ttf
-          - AtkinsonHyperlegibleMono.ttf
+          - Anybody.ttf
+          - RadioCanada.ttf
+          - MartianMono.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

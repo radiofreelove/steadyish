@@ -1,34 +1,243 @@
 import SwiftUI
 
-/// Tab 1: this week's cards and the field guide.
+/// Tab 1: this week's cards, which end, and the field guide, which stays.
 struct LifelinesView: View {
-    @Environment(\.theme) private var theme
+    @Environment(\.look) private var look
     let model: AppModel
 
     var body: some View {
-        Page(title: AppCopy.tabLifelines, lead: UIText.lifelinesLead, model: model) {
-            Text(model.guideLine).textStyle(.note).foregroundStyle(theme.textSecondary)
-            if model.state.retiredNotice > 0 { retiredNotice }
-            WeeklyDrop(model: model)
-            guide
-        }
-    }
-
-    private var retiredNotice: some View {
-        let count = model.state.retiredNotice
-        return Card {
-            VStack(alignment: .leading, spacing: Space.snug) {
-                Text(count == 1 ? UIText.retiredOne : UIText.retiredMany.filling(count))
-                Button(UIText.gotIt) { model.send(.dismissRetiredNotice) }
-                    .buttonStyle(QuietButtonStyle())
+        ZonePage(zone: look.colors.lifelines) { height in
+            PageOpening(
+                title: AppCopy.tabLifelines,
+                lead: UIText.lifelinesLead,
+                stamp: model.guideLine,
+                height: height,
+                model: model
+            )
+            if model.state.retiredNotice > 0 {
+                RetiredNotice(model: model).padding(.top, Space.loose)
             }
-            .padding(theme.cardPadding)
+            if !model.edition.weeklyDrop.isEmpty {
+                WeeklyDeck(model: model).padding(.top, Space.section)
+            }
+            FieldGuide(model: model).padding(.top, Space.section)
+        }
+    }
+}
+
+/// Says that something the reader saved is gone.
+private struct RetiredNotice: View {
+    let model: AppModel
+
+    var body: some View {
+        let count = model.state.retiredNotice
+        Board {
+            VStack(alignment: .leading, spacing: Space.snug) {
+                Words(count == 1 ? UIText.retiredOne : UIText.retiredMany.filling(count), .strong)
+                KeyRow(main: ActionKey(title: UIText.gotIt, action: .tap { model.send(.dismissRetiredNotice) }))
+            }
+        }
+    }
+}
+
+// MARK: - The weekly deck
+
+/// At most four cards a week. Each has an index tab, a finished one gets a check
+/// mark, and after the last one there is nothing left to scroll.
+private struct WeeklyDeck: View {
+    @Environment(\.look) private var look
+    @AccessibilityFocusState private var headlineIsFocused: Bool
+    /// The card the reader turned to.
+    @State private var pick: String?
+    @State private var showsRead = false
+    let model: AppModel
+
+    private var cards: [WeeklyDropItem] { model.edition.weeklyDrop }
+
+    private var open: Int {
+        cards.firstIndex { $0.id == pick } ?? cards.firstIndex { !isRead($0) } ?? 0
+    }
+
+    var body: some View {
+        PageSection(title: UIText.weeklyDrop) {
+            if model.state.isCaughtUp(with: model.edition), !showsRead { theEnd } else { deck }
+            Reading { Words(AppCopy.verificationFooter, .note, .soft) }
         }
     }
 
-    private var guide: some View {
+    private var theEnd: some View {
+        Board {
+            VStack(alignment: .leading, spacing: Space.base) {
+                Reading { Words(AppCopy.weeklyDropEnd, .card) }
+                KeyRow(main: ActionKey(title: UIText.showDropAgain, action: .tap { showsRead = true }))
+            }
+        }
+        .leaning(-1.4)
+    }
+
+    private var deck: some View {
+        let open = open
+        let card = cards[open]
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: Space.tight) {
+                ForEach(cards.indices, id: \.self) { index in
+                    IndexTab(
+                        number: index + 1,
+                        count: cards.count,
+                        isOpen: index == open,
+                        isDone: isRead(cards[index])
+                    ) { pick = cards[index].id }
+                }
+            }
+            .padding(.leading, Radius.slab)
+            // The open tab is drawn over the edge of the card it belongs to.
+            .zIndex(1)
+            DropCard(card: card, isRead: isRead(card), headlineIsFocused: $headlineIsFocused) {
+                finish(open)
+            }
+        }
+    }
+
+    private func isRead(_ card: WeeklyDropItem) -> Bool {
+        model.state.personal.readDrops.contains(card.id)
+    }
+
+    /// Turns to the next unread card, which may lie before this one.
+    private func finish(_ index: Int) {
+        withAnimation(look.settle) {
+            model.send(.toggleDropRead(cards[index].id))
+            pick = (cards[index...] + cards[..<index]).first { !isRead($0) }?.id
+        }
+        headlineIsFocused = true
+    }
+}
+
+/// The tab of a card, with its number.
+private struct IndexTab: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    let number: Int
+    let count: Int
+    let isOpen: Bool
+    let isDone: Bool
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        let paint = isOpen ? ground.zone.block : ground.zone.well
+        let size = look.grown(22, upTo: 34)
+        Button(action: action) {
+            Group {
+                if isDone {
+                    GlyphIcon(.check, size: size + 4)
+                } else {
+                    FittedLine(text: "\(number)", size: size).room(size)
+                }
+            }
+            .frame(width: 58, height: ControlSize.utility)
+            .background(
+                Color(rgb: paint.fill),
+                in: UnevenRoundedRectangle(topLeadingRadius: 13, topTrailingRadius: 13, style: .continuous)
+            )
+            .printed(isOpen ? paint.accent : paint.text)
+            // Lower than the lit edge of the card, so the open tab and its card
+            // are one piece.
+            .offset(y: isOpen ? 1.5 : 0)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(UIText.cardOf.filling(number, count))
+        .accessibilityValue(isDone ? UIText.cardDone : "")
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
+    }
+}
+
+private struct DropCard: View {
+    @Environment(\.look) private var look
+
+    let card: WeeklyDropItem
+    let isRead: Bool
+    let headlineIsFocused: AccessibilityFocusState<Bool>.Binding
+    let finish: @MainActor () -> Void
+
+    var body: some View {
+        Board(role: .block) {
+            WithGround { ground in
+                if ground.room >= 640, !look.stacks {
+                    let half = (ground.room - Space.section) / 2
+                    HStack(alignment: .top, spacing: Space.section) {
+                        VStack(alignment: .leading, spacing: Space.base) {
+                            news
+                            keys
+                        }
+                        .frame(width: half, alignment: .leading)
+                        VStack(alignment: .leading, spacing: Space.base) { details }
+                            .frame(width: half, alignment: .leading)
+                    }
+                    .room(half)
+                } else {
+                    VStack(alignment: .leading, spacing: Space.base) {
+                        news
+                        details
+                        keys
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("drop.\(card.id)")
+    }
+
+    @ViewBuilder private var news: some View {
+        Words("\(card.kind.label)\n\(card.badge)", .stamp, .soft)
+        Words(card.headline, .card, isHeading: true).accessibilityFocused(headlineIsFocused)
+        Words(card.whyThisHelpsAt40)
+    }
+
+    @ViewBuilder private var details: some View {
+        ForEach(card.keyTakeaways, id: \.label) { LabeledText(label: $0.label, text: $0.text, ink: .accent) }
+        LabeledText(label: UIText.skepticNote, text: card.skepticNote, ink: .accent)
+        Words("\(card.primarySource.publisher), \(longDay(card.primarySource.publishedOn))", .stamp, .soft)
+    }
+
+    private var keys: some View {
+        let source = ActionKey(
+            title: UIText.readSource,
+            label: "\(UIText.readSource), \(card.headline)",
+            action: .open(card.primarySource.url)
+        )
+        let done = ActionKey(title: UIText.markRead, glyph: .check, isMain: true, action: .tap(finish))
+        return isRead ? KeyRow(main: source) : KeyRow(main: done, other: source)
+    }
+}
+
+// MARK: - The field guide
+
+private struct FieldGuide: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+    let model: AppModel
+
+    var body: some View {
+        let saved = ActionKey(
+            title: UIText.openSaved.filling(model.state.personal.savedLifelines.count),
+            glyph: .bookmark,
+            action: .tap { model.sheet = .saved }
+        )
+        let title = Words(UIText.fieldGuide, .section, isHeading: true)
+        let includesKids = model.state.personal.includeKids
         VStack(alignment: .leading, spacing: Space.base) {
-            SectionTitle(UIText.fieldGuide)
+            if look.stacks {
+                title
+                saved.wide()
+            } else {
+                ThumbRow {
+                    title
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .room(ground.room - saved.width(look, room: ground.room) - Space.tight)
+                } thumb: {
+                    saved.fixedSize(horizontal: true, vertical: false)
+                }
+            }
             ChoiceBar(
                 name: UIText.category,
                 choices: [nil] + model.state.categories.map(Optional.some),
@@ -36,157 +245,182 @@ struct LifelinesView: View {
                 title: { $0?.label ?? UIText.allCategories },
                 select: { model.send(.selectCategory($0)) }
             )
-            Toggle(AppCopy.kidsToggleLabel, isOn: Binding(
-                get: { model.state.personal.includeKids },
-                set: { model.send(.setIncludeKids($0)) }
-            ))
-            .toggleStyle(BoxToggleStyle())
-            Button(UIText.openSaved.filling(model.state.personal.savedLifelines.count)) {
-                model.sheet = .saved
+            LatchRow(label: AppCopy.kidsToggleLabel, isOn: includesKids) {
+                model.send(.setIncludeKids(!includesKids))
             }
-            .buttonStyle(QuietButtonStyle())
-            LazyVStack(spacing: Space.base) {
-                ForEach(model.state.lifelines(in: model.edition)) { program in
-                    ProgramCard(model: model, program: program)
+            LazyVStack(alignment: .leading, spacing: 0) {
+                CardGrid(items: model.state.lifelines(in: model.edition), columns: columns, gap: Space.base) {
+                    ProgramCard(model: model, program: $0)
                 }
             }
         }
     }
+
+    private var columns: Int {
+        LayoutRules.columns(
+            width: ground.room, scaleMilli: look.scaleMilli, cell: LayoutLimits.cardCell, limits: 1...3
+        )
+    }
 }
 
-/// One program: what it is, who it turns away, and the catch.
+/// One program. Three things can be read from across the room: how long it takes
+/// to apply, whether it is open, and the catch.
 struct ProgramCard: View {
-    @Environment(\.theme) private var theme
-    @State private var isUnfolded = false
     let model: AppModel
     let program: Lifeline
 
-    private var isSaved: Bool { model.state.personal.savedLifelines.contains(program.id) }
+    private static let side: CGFloat = 14
 
     var body: some View {
-        Card {
-            TitleBlock {
-                StatusLabel(status: program.liveStatus)
-            } trailing: {
-                Text(UIText.minutesToApply.filling(program.applyMinutes))
-            }
-            VStack(alignment: .leading, spacing: Space.snug) {
-                Headline(program.name, .cardTitle)
-                Text(program.tagline)
-                MarginNote(label: UIText.theCatch, text: program.theCatch, color: theme.accent)
-                DisclosureGroup(UIText.programDetails, isExpanded: $isUnfolded) { details }
-                    .disclosureGroupStyle(FoldStyle())
-                    .accessibilityElement(children: .contain)
-                ActionRow {
-                    LinkButton(
-                        title: UIText.openSite,
-                        address: program.url,
-                        subject: program.name,
-                        style: MainButtonStyle()
-                    )
-                } other: {
-                    saveButton
+        Board(padding: EdgeInsets(0)) {
+            VStack(alignment: .leading, spacing: 0) {
+                ProgramHead(program: program)
+                Words(program.tagline).inset(EdgeInsets(horizontal: Self.side, vertical: Space.snug))
+                Patch(padding: sides(top: Space.snug, bottom: Self.side)) {
+                    LabeledText(label: UIText.theCatch, text: program.theCatch, ink: .accent)
                 }
+                // In a row of cards, the keys of all of them are in one line.
+                Spacer(minLength: 0)
+                Fold(title: UIText.programDetails) { details }.inset(sides(top: Space.hair, bottom: 0))
+                keys.inset(sides(top: Space.hair, bottom: Self.side))
             }
-            .padding(theme.cardPadding)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("program.\(program.id)")
+    }
+
+    private func sides(top: CGFloat, bottom: CGFloat) -> EdgeInsets {
+        EdgeInsets(top: top, leading: Self.side, bottom: bottom, trailing: Self.side)
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Space.base) {
             LabeledText(label: UIText.whatItIs, text: program.whatItActuallyIs)
             LabeledText(label: UIText.whoQualifies, text: program.whoReallyQualifies)
-            VStack(alignment: .leading, spacing: Space.hair) {
-                Text(program.statusNote)
-                Text(UIText.lastChecked.filling(longDay(program.lastCheckedAt)))
-            }
-            .textStyle(.note)
-            .foregroundStyle(theme.textSecondary)
+            Words(
+                "\(program.statusNote)\n\(UIText.lastChecked.filling(longDay(program.lastCheckedAt)))",
+                .note,
+                .soft
+            )
         }
-        .padding(.bottom, Space.tight)
     }
 
-    private var saveButton: some View {
-        Button { model.send(.toggleSavedLifeline(program.id)) } label: {
-            HStack(spacing: Space.tight) {
-                Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
-                Text(isSaved ? UIText.saved : UIText.save)
-            }
-        }
-        .buttonStyle(QuietButtonStyle())
-        .accessibilityLabel("\(isSaved ? UIText.saved : UIText.save), \(program.name)")
-        .accessibilityAddTraits(isSaved ? .isSelected : [])
+    private var keys: some View {
+        let isSaved = model.state.personal.savedLifelines.contains(program.id)
+        let save = isSaved ? UIText.saved : UIText.save
+        return KeyRow(
+            main: ActionKey(
+                title: UIText.openSite,
+                label: "\(UIText.openSite), \(program.name)",
+                isMain: true,
+                action: .open(program.url)
+            ),
+            other: ActionKey(
+                title: save,
+                label: "\(save), \(program.name)",
+                glyph: isSaved ? .bookmarkFilled : .bookmark,
+                isOn: isSaved,
+                action: .tap { model.send(.toggleSavedLifeline(program.id)) }
+            )
+        )
     }
 }
 
-/// At most four cards a week, and then an end.
-private struct WeeklyDrop: View {
-    @Environment(\.theme) private var theme
-    @State private var showsRead = false
-    let model: AppModel
+/// Minutes on a dark plate, and beside it the name and the status. VoiceOver
+/// says the name first.
+private struct ProgramHead: View {
+    @Environment(\.look) private var look
+    let program: Lifeline
 
     var body: some View {
-        if !model.edition.weeklyDrop.isEmpty {
-            VStack(alignment: .leading, spacing: Space.base) {
-                SectionTitle(UIText.weeklyDrop)
-                ForEach(cards) { DropCard(model: model, item: $0) }
-                if model.state.isCaughtUp(with: model.edition) {
-                    Text(AppCopy.weeklyDropEnd).textStyle(.lead)
-                    if !showsRead {
-                        Button(UIText.showDropAgain) { showsRead = true }.buttonStyle(QuietButtonStyle())
-                    }
+        Group {
+            if look.stacks {
+                VStack(alignment: .leading, spacing: 0) {
+                    band
+                    words
                 }
-                Text(AppCopy.verificationFooter).textStyle(.note).foregroundStyle(theme.textSecondary)
-            }
-        }
-    }
-
-    private var cards: [WeeklyDropItem] {
-        model.edition.weeklyDrop.filter { showsRead || !model.state.personal.readDrops.contains($0.id) }
-    }
-}
-
-private struct DropCard: View {
-    @Environment(\.theme) private var theme
-    let model: AppModel
-    let item: WeeklyDropItem
-
-    var body: some View {
-        Card {
-            TitleBlock {
-                Text(item.badge)
-            } trailing: {
-                Text(item.kind.label)
-            }
-            VStack(alignment: .leading, spacing: Space.snug) {
-                Headline(item.headline, .cardTitle)
-                Text(item.whyThisHelpsAt40)
-                ForEach(item.keyTakeaways, id: \.label) { LabeledText(label: $0.label, text: $0.text) }
-                MarginNote(label: UIText.skepticNote, text: item.skepticNote, color: theme.accentSecondary)
-                Text("\(item.primarySource.publisher), \(longDay(item.primarySource.publishedOn))")
-                    .textStyle(.note)
-                    .foregroundStyle(theme.textSecondary)
-                ActionRow {
-                    if !model.state.personal.readDrops.contains(item.id) {
-                        Button(UIText.markRead) {
-                            withAnimation(theme.settle) { model.send(.toggleDropRead(item.id)) }
-                        }
-                        .buttonStyle(MainButtonStyle())
-                    }
-                } other: {
-                    LinkButton(
-                        title: UIText.readSource,
-                        address: item.primarySource.url,
-                        subject: item.headline,
-                        style: QuietButtonStyle()
-                    )
+            } else {
+                HStack(spacing: 0) {
+                    plate
+                    words.transformEnvironment(\.ground) { $0.room -= ControlSize.numeralPlate }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(theme.cardPadding)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("drop.\(item.id)")
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            Words(program.name, .card, isHeading: true).accessibilitySortPriority(3)
+            StatusPlate(status: program.liveStatus).accessibilitySortPriority(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .inset(EdgeInsets(top: 14, leading: 14, bottom: Space.snug, trailing: 14))
+    }
+
+    private var plate: some View {
+        VStack(spacing: 6) {
+            number(76, room: ControlSize.numeralPlate - 2 * Space.tight)
+            Words(UIText.minutesUnit, .status, .accent)
+        }
+        .padding(.vertical, Space.snug)
+        .frame(width: ControlSize.numeralPlate)
+        .frame(maxHeight: .infinity)
+        .modifier(Spoken(minutes: program.applyMinutes))
+    }
+
+    /// With large text the plate runs along the top of the card.
+    private var band: some View {
+        HStack(alignment: .bottom, spacing: Space.snug) {
+            number(look.grown(52, upTo: 110), room: 150)
+            Words(UIText.minutesUnit, .status, .accent)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, Space.snug)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(Spoken(minutes: program.applyMinutes))
+    }
+
+    private func number(_ size: CGFloat, room: CGFloat) -> some View {
+        FittedLine(text: "\(program.applyMinutes)", size: size, ink: .accent).room(room)
+    }
+
+    /// A dark plate that VoiceOver reads as one thing.
+    private struct Spoken: ViewModifier {
+        @Environment(\.ground) private var ground
+        let minutes: Int
+
+        func body(content: Content) -> some View {
+            content
+                .background(Color(rgb: ground.zone.block.fill))
+                .standing(on: .block, inset: 0)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(UIText.minutesToApply.filling(minutes))
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityIdentifier("painted")
+                .accessibilitySortPriority(2)
+        }
+    }
+}
+
+/// A status in words, with its own mark, on its own color.
+struct StatusPlate: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+    let status: LiveStatus
+
+    var body: some View {
+        let paint = look.colors.status.plate(status)
+        let mark = look.grown(17, upTo: 44)
+        let sides: CGFloat = 9
+        let gap: CGFloat = 7
+        HStack(spacing: gap) {
+            GlyphIcon(Glyph(status), size: mark)
+            Words(status.label, .status).room(ground.room - 2 * sides - mark - gap)
+        }
+        .padding(EdgeInsets(horizontal: sides, vertical: 6))
+        .background(Color(rgb: paint.fill), in: .rect(cornerRadius: Radius.plate, style: .continuous))
+        .printed(paint.text)
     }
 }

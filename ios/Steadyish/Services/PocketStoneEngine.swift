@@ -18,8 +18,8 @@ protocol HapticMotor: AnyObject {
 
 /// Runs one breathing pattern.
 ///
-/// The ring, the words and the motor all follow this one clock, so they cannot
-/// drift apart. If the motor is missing or fails, the ring and the words go on.
+/// The stone, the words and the motor all follow this one clock, so they cannot
+/// drift apart. If the motor is missing or fails, the stone and the words go on.
 @MainActor
 @Observable
 final class PocketStoneEngine {
@@ -56,7 +56,7 @@ final class PocketStoneEngine {
         motor.onInterrupted = { [weak self] in self?.pause() }
     }
 
-    /// False on an iPad, for example. The ring still paces there.
+    /// False on an iPad, for example. The stone still paces there.
     var canBeFelt: Bool { motor.isSupported }
 
     /// True while a thumb keeps it going.

@@ -1,39 +1,50 @@
 import SwiftUI
 
-/// A thumb rest that breathes.
+/// The stone a thumb rests on.
 ///
-/// It vibrates in, vibrates out and goes quiet, so it works in a dark room with
-/// the sound off. The bubble on the ring travels through the same breath. The
-/// words sit below, because a thumb on the stone would cover them.
+/// Steps rise out of it as a breath comes in and sink back as it goes out, so it
+/// can be followed from the corner of an eye. It pulses with the breath too, so
+/// it works in a dark room with the sound off.
 struct PocketStoneView: View {
-    @Environment(\.theme) private var theme
+    @Environment(\.look) private var look
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverIsOn
-    @GestureState private var thumb: CGPoint?
+    @GestureState private var isTouched = false
     let stone: PocketStoneEngine
+    let size: CGFloat
 
     var body: some View {
-        // With Reduce Motion the ring only changes from one part to the next.
-        TimelineView(
-            .animation(minimumInterval: theme.isStill ? 0.2 : nil, paused: stone.stage != .running)
-        ) { _ in
-            let frame = stone.frame
-            VStack(spacing: Space.base) {
-                dial(frame)
-                words(frame)
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(UIText.pacerLabel)
-            .accessibilityValue("\(headline(frame)). \(detail(frame))")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { toggle() }
-            .accessibilityIdentifier("pocket-stone")
-            .onChange(of: frame.phase) { _, phase in
-                if phase == .inhale || phase == .exhale { announce(phase.word) }
+        Gliding(value: isTouched ? 1 : 0) { press in
+            Paced(stone: stone) { frame in
+                Gliding(value: fullness(frame)) { fullness in
+                    StonePicture(
+                        paint: look.colors.stone,
+                        thumbSide: look.thumbSide,
+                        size: size,
+                        press: press,
+                        fullness: fullness
+                    )
+                }
+                // While it runs, the clock moves it. When it stops, it sinks back.
+                .animation(look.settle, value: stone.stage == .running)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(UIText.pacerLabel)
+                .accessibilityValue(spoken(frame))
+                .accessibilityHint(stone.hint)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { toggle() }
+                .accessibilityIdentifier("pocket-stone")
+                .onChange(of: frame.phase) { _, phase in
+                    if phase == .inhale || phase == .exhale { announce(phase.word) }
+                }
             }
         }
-        .onChange(of: thumb != nil) { _, isDown in
-            if isDown { stone.press() } else { stone.lift() }
+        .animation(look.answer, value: isTouched)
+        .contentShape(.rect)
+        .gesture(
+            DragGesture(minimumDistance: 0).updating($isTouched) { _, isTouched, _ in isTouched = true }
+        )
+        .onChange(of: isTouched) {
+            if isTouched { stone.press() } else { stone.lift() }
         }
         .onChange(of: stone.stage) { _, stage in
             switch stage {
@@ -44,63 +55,28 @@ struct PocketStoneView: View {
         }
     }
 
-    // MARK: Drawing
-
-    private func dial(_ frame: PacerFrame) -> some View {
-        GeometryReader { proxy in
-            let unit = proxy.size.width / ControlSize.ring
-            ZStack {
-                BreathRing(pattern: stone.pattern, frame: frame, unit: unit)
-                Stone(thumb: thumb, glow: glow(frame), unit: unit)
-                    .frame(width: ControlSize.stone * unit, height: ControlSize.stone * unit)
-                    .contentShape(.rect(cornerRadius: Radius.stone * unit))
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .updating($thumb) { value, thumb, _ in thumb = value.location }
-                    )
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: ControlSize.ring)
-    }
-
-    private func glow(_ frame: PacerFrame) -> Double {
-        if theme.isStill { return thumb == nil ? 0 : 0.5 }
-        return stone.stage == .running ? Double(frame.fullnessMilli) / 1000 : 0
-    }
-
-    // MARK: Words
-
-    private func words(_ frame: PacerFrame) -> some View {
-        VStack(spacing: Space.hair) {
-            Text(headline(frame)).textStyle(.cardTitle)
-            Text(detail(frame)).foregroundStyle(theme.textSecondary)
-        }
-        .multilineTextAlignment(.center)
-    }
-
-    private func headline(_ frame: PacerFrame) -> String {
-        switch stone.stage {
-        case .ready: UIText.holdToStart
-        case .running: frame.phase.word
-        case .paused: UIText.paused
-        case .finished: UIText.pacerDone
-        }
-    }
-
-    private func detail(_ frame: PacerFrame) -> String {
-        if stone.stage == .ready {
-            return stone.canBeFelt ? AppCopy.pocketStoneHold : AppCopy.pocketStoneFallback
-        }
-        return UIText.breathCount.filling(frame.breath, stone.pattern.cycles)
+    /// With Reduce Motion nothing glides. The stone goes straight to where this
+    /// part of the breath ends.
+    private func fullness(_ frame: PacerFrame) -> CGFloat {
+        guard stone.stage == .running else { return 0 }
+        return CGFloat(look.isStill ? frame.stillMilli : frame.fullnessMilli)
     }
 
     // MARK: VoiceOver
 
+    private func spoken(_ frame: PacerFrame) -> String {
+        let word = stone.word(for: frame)
+        guard stone.stage == .running else { return word }
+        return "\(word), \(stone.count(in: frame))"
+    }
+
     /// A double tap starts and pauses. Holding still works too.
     private func toggle() {
-        if stone.stage == .running { stone.pause() } else { stone.startWithoutHolding() }
+        switch stone.stage {
+        case .running: stone.pause()
+        case .finished: stone.startOver()
+        case .ready, .paused: stone.startWithoutHolding()
+        }
     }
 
     private func announce(_ word: String) {
@@ -109,31 +85,23 @@ struct PocketStoneView: View {
     }
 }
 
-/// The same controls for anyone who does not want to hold.
-struct PacerControls: View {
-    @Environment(\.theme) private var theme
-    let stone: PocketStoneEngine
-
-    var body: some View {
-        let row = theme.stacks
-            ? AnyLayout(VStackLayout(spacing: Space.tight))
-            : AnyLayout(HStackLayout(spacing: Space.tight))
-        row {
-            switch stone.stage {
-            case .ready:
-                Button(UIText.startHandsFree) { stone.startWithoutHolding() }
-            case .running:
-                Button(UIText.pausePacer) { stone.pause() }
-            case .paused:
-                Button(UIText.startOver) { stone.startOver() }
-                Button(UIText.resumePacer) { stone.startWithoutHolding() }
-            case .finished:
-                Button(UIText.startOver) { stone.startOver() }
-            }
+extension PocketStoneEngine {
+    /// What to do right now.
+    func word(for frame: PacerFrame) -> String {
+        switch stage {
+        case .ready: UIText.holdToStart
+        case .running: frame.phase.word
+        case .paused: UIText.paused
+        case .finished: UIText.pacerDone
         }
-        .buttonStyle(QuietButtonStyle())
-        .frame(maxWidth: .infinity)
     }
+
+    func count(in frame: PacerFrame) -> String {
+        UIText.breathCount.filling(frame.breath, pattern.cycles)
+    }
+
+    /// How to start it on this device.
+    var hint: String { canBeFelt ? AppCopy.pocketStoneHold : AppCopy.pocketStoneFallback }
 }
 
 extension HapticPhase {
@@ -147,115 +115,163 @@ extension HapticPhase {
     }
 }
 
-/// One breath, bent into a round spirit level. Each tick ends one part of it.
-private struct BreathRing: View {
-    @Environment(\.theme) private var theme
-    let pattern: HapticPattern
-    let frame: PacerFrame
-    let unit: CGFloat
+/// Redraws something along with a breath, and not at all while nothing runs.
+///
+/// Thirty pictures a second are plenty for something this slow, and they spare
+/// the battery.
+struct Paced<Content: View>: View {
+    @Environment(\.look) private var look
+    let stone: PocketStoneEngine
+    @ViewBuilder let content: (PacerFrame) -> Content
 
     var body: some View {
-        let width = ControlSize.ringWidth * unit
-        ZStack {
-            Circle().strokeBorder(theme.inset, lineWidth: width)
-            arc(from: litRange.lowerBound, to: litRange.upperBound, width: width)
-            ForEach(Array(ends.enumerated()), id: \.offset) { _, turn in
-                theme.textSecondary
-                    .frame(width: 2 * unit, height: width + 6 * unit)
-                    .offset(y: -(ControlSize.ring * unit - width) / 2)
-                    .rotationEffect(.degrees(turn * 360))
-            }
-            Circle().strokeBorder(theme.controlBorder, lineWidth: 1.5)
-            Circle().inset(by: width).stroke(theme.controlBorder, lineWidth: 1.5)
-            if !theme.isStill {
-                Circle()
-                    .fill(theme.bubble)
-                    .strokeBorder(theme.vialEdge, lineWidth: 1.5)
-                    .frame(width: width - 5 * unit, height: width - 5 * unit)
-                    .offset(y: -(ControlSize.ring * unit - width) / 2)
-                    .rotationEffect(.degrees(Double(frame.turnMilli) * 0.36))
-            }
+        TimelineView(
+            .animation(minimumInterval: look.isStill ? 0.2 : 1 / 30, paused: stone.stage != .running)
+        ) { _ in
+            content(stone.frame)
         }
-    }
-
-    private func arc(from start: Double, to end: Double, width: CGFloat) -> some View {
-        Circle()
-            .inset(by: width / 2)
-            .trim(from: start, to: end)
-            .stroke(theme.vial, lineWidth: width)
-            .rotationEffect(.degrees(-90))
-    }
-
-    /// Where each part ends, as a share of one turn.
-    private var ends: [Double] {
-        var clock = 0
-        return pattern.phases.filter { $0.1 > 0 }.map { _, ms in
-            clock += ms
-            return Double(clock) / Double(pattern.cycleMs)
-        }
-    }
-
-    /// Everything so far, or only the current part when motion is reduced.
-    private var litRange: ClosedRange<Double> {
-        let turn = Double(frame.turnMilli) / 1000
-        guard theme.isStill else { return 0...turn }
-        let end = ends.first { $0 > turn } ?? 1
-        let start = ends.last { $0 <= turn } ?? 0
-        return start...end
     }
 }
 
-/// A machined block with a dish for a thumb. The dish warms up where the thumb
-/// is, and with each breath in.
-private struct Stone: View {
-    @Environment(\.theme) private var theme
-    let thumb: CGPoint?
-    let glow: Double
-    let unit: CGFloat
+/// Moves a number to where it should be, and draws every step of the way.
+private struct Gliding<Content: View>: View, Animatable {
+    var value: CGFloat
+    @ViewBuilder let content: (CGFloat) -> Content
+
+    nonisolated var animatableData: CGFloat {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View { content(value) }
+}
+
+/// The stone at one moment.
+private struct StonePicture: View {
+    let paint: StonePaint
+    let thumbSide: ThumbSide
+    let size: CGFloat
+    /// How far a thumb pushes it down, from 0 to 1.
+    let press: CGFloat
+    /// How full the lungs are, from 0 to 1000.
+    let fullness: CGFloat
 
     var body: some View {
-        let side = ControlSize.stone * unit
-        let rim = 9 * unit
-        let block = RoundedRectangle(cornerRadius: Radius.stone * unit, style: .continuous)
-        let dish = RoundedRectangle(cornerRadius: Radius.stone * unit - rim, style: .continuous)
-        block
-            .fill(
-                LinearGradient(
-                    colors: [theme.stoneHigh, theme.stoneLow],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+        // Its shadow falls past the edge of the stone.
+        let margin = size * 0.12
+        Canvas { context, _ in
+            context.translateBy(x: margin, y: margin)
+            StonePen(
+                paint: paint, thumbSide: thumbSide, whole: size, press: press, fullnessMilli: Int(fullness.rounded())
             )
-            .overlay {
-                dish
-                    .fill(
-                        LinearGradient(
-                            colors: [theme.stoneLow, theme.stoneHigh],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay {
-                        RadialGradient(
-                            colors: [theme.vial.opacity(0.55 * glow), theme.vial.opacity(0)],
-                            center: UnitPoint(
-                                x: (thumb?.x ?? side / 2) / side,
-                                y: (thumb?.y ?? side / 2) / side
-                            ),
-                            startRadius: 0,
-                            endRadius: 120 * unit
-                        )
-                        .clipShape(dish)
-                    }
-                    .padding(rim)
-            }
-            .overlay(block.strokeBorder(theme.controlBorder, lineWidth: 1))
-            .shadow(
-                color: theme.stoneLow.opacity(thumb == nil ? 0.45 : 0.25),
-                radius: (thumb == nil ? 14 : 5) * unit,
-                y: (thumb == nil ? 9 : 3) * unit
+            .draw(in: context)
+        }
+        .padding(-margin)
+        .frame(width: size, height: size)
+    }
+}
+
+/// Draws the stone in eight steps. One light shines on it, from the upper corner
+/// on the far side of the thumb.
+private struct StonePen {
+    let paint: StonePaint
+    let thumbSide: ThumbSide
+    let whole: CGFloat
+    let press: CGFloat
+    let fullnessMilli: Int
+
+    private var unit: CGFloat { whole / ControlSize.stone }
+    /// The way the shadows fall.
+    private var side: CGFloat { thumbSide == .right ? 1 : -1 }
+
+    func draw(in canvas: GraphicsContext) {
+        let steps = StoneShape.steps.indices.map { StoneShape.step($0, thumbSide: thumbSide) }
+        let edges = steps.map(edge)
+        blurred(canvas, 9).fill(
+            edges[0].offsetBy(dx: side * 5 * unit, dy: 17 * unit),
+            with: .color(Color(rgb: paint.shadow).opacity(0.55))
+        )
+        canvas.fill(
+            edges[0].offsetBy(dx: 0, dy: 9 * unit * (1 - press * 0.75)),
+            with: .color(Color(rgb: paint.coldWall))
+        )
+        var stone = canvas
+        stone.translateBy(x: 0, y: 6 * unit * press)
+        for index in steps.indices {
+            draw(steps[index], edges[index], at: index, inside: index > 0 ? edges[index - 1] : nil, on: stone)
+        }
+    }
+
+    private func draw(_ step: StoneStep, _ edge: Path, at index: Int, inside outer: Path?, on stone: GraphicsContext) {
+        let depth = CGFloat(index) / CGFloat(StoneShape.steps.count - 1)
+        let relief = StoneShape.relief(index, fullnessMilli: fullnessMilli)
+        let (lift, warmth) = (relief.lift, relief.warmth)
+        let face = Color.mix(
+            Color.mix(paint.coldRim, paint.coldCore, depth),
+            Color.mix(paint.warmRim, paint.warmCore, depth),
+            warmth
+        )
+        let wall = Color.mix(paint.coldWall, paint.warmWall, warmth)
+        let isRaised = lift > 0
+        if let outer, isRaised {
+            // Its shadow and its side fall on the step around it.
+            let height = StoneShape.rise * whole * lift * (1 - press * 0.7)
+            var ledge = stone
+            ledge.clip(to: outer)
+            blurred(ledge, 3).fill(
+                edge.offsetBy(dx: side * 4.5 * unit * lift, dy: height + 6.5 * unit * lift),
+                with: .color(Color(rgb: Color.mix(paint.shadow, paint.warmShade, warmth)).opacity(0.62 * lift))
             )
-            .scaleEffect(thumb == nil || theme.isStill ? 1 : 0.985)
-            .animation(theme.answer, value: thumb == nil)
+            ledge.fill(
+                edge.offsetBy(dx: 0, dy: height),
+                with: lit(step, [Color.mix(wall, face, 0.35), Color.mix(wall, face, 0.175), wall].map(Color.init(rgb:)))
+            )
+        }
+        let tones = isRaised
+            ? [Color.mix(face, paint.light, 0.24), face, Color.mix(face, wall, 0.26)]
+            : [Color.mix(face, paint.shadow, 0.2), face, Color.mix(face, paint.light, 0.07)]
+        stone.fill(edge, with: lit(step, tones.map(Color.init(rgb:))))
+        if outer != nil, !isRaised {
+            // The step around it throws a shadow into the well.
+            var well = stone
+            well.clip(to: edge)
+            var around = Path(edge.boundingRect.insetBy(dx: -20 * unit, dy: -20 * unit))
+            around.addPath(edge.offsetBy(dx: side * 3.2 * unit * -lift, dy: 7 * unit * -lift))
+            blurred(well, 2.6).fill(
+                around,
+                with: .color(Color(rgb: paint.shadow).opacity(0.8 * -lift)),
+                style: FillStyle(eoFill: true)
+            )
+        }
+        // A step that stands out catches the light on its near edge, a sunk one
+        // on its far edge.
+        let glow = Color(rgb: Color.mix(face, paint.light, 0.85))
+        let strength = 0.3 + 0.7 * abs(lift)
+        let light = isRaised ? [0.95, 0.18, 0] : [0, 0.1, 0.75]
+        stone.stroke(edge, with: lit(step, light.map { glow.opacity($0 * strength) }), lineWidth: 1.5 * unit)
+    }
+
+    /// Runs three colors across a step, away from the light.
+    private func lit(_ step: StoneStep, _ colors: [Color]) -> GraphicsContext.Shading {
+        let (x, y) = (step.centerX * whole, step.centerY * whole)
+        let (across, down) = (side * step.radiusX * whole, step.radiusY * whole)
+        return .linearGradient(
+            Gradient(colors: colors),
+            startPoint: CGPoint(x: x - 0.72 * across, y: y - 0.95 * down),
+            endPoint: CGPoint(x: x + 0.62 * across, y: y + 0.95 * down)
+        )
+    }
+
+    private func blurred(_ context: GraphicsContext, _ radius: CGFloat) -> GraphicsContext {
+        var soft = context
+        soft.addFilter(.blur(radius: radius * unit))
+        return soft
+    }
+
+    private func edge(_ step: StoneStep) -> Path {
+        Path { path in
+            path.addLines(step.outline(120).map { CGPoint(x: $0.x * whole, y: $0.y * whole) })
+            path.closeSubpath()
+        }
     }
 }

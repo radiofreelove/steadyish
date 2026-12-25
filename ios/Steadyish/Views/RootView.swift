@@ -1,20 +1,21 @@
 import SwiftUI
 import UIKit
 
-/// Connects the screen to the device: theme, sheets, coming and going.
+/// Connects the screen to the device: light, sheets, coming and going.
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
+    /// Whether the device is set to dark, as soon as the window knows.
+    @State private var deviceIsDark: Bool?
     @Bindable var model: AppModel
 
     var body: some View {
-        MainScreen(model: model)
+        MainScreen(model: model, deviceIsDark: $deviceIsDark)
             .sheet(item: $model.sheet) { sheet in
                 SheetContent(sheet: sheet, model: model)
-                    .themed(by: model.state.comfort)
+                    .drawn(for: model.state.comfort, deviceIsDark: deviceIsDark)
                     .frame(width: TestSwitches.window?.width)
             }
-            .themed(by: model.state.comfort)
-            .windowAppearance(model.state.comfort.palette)
+            .drawn(for: model.state.comfort, deviceIsDark: deviceIsDark)
             .frame(width: TestSwitches.window?.width, height: TestSwitches.window?.height)
             .onChange(of: scenePhase, initial: true) {
                 switch scenePhase {
@@ -28,36 +29,43 @@ struct RootView: View {
     }
 }
 
-/// Three equal tabs, and three small buttons that are never far away.
+/// Three pages on their painted walls, and one handle.
 private struct MainScreen: View {
-    @Environment(\.theme) private var theme
+    @Environment(\.look) private var look
     @State private var keyboardIsUp = false
     let model: AppModel
+    @Binding var deviceIsDark: Bool?
 
     var body: some View {
         GeometryReader { proxy in
-            let oneBar = LayoutRules.oneBar(width: proxy.size.width)
-            VStack(spacing: 0) {
-                if showsUtilities, !oneBar {
-                    UtilityBar(open: open)
-                        .padding(.leading, max(Space.page, windowControls(proxy).width))
-                        .padding(.trailing, Space.page)
-                        .padding(.vertical, Space.tight)
-                } else {
-                    Color.clear.frame(height: windowControls(proxy).height)
+            let edges = proxy.safeAreaInsets
+            let isRail = LayoutRules.usesRail(
+                width: proxy.size.width + edges.leading + edges.trailing,
+                height: proxy.size.height + edges.top + edges.bottom
+            )
+            // The page goes on behind the round corners of the handle.
+            let layout = isRail
+                ? AnyLayout(HStackLayout(spacing: 0))
+                : AnyLayout(VStackLayout(spacing: keyboardIsUp ? 0 : -Radius.dock))
+            let handle = Handle(
+                model: model, isRail: isRail, width: proxy.size.width, bottomInset: edges.bottom
+            )
+            layout {
+                if isRail, !look.isRightHanded, !keyboardIsUp { handle }
+                VStack(spacing: 0) {
+                    // A page that touched the edge would reach up behind the
+                    // clock.
+                    Color.clear.frame(height: max(1, windowControls(proxy)))
+                    pages.clipped()
                 }
-                // A page that touched the edge would reach up behind the clock.
-                theme.hairline.frame(height: 1)
-                pages.clipped()
-                if !keyboardIsUp {
-                    theme.hairline.frame(height: 1)
-                    bottomBar(oneBar: oneBar)
-                        .padding(.horizontal, LayoutLimits.dockMargin)
-                        .padding(.vertical, Space.tight)
-                }
+                if !isRail || look.isRightHanded, !keyboardIsUp { handle }
             }
         }
-        .background(PadGrid())
+        .background { Wall(zone: wall) }
+        .windowTone(
+            isDark: (model.sheet == nil ? wall : look.colors.house).isDark,
+            deviceIsDark: $deviceIsDark
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen")
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -68,111 +76,20 @@ private struct MainScreen: View {
         }
     }
 
-    private var showsUtilities: Bool { !theme.utilitiesInFlow && !keyboardIsUp }
+    private var wall: ZonePaint { look.colors.zone(of: model.state.tab) }
 
-    private func open(_ sheet: AppSheet) { model.sheet = sheet }
-
-    /// All three tabs stay alive, so each one keeps its place.
+    /// All three pages stay alive, so each one keeps its place.
     private var pages: some View {
         ZStack {
-            page(.lifelines) { LifelinesView(model: model) }
+            LifelinesView(model: model).shown(model.state.tab == .lifelines)
             ResetsView(isShown: model.state.tab == .resets, model: model)
-            page(.shield) { ShieldView(model: model) }
+            ShieldView(model: model).shown(model.state.tab == .shield)
         }
     }
 
-    private func page(_ tab: AppTab, @ViewBuilder content: () -> some View) -> some View {
-        content().shown(model.state.tab == tab)
+    /// Height of the window buttons that iPadOS 26 puts in the top corner.
+    private func windowControls(_ proxy: GeometryProxy) -> CGFloat {
+        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad else { return 0 }
+        return proxy.containerCornerInsets.topLeading.height
     }
-
-    private func bottomBar(oneBar: Bool) -> some View {
-        HStack(spacing: Space.base) {
-            if oneBar, theme.thumbSide == .right { utilities }
-            Dock(selection: model.state.tab, select: select)
-            if oneBar, theme.thumbSide == .left { utilities }
-        }
-        .frame(maxWidth: .infinity, alignment: theme.thumbEdge)
-    }
-
-    @ViewBuilder private var utilities: some View {
-        if showsUtilities {
-            UtilityBar(open: open)
-        }
-    }
-
-    /// A second tap on Resets goes back to its list.
-    private func select(_ tab: AppTab) {
-        if tab == .resets, model.state.tab == .resets { model.closeReset() }
-        withAnimation(theme.answer) { model.send(.selectTab(tab)) }
-    }
-
-    /// Room for the window buttons that iPadOS 26 puts in the top corner.
-    private func windowControls(_ proxy: GeometryProxy) -> CGSize {
-        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad else { return .zero }
-        return proxy.containerCornerInsets.topLeading
-    }
-}
-
-extension View {
-    /// Hides a view from eyes, fingers and VoiceOver, and keeps its state.
-    func shown(_ isShown: Bool) -> some View {
-        opacity(isShown ? 1 : 0)
-            .allowsHitTesting(isShown)
-            .accessibilityHidden(!isShown)
-    }
-}
-
-/// One scrolling page with its title.
-struct Page<Content: View>: View {
-    @Environment(\.theme) private var theme
-    let title: String
-    let lead: String
-    let model: AppModel
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.loose) {
-                if theme.utilitiesInFlow {
-                    UtilityBar { model.sheet = $0 }
-                }
-                PageTitle(title: title, lead: lead)
-                content
-            }
-            .readingColumn()
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .accessibilityIdentifier("page")
-    }
-}
-
-struct PageTitle: View {
-    @Environment(\.theme) private var theme
-    let title: String
-    let lead: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.tight) {
-            Headline(title, .screenTitle)
-            Text(lead).foregroundStyle(theme.textSecondary)
-        }
-    }
-}
-
-/// The one column everything is read in.
-private struct ReadingColumn: ViewModifier {
-    @Environment(\.theme) private var theme
-
-    func body(content: Content) -> some View {
-        content
-            .frame(maxWidth: LayoutLimits.readingWidth, alignment: .leading)
-            .padding(.horizontal, theme.margin)
-            .padding(.top, Space.page)
-            .padding(.bottom, Space.section)
-            .frame(maxWidth: .infinity)
-    }
-}
-
-extension View {
-    func readingColumn() -> some View { modifier(ReadingColumn()) }
 }

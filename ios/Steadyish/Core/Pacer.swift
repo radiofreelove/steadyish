@@ -2,12 +2,17 @@ import Foundation
 
 /// Where a pacing pattern is at one instant.
 ///
-/// The haptics, the ring and the words all read this one clock.
+/// The haptics, the stone and the words all read this one clock.
 struct PacerFrame: Equatable, Sendable {
     let phase: HapticPhase
+    /// Which breath, counting from 1.
     let breath: Int
     let phaseProgressMilli: Int
-    let turnMilli: Int
+    /// How full the lungs are, in thousandths.
+    let fullnessMilli: Int
+    /// How full they are when this part of the breath ends. With Reduce Motion
+    /// the stone goes straight there and stays put.
+    let stillMilli: Int
     let finished: Bool
 
     init(pattern: HapticPattern, elapsedMs: Int) {
@@ -23,21 +28,24 @@ struct PacerFrame: Equatable, Sendable {
             }
             start += ms
         }
+        let first = pattern.topUpInhaleMs > 0 ? firstInhaleMilli : 1000
+        let (from, to) = switch found.phase {
+        case .inhale: (0, first)
+        case .topUp: (first, 1000)
+        case .exhale: (1000, 0)
+        case .pause: (0, 0)
+        }
         phase = found.phase
         breath = clock / pattern.cycleMs + 1
         phaseProgressMilli = found.progress
-        turnMilli = inTurn * 1000 / pattern.cycleMs
+        fullnessMilli = from + (to - from) * Self.gently(found.progress) / 1000
+        stillMilli = to
         finished = elapsedMs > last
     }
 
-    /// How full the lungs are, in thousandths. The stone glows with it.
-    var fullnessMilli: Int {
-        switch phase {
-        case .inhale: phaseProgressMilli
-        case .topUp: 1000
-        case .exhale: 1000 - phaseProgressMilli
-        case .pause: 0
-        }
+    /// Slow at both ends, like a breath.
+    private static func gently(_ milli: Int) -> Int {
+        milli * milli * (3000 - 2 * milli) / 1_000_000
     }
 }
 

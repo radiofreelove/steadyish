@@ -2,46 +2,85 @@ import SwiftUI
 
 /// The frame around each of the five sheets.
 struct SheetContent: View {
-    @Environment(\.theme) private var theme
+    @Environment(\.look) private var look
     @Environment(\.dismiss) private var dismiss
     let sheet: AppSheet
     let model: AppModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !theme.utilitiesInFlow {
-                closeButton
-                    .padding(.horizontal, theme.margin)
-                    .padding(.vertical, Space.snug)
-                theme.hairline.frame(height: 1)
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.loose) {
-                    if theme.utilitiesInFlow { closeButton }
-                    content
+        let zone = look.colors.house
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                bar(width: proxy.size.width)
+                ZonePage(zone: zone, name: "sheet") { height in
+                    WithGround { ground in
+                        PaintedTitle(
+                            text: title,
+                            size: LayoutRules.sheetTitle(
+                                room: ground.room, height: height, scaleMilli: look.scaleMilli
+                            )
+                        )
+                    }
+                    content(height: height).padding(.top, Space.base)
                 }
-                .readingColumn()
             }
-            .accessibilityIdentifier("sheet")
         }
-        .background(PadGrid())
+        .background { Wall(zone: zone) }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .modifier(FormSized())
     }
 
-    private var closeButton: some View {
-        Button(UIText.close) { dismiss() }
-            .buttonStyle(QuietButtonStyle())
-            .keyboardShortcut(.cancelAction)
-            .frame(maxWidth: .infinity, alignment: theme.thumbEdge)
+    /// Close is where the thumb is. On the far side is 988, unless this is its
+    /// own card.
+    private func bar(width: CGFloat) -> some View {
+        let margin = LayoutRules.margin(width: width, scaleMilli: look.scaleMilli)
+        return HStack(spacing: Space.tight) {
+            if look.isRightHanded {
+                help
+                Spacer(minLength: 0)
+                close
+            } else {
+                close
+                Spacer(minLength: 0)
+                help
+            }
+        }
+        .padding(EdgeInsets(top: Space.snug, leading: margin, bottom: Space.tight, trailing: margin))
+        .environment(
+            \.ground,
+            Ground(zone: look.colors.house, room: width - 2 * margin - LayoutLimits.helpKey - Space.tight)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bar")
     }
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private var help: some View {
+        if sheet != .crisis {
+            HelpKey(height: ControlSize.primaryControl) { model.sheet = .crisis }
+        }
+    }
+
+    private var close: some View {
+        ActionKey(title: UIText.close, glyph: .close, action: .tap { dismiss() })
+            .keyboardShortcut(.cancelAction)
+    }
+
+    private var title: String {
+        switch sheet {
+        case .comfort: UIText.comfort
+        case .about: UIText.about
+        case .crisis: AppCopy.crisisLinkLabel
+        case .saved: UIText.savedTitle
+        case .glossary: UIText.glossaryTitle
+        }
+    }
+
+    @ViewBuilder private func content(height: CGFloat) -> some View {
         switch sheet {
         case .comfort: ComfortSheet(model: model)
         case .about: AboutSheet()
-        case .crisis: CrisisSheet(helplines: model.edition.crisisHelplines)
+        case .crisis: CrisisSheet(helplines: model.edition.crisisHelplines, height: height)
         case .saved: SavedSheet(model: model)
         case .glossary: GlossarySheet(first: model.openReset?.evidenceMechanism)
         }
@@ -59,201 +98,246 @@ struct SheetContent: View {
     }
 }
 
-private struct SheetTitle: View {
-    let text: String
-
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        Headline(text, .screenTitle)
-    }
-}
-
 // MARK: - Comfort
 
 private struct ComfortSheet: View {
-    @Environment(\.theme) private var theme
     let model: AppModel
 
-    private var comfort: ComfortSettings { model.state.comfort }
-
     var body: some View {
-        SheetTitle(UIText.comfort)
-        group(UIText.light) {
-            choice(UIText.matchDevice, comfort.palette == nil, .setPalette(nil))
-            ForEach(PaletteID.allCases, id: \.self) { palette in
-                rule
-                choice(palette.label, comfort.palette == palette, .setPalette(palette))
+        let comfort = model.state.comfort
+        VStack(alignment: .leading, spacing: Space.section) {
+            PageSection(title: UIText.light) {
+                ChoiceKey(title: UIText.matchDevice, isChosen: comfort.palette == nil) {
+                    model.send(.setPalette(nil))
+                } sample: {
+                    EmptyView()
+                }
+                ForEach(PaletteID.allCases, id: \.self) { palette in
+                    ChoiceKey(title: palette.label, isChosen: comfort.palette == palette) {
+                        model.send(.setPalette(palette))
+                    } sample: {
+                        Swatch(colors: palette.colors)
+                    }
+                }
             }
-        }
-        group(UIText.textSize) {
-            ForEach(Array(zip(WireLimits.comfortScales, sizes)), id: \.0) { scale, name in
-                if scale != WireLimits.comfortScales.first { rule }
-                choice(name, comfort.scaleMilli == scale, .setScale(scale))
+            PageSection(title: UIText.textSize) {
+                SwitchKeys(
+                    choices: WireLimits.comfortScales,
+                    selection: comfort.scaleMilli,
+                    title: { sizes[WireLimits.comfortScales.firstIndex(of: $0) ?? 0] },
+                    select: { model.send(.setScale($0)) }
+                )
             }
-        }
-        group(UIText.thumbSide) {
-            choice(UIText.rightThumb, comfort.thumbSide == .right, .setThumbSide(.right))
-            rule
-            choice(UIText.leftThumb, comfort.thumbSide == .left, .setThumbSide(.left))
-        }
-        VStack(alignment: .leading, spacing: Space.snug) {
-            SectionTitle(UIText.downloadedAudio)
-            if model.clipBytes == 0 {
-                Text(UIText.noAudio).foregroundStyle(theme.textSecondary)
-            } else {
-                Text(UIText.audioStorage.filling(megabytes))
-                Button(UIText.clearAudio) { Task { await model.clearClips() } }
-                    .buttonStyle(QuietButtonStyle())
+            PageSection(title: UIText.thumbSide) {
+                SwitchKeys(
+                    choices: [ThumbSide.left, .right],
+                    selection: comfort.thumbSide,
+                    title: { $0 == .left ? UIText.leftThumb : UIText.rightThumb },
+                    select: { model.send(.setThumbSide($0)) }
+                )
             }
+            PageSection(title: UIText.downloadedAudio) { downloads }
         }
         .task { await model.measureClips() }
     }
 
     private let sizes = [UIText.sizeStandard, UIText.sizeLarger, UIText.sizeLargest]
 
-    private var megabytes: String {
-        (Double(model.clipBytes) / 1_000_000).formatted(.number.precision(.fractionLength(1)))
-    }
-
-    private var rule: some View { theme.hairline.frame(height: 1) }
-
-    private func group(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: Space.snug) {
-            SectionTitle(title)
-            Card { rows() }
+    @ViewBuilder private var downloads: some View {
+        if model.clipBytes == 0 {
+            Words(UIText.noAudio)
+        } else {
+            Words(UIText.audioStorage.filling(megabytes))
+            KeyRow(main: ActionKey(title: UIText.clearAudio, action: .tap { Task { await model.clearClips() } }))
         }
     }
 
-    private func choice(_ title: String, _ isChosen: Bool, _ event: AppEvent) -> some View {
-        ChoiceRow(title: title, isChosen: isChosen) { model.send(event) }
+    private var megabytes: String {
+        (Double(model.clipBytes) / 1_000_000).formatted(.number.precision(.fractionLength(1)))
+    }
+}
+
+/// The walls of the three parts of the app in one palette.
+private struct Swatch: View {
+    let colors: PaletteColors
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(AppTab.allCases, id: \.self) { Color(rgb: colors.zone(of: $0).field.fill) }
+        }
+        .frame(height: 28)
+        .clipShape(.rect(cornerRadius: Radius.plate, style: .continuous))
     }
 }
 
 // MARK: - About
 
 private struct AboutSheet: View {
-    @Environment(\.theme) private var theme
-
     var body: some View {
-        SheetTitle(UIText.about)
-        Text(UIText.aboutWhy).textStyle(.lead)
-        Text(UIText.aboutCare)
-        Text(UIText.aboutMaking)
-        Text(UIText.aboutPrivacy)
-        VStack(alignment: .leading, spacing: Space.tight) {
-            link(UIText.howWeCheck, SiteConfig.methodology)
-            link(UIText.visitSite, SiteConfig.website)
-            link(UIText.readTheCode, SiteConfig.repository)
-            link(UIText.writeUs, "mailto:\(SiteConfig.editorialContact)")
+        VStack(alignment: .leading, spacing: Space.loose) {
+            Words(UIText.aboutWhy, .lead)
+            Words(UIText.aboutCare, .strong)
+            Words(UIText.aboutMaking)
+            Words(UIText.aboutPrivacy)
+            LinkPad(links: [
+                .init(title: UIText.howWeCheck, address: SiteConfig.methodology),
+                .init(title: UIText.visitSite, address: SiteConfig.website),
+                .init(title: UIText.readTheCode, address: SiteConfig.repository),
+                .init(title: UIText.writeUs, address: "mailto:\(SiteConfig.editorialContact)"),
+            ])
+            Board(role: .block) {
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    Words(AppCopy.dedicationHeader, .label, .accent, isHeading: true)
+                    Words(AppCopy.dedicationBody, .lead)
+                }
+            }
+            Words(AppCopy.companionNod)
+            KeyRow(main: ActionKey(title: UIText.visitChairside, action: .open(SiteConfig.companion)))
+            Words(AppCopy.disclaimer, .note, .soft)
+            Words("\(UIText.fontCredit)\n\(UIText.version.filling(version))", .note, .soft)
         }
-        VStack(alignment: .leading, spacing: Space.snug) {
-            Text(AppCopy.companionNod)
-            link(UIText.visitChairside, SiteConfig.companion)
-        }
-        VStack(alignment: .leading, spacing: Space.hair) {
-            Headline(AppCopy.dedicationHeader, .cardTitle)
-            Text(AppCopy.dedicationBody)
-        }
-        VStack(alignment: .leading, spacing: Space.tight) {
-            Text(AppCopy.disclaimer)
-            Text(UIText.fontCredit)
-            Text(UIText.version.filling(version))
-        }
-        .textStyle(.note)
-        .foregroundStyle(theme.textSecondary)
     }
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
-
-    private func link(_ title: String, _ address: String) -> some View {
-        LinkButton(title: title, address: address, style: QuietButtonStyle())
-    }
 }
 
-// MARK: - Crisis
+/// Links in a block of keys, two in a row unless the text is large.
+private struct LinkPad: View {
+    struct Link: Identifiable {
+        let title: String
+        let address: String
 
-/// Two phone numbers and 911. It reads from the guide on the device, so it
-/// opens with no signal.
-private struct CrisisSheet: View {
-    @Environment(\.theme) private var theme
-    let helplines: [CrisisHelpline]
+        var id: String { address }
+    }
+
+    @Environment(\.look) private var look
+    let links: [Link]
 
     var body: some View {
-        SheetTitle(AppCopy.crisisLinkLabel)
-        Text(UIText.emergency).textStyle(.lead)
-        ForEach(helplines, id: \.phoneOrSms) { line in
-            Card {
-                VStack(alignment: .leading, spacing: Space.snug) {
-                    Headline(line.name, .cardTitle)
-                    Text(line.availability)
-                    // Written out for an iPad, which cannot make the call.
-                    Headline(line.phoneOrSms, .sectionTitle, isHeading: false).textSelection(.enabled)
-                    actions(line)
-                }
-                .padding(theme.cardPadding)
+        VStack(alignment: .leading, spacing: 0) {
+            CardGrid(items: links, columns: look.stacks ? 1 : 2, gap: Space.tight) { link in
+                ActionKey(title: link.title, isWide: true, isTall: true, action: .open(link.address))
             }
-        }
-        Text(UIText.crisisOffline).foregroundStyle(theme.textSecondary)
-    }
-
-    @ViewBuilder private func actions(_ line: CrisisHelpline) -> some View {
-        if line.phoneOrSms == WireLimits.crisisNumber {
-            ActionRow {
-                LinkButton(title: UIText.call988, address: "tel:988", style: MainButtonStyle())
-            } other: {
-                LinkButton(title: UIText.text988, address: "sms:988", style: QuietButtonStyle())
-            }
-        } else {
-            ActionRow {
-                LinkButton(title: line.actionLabel, address: "tel:\(line.phoneOrSms)", style: MainButtonStyle())
-            } other: {}
         }
     }
 }
 
-// MARK: - Saved programs
+// MARK: - 988
+
+/// Built into the app, so it opens with no signal.
+private struct CrisisSheet: View {
+    let helplines: [CrisisHelpline]
+    let height: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.loose) {
+            // The number comes first. On the smallest screen with the largest
+            // text, the key that calls it is still on the first page.
+            cards(helplines.prefix(1))
+            Words(UIText.emergency, .lead)
+            cards(helplines.dropFirst())
+            Words(UIText.crisisOffline, .note, .soft)
+        }
+    }
+
+    private func cards(_ lines: ArraySlice<CrisisHelpline>) -> some View {
+        ForEach(lines, id: \.phoneOrSms) { HelplineCard(line: $0, height: height) }
+    }
+}
+
+/// A number to call, painted across its card. An iPad cannot make the call, so
+/// the number has to be easy to copy by eye.
+private struct HelplineCard: View {
+    @Environment(\.look) private var look
+    let line: CrisisHelpline
+    let height: CGFloat
+
+    var body: some View {
+        Board(role: .block, radius: Radius.panel) {
+            VStack(alignment: .leading, spacing: Space.base) {
+                number
+                if look.stacks {
+                    keys
+                    name
+                } else {
+                    name
+                    keys
+                }
+            }
+        }
+    }
+
+    private var number: some View {
+        let isShort = line.phoneOrSms.count <= 4
+        // On its side a phone is so low that a full-size number would push the
+        // key below it off the screen.
+        return FittedLine(text: line.phoneOrSms, size: min(isShort ? 104 : 52, height * 0.2), ink: .accent)
+            .accessibilityIdentifier("painted")
+    }
+
+    private var name: some View {
+        VStack(alignment: .leading, spacing: Space.hair) {
+            Words(line.name, .card, isHeading: true)
+            Words(line.availability, .body, .soft)
+        }
+    }
+
+    private var keys: some View {
+        let isCrisisLine = line.phoneOrSms == WireLimits.crisisNumber
+        return KeyRow(
+            main: ActionKey(
+                title: isCrisisLine ? UIText.call988 : line.actionLabel,
+                glyph: .phone,
+                isMain: true,
+                action: .open("tel:\(line.phoneOrSms)")
+            ),
+            other: isCrisisLine
+                ? ActionKey(title: UIText.text988, action: .open("sms:\(line.phoneOrSms)"))
+                : nil
+        )
+    }
+}
+
+// MARK: - Saved
 
 private struct SavedSheet: View {
     let model: AppModel
 
     var body: some View {
         let programs = model.state.savedLifelines(in: model.edition)
-        SheetTitle(UIText.savedTitle)
-        if programs.isEmpty {
-            Text(UIText.savedEmpty)
-        } else {
+        VStack(alignment: .leading, spacing: Space.base) {
+            if programs.isEmpty { Words(UIText.savedEmpty) }
             ForEach(programs) { ProgramCard(model: model, program: $0) }
         }
     }
 }
 
-// MARK: - Glossary
+// MARK: - Why this might help
 
+/// The six ideas behind the resets. The idea of the open one comes first.
 private struct GlossarySheet: View {
-    @Environment(\.theme) private var theme
-    /// The idea behind the open reset comes first.
     let first: EvidenceMechanism?
 
     var body: some View {
-        SheetTitle(UIText.glossaryTitle)
-        Text(UIText.glossaryLead).foregroundStyle(theme.textSecondary)
-        ForEach(entries, id: \.mechanism) { entry in
-            Card {
-                VStack(alignment: .leading, spacing: Space.snug) {
-                    Headline(entry.mechanism.label, .cardTitle)
-                    Text(entry.whatItIs)
-                    LabeledText(label: UIText.whatStudiesShow, text: entry.whatStudiesShow)
-                    LinkButton(
-                        title: UIText.seeStudy,
-                        address: entry.citationURL,
-                        subject: entry.mechanism.label,
-                        style: QuietButtonStyle()
-                    )
+        VStack(alignment: .leading, spacing: Space.base) {
+            Words(UIText.glossaryLead, .lead)
+            ForEach(entries, id: \.mechanism) { entry in
+                Board {
+                    VStack(alignment: .leading, spacing: Space.snug) {
+                        Words(entry.mechanism.label, .card, isHeading: true)
+                        Words(entry.whatItIs)
+                        LabeledText(label: UIText.whatStudiesShow, text: entry.whatStudiesShow, ink: .accent)
+                        KeyRow(
+                            main: ActionKey(
+                                title: UIText.seeStudy,
+                                label: "\(UIText.seeStudy), \(entry.mechanism.label)",
+                                action: .open(entry.citationURL)
+                            )
+                        )
+                    }
                 }
-                .padding(theme.cardPadding)
             }
         }
     }

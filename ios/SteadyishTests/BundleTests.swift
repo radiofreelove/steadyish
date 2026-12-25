@@ -14,38 +14,40 @@ struct BundleTests {
         #expect(Edition.bundled.crisisHelplines.contains { $0.phoneOrSms == WireLimits.crisisNumber })
     }
 
-    @Test("the three fonts load, and their weight can change")
+    @Test("the three fonts load, and their letters change with the weight and the width")
     func fonts() {
-        for face in [TypeFaces.display, TypeFaces.body, TypeFaces.mono] {
+        for face in TypeFaces.all {
             #expect(UIFont(name: face.postscriptName, size: 17)?.familyName == face.family)
         }
-        #expect(width("Steadyish", .strong) > width("Steadyish", .body))
+        for face in [TypeFaces.display, TypeFaces.body] {
+            let (weights, widths) = (face.weights, face.letterWidths)
+            func length(_ weight: CGFloat, _ letterWidth: CGFloat) -> CGFloat {
+                Ruler.length(of: "Steadyish", face, weight: weight, letterWidth: letterWidth, size: 17)
+            }
+            #expect(length(weights.upperBound, widths.upperBound) > length(weights.lowerBound, widths.upperBound) + 1)
+            #expect(length(weights.lowerBound, widths.upperBound) > length(weights.lowerBound, widths.lowerBound) + 9)
+        }
     }
 
-    @Test("dock labels fit their tabs on every screen, at every text size")
-    func dock() {
+    @Test("the words on the handle fit their keys on every screen, at every text size")
+    func handle() {
+        let room = LayoutRules.dockKeyWidth(width: 320) - 10
         for scale in stride(from: TextScale.minMilli, through: TextScale.maxMilli, by: 50) {
-            let widest = AppTab.allCases.map { width($0.title, .dock, scaleMilli: scale) }.max() ?? 0
-            #expect(widest <= LayoutRules.dockTabWidth(width: 320) - ControlSize.minGap)
+            for tab in AppTab.allCases { expectOneSize(tab.title, .dock, room: room, scaleMilli: scale) }
         }
     }
 
-    @Test("no word of a headline breaks, even on the narrowest screen with the largest text")
-    func headlines() throws {
+    @Test("no word of a heading breaks or shrinks, even on the narrowest screen with the largest text")
+    func headings() {
         let guide = Edition.bundled
-        let theme = Theme(scaleMilli: TextScale.maxMilli)
-        let smallest = try #require(headlineSteps.last)
-        let cards = guide.lifelines.map(\.name) + guide.resets.map(\.title) + guide.shieldScripts.map(\.title)
-            + guide.stillUsPrompts.map(\.title) + guide.crisisHelplines.map(\.name)
-        for title in cards {
-            let widest = TextStyle.cardTitle.longestWord(in: title, theme) * smallest
-            #expect(widest <= 320 - 2 * (theme.margin + theme.cardPadding), "\(title)")
-        }
+        let page = 320 - 2 * LayoutRules.margin(width: 320, scaleMilli: TextScale.maxMilli)
+        let cards = guide.lifelines.map(\.name) + guide.shieldScripts.map(\.title) + guide.crisisHelplines.map(\.name)
+        for title in cards { expectOneSize(title, .card, room: page - 2 * Space.base) }
+        for reset in guide.resets { expectOneSize(reset.title, .moment, room: page - 2 * Space.base) }
+        for prompt in guide.stillUsPrompts { expectOneSize(prompt.title, .section, room: page - 36) }
     }
 
-    @Test("each font travels with its license", arguments: [
-        "Besley", "AtkinsonHyperlegibleNext", "AtkinsonHyperlegibleMono",
-    ])
+    @Test("each font travels with its license", arguments: ["Anybody", "RadioCanada", "MartianMono"])
     func licenses(font: String) throws {
         let file = try #require(
             Bundle.main.url(forResource: "OFL", withExtension: "txt", subdirectory: "Licenses/\(font)")
@@ -74,8 +76,21 @@ struct BundleTests {
         #expect(used?.first?["NSPrivacyAccessedAPITypeReasons"] as? [String] == ["CA92.1"])
     }
 
-    private func width(_ words: String, _ style: TextStyle, scaleMilli: Int = 1000) -> CGFloat {
-        let font = style.font(Theme(scaleMilli: scaleMilli))
-        return (words as NSString).size(withAttributes: [.font: font]).width
+    /// Narrower letters have to be enough to keep every word in one piece.
+    private func expectOneSize(
+        _ text: String, _ style: TypeStyle, room: CGFloat, scaleMilli: Int = TextScale.maxMilli
+    ) {
+        let setting = Look(scaleMilli: scaleMilli).setting(of: text, in: style, room: room)
+        #expect(setting.size == LayoutRules.textSize(style.size, scaleMilli: scaleMilli, stopsAt: style.stopsAt), "\(text)")
+        for word in LayoutRules.pieces(text) {
+            let length = Ruler.length(
+                of: word,
+                setting.face,
+                weight: setting.weight,
+                letterWidth: setting.letterWidth,
+                size: setting.size
+            )
+            #expect(length <= room, "\(word)")
+        }
     }
 }

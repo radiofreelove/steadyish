@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Somebody using the app.
@@ -13,6 +14,8 @@ struct Reader {
 
     /// Set on the 320-point run, where the app draws itself in a small window.
     static let window = ProcessInfo.processInfo.environment["STEADYISH_TEST_WINDOW"]
+
+    private let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
     /// Opens the app with empty files.
     ///
@@ -32,6 +35,7 @@ struct Reader {
         app.launchEnvironment = environment
         app.launch()
         XCTAssertTrue(tab(.lifelines).waitForExistence(timeout: 60))
+        if feed != nil { XCTAssertTrue(self.text(UIText.weeklyDrop).waitForExistence(timeout: 20)) }
     }
 
     /// Closes the app and opens it again with everything it kept.
@@ -69,38 +73,40 @@ struct Reader {
 
     var stone: XCUIElement { app.buttons["pocket-stone"].firstMatch }
 
-    /// The page being read: a sheet if one is open, else the open tab.
-    var page: XCUIElement {
-        let sheet = app.scrollViews["sheet"].firstMatch
-        return sheet.exists ? sheet : app.scrollViews["page"].firstMatch
-    }
+    var sheet: XCUIElement { app.scrollViews["sheet"].firstMatch }
 
-    /// The part of the page between the bars.
-    var visibleArea: CGRect {
-        let (page, screen) = (page, app.otherElements["screen"].firstMatch)
-        let isSheet = page.identifier == "sheet"
-        return page.frame.intersection(!isSheet && screen.exists ? screen.frame : app.frame)
-    }
+    /// The keys that never scroll: on the handle, or along the top of a sheet.
+    private var bar: XCUIElement { app.otherElements[sheet.exists ? "bar" : "handle"].firstMatch }
 
-    /// The part of the page where a finger can start. The lowest 40 points of
-    /// the screen belong to the swipe that leaves the app.
-    private var reach: CGRect {
-        let area = visibleArea
-        let excess = max(0, area.maxY - (app.frame.maxY - 40))
-        return CGRect(x: area.minX, y: area.minY, width: area.width, height: max(0, area.height - excess))
-    }
+    /// The key with 988 that is in reach now.
+    var help: XCUIElement { bar.buttons[Stop.crisisButton].firstMatch }
 
-    /// Everything on the open sheet, or on the screen if none is open.
-    func everything() throws -> [Seen] {
-        try app.snapshot().seen(without: page.identifier == "sheet" ? "screen" : nil)
+    /// Takes one look at everything.
+    func look() -> Sight {
+        do {
+            return Sight(try app.snapshot())
+        } catch {
+            XCTFail("cannot look at the app: \(error)")
+            return Sight()
+        }
     }
 
     // MARK: Doing things
 
     func open(_ tab: AppTab) {
+        // An open reset has the handle to itself.
+        if !self.tab(tab).exists { push(UIText.allResets) }
+        XCTAssertTrue(self.tab(tab).waitForExistence(timeout: 10))
         self.tab(tab).tap()
         XCTAssertTrue(self.tab(tab).isSelected)
         scrollToTop()
+    }
+
+    /// Taps a key that never scrolls.
+    func push(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let key = bar.buttons[title].firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 10), "no key \(title)", file: file, line: line)
+        key.tap()
     }
 
     /// Scrolls to `element`, waits until the page is still, and taps.
@@ -109,89 +115,144 @@ struct Reader {
         element.tap()
     }
 
-    /// Opens a sheet from the buttons that are always there.
-    func openSheet(_ button: String) {
-        tap(self.button(button))
-        XCTAssertTrue(app.scrollViews["sheet"].firstMatch.waitForExistence(timeout: 10))
+    /// Opens a sheet from a key on the page.
+    func openSheet(_ button: String, file: StaticString = #filePath, line: UInt = #line) {
+        tap(self.button(button), file: file, line: line)
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "no sheet after \(button)", file: file, line: line)
     }
 
-    func closeSheet() {
-        tap(button(UIText.close))
-        XCTAssertTrue(app.scrollViews["sheet"].firstMatch.waitForNonExistence(timeout: 10))
+    func openHelp(file: StaticString = #filePath, line: UInt = #line) {
+        help.tap()
+        XCTAssertTrue(text(UIText.crisisOffline).waitForExistence(timeout: 10), "no 988", file: file, line: line)
+    }
+
+    func closeSheet(file: StaticString = #filePath, line: UInt = #line) {
+        push(UIText.close, file: file, line: line)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "the sheet stayed", file: file, line: line)
     }
 
     /// Picks a palette, a text size or a thumb side.
     func choose(_ settings: String...) {
+        scrollToTop()
         openSheet(UIText.comfort)
         for setting in settings {
             tap(button(setting))
-            XCTAssertTrue(button(setting).isSelected)
+            XCTAssertTrue(button(setting).isSelected, setting)
         }
         closeSheet()
     }
 
+    /// Types a line and leaves the field.
     func type(_ words: String, into label: String) {
         tap(field(label))
         field(label).typeText(words)
+        field(label).typeText("\n")
     }
 
-    /// Scrolls until all of `element` is on the page, or its top half if it is
-    /// taller than the page. Elements far down may not exist until they are near.
+    // MARK: Scrolling
+
+    /// Scrolls until all of `element` is on the page, or its middle if it is
+    /// taller than the page.
     func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        var stuck = 0
-        for _ in 0..<60 where stuck < 3 {
-            let area = reach
-            var away = area.height * 0.7
-            if element.waitForExistence(timeout: 0.5) {
-                waitForRest(element)
-                let frame = element.frame
-                // Buttons in the bars are always in reach.
-                if !page.frame.intersects(frame), !area.isEmpty, isInBar(element) { return }
+        // Something far away has no place yet, or does not exist. Then the page
+        // goes down to its end, and if that was wrong, up again.
+        _ = element.waitForExistence(timeout: 1)
+        var direction: CGFloat = 1
+        var ends = 0
+        for _ in 0..<60 where ends < 3 {
+            let sight = look()
+            let area = tappable(sight)
+            var away = direction * area.height
+            if let frame = placeAtRest(element) {
                 let isTall = frame.height > area.height - 16
-                if area.contains(CGPoint(x: area.midX, y: frame.midY)),
-                   isTall || frame.minY >= area.minY && frame.maxY <= area.maxY { return }
+                let isInside = isTall
+                    ? area.minY...area.maxY ~= frame.midY
+                    : frame.minY >= area.minY && frame.maxY <= area.maxY
+                if isInside { return }
                 away = isTall ? frame.midY - area.midY : nearest(frame, area)
             }
-            // At the end of the page nothing moves any more.
-            let before = topmost
-            scroll(by: min(max(away, -area.height * 0.7), area.height * 0.7))
-            stuck = topmost == before ? stuck + 1 : 0
+            scroll(by: min(max(away, -area.height * 0.7), area.height * 0.7), in: sight)
+            if look().places == sight.places {
+                ends += 1
+                direction = -direction
+            }
         }
         keepEvidence()
         XCTFail("could not scroll to \(element)\n\(onScreen())", file: file, line: line)
     }
 
-    /// Moves the page up by `distance` points. The finger starts in the left
-    /// margin, because a touch in the middle could start the Pocket Stone.
-    func scroll(by distance: CGFloat) {
-        let area = reach
-        let start = CGPoint(x: area.minX + 8, y: distance > 0 ? area.maxY - 12 : area.minY + 12)
-        let end = CGPoint(x: start.x, y: start.y - distance)
-        point(start).press(forDuration: 0.02, thenDragTo: point(end), withVelocity: 1200, thenHoldForDuration: 0.12)
+    /// Moves the page up by `distance` points.
+    ///
+    /// The finger stays in the left margin, because in the middle it could start
+    /// the Pocket Stone. It also stays away from the edges of the screen. The
+    /// bottom one belongs to the swipe that leaves the app, and on an iPad a
+    /// finger at the top moves the window and makes it smaller.
+    func scroll(by distance: CGFloat, in sight: Sight? = nil) {
+        let sight = sight ?? look()
+        let (area, screen) = (sight.area, sight.screen)
+        let top = max(area.minY + 12, screen.minY + (isPad ? 120 : 0))
+        let bottom = min(area.maxY - 12, screen.maxY - (isPad ? 80 : 44))
+        guard bottom - top > 40 else { return XCTFail("no room for a finger\n\(onScreen())") }
+        // The first 10 points only tell iOS that this is a drag.
+        let length = min(abs(distance) + 10, bottom - top)
+        let x = area.minX + (isPad ? 18 : 7)
+        let start = CGPoint(x: x, y: distance > 0 ? bottom : top)
+        let end = CGPoint(x: x, y: distance > 0 ? bottom - length : top + length)
+        point(start, screen)
+            .press(forDuration: 0.02, thenDragTo: point(end, screen), withVelocity: 1200, thenHoldForDuration: 0.12)
     }
 
     func scrollToTop() {
-        for _ in 0..<12 where page.exists {
-            let before = topmost
-            scroll(by: -visibleArea.height * 0.8)
-            if topmost == before { return }
+        for _ in 0..<30 {
+            let sight = look()
+            // The keys in the first row are the first thing on every page.
+            let about = sight.seen.first { $0.isOnPage && $0.element.isControl && $0.element.label == UIText.about }
+            if let frame = about?.element.frame, sight.area.contains(frame) { return }
+            scroll(by: -sight.area.height, in: sight)
         }
+        XCTFail("never got to the top\n\(onScreen())")
     }
 
-    /// Two snapshots a moment apart. In a small iPad window the live frame and
-    /// the frame in a snapshot never agree, so two snapshots are compared.
-    func waitForRest(_ element: XCUIElement) {
+    /// Where `element` is once it stands still, or nil if it has no place.
+    ///
+    /// Two looks a moment apart. In a small iPad window the live frame and the
+    /// frame in a snapshot never agree, so two snapshots are compared.
+    @discardableResult
+    func placeAtRest(_ element: XCUIElement) -> CGRect? {
+        var last = place(of: element)
         for _ in 0..<15 {
-            guard let before = try? element.snapshot().frame else { return }
             RunLoop.current.run(until: .now + 0.2)
-            if let after = try? element.snapshot().frame, after == before { return }
+            let now = place(of: element)
+            if now == last { return now }
+            last = now
         }
+        return last
     }
 
     // MARK: Pieces
 
-    private func isInBar(_ element: XCUIElement) -> Bool {
-        app.otherElements["screen"].firstMatch.frame.contains(element.frame)
+    /// What scrolled far away is still listed, at 0 or at infinity.
+    private func place(of element: XCUIElement) -> CGRect? {
+        guard element.exists, let frame = try? element.snapshot().frame, frame.isReal else { return nil }
+        return frame
+    }
+
+    /// The visible part of the page without the lowest 40 points of the screen,
+    /// where a tap can turn into the swipe that leaves the app.
+    private func tappable(_ sight: Sight) -> CGRect {
+        let area = sight.area
+        let bottom = min(area.maxY, sight.screen.maxY - 40)
+        return CGRect(x: area.minX, y: area.minY, width: area.width, height: max(0, bottom - area.minY))
+    }
+
+    /// The shortest way to bring `frame` into `area`, and 8 points more.
+    private func nearest(_ frame: CGRect, _ area: CGRect) -> CGFloat {
+        frame.minY < area.minY ? frame.minY - area.minY - 8 : frame.maxY - area.maxY + 8
+    }
+
+    private func point(_ point: CGPoint, _ screen: CGRect) -> XCUICoordinate {
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: point.x - screen.minX, dy: point.y - screen.minY))
     }
 
     /// A picture and the list of all elements, for the report.
@@ -209,24 +270,11 @@ struct Reader {
 
     /// Every text and control in sight, for the message of a failed test.
     private func onScreen() -> String {
-        let shown = (try? everything())?.map(\.element) ?? []
-        let lines = shown.filter { ($0.isText || $0.isControl) && $0.frame.intersects(app.frame) }
-            .map { "\($0.isText ? "text" : "control") \"\($0.label.prefix(40))\" \($0.frame.integral)" }
-        return "page \(page.frame.integral), in reach \(reach.integral)\n" + lines.prefix(60).joined(separator: "\n")
-    }
-
-    /// The first words on the page, which move whenever the page does.
-    private var topmost: CGRect {
-        (try? page.staticTexts.firstMatch.snapshot().frame) ?? .null
-    }
-
-    /// The shortest way to bring `frame` into `area`, and 8 points more.
-    private func nearest(_ frame: CGRect, _ area: CGRect) -> CGFloat {
-        frame.minY < area.minY ? frame.minY - area.minY - 8 : frame.maxY - area.maxY + 8
-    }
-
-    private func point(_ point: CGPoint) -> XCUICoordinate {
-        app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: point.x - app.frame.minX, dy: point.y - app.frame.minY))
+        let sight = look()
+        let lines = sight.seen.filter { $0.element.isWorthNaming && !$0.visible.isEmpty }.map { seen in
+            let (element, kind) = (seen.element, seen.element.isText ? "text" : "control")
+            return "\(kind) \"\(element.label.prefix(40))\" \(element.frame.integral)"
+        }
+        return "screen \(sight.screen), page in sight \(sight.area)\n" + lines.prefix(60).joined(separator: "\n")
     }
 }

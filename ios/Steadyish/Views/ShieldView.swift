@@ -4,7 +4,33 @@ import UniformTypeIdentifiers
 
 /// Tab 3: today's short list, texts to copy, and five minutes off-topic.
 struct ShieldView: View {
-    private enum Part: CaseIterable {
+    @Environment(\.look) private var look
+    let model: AppModel
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ZonePage(zone: look.colors.shield) { height in
+                PageOpening(
+                    title: AppCopy.tabShield,
+                    lead: UIText.shieldLead,
+                    stamp: model.whereItStays,
+                    height: height,
+                    model: model
+                )
+                Console(model: model, scroll: scroll).padding(.top, Space.loose)
+            }
+        }
+    }
+}
+
+private extension AppModel {
+    /// What people type stays here, unless there is no room for it.
+    var whereItStays: String { isKeeping ? UIText.staysHere : UIText.notKept }
+}
+
+/// The three parts of the shield. A wide page shows them all at once.
+private struct Console: View {
+    private enum Part: String, CaseIterable {
         case today, texts, stillUs
 
         var title: String {
@@ -14,199 +40,300 @@ struct ShieldView: View {
             case .stillUs: UIText.stillUsTitle
             }
         }
-    }
 
-    @Environment(\.theme) private var theme
-    @State private var part = Part.today
-    @AccessibilityFocusState private var textsAreFocused: Bool
-    let model: AppModel
-
-    var body: some View {
-        ScrollViewReader { scroll in
-            Page(title: AppCopy.tabShield, lead: UIText.shieldLead, model: model) {
-                ChoiceBar(
-                    name: AppCopy.tabShield,
-                    choices: Part.allCases,
-                    selection: part,
-                    title: \.title,
-                    select: { part = $0 }
-                )
-                .id("parts")
-                switch part {
-                case .today:
-                    TriagePart(model: model) {
-                        part = .texts
-                        scroll.scrollTo("parts", anchor: .top)
-                        textsAreFocused = true
-                    }
-                case .texts:
-                    TextsPart(model: model).accessibilityFocused($textsAreFocused)
-                case .stillUs:
-                    StillUsPart(prompts: model.edition.stillUsPrompts)
-                }
+        var glyph: Glyph {
+            switch self {
+            case .today: .today
+            case .texts: .texts
+            case .stillUs: .stillUs
             }
         }
+    }
+
+    /// Where the page scrolls to.
+    private enum Place { case parts, texts }
+
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+    @AccessibilityFocusState private var textsAreFocused: Bool
+    @State private var part = Part.today
+    let model: AppModel
+    let scroll: ScrollViewProxy
+
+    var body: some View {
+        if ground.room >= 700, !look.stacks { everything } else { onePart }
+    }
+
+    private var everything: some View {
+        let between = Space.section
+        let slate = (ground.room - between) * 0.56
+        let pile = (ground.room - between) * 0.44
+        return VStack(alignment: .leading, spacing: between) {
+            HStack(alignment: .top, spacing: between) {
+                Today(model: model) { find(.texts) }.frame(width: slate).room(slate)
+                StillUs(prompts: model.edition.stillUsPrompts).frame(width: pile).room(pile)
+            }
+            Texts(model: model, titleIsFocused: $textsAreFocused).id(Place.texts)
+        }
+    }
+
+    private var onePart: some View {
+        VStack(alignment: .leading, spacing: Space.loose) {
+            SwitchKeys(
+                choices: Part.allCases,
+                selection: part,
+                title: \.title,
+                glyph: \.glyph,
+                select: { part = $0 }
+            )
+            .id(Place.parts)
+            switch part {
+            case .today:
+                Today(model: model) {
+                    part = .texts
+                    find(.parts)
+                }
+            case .texts: Texts(model: model, titleIsFocused: $textsAreFocused)
+            case .stillUs: StillUs(prompts: model.edition.stillUsPrompts)
+            }
+        }
+    }
+
+    private func find(_ place: Place) {
+        withAnimation(look.settle) { scroll.scrollTo(place, anchor: .top) }
+        textsAreFocused = true
     }
 }
 
 // MARK: - Today
 
-/// Two things, one to hand off, and one to let go. There is no third.
-private struct TriagePart: View {
-    @Environment(\.theme) private var theme
+/// A slate with room for two things and one to hand off, and beside it a slot for
+/// what can stay undone. There is no third thing.
+private struct Today: View {
     let model: AppModel
-    let findText: () -> Void
+    let findText: @MainActor () -> Void
 
     private var card: TriageCard { model.state.personal.triage }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.base) {
-            SectionTitle(AppCopy.triageTitle)
-            Card {
-                VStack(alignment: .leading, spacing: Space.snug) {
-                    urgent(0, card.first, hint: UIText.urgentFirst)
-                    urgent(1, card.second, hint: UIText.urgentSecond)
-                }
-                .padding(theme.cardPadding)
-                theme.hairline.frame(height: 1)
-                handOff.padding(theme.cardPadding)
-                theme.hairline.frame(height: 1)
-                leaveUndone.padding(theme.cardPadding)
+        VStack(alignment: .leading, spacing: Space.loose) {
+            slate
+            if !model.isKeeping { Words(UIText.notKept, .strong) }
+            LeaveSlot(text: card.leaveUndone) { model.send(.editLeaveUndone($0)) }
+            afterToday
+        }
+    }
+
+    private var slate: some View {
+        Board(role: .block, radius: Radius.panel, padding: EdgeInsets(Space.snug)) {
+            VStack(alignment: .leading, spacing: 10) {
+                Words(AppCopy.triageTitle, .section, isHeading: true)
+                    .inset(EdgeInsets(top: 6, leading: 6, bottom: 2, trailing: 6))
+                Bay(
+                    item: card.first,
+                    number: 1,
+                    label: UIText.urgentFirst,
+                    edit: { model.send(.editUrgent(slot: 0, text: $0)) },
+                    toggle: { model.send(.toggleUrgent(slot: 0)) }
+                )
+                Bay(
+                    item: card.second,
+                    number: 2,
+                    label: UIText.urgentSecond,
+                    edit: { model.send(.editUrgent(slot: 1, text: $0)) },
+                    toggle: { model.send(.toggleUrgent(slot: 1)) }
+                )
+                Words(UIText.delegateLabel, .label, .accent)
+                    .inset(EdgeInsets(top: 6, leading: 6, bottom: 0, trailing: 6))
+                Bay(
+                    item: card.delegate,
+                    label: UIText.delegateHint,
+                    edit: { model.send(.editDelegate($0)) },
+                    toggle: { model.send(.toggleDelegate) }
+                )
+                KeyRow(main: ActionKey(title: UIText.findText, glyph: .texts, action: .tap(findText)))
             }
-            Text(model.isKeeping ? UIText.staysHere : UIText.notKept)
-                .foregroundStyle(model.isKeeping ? theme.textSecondary : theme.accent)
-            clearing
         }
     }
 
-    private func urgent(_ slot: Int, _ item: TriageItem, hint: String) -> some View {
-        TriageLine(
-            item: item,
-            label: hint,
-            edit: { model.send(.editUrgent(slot: slot, text: $0)) },
-            toggle: { model.send(.toggleUrgent(slot: slot)) }
-        )
-    }
-
-    private var handOff: some View {
-        VStack(alignment: .leading, spacing: Space.tight) {
-            Text(UIText.delegateLabel).textStyle(.strong)
-            TriageLine(
-                item: card.delegate,
-                label: UIText.delegateHint,
-                edit: { model.send(.editDelegate($0)) },
-                toggle: { model.send(.toggleDelegate) }
-            )
-            Button(UIText.findText, action: findText).buttonStyle(QuietButtonStyle())
-        }
-    }
-
-    private var leaveUndone: some View {
-        VStack(alignment: .leading, spacing: Space.tight) {
-            Text(AppCopy.triageDropLabel).textStyle(.strong).foregroundStyle(theme.accentSecondary)
-            LineField(
-                label: AppCopy.triageDropLabel,
-                hint: UIText.leaveHint,
-                value: card.leaveUndone,
-                onChange: { model.send(.editLeaveUndone($0)) }
-            )
-        }
-    }
-
-    @ViewBuilder private var clearing: some View {
+    /// A clean slate for tomorrow, and yesterday's if that was a mistake.
+    @ViewBuilder private var afterToday: some View {
         if model.state.clearedTriage != nil {
-            HStack(spacing: Space.base) {
-                Text(UIText.cardCleared)
-                Button(UIText.undo) { model.send(.undoReset) }.buttonStyle(QuietButtonStyle())
+            VStack(alignment: .leading, spacing: Space.snug) {
+                Words(UIText.cardCleared, .strong)
+                KeyRow(main: ActionKey(title: UIText.undo, glyph: .restart, action: .tap { model.send(.undoReset) }))
             }
         } else if !card.isBlank {
-            Button(UIText.resetTomorrow) {
-                model.send(.resetForTomorrow)
-                AccessibilityNotification.Announcement(UIText.cardCleared).post()
-            }
-            .buttonStyle(QuietButtonStyle())
+            KeyRow(
+                main: ActionKey(
+                    title: UIText.resetTomorrow,
+                    action: .tap {
+                        model.send(.resetForTomorrow)
+                        AccessibilityNotification.Announcement(UIText.cardCleared).post()
+                    }
+                )
+            )
         }
     }
 }
 
-private struct TriageLine: View {
-    @Environment(\.theme) private var theme
+/// One line of the slate. Done, the whole bay lights up and the line is crossed
+/// out.
+private struct Bay: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
     let item: TriageItem
+    var number: Int?
     let label: String
     let edit: (String) -> Void
-    let toggle: () -> Void
+    let toggle: @MainActor () -> Void
+
+    private let padding: CGFloat = 8
+    private let box: CGFloat = 60
 
     var body: some View {
-        let line = theme.stacks
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.hair))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Space.tight))
-        line {
-            // An empty line has nothing to check off, so VoiceOver skips its box.
-            if item.isBlank {
-                box.disabled(true).accessibilityHidden(true)
-            } else {
-                box
-            }
-            LineField(label: label, hint: label, value: item.text, onChange: edit)
+        let sign = ground.zone.sign
+        let layout = look.stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.tight))
+            : AnyLayout(HStackLayout(spacing: Space.snug))
+        layout {
+            key
+            LineField(label: label, hint: label, isStruck: item.done, value: item.text, onChange: edit)
+                .transformEnvironment(\.ground) {
+                    $0.room -= 2 * padding + (look.stacks ? 0 : box + Space.snug)
+                    if item.done { $0.print = sign.text }
+                }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(padding)
+        .background(
+            Color(rgb: item.done ? sign.fill : ground.zone.block.thick),
+            in: .rect(cornerRadius: Radius.key, style: .continuous)
+        )
+        .animation(look.answer, value: item.done)
     }
 
-    private var box: some View {
-        Toggle(item.text, isOn: Binding(get: { item.done }, set: { _ in toggle() }))
-            .toggleStyle(BoxToggleStyle(showsLabel: false))
+    /// The key at the start, with its number until it is done. An empty line has
+    /// nothing to check off, so VoiceOver skips it.
+    private var key: some View {
+        let sign = ground.zone.sign
+        return Button(action: toggle) {
+            Group {
+                if item.done {
+                    GlyphIcon(.check, size: 34)
+                } else if let number {
+                    FittedLine(text: "\(number)", size: 32).room(34)
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(width: 34, height: 34)
+        }
+        .buttonStyle(
+            KeyStyle(
+                paint: ground.zone.quiet,
+                isOn: item.done,
+                // On a lit bay the key is as dark as the letters.
+                sign: KeyPaint(fill: sign.text, text: sign.fill, lit: sign.text, thick: sign.text),
+                padding: EdgeInsets(0),
+                minWidth: box,
+                minHeight: 56
+            )
+        )
+        .spokenAsSwitch(item.text, isOn: item.done, toggle: toggle)
+        .disabled(item.isBlank)
+        .hiddenFromVoiceOver(item.isBlank)
+    }
+}
+
+/// What needs to be done today can wait here without being forgotten. The slot
+/// is striped like a floor where nobody may park.
+private struct LeaveSlot: View {
+    @Environment(\.look) private var look
+    let text: String
+    let edit: (String) -> Void
+
+    var body: some View {
+        Board(radius: Radius.key, padding: EdgeInsets(horizontal: 16, vertical: 14), isHatched: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                // The field says it to VoiceOver.
+                Words(AppCopy.triageDropLabel, .label, .accent).accessibilityHidden(true)
+                LineField(label: AppCopy.triageDropLabel, hint: UIText.leaveHint, value: text, onChange: edit)
+            }
+        }
+        .inset(EdgeInsets(horizontal: look.stacks ? 0 : 8, vertical: 0))
+        .leaning(-2.2)
     }
 }
 
 // MARK: - Texts
 
-private struct TextsPart: View {
+private struct Texts: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
     @State private var copiedID: String?
     let model: AppModel
+    let titleIsFocused: AccessibilityFocusState<Bool>.Binding
 
     private var values: [ScriptToken: String] { model.state.personal.fillValues }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.loose) {
-            VStack(alignment: .leading, spacing: Space.base) {
-                SectionTitle(UIText.textsTitle)
-                Blanks(values: values) { model.send(.setFillValue($0, $1)) }
+        VStack(alignment: .leading, spacing: Space.section) {
+            VStack(alignment: .leading, spacing: Space.snug) {
+                Words(UIText.textsTitle, .section, isHeading: true).accessibilityFocused(titleIsFocused)
+                Board {
+                    Blanks(values: values, note: model.whereItStays) { model.send(.setFillValue($0, $1)) }
+                }
             }
             ForEach(ScriptCategory.allCases, id: \.self) { category in
                 let scripts = model.edition.shieldScripts.filter { $0.category == category }
                 if !scripts.isEmpty {
-                    VStack(alignment: .leading, spacing: Space.base) {
-                        SectionTitle(category.label)
-                        ForEach(scripts) { script in
-                            ScriptCard(
-                                script: script,
-                                filled: FilledScript(body: script.body, values: values),
-                                copiedID: $copiedID
-                            )
-                        }
-                    }
+                    PageSection(title: category.label) { cards(scripts) }
                 }
             }
         }
         // The confirmation belongs to the words that were copied.
         .onChange(of: values) { copiedID = nil }
     }
+
+    private func cards(_ scripts: [ShieldScript]) -> some View {
+        let columns = LayoutRules.columns(
+            width: ground.room, scaleMilli: look.scaleMilli, cell: LayoutLimits.cardCell, limits: 1...3
+        )
+        return VStack(alignment: .leading, spacing: 0) {
+            CardGrid(items: scripts, columns: columns, gap: Space.base) { script in
+                MessageCard(
+                    script: script,
+                    filled: FilledScript(body: script.body, values: values),
+                    copiedID: $copiedID
+                )
+            }
+        }
+    }
 }
 
-/// The three things a text may ask for. They stay on the device.
+/// The three things that go into the texts.
 private struct Blanks: View {
-    @Environment(\.theme) private var theme
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
     let values: [ScriptToken: String]
+    let note: String
     let fill: (ScriptToken, String) -> Void
 
     var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: Space.base) {
+        let isRow = ground.room >= 600 && !look.stacks
+        let gap = Space.base
+        let layout = isRow
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: gap))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
+        VStack(alignment: .leading, spacing: gap) {
+            layout {
                 ForEach(ScriptToken.allCases, id: \.self) { token in
                     LineField(label: label(token), value: values[token] ?? "") { fill(token, $0) }
                 }
-                Text(UIText.staysHere).foregroundStyle(theme.textSecondary)
             }
-            .padding(theme.cardPadding)
+            .room(isRow ? (ground.room - 2 * gap) / 3 : ground.room)
+            Words(note, .note, .soft)
         }
     }
 
@@ -219,54 +346,61 @@ private struct Blanks: View {
     }
 }
 
-private struct ScriptCard: View {
-    @Environment(\.theme) private var theme
+/// A text that is ready to send, in the bubble it will arrive in.
+private struct MessageCard: View {
     let script: ShieldScript
     let filled: FilledScript
     @Binding var copiedID: String?
 
+    private var isCopied: Bool { copiedID == script.id }
+
     var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: Space.snug) {
-                Headline(script.title, .cardTitle)
-                Text(script.promptHint).foregroundStyle(theme.textSecondary)
-                Text(marked)
+        Board(padding: EdgeInsets(14)) {
+            VStack(alignment: .leading, spacing: Space.tight) {
+                Words(script.title, .card, isHeading: true)
+                Words(script.promptHint, .note, .soft)
+                Patch(
+                    corners: RectangleCornerRadii(
+                        topLeading: 18, bottomLeading: 5, bottomTrailing: 18, topTrailing: 18
+                    ),
+                    padding: EdgeInsets(horizontal: 14, vertical: 13)
+                ) {
+                    MessageText(filled: filled)
+                }
+                .padding(.top, 2)
                 if !filled.missing.isEmpty {
-                    Text(UIText.stillBlank.filling(filled.missing.map(\.placeholder).formatted(.list(type: .and))))
-                        .textStyle(.note)
-                        .foregroundStyle(theme.textSecondary)
+                    Words(
+                        UIText.stillBlank.filling(filled.missing.map(\.placeholder).formatted(.list(type: .and))),
+                        .note,
+                        .soft
+                    )
                 }
-                ActionRow {
-                    Button(UIText.copyText, action: copy)
-                        .buttonStyle(MainButtonStyle())
-                        .accessibilityLabel("\(UIText.copyText), \(script.title)")
-                } other: {
-                    ShareLink(item: filled.text) { Text(UIText.shareText) }
-                        .buttonStyle(QuietButtonStyle())
-                        .accessibilityLabel("\(UIText.shareText), \(script.title)")
-                }
-                if copiedID == script.id {
-                    Text(AppCopy.scriptCopied).foregroundStyle(theme.accentSecondary)
-                }
+                // In a row of cards, the keys of all of them are in one line.
+                Spacer(minLength: Space.hair)
+                if isCopied { Words(AppCopy.scriptCopied, .strong, .accent).padding(.bottom, Space.hair) }
+                keys
             }
-            .padding(theme.cardPadding)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("script.\(script.id)")
     }
 
-    /// Filled blanks get the color of the bubble, empty ones a gray box.
-    private var marked: AttributedString {
-        filled.pieces.reduce(into: AttributedString()) { text, piece in
-            var look = AttributeContainer()
-            if piece.token != nil {
-                look[AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self] =
-                    piece.filled ? theme.vial : theme.inset
-                look[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self] =
-                    piece.filled ? theme.vialMark : theme.accent
-            }
-            text += AttributedString(piece.text, attributes: look)
-        }
+    private var keys: some View {
+        KeyRow(
+            main: ActionKey(
+                title: isCopied ? UIText.copied : UIText.copyText,
+                label: "\(UIText.copyText), \(script.title)",
+                glyph: isCopied ? .check : nil,
+                isMain: true,
+                isOn: isCopied ? true : nil,
+                action: .tap(copy)
+            ),
+            other: ActionKey(
+                title: UIText.shareText,
+                label: "\(UIText.shareText), \(script.title)",
+                action: .share(filled.text)
+            )
+        )
     }
 
     /// Keeps the text off the shared clipboard of the reader's other devices.
@@ -280,33 +414,109 @@ private struct ScriptCard: View {
     }
 }
 
+/// A message with its blanks. An empty one is a dark chip nobody can overlook. A
+/// filled one is underlined, so a wrong name is easy to spot.
+private struct MessageText: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+    let filled: FilledScript
+
+    var body: some View {
+        let normal = look.setting(of: filled.text, in: .body, room: ground.room)
+        // Names are bold, and bold letters are wider. If one of them needs
+        // smaller letters to stay in one piece, the whole message gets them.
+        let bold = look.setting(of: filled.text, in: .strong, room: ground.room)
+        let size = min(normal.size, bold.size)
+        let name = Font(bold.resized(to: size).font as CTFont)
+        filled.pieces
+            .reduce(Text(verbatim: "")) { text, piece in
+                if piece.token == nil { return text + Text(verbatim: piece.text) }
+                if !piece.filled { return text + chip(piece.text) }
+                return text + Text(verbatim: piece.text).font(name).underline(true, color: ground.color(.accent))
+            }
+            .lettered(normal.resized(to: size))
+            .foregroundStyle(ground.color(.text))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(filled.text)
+    }
+
+    /// A line of text can carry a picture, but no plate behind some of its
+    /// letters. So an empty blank is drawn first.
+    private func chip(_ word: String) -> Text {
+        let sides: CGFloat = 7
+        let block = ground.zone.block
+        let font = look.setting(of: word, in: .status, room: ground.room - 2 * sides).font
+        let letters = NSAttributedString(
+            string: word,
+            attributes: [.font: font, .foregroundColor: UIColor(Color(rgb: block.accent))]
+        )
+        let plate = CGRect(
+            x: 0, y: 0, width: letters.size().width.rounded(.up) + 2 * sides, height: font.lineHeight.rounded(.up) + 2
+        )
+        let picture = UIGraphicsImageRenderer(size: plate.size).image { _ in
+            UIColor(Color(rgb: block.fill)).setFill()
+            UIBezierPath(roundedRect: plate, cornerRadius: Radius.plate).fill()
+            letters.draw(at: CGPoint(x: sides, y: 1))
+        }
+        return Text(Image(uiImage: picture)).baselineOffset(font.descender - 1)
+    }
+}
+
 // MARK: - Still us
 
-/// A new question every day, and another one whenever today's is no good.
-private struct StillUsPart: View {
-    @Environment(\.theme) private var theme
+/// A new question every day on top of a pile, and another one whenever today's is
+/// no good.
+private struct StillUs: View {
+    @Environment(\.look) private var look
     @State private var skipped = 0
     let prompts: [StillUsPrompt]
 
     var body: some View {
+        let prompt = prompt
+        let inset: CGFloat = look.stacks ? 0 : 8
+        PageSection(title: UIText.stillUsTitle) {
+            Words(UIText.stillUsLead)
+            ZStack { card(prompt) }
+                .background { if !look.stacks { restOfThePile } }
+                .inset(EdgeInsets(inset))
+            KeyRow(main: ActionKey(title: UIText.anotherPrompt, glyph: .restart, isMain: true, action: .tap(skip)))
+        }
+    }
+
+    private var prompt: StillUsPrompt {
         let day = Calendar.current.ordinality(of: .day, in: .year, for: .now) ?? 0
-        let prompt = prompts[(day + skipped) % prompts.count]
-        VStack(alignment: .leading, spacing: Space.base) {
-            SectionTitle(UIText.stillUsTitle)
-            Text(UIText.stillUsLead).foregroundStyle(theme.textSecondary)
-            Card {
-                VStack(alignment: .leading, spacing: Space.snug) {
-                    Headline(prompt.title, .cardTitle)
-                    Text(prompt.body).textStyle(.lead)
-                    Text(UIText.minutes.filling(prompt.minutes))
-                        .textStyle(.status)
-                        .foregroundStyle(theme.textSecondary)
-                    ActionRow {
-                        Button(UIText.anotherPrompt) { skipped += 1 }.buttonStyle(QuietButtonStyle())
-                    } other: {}
-                }
-                .padding(theme.cardPadding)
+        return prompts[(day + skipped) % prompts.count]
+    }
+
+    private func skip() {
+        withAnimation(look.settle) { skipped += 1 }
+        AccessibilityNotification.Announcement(prompt.title).post()
+    }
+
+    /// The top card slides off toward the thumb.
+    private func card(_ prompt: StillUsPrompt) -> some View {
+        Board(radius: 18, padding: EdgeInsets(18)) {
+            VStack(alignment: .leading, spacing: Space.snug) {
+                Words(prompt.title, .section, isHeading: true)
+                Words(prompt.body, .lead)
+                Words(UIText.minutes.filling(prompt.minutes), .status, .accent)
             }
         }
+        .leaning(1.1)
+        .id(prompt.id)
+        .transition(
+            .asymmetric(
+                insertion: .identity,
+                removal: .offset(x: look.isRightHanded ? 90 : -90).combined(with: .opacity)
+            )
+        )
+    }
+
+    /// It leans the other way.
+    private var restOfThePile: some View {
+        ForEach([3.4, -2.6], id: \.self) { degrees in
+            Board { Color.clear }.leaning(degrees)
+        }
+        .accessibilityHidden(true)
     }
 }
