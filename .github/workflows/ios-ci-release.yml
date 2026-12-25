@@ -77,9 +77,9 @@ jobs:
             build/ios-pictures
           retention-days: 7
 
-  # Only after the unit tests. GitHub cancels a job that waits 15 minutes for a
-  # Mac, so the walks must not stand in the same line, and a broken unit test
-  # should not cost four of them.
+  # Only after the unit tests, because a broken one should not cost four walks.
+  # Then all four at once: GitHub gives up on a job that waits too long for its
+  # turn.
   screens:
     name: Screens, ${{ matrix.name }}
     needs: [plan, parity]
@@ -88,7 +88,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include:
           - { name: iPhone 17, device: iPhone 17 }
