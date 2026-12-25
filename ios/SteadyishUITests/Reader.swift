@@ -15,7 +15,7 @@ struct Reader {
     /// Set on the 320-point run, where the app draws itself in a small window.
     static let window = ProcessInfo.processInfo.environment["STEADYISH_TEST_WINDOW"]
 
-    private let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
     /// Opens the app with empty files.
     ///
@@ -158,8 +158,17 @@ struct Reader {
     }
 
     /// Types a line and leaves the field.
+    ///
+    /// An iPad does not say how high a field is. So there the finger lands near
+    /// its upper edge, well above the words.
     func type(_ words: String, into label: String) {
-        tap(field(label))
+        if isPad {
+            reveal(field(label))
+            field(label).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: 0, dy: -23)).tap()
+        } else {
+            tap(field(label))
+        }
         field(label).typeText(words)
         field(label).typeText("\n")
     }
