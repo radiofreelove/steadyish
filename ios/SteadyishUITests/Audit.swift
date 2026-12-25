@@ -98,16 +98,18 @@ final class Audit {
         switch issue.auditType {
         case .contrast:
             // The stone is a picture, and the tests of the design measure its
-            // colors. Half a line at the edge of the page says nothing.
-            guard element.identifier != "pocket-stone", shown.height > 12, shown.width > 12 else { return nil }
+            // colors. Of a row that has slid under the keys at the top or the
+            // dock, only the feet of a few letters may be left.
+            guard element.identifier != "pocket-stone", shown.height > 12, shown.width > 12,
+                  seen?.isMostlyInSight ?? true else { return nil }
             let ratio = pixels.contrast(in: shown)
             // All that is in sight may be the empty rim of a key.
             let isBlank = isCovered && ratio < 1.5
             return ratio >= 4.5 || isBlank ? nil : "\(name) has contrast \(ratio)"
         case .textClipped:
-            guard !isCovered else { return nil }
-            let words = element.elementType == .staticText ? frame : frame.insetBy(dx: 7, dy: 7)
-            return pixels.isCut(at: words) ? "\(name) is cut off" : nil
+            // Tall letters can touch the edge of their own line, and SwiftUI does
+            // not cut them there. The edge of a key or a card does.
+            return seen?.runsOff == true ? "\(name) is cut off" : nil
         case .dynamicType:
             if let seen { suspect(seen) }
             return nil
