@@ -4,13 +4,17 @@ import '../config/site_config.dart';
 import '../crypto/signed_edition.dart';
 import '../crypto/watermark_guard.dart';
 import '../design/app_copy.dart';
+import '../design/color.dart';
 import '../design/crisis_helplines.dart';
 import '../design/design_tokens.dart';
+import '../design/glyph.dart';
 import '../design/layout_rules.dart';
 import '../design/mechanism_glossary.dart';
+import '../design/stone_shape.dart';
 import '../design/ui_text.dart';
 import '../enums/wire_enums.dart';
 import '../haptics/haptic_pattern.dart';
+import '../haptics/pacer_frame.dart';
 import '../model/wire_limits.dart';
 import '../state/app_state.dart';
 import '../state/script_fill.dart';
@@ -349,82 +353,8 @@ void _design(StringBuffer out, DesignTokens tokens) {
       ],
     },
   );
-  _enum(
-    out,
-    name: 'ColorRole',
-    doc: 'What a color is for.',
-    cases: [for (final v in ColorRole.values) (v.name, v.wire)],
-  );
-  out
-    ..writeln('/// Every color of one palette, as 0xRRGGBB.')
-    ..writeln('struct PaletteColors: Sendable {');
-  for (final role in ColorRole.values) {
-    out.writeln('    let ${role.name}: UInt32');
-  }
-  out
-    ..writeln()
-    ..writeln('    subscript(role: ColorRole) -> UInt32 {')
-    ..writeln('        switch role {');
-  for (final role in ColorRole.values) {
-    out.writeln('        case .${role.name}: ${role.name}');
-  }
-  out
-    ..writeln('        }')
-    ..writeln('    }')
-    ..writeln('}')
-    ..writeln()
-    ..writeln('extension PaletteID {')
-    ..writeln('    /// The compiled colors.')
-    ..writeln('    var colors: PaletteColors {')
-    ..writeln('        switch self {');
-  for (final palette in tokens.palettes.values) {
-    out
-      ..writeln('        case .${palette.id.name}:')
-      ..writeln('            PaletteColors(');
-    for (final role in ColorRole.values) {
-      final last = role == ColorRole.values.last;
-      out.writeln(
-        '                ${role.name}: 0x${palette[role].hex.substring(1)}'
-        '${last ? '' : ','}',
-      );
-    }
-    out.writeln('            )');
-  }
-  out
-    ..writeln('        }')
-    ..writeln('    }')
-    ..writeln('}')
-    ..writeln()
-    ..writeln('/// One typeface and how it is set.')
-    ..writeln('struct TypeFace: Sendable {')
-    ..writeln('    let family: String')
-    ..writeln('    let postscriptName: String')
-    ..writeln('    let weight: CGFloat')
-    ..writeln('    let strongWeight: CGFloat')
-    ..writeln('    let lineHeight: CGFloat')
-    ..writeln('    let tracking: CGFloat')
-    ..writeln('}')
-    ..writeln()
-    ..writeln('/// The three typefaces.')
-    ..writeln('enum TypeFaces {');
-  for (final (name, face) in [
-    ('display', tokens.type.display),
-    ('body', tokens.type.body),
-    ('mono', tokens.type.mono),
-  ]) {
-    out
-      ..writeln('    static let $name = TypeFace(')
-      ..writeln('        family: ${swiftString(face.family)},')
-      ..writeln('        postscriptName: ${swiftString(face.postscriptName)},')
-      ..writeln('        weight: ${face.weight},')
-      ..writeln('        strongWeight: ${face.strongWeight},')
-      ..writeln('        lineHeight: ${face.lineHeightPercent / 100},')
-      ..writeln('        tracking: ${face.trackingMilliEm / 1000}')
-      ..writeln('    )');
-  }
-  out
-    ..writeln('}')
-    ..writeln();
+  _paints(out, tokens);
+  _type(out, tokens.type);
   void points(String name, String doc, Map<String, num> values) {
     out
       ..writeln('/// $doc')
@@ -440,26 +370,75 @@ void _design(StringBuffer out, DesignTokens tokens) {
       ..writeln();
   }
 
-  points('TypeSize', 'Type sizes in points.', tokens.type.sizes);
   points('Space', 'Spacing in points.', tokens.space);
   points('Radius', 'Corner radii in points.', tokens.radius);
   points('ControlSize', 'Control sizes in points.', tokens.size.values);
   points('LayoutLimits', 'Numbers behind the layout rules.', {
-    'headline_cap': LayoutRules.headlineCapPt,
-    'dock_label_cap': LayoutRules.dockLabelCapPt,
-    'reading_width': LayoutRules.readingWidthPt,
-    'dock_max_width': LayoutRules.dockMaxWidthPt,
-    'dock_margin': LayoutRules.dockMarginPt,
-    'one_bar_from': LayoutRules.oneBarFromPt,
     'single_column_below': LayoutRules.singleColumnBelowPt,
+    'rail_from': LayoutRules.railFromPt,
+    'rail_below_height': LayoutRules.railBelowHeightPt,
+    'rail_needs': LayoutRules.railNeedsPt,
+    'rail': LayoutRules.railPt,
+    'dock_pad': LayoutRules.dockPadPt,
+    'dock_gap': LayoutRules.dockGapPt,
+    'help_key': LayoutRules.helpKeyPt,
+    'grid_gap': LayoutRules.gridGapPt,
+    'reset_cell': LayoutRules.resetCellPt,
+    'card_cell': LayoutRules.cardCellPt,
+    'content_max': LayoutRules.contentMaxPt,
+    'reading': LayoutRules.readingPt,
+    'painted_title_max': LayoutRules.paintedTitleMaxPt,
+    'headline_cap': LayoutRules.headlineCapPt,
+    'stage_title_cap': LayoutRules.stageTitleCapPt,
+    'title_squeeze': LayoutRules.titleSqueeze,
+    'normal_margin': LayoutRules.normalMarginPt,
+    'tight_margin': LayoutRules.tightMarginPt,
+    'wide_margin': LayoutRules.wideMarginPt,
+    'stone_beside_from': LayoutRules.stoneBesideFromPt,
+    'stone_normal': LayoutRules.stoneNormalPt,
+    'stone_wide': LayoutRules.stoneWidePt,
+    'stone_smallest': LayoutRules.stoneSmallestPt,
   });
   out
-    ..writeln('/// Sizes a headline may take, as shares of its full size.')
-    ..writeln(
-      'let headlineSteps: [CGFloat] = '
-      '[${LayoutRules.headlineSteps.join(', ')}]',
-    )
+    ..writeln('/// Small drawings on a grid of 24.')
+    ..writeln('enum Glyph: String, CaseIterable, Sendable {')
+    ..writeln([for (final g in Glyph.values) '    case ${g.name}'].join('\n'))
     ..writeln()
+    ..writeln('    static let stroke: CGFloat = ${Glyph.stroke}')
+    ..writeln()
+    ..writeln('    /// Whether the shape is filled as well.')
+    ..writeln('    var isFilled: Bool {')
+    ..writeln(
+      '        ${[for (final g in Glyph.values)
+        if (g.isFilled) 'self == .${g.name}'].join(' || ')}',
+    )
+    ..writeln('    }')
+    ..writeln()
+    ..writeln('    /// Path data with absolute numbers: M, L, C and Z.')
+    ..writeln('    var path: String {')
+    ..writeln('        switch self {');
+  for (final glyph in Glyph.values) {
+    out
+      ..writeln('        case .${glyph.name}:')
+      ..writeln('            "${glyph.path}"');
+  }
+  out
+    ..writeln('        }')
+    ..writeln('    }')
+    ..writeln()
+    ..writeln('    /// The mark that goes with a status.')
+    ..writeln('    init(_ status: LiveStatus) {')
+    ..writeln('        self =')
+    ..writeln('            switch status {');
+  for (final status in LiveStatus.values) {
+    out.writeln('            case .${status.name}: .${Glyph.of(status).name}');
+  }
+  out
+    ..writeln('            }')
+    ..writeln('    }')
+    ..writeln('}')
+    ..writeln();
+  out
     ..writeln('/// Text scale limits, in thousandths.')
     ..writeln('enum TextScale {')
     ..writeln('    static let minMilli = ${LayoutRules.minScaleMilli}')
@@ -469,11 +448,13 @@ void _design(StringBuffer out, DesignTokens tokens) {
       '${LayoutRules.singleColumnAboveMilli}',
     )
     ..writeln(
-      '    static let utilitiesInFlowAboveMilli = '
-      '${LayoutRules.utilitiesInFlowAboveMilli}',
+      '    static let tightMarginAboveMilli = '
+      '${LayoutRules.tightMarginAboveMilli}',
     )
     ..writeln('}')
-    ..writeln()
+    ..writeln();
+  _stone(out);
+  out
     ..writeln('/// Durations in seconds.')
     ..writeln('enum Motion {');
   tokens.motionMs.forEach(
@@ -494,4 +475,200 @@ void _design(StringBuffer out, DesignTokens tokens) {
     ..writeln('    static let tapPercent = ${h.tapPercent}')
     ..writeln('    static let tapSharpnessMilli = ${h.tapSharpnessMilli}')
     ..writeln('}');
+}
+
+/// The palettes as nested structs. Their names match the paths in the shared
+/// contrast vectors, so a test can look up every color it reads there.
+void _paints(StringBuffer out, DesignTokens tokens) {
+  void struct(String name, String doc, Map<String, String> fields) {
+    out
+      ..writeln('/// $doc')
+      ..writeln('struct $name: Equatable, Sendable {');
+    fields.forEach((field, type) => out.writeln('    let $field: $type'));
+    out
+      ..writeln('}')
+      ..writeln();
+  }
+
+  Map<String, String> colors(List<String> names) => {
+    for (final name in names) camelCase(name): 'UInt32',
+  };
+  struct(
+    'SurfacePaint',
+    'A surface and the only colors that may be used on it, as 0xRRGGBB.',
+    colors(SurfacePaint.names),
+  );
+  struct('KeyPaint', 'Anything you press.', colors(KeyPaint.names));
+  struct(
+    'PlatePaint',
+    'A small sign with a word on it.',
+    colors(PlatePaint.names),
+  );
+  struct(
+    'StonePaint',
+    'What the Pocket Stone is made of.',
+    colors(StonePaint.names),
+  );
+  struct('ZonePaint', 'The colors of one part of the app.', {
+    for (final role in SurfaceRole.values) role.name: 'SurfacePaint',
+    for (final name in ZonePaint.keyNames) name: 'KeyPaint',
+    'isDark': 'Bool',
+  });
+  struct('StatusPaint', 'The four status signs.', {
+    for (final status in LiveStatus.values) status.name: 'PlatePaint',
+  });
+  struct('PaletteColors', 'Every color of one palette.', {
+    for (final zone in PaintZone.values) zone.name: 'ZonePaint',
+    'dock': 'SurfacePaint',
+    'dockKey': 'KeyPaint',
+    'help': 'KeyPaint',
+    'status': 'StatusPaint',
+    'stone': 'StonePaint',
+  });
+
+  String paint(String type, Map<String, SrgbColor> values) =>
+      '$type('
+      '${values.entries.map((e) => '${e.key}: 0x${e.value.hex.substring(1)}').join(', ')}'
+      ')';
+  String surface(SurfacePaint s) => paint('SurfacePaint', s.colors);
+  String key(KeyPaint k) => paint('KeyPaint', k.colors);
+
+  out
+    ..writeln('extension PaletteID {')
+    ..writeln('    /// The compiled colors.')
+    ..writeln('    var colors: PaletteColors {')
+    ..writeln('        switch self {');
+  for (final palette in tokens.palettes.values) {
+    out.writeln('        case .${palette.id.name}: .${palette.id.name}');
+  }
+  out
+    ..writeln('        }')
+    ..writeln('    }')
+    ..writeln('}')
+    ..writeln()
+    ..writeln('extension PaletteColors {');
+  for (final palette in tokens.palettes.values) {
+    out
+      ..writeln('    /// ${palette.mood}')
+      ..writeln('    static let ${palette.id.name} = PaletteColors(');
+    palette.zones.forEach((zone, colors) {
+      final fields = [
+        for (final role in SurfaceRole.values)
+          '${role.name}: ${surface(colors[role])}',
+        for (final MapEntry(key: name, :value) in colors.keys.entries)
+          '$name: ${key(value)}',
+        'isDark: ${colors.isDark}',
+      ];
+      out
+        ..writeln('        ${zone.name}: ZonePaint(')
+        ..writeln('            ${fields.join(',\n            ')}')
+        ..writeln('        ),');
+    });
+    final signs = [
+      for (final MapEntry(key: status, value: plate) in palette.status.entries)
+        '${status.name}: ${paint('PlatePaint', plate.colors)}',
+    ];
+    out
+      ..writeln('        dock: ${surface(palette.dock)},')
+      ..writeln('        dockKey: ${key(palette.dockKey)},')
+      ..writeln('        help: ${key(palette.help)},')
+      ..writeln('        status: StatusPaint(')
+      ..writeln('            ${signs.join(',\n            ')}')
+      ..writeln('        ),')
+      ..writeln('        stone: ${paint('StonePaint', palette.stone.colors)}')
+      ..writeln('    )');
+  }
+  out
+    ..writeln('}')
+    ..writeln();
+}
+
+void _type(StringBuffer out, TypeTokens type) {
+  out
+    ..writeln('/// One typeface and how far its axes reach.')
+    ..writeln('struct TypeFace: Equatable, Sendable {')
+    ..writeln('    let family: String')
+    ..writeln('    let postscriptName: String')
+    ..writeln('    let weights: ClosedRange<CGFloat>')
+    ..writeln('    let letterWidths: ClosedRange<CGFloat>')
+    ..writeln('}')
+    ..writeln()
+    ..writeln('/// The three typefaces.')
+    ..writeln('enum TypeFaces {');
+  type.faces.forEach(
+    (role, face) => out
+      ..writeln('    static let $role = TypeFace(')
+      ..writeln('        family: ${swiftString(face.family)},')
+      ..writeln('        postscriptName: ${swiftString(face.postscriptName)},')
+      ..writeln('        weights: ${face.minWeight}...${face.maxWeight},')
+      ..writeln(
+        '        letterWidths: ${face.minLetterWidth}...${face.maxLetterWidth}',
+      )
+      ..writeln('    )'),
+  );
+  out
+    ..writeln('    static let all = [${type.faces.keys.join(', ')}]')
+    ..writeln('}')
+    ..writeln()
+    ..writeln('/// One way to set text.')
+    ..writeln('struct TypeStyle: Equatable, Sendable {')
+    ..writeln('    let face: TypeFace')
+    ..writeln('    let size: CGFloat')
+    ..writeln('    let weight: CGFloat')
+    ..writeln('    let letterWidth: CGFloat')
+    ..writeln('    let lineHeight: CGFloat')
+    ..writeln('    /// Where it stops growing. Reading text never does.')
+    ..writeln('    let stopsAt: CGFloat?')
+    ..writeln();
+  for (final style in type.styles.values) {
+    out.writeln(
+      '    static let ${camelCase(style.name)} = TypeStyle('
+      'face: TypeFaces.${style.face}, '
+      'size: ${style.sizePt}, '
+      'weight: ${style.weight}, '
+      'letterWidth: ${style.letterWidth}, '
+      'lineHeight: ${style.lineHeightPercent / 100}, '
+      'stopsAt: ${style.stopsAtPt ?? 'nil'})',
+    );
+  }
+  out
+    ..writeln('}')
+    ..writeln();
+}
+
+/// The shape is computed once, here. Swift only has to scale it, and mirror it
+/// for a left thumb.
+void _stone(StringBuffer out) {
+  String n(double value) => value.toStringAsFixed(6);
+  out
+    ..writeln('/// One step of the Pocket Stone, in shares of its size.')
+    ..writeln('struct StoneStep: Equatable, Sendable {')
+    ..writeln('    let centerX: CGFloat')
+    ..writeln('    let centerY: CGFloat')
+    ..writeln('    let radiusX: CGFloat')
+    ..writeln('    let radiusY: CGFloat')
+    ..writeln('    let exponent: CGFloat')
+    ..writeln('    let turn: CGFloat')
+    ..writeln('}')
+    ..writeln()
+    ..writeln('/// The stone for a right thumb, from the outside in.')
+    ..writeln('enum StoneShape {')
+    ..writeln('    static let rise: CGFloat = ${StoneShape.rise}')
+    ..writeln('    static let steps = [');
+  for (var index = 0; index < StoneShape.steps; index++) {
+    final step = StoneShape.step(index, thumbSide: ThumbSide.right);
+    out.writeln(
+      '        StoneStep(centerX: ${n(step.centerX)}, '
+      'centerY: ${n(step.centerY)}, radiusX: ${n(step.radiusX)}, '
+      'radiusY: ${n(step.radiusY)}, exponent: ${n(step.exponent)}, '
+      'turn: ${n(step.turn)}),',
+    );
+  }
+  out
+    ..writeln('    ]')
+    ..writeln('}')
+    ..writeln()
+    ..writeln('/// How far the first of two inhales fills the stone.')
+    ..writeln('let firstInhaleMilli = ${PacerFrame.firstInhaleMilli}')
+    ..writeln();
 }

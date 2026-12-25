@@ -1,86 +1,108 @@
 {
-  "downloaded_on": "2026-12-24",
-  "changes": "Weights limited to the range below and characters limited to Latin. The default style is named Regular. Outlines are untouched. The Besley TTF also has a tighter line box (app_line, in font units), because SwiftUI cannot set one before iOS 26. None of the three licences reserves a font name.",
+  "downloaded_on": "2026-12-25",
+  "changes": "Each axis is cut to the range below, and the characters to Latin. The default style is named Regular. Outlines and line spacing are untouched. None of the three licenses reserves a font name.",
   "fonts": [
     {
       "role": "display",
-      "family": "Besley",
-      "postscript_name": "Besley-Regular",
-      "weight_min": 500,
-      "weight_max": 800,
+      "family": "Anybody",
+      "postscript_name": "Anybody-Regular",
+      "axes": {
+        "wdth": [
+          50,
+          100,
+          150
+        ],
+        "wght": [
+          600,
+          850,
+          900
+        ]
+      },
       "license": "OFL-1.1",
       "license_file": "display/OFL.txt",
-      "copyright": "Copyright 2020 The Besley Project Authors (https://github.com/indestructible-type/Besley)",
-      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/besley/Besley%5Bwght%5D.ttf",
-      "project": "https://github.com/indestructible-type/Besley",
-      "project_commit": "eb8b1b7f62f9f328e4be345d3e5928fefba3c38e",
-      "upstream_sha256": "71f352d8859c787631a0978161d48497a72caa69dcae6996d6712a564df86c1e",
-      "app_line": [
-        1800,
-        -520
-      ],
+      "copyright": "Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody)",
+      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/anybody/Anybody%5Bwdth,wght%5D.ttf",
+      "project": "https://github.com/googlefonts/Anybody",
+      "project_commit": "fe7b55cf9d1563348ad95ac8e05f43b81a420c31",
+      "upstream_sha256": "b184bd7e6ca8348bbaecec98951565729d7e89b7872d4898a1f9981342b5b64c",
       "files": [
         {
-          "path": "display/Besley-Display.ttf",
-          "sha256": "c047496b896096154cadc5d07ac0c245a553f9ba770a6461ad19493e90f4b27e",
-          "bytes": 86044
+          "path": "display/Anybody.ttf",
+          "sha256": "a7537bd3fa6ad07e25a22da251548c90b5c3199f58eead1738d6c9d7568c151c",
+          "bytes": 149340
         },
         {
-          "path": "display/Besley-Display.woff2",
-          "sha256": "11274d58a5069c232d6809caf57806c0390fe3ef1e5bb068f2b55fb654252c31",
-          "bytes": 40032
+          "path": "display/Anybody.woff2",
+          "sha256": "ec999e2fbaa1441d74f3040d8a2b63f14267deb186e7d1e4b53d1fd1fc1802e6",
+          "bytes": 76168
         }
       ]
     },
     {
       "role": "body",
-      "family": "Atkinson Hyperlegible Next",
-      "postscript_name": "AtkinsonHyperlegibleNext-Regular",
-      "weight_min": 400,
-      "weight_max": 700,
+      "family": "Radio Canada",
+      "postscript_name": "RadioCanada-Regular",
+      "axes": {
+        "wdth": [
+          75,
+          100,
+          100
+        ],
+        "wght": [
+          400,
+          400,
+          700
+        ]
+      },
       "license": "OFL-1.1",
       "license_file": "body/OFL.txt",
-      "copyright": "Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)",
-      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext%5Bwght%5D.ttf",
-      "project": "https://github.com/googlefonts/atkinson-hyperlegible-next",
-      "project_commit": "7925f50f649b3813257faf2f4c0b381011f434f1",
-      "upstream_sha256": "5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745",
+      "copyright": "Copyright 2019 The Radio-Canada Project Authors (https://github.com/cbcrc/radiocanadafonts)",
+      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/radiocanada/RadioCanada%5Bwdth,wght%5D.ttf",
+      "project": "https://github.com/googlefonts/radiocanadafonts",
+      "project_commit": "61a4efa847d6361be8e9cd3c656b3256b29d4ff4",
+      "upstream_sha256": "54918d2c5fadb4436e8fd304f97fa0c7bc7a5d504e9a37773fb4df0f33d42056",
       "files": [
         {
-          "path": "body/AtkinsonHyperlegibleNext.ttf",
-          "sha256": "57e1a4308051899a7b64b2101b11cad6d276dd25f46be1e68b8c34c68861f40f",
-          "bytes": 63988
+          "path": "body/RadioCanada.ttf",
+          "sha256": "2270baf098b2acfa3be2860f1a6ff40a12a62b3b13637062a141a1aab449f58c",
+          "bytes": 85560
         },
         {
-          "path": "body/AtkinsonHyperlegibleNext.woff2",
-          "sha256": "fc7e7a94c3d459daf3d43895b2ea039a5ec8c99220692ddffb3473022cfb7535",
-          "bytes": 23008
+          "path": "body/RadioCanada.woff2",
+          "sha256": "2661b9e4e45ec7e072fbf6b1aca5155832f4175147031443537faf5fa1241b6d",
+          "bytes": 38208
         }
       ]
     },
     {
       "role": "mono",
-      "family": "Atkinson Hyperlegible Mono",
-      "postscript_name": "AtkinsonHyperlegibleMono-Regular",
-      "weight_min": 400,
-      "weight_max": 700,
+      "family": "Martian Mono",
+      "postscript_name": "MartianMono-Regular",
+      "axes": {
+        "wdth": 75,
+        "wght": [
+          400,
+          500,
+          800
+        ]
+      },
       "license": "OFL-1.1",
       "license_file": "mono/OFL.txt",
-      "copyright": "Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono)",
-      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/atkinsonhyperlegiblemono/AtkinsonHyperlegibleMono%5Bwght%5D.ttf",
-      "project": "https://github.com/googlefonts/atkinson-hyperlegible-next-mono",
-      "project_commit": "154d50362016cc3e873eb21d242cd0772384c8f9",
-      "upstream_sha256": "5ce8b1698d1ded7dff2178c1a3ad159470085a58ea239e8b2cb88f4fb4a6f646",
+      "copyright": "Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono)",
+      "upstream_file": "https://github.com/google/fonts/blob/main/ofl/martianmono/MartianMono%5Bwdth,wght%5D.ttf",
+      "project": "https://github.com/googlefonts/mono",
+      "project_commit": "17865aac562a1a800888de6604f7251f135cf3b5",
+      "upstream_sha256": "c3467843ec1c2574b05fbcfd7147c7bfbcf63ddca8fc2bcb9d117f1bfb1b22e7",
       "files": [
         {
-          "path": "mono/AtkinsonHyperlegibleMono.ttf",
-          "sha256": "fa669143e0f0130f24477bd9f7052477fd7ffc3b8efb34557bffdf6b5cb2ca66",
-          "bytes": 40932
+          "path": "mono/MartianMono.ttf",
+          "sha256": "69dce4826705cca5898181d3f7622026ab4b8cde4d8fb1f6ca70faf02d4371e5",
+          "bytes": 59088
         },
         {
-          "path": "mono/AtkinsonHyperlegibleMono.woff2",
-          "sha256": "6c4be8ccbe92bc59b9db590e59297b54e01546e32f84cfaf337e7fca6c7f7305",
-          "bytes": 19340
+          "path": "mono/MartianMono.woff2",
+          "sha256": "27f73b488a43b5b18fe0edd82ed70968060beab8a17eaf1f212a8b08b3c87d05",
+          "bytes": 24888
         }
       ]
     }

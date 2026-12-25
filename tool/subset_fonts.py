@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuilds assets/fonts from the upstream files named in fonts.json.
 
-Run it only to add characters or change a weight range:
+Run it only to add characters or to change how far an axis reaches:
 
     python3 -m venv /tmp/fonts-venv
     /tmp/fonts-venv/bin/pip install fonttools==4.69.1 brotli
@@ -44,7 +44,7 @@ def raw_url(page: str) -> str:
 
 
 def name_regular(font: TTFont, family: str, postscript: str) -> None:
-    """Names the default style Regular, because the weight range moved it."""
+    """Names the default style Regular, because the shorter axes moved it."""
     table = font["name"]
     for name_id in (16, 17, 21, 22, 25):
         table.removeNames(nameID=name_id)
@@ -53,13 +53,6 @@ def name_regular(font: TTFont, family: str, postscript: str) -> None:
     ):
         table.removeNames(nameID=name_id)
         table.setName(value, name_id, 3, 1, 0x409)
-
-
-def set_line(font: TTFont, ascent: int, descent: int) -> None:
-    """Tightens the line box, because SwiftUI cannot before iOS 26."""
-    font["hhea"].ascent, font["hhea"].descent = ascent, descent
-    table = font["OS/2"]
-    table.sTypoAscender, table.sTypoDescender = ascent, descent
 
 
 def build(entry: dict) -> list[dict]:
@@ -90,11 +83,14 @@ def build(entry: dict) -> list[dict]:
     cutter.subset(font)
     font.save(scratch)
 
+    # An axis is either [lowest, default, highest] or one value that stays.
     font = TTFont(scratch, recalcTimestamp=False)
-    low, high = entry["weight_min"], entry["weight_max"]
-    default = max(low, min(high, int(font["fvar"].axes[0].defaultValue)))
     font = instancer.instantiateVariableFont(
-        font, {"wght": (low, default, high)}
+        font,
+        {
+            tag: tuple(limits) if isinstance(limits, list) else limits
+            for tag, limits in entry["axes"].items()
+        },
     )
     name_regular(font, entry["family"], entry["postscript_name"])
     font.save(scratch)
@@ -102,11 +98,7 @@ def build(entry: dict) -> list[dict]:
     font = TTFont(scratch, recalcTimestamp=False)
     font.flavor = "woff2"
     font.save(woff2)
-    font = TTFont(scratch, recalcTimestamp=False)
-    if "app_line" in entry:
-        set_line(font, *entry["app_line"])
-    font.save(ttf)
-    scratch.unlink()
+    scratch.replace(ttf)
     return [
         {
             "path": str(path.relative_to(FONTS)),

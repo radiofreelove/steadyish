@@ -208,7 +208,8 @@ void main() {
             'phase': frame.phase.wire,
             'breath': frame.breath,
             'phase_progress_milli': frame.phaseProgressMilli,
-            'turn_milli': frame.turnMilli,
+            'fullness_milli': frame.fullnessMilli,
+            'still_milli': frame.stillMilli,
             'finished': frame.finished,
           },
           f,
@@ -244,9 +245,18 @@ void main() {
 
   test('contrast and layout', () {
     final json = _load('design_wcag_vectors');
+    final palettes = DesignTokens.fromJson(
+      readJson('config/design_tokens.json'),
+    ).palettes;
     for (final c in _cases(json['contrast'])) {
-      final ratio = SrgbColor.parse(c['foreground']! as String)
-          .contrastWith(SrgbColor.parse(c['background']! as String));
+      final palette = palettes.values.firstWhere(
+        (p) => p.id.wire == c['palette'],
+      );
+      final front = SrgbColor.parse(c['foreground_color']! as String);
+      final back = SrgbColor.parse(c['background_color']! as String);
+      expect(palette.colors[c['foreground']], front);
+      expect(palette.colors[c['background']], back);
+      final ratio = front.contrastWith(back);
       expect((ratio * 100).floor(), c['ratio_centi']);
       expect(ratio, greaterThanOrEqualTo(c['minimum']! as num));
     }
@@ -265,9 +275,141 @@ void main() {
         c['scale_milli'],
       );
     }
-    for (final c in _cases(json['layout'])) {
+    for (final c in _cases(json['type'])) {
+      expect(
+        (LayoutRules.typePt(
+                  basePt: c['base_pt']! as int,
+                  scaleMilli: c['scale_milli']! as int,
+                  stopsAtPt: c['stops_at_pt'] as int?,
+                ) *
+                100)
+            .round(),
+        c['size_centi_pt'],
+      );
+    }
+    for (final c in _cases(json['window'])) {
+      final width = c['width_pt']! as int;
+      final height = c['height_pt']! as int;
+      expect({
+        'width_pt': width,
+        'height_pt': height,
+        'rail': LayoutRules.usesRail(widthPt: width, heightPt: height),
+        'painted_title_centi_pt':
+            (LayoutRules.paintedTitlePt(widthPt: width, heightPt: height) * 100)
+                .round(),
+        'dock_key_centi_pt': (LayoutRules.dockKeyWidthPt(widthPt: width) * 100)
+            .round(),
+      }, c);
+    }
+    for (final c in _cases(json['glyphs'])) {
+      final glyph = Glyph.values.byName(c['name']! as String);
+      expect(glyph.steps.map((step) => step.command).join(), c['steps']);
+      final (x, y) = glyph.steps
+          .lastWhere((step) => step.points.isNotEmpty)
+          .points
+          .last;
+      expect([x, y], c['ends_at']);
+    }
+    for (final c in _cases(json['margin'])) {
+      expect(
+        LayoutRules.marginPt(
+          widthPt: c['width_pt']! as int,
+          scaleMilli: c['scale_milli']! as int,
+        ),
+        c['margin_pt'],
+      );
+    }
+    for (final c in _cases(json['stone_size'])) {
+      final room = (c['room_pt']! as num).toDouble();
+      final height = (c['height_pt']! as num).toDouble();
+      expect(
+        LayoutRules.stoneIsBeside(
+          roomPt: room,
+          heightPt: height,
+          scaleMilli: c['scale_milli']! as int,
+        ),
+        c['beside'],
+      );
+      final size = LayoutRules.stonePt(
+        roomPt: room,
+        heightPt: height,
+        isBeside: c['beside']! as bool,
+      );
+      expect((size * 100).round(), c['stone_centi_pt']);
+    }
+    for (final c in _cases(json['sheet_title'])) {
+      final size = LayoutRules.sheetTitlePt(
+        roomPt: (c['room_pt']! as num).toDouble(),
+        heightPt: (c['height_pt']! as num).toDouble(),
+        scaleMilli: c['scale_milli']! as int,
+      );
+      expect((size * 100).round(), c['size_centi_pt']);
+    }
+    for (final c in _cases(json['stage_title'])) {
+      final size = LayoutRules.stageTitlePt(
+        roomPt: (c['room_pt']! as num).toDouble(),
+        heightPt: (c['height_pt']! as num).toDouble(),
+        scaleMilli: c['scale_milli']! as int,
+      );
+      expect((size * 100).round(), c['size_centi_pt']);
+    }
+    for (final c in _cases(json['pieces'])) {
+      expect(LayoutRules.pieces(c['text']! as String), c['pieces']);
+    }
+    for (final c in _cases(json['title_lines'])) {
+      expect(
+        LayoutRules.titleLines(
+          wordsPt: [
+            for (final word in c['words_pt']! as List<Object?>)
+              (word! as num).toDouble(),
+          ],
+          gapPt: (c['gap_pt']! as num).toDouble(),
+          roomPt: (c['room_pt']! as num).toDouble(),
+        ),
+        c['words_in_line'],
+      );
+    }
+    for (final c in _cases(json['heading_width'])) {
+      expect(
+        LayoutRules.headingWidth(
+          normalWidth: c['normal_width']! as int,
+          roomPt: (c['room_pt']! as num).toDouble(),
+          sizePt: (c['size_pt']! as num).toDouble(),
+          scaleMilli: c['scale_milli']! as int,
+        ),
+        c['letter_width'],
+      );
+    }
+    for (final c in _cases(json['reading_width'])) {
+      expect(
+        LayoutRules.readingWidth(
+          roomPt: (c['room_pt']! as num).toDouble(),
+          sizePt: (c['size_pt']! as num).toDouble(),
+        ),
+        c['letter_width'],
+      );
+    }
+    for (final c in _cases(json['line_fit'])) {
+      final atHundred = c['length_at_100_pt']! as int;
+      final fit = LayoutRules.fitLine(
+        roomPt: (c['room_pt']! as num).toDouble(),
+        narrowestWidth: 50,
+        widestWidth: 150,
+        measure: (letterWidth) => atHundred * letterWidth / 100,
+      );
+      expect(fit.letterWidth.round(), c['letter_width']);
+      expect((fit.share * 1000).round(), c['share_milli']);
+    }
+    for (final c in _cases(json['columns'])) {
       final width = c['width_pt']! as int;
       final scale = c['scale_milli']! as int;
+      int fit(int cellPt, int atLeast, int atMost) => LayoutRules.columns(
+        widthPt: width,
+        scaleMilli: scale,
+        cellPt: cellPt,
+        atLeast: atLeast,
+        atMost: atMost,
+      );
       expect({
         'width_pt': width,
         'scale_milli': scale,
@@ -275,17 +417,38 @@ void main() {
           widthPt: width,
           scaleMilli: scale,
         ),
-        'utilities_in_flow': LayoutRules.utilitiesInFlow(scaleMilli: scale),
-        'one_bar': LayoutRules.oneBar(widthPt: width),
-        'headline_centi_pt':
-            (LayoutRules.headlinePt(basePt: 34, scaleMilli: scale) * 100)
-                .round(),
-        'dock_label_centi_pt':
-            (LayoutRules.dockLabelPt(basePt: 16, scaleMilli: scale) * 100)
-                .round(),
-        'dock_tab_centi_pt': (LayoutRules.dockTabWidthPt(widthPt: width) * 100)
-            .round(),
+        'resets': fit(LayoutRules.resetCellPt, 2, 4),
+        'cards': fit(LayoutRules.cardCellPt, 1, 3),
       }, c);
+    }
+    for (final c in _cases(json['word_fit'])) {
+      final fit = LayoutRules.fitWord(
+        roomPt: (c['room_pt']! as num).toDouble(),
+        normalPt: (c['normal_pt']! as num).toDouble(),
+        narrowestPt: (c['narrowest_pt']! as num).toDouble(),
+        normalWidth: c['normal_width']! as int,
+        narrowestWidth: c['narrowest_width']! as int,
+      );
+      expect(fit.letterWidth.round(), c['letter_width']);
+      expect((fit.share * 1000).round(), c['share_milli']);
+    }
+    for (final c in _cases(json['stone_relief'])) {
+      final relief = StoneShape.relief(
+        c['step']! as int,
+        fullnessMilli: c['fullness_milli']! as int,
+      );
+      expect((relief.lift * 1000).round(), c['lift_milli']);
+      expect((relief.warmth * 1000).round(), c['warmth_milli']);
+    }
+    for (final c in _cases(json['stone_outline'])) {
+      final step = StoneShape.step(
+        c['step']! as int,
+        thumbSide: ThumbSide.values.byName(c['thumb_side']! as String),
+      );
+      expect([
+        for (final (x, y) in step.outline(8))
+          [(x * 10000).round(), (y * 10000).round()],
+      ], c['points']);
     }
     for (final c in _cases(json['palette_choice'])) {
       expect(
