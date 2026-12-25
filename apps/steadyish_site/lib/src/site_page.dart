@@ -61,9 +61,11 @@ const _smallPrint = {
   '/privacy': 'Privacy',
 };
 
-/// Describes the picture in link previews.
+/// Says what is on the picture in link previews.
 const _cardAlt =
-    'Three painted bays with a number in each: 5 minutes, 90 seconds and 0.';
+    'Got a minute? Three painted bays answer: 5 minutes to apply for something '
+    'real, 65 seconds to get your shoulders down, 0 minutes to send a text and '
+    'be done.';
 
 /// Head, header and footer around a [page].
 final class PageShell extends StatelessComponent {

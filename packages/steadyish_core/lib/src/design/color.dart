@@ -13,6 +13,24 @@ final class SrgbColor {
     return SrgbColor._(hex.toUpperCase(), channel(1), channel(3), channel(5));
   }
 
+  factory SrgbColor._of(int red, int green, int blue) {
+    String pair(int c) => c.toRadixString(16).padLeft(2, '0').toUpperCase();
+    return SrgbColor._(
+      '#${pair(red)}${pair(green)}${pair(blue)}',
+      red,
+      green,
+      blue,
+    );
+  }
+
+  /// The gray that is as bright as [luminance], from 0 to 1.
+  factory SrgbColor.gray(double luminance) {
+    final y = luminance.clamp(0.0, 1.0);
+    final c = y <= 0.0031308 ? y * 12.92 : 1.055 * math.pow(y, 1 / 2.4) - 0.055;
+    final channel = (c * 255).round();
+    return SrgbColor._of(channel, channel, channel);
+  }
+
   /// Upper-case `#RRGGBB`.
   final String hex;
 
@@ -41,6 +59,17 @@ final class SrgbColor {
     final a = relativeLuminance;
     final b = other.relativeLuminance;
     return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+  }
+
+  /// A mix with [other], channel by channel. A [share] of 0 changes nothing
+  /// and 1 gives [other].
+  SrgbColor mixedWith(SrgbColor other, double share) {
+    int mix(int a, int b) => (a + (b - a) * share).round();
+    return SrgbColor._of(
+      mix(red, other.red),
+      mix(green, other.green),
+      mix(blue, other.blue),
+    );
   }
 
   /// How far blue may rise above the stronger of red and green.

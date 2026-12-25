@@ -1,154 +1,147 @@
 #!/usr/bin/env python3
-"""Draws the icon and the two social pictures from the design tokens.
+"""Turns the drawings into pictures: the app icons and the two link previews.
 
-The mark is the window of a spirit level. The vial runs off both edges, since a
-whole vial would look like a pill, and the bubble sits a little off center.
+`steadyish_engine codegen` writes the icon as SVG, from the design tokens and
+the shape of the Pocket Stone. This script photographs those drawings and lays
+out the previews in the same paint and letters. Run it after changing a color,
+the stone or the words on a preview:
 
-Usage: tool/draw_art.py [path to Chromium]
-Needs Python 3 and a Chromium or Chrome program. The output is committed, so
-nobody has to run this to build anything.
+    dart run steadyish_engine codegen
+    python3 -m venv /tmp/fonts-venv
+    /tmp/fonts-venv/bin/pip install fonttools==4.69.1 pillow==13.0.0
+    /tmp/fonts-venv/bin/python tool/draw_art.py [path to Chrome]
+
+The pictures are committed, so nobody needs this to build anything. Each icon
+remembers which drawing it was made from, and a test compares the two.
 """
 
+import hashlib
 import json
 import pathlib
 import subprocess
 import sys
 import tempfile
 
+from PIL import Image
+from PIL.PngImagePlugin import PngInfo
+
+from fit_titles import fit
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TOKENS = json.loads((ROOT / "config/design_tokens.json").read_text())["palettes"]
-CHROMIUM = sys.argv[1] if len(sys.argv) > 1 else "chromium"
-GRAY = {
-    "bubble": "#FFFFFF",
-    "vial": "#B4B4B4",
-    "vial_edge": "#7C7C7C",
-    "vial_mark": "#000000",
-    "background": "#000000",
-}
+BRAND = ROOT / "assets/brand"
+WEB = ROOT / "apps/steadyish_site/web"
+APP_ICON = ROOT / "ios/Steadyish/Resources/Assets.xcassets/AppIcon.appiconset"
+CHROME = sys.argv[1] if len(sys.argv) > 1 else "chromium"
 
+PAINT = json.loads((ROOT / "config/design_tokens.json").read_text())["palettes"]["daylight"]["zones"]
 
-def colors(name):
-    """The five colors of the mark in one palette."""
-    p = TOKENS[name]
-    dark = name.startswith("evening")
-    keys = ("bubble", "vial", "vial_edge", "vial_mark")
-    return {k: p[k] for k in keys} | {
-        "background": p["canvas"] if dark else p["cta_fill"]
-    }
+# The three answers of the front page, each in the paint of its level. The last
+# number is the width of the letters, so that all three have one height.
+BAYS = [
+    ("lifelines", 5, "MIN", "Apply for something real", 150),
+    ("resets", 65, "SEC", "Get your shoulders down", 100),
+    ("shield", 0, "MIN", "Send a text and be done", 150),
+]
 
-
-def mark(c, radius=0, small=False):
-    """The mark on a 1024-point square. `small` is bolder, for browser tabs."""
-    top, bottom, line = (222, 802, 52) if small else (312, 712, 28)
-    left, right, tick = (290, 734, 62) if small else (318, 706, 34)
-    x, y, w, h = (404, 324, 412, 270) if small else (396, 384, 356, 178)
-    corner = f' rx="{radius}"' if radius else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<defs>
-<linearGradient id="fluid" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="{c['bubble']}"/>
-<stop offset=".16" stop-color="{c['vial']}"/>
-<stop offset=".78" stop-color="{c['vial']}"/>
-<stop offset="1" stop-color="{c['vial_edge']}"/>
-</linearGradient>
-<clipPath id="edge"><rect width="1024" height="1024"{corner}/></clipPath>
-</defs>
-<g clip-path="url(#edge)" stroke="{c['vial_mark']}">
-<rect width="1024" height="1024" fill="{c['background']}" stroke="none"/>
-<rect y="{top}" width="1024" height="{bottom - top}" fill="url(#fluid)" stroke="none"/>
-<path d="M0 {top}H1024M0 {bottom}H1024" stroke-width="{line}"/>
-<path d="M{left} {top}V{bottom}M{right} {top}V{bottom}" stroke-width="{tick}"/>
-<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h // 2}" fill="{c['bubble']}" stroke-width="{line - 4}"/>
-</g>
-</svg>
+STYLE = f"""
+@font-face {{ font-family: Display; font-weight: 600 900; font-stretch: 50% 150%;
+  src: url({(ROOT / "assets/fonts/display/Anybody.ttf").as_uri()}) }}
+@font-face {{ font-family: Body; font-weight: 400 700; font-stretch: 75% 100%;
+  src: url({(ROOT / "assets/fonts/body/RadioCanada.ttf").as_uri()}) }}
+@font-face {{ font-family: Mono; font-weight: 400 800;
+  src: url({(ROOT / "assets/fonts/mono/MartianMono.ttf").as_uri()}) }}
+* {{ box-sizing: border-box; margin: 0 }}
+body {{ display: grid; grid-template: 41% 59% / repeat(3, 1fr); overflow: hidden }}
+.title, b {{ font: 900 1em / .88 Display; white-space: nowrap }}
+.title {{ grid-column: 1 / -1; align-self: center; margin-left: var(--pad); line-height: 1 }}
+.painted {{ font-size: calc(var(--wall) / var(--em)); font-stretch: var(--w);
+  text-indent: calc(var(--l) * -1em) }}
+.name {{ position: relative; z-index: 1; display: flex; font-size: calc(var(--wall) / 6.4); translate: 0 32px }}
+.ish {{ margin-left: .06em; padding: .07em .2em .16em; border-radius: .24em;
+  rotate: -6deg; translate: 0 -.04em; transform-origin: 0 100% }}
+.bay {{ padding: 6.4% 0 0 var(--pad); font-size: calc(var(--wall) * .172) }}
+.bay > div {{ display: flex; align-items: baseline; gap: 12px }}
+.bay i {{ font: 700 33px / 1 Mono }}
+.bay p {{ width: 290px; margin-top: 26px; font: 650 31px / 1.2 Body; text-wrap: balance }}
 """
 
 
-def picture(width, height):
-    """The front page's headline over its level, for link previews."""
-    p = TOKENS["daylight"]
-    step = 40
-    bar = height - 150
-    font = (ROOT / "assets/fonts/display/Besley-Display.ttf").as_uri()
-    body = (ROOT / "assets/fonts/body/AtkinsonHyperlegibleNext.ttf").as_uri()
-    middle = 400
-    return f"""<!DOCTYPE html><meta charset="utf-8"><style>
-@font-face {{ font-family: D; src: url({font}); font-weight: 500 800 }}
-@font-face {{ font-family: B; src: url({body}); font-weight: 400 700 }}
-* {{ box-sizing: border-box; margin: 0 }}
-body {{ width: {width}px; height: {height}px; overflow: hidden; position: relative;
-  color: {p['text_primary']}; background: {p['canvas']};
-  background-image: linear-gradient({p['grid_line']} 2px, transparent 2px),
-    linear-gradient(90deg, {p['grid_line']} 2px, transparent 2px);
-  background-size: {step}px {step}px }}
-h1 {{ position: absolute; left: 80px; top: 84px; width: 1040px;
-  font: 600 104px/.98 D; letter-spacing: -.022em }}
-p {{ position: absolute; left: 84px; top: 316px; width: 900px; font: 400 35px/1.35 B;
-  color: {p['text_secondary']} }}
-b {{ position: absolute; right: 80px; top: {bar + 42}px; font: 700 50px/1 D;
-  color: {p['text_primary']}; letter-spacing: -.012em }}
-.bar {{ position: absolute; left: 0; right: 0; top: {bar}px; height: 130px;
-  border-block: 2px solid {p['vial_mark']};
-  background: linear-gradient({p['stone_high']} 0 12%, {p['stone_low']} 12% 88%, {p['control_border']} 88%) }}
-.vial {{ position: absolute; left: 80px; top: 28px; width: {middle * 2 - 160}px; height: 74px;
-  border: 5px solid {p['vial_mark']}; border-radius: 14px; overflow: hidden;
-  background: linear-gradient({p['bubble']} 0 8%, {p['vial']} 30% 74%, {p['vial_edge']}) }}
-.vial i {{ position: absolute; top: 0; bottom: 0; width: 5px; background: {p['vial_mark']} }}
-.vial u {{ position: absolute; left: calc(50% - 46px); top: 9px; width: 124px; height: 36px;
-  border: 4px solid {p['vial_mark']}; border-radius: 22px; background: {p['bubble']} }}
-</style><h1>For the person in the second chair.</h1>
-<p>Practical lifelines and brief resets for skeptical partners and caregivers.</p>
-<div class="bar"><div class="vial"><i style="left:calc(50% - 76px)"></i>
-<i style="left:calc(50% + 72px)"></i><u></u></div></div><b>Steadyish</b>"""
+def painted(words: str, length: float) -> str:
+    """A title from wall to wall, its ink length em long."""
+    return f'<h1 class="title painted" style="--em: {length}; {fit(words, length)}">{words}</h1>'
 
 
-def shoot(content, suffix, out, width, height):
-    """Turns SVG or HTML into an opaque PNG."""
-    out.parent.mkdir(parents=True, exist_ok=True)
+def name() -> str:
+    """The name the way it stands on the website."""
+    wall = PAINT["lifelines"]["field"]
+    return (
+        '<h1 class="title name">steady<span class="ish" '
+        f'style="background: {wall["text"]}; color: {wall["fill"]}">ish</span></h1>'
+    )
+
+
+def preview(width: int, height: int, title: str) -> str:
+    """A title over the three bays of the garage."""
+
+    def wall(zone: str) -> str:
+        paint = PAINT[zone]["field"]
+        return f'background: linear-gradient({paint["fill"]}, {paint["low"]}); color: {paint["text"]}'
+
+    bays = "".join(
+        f'<div class="bay" style="{wall(zone)}"><div>'
+        f'<b style="font-stretch: {letters}%">{number}</b><i>{unit}</i></div><p>{words}</p></div>'
+        for zone, number, unit, words, letters in BAYS
+    )
+    paint = PAINT["lifelines"]["field"]
+    return (
+        f'<!DOCTYPE html><meta charset="utf-8"><style>{STYLE}</style>'
+        f'<body style="--pad: 48px; --wall: {width - 96}px; width: {width}px; height: {height}px; '
+        f'background: {paint["fill"]}; color: {paint["text"]}">{title}{bays}'
+    )
+
+
+def photograph(page: str, out: pathlib.Path, width: int, height: int, note: str | None = None) -> None:
+    """Saves a page as a PNG without transparency, which Apple insists on."""
     with tempfile.TemporaryDirectory() as folder:
-        page = pathlib.Path(folder) / f"page{suffix}"
-        page.write_text(content)
-        html = page
-        if suffix == ".svg":
-            html = pathlib.Path(folder) / "wrap.html"
-            html.write_text(
-                f'<!DOCTYPE html><body style="margin:0"><img src="{page.name}" '
-                f'style="display:block;width:{width}px;height:{height}px">'
-            )
-        raw = pathlib.Path(folder) / "raw.png"
+        source, raw = pathlib.Path(folder) / "page.html", pathlib.Path(folder) / "raw.png"
+        source.write_text(page)
         subprocess.run(
             [
-                CHROMIUM, "--headless", "--no-sandbox", "--hide-scrollbars",
+                CHROME, "--headless", "--no-sandbox", "--hide-scrollbars",
                 "--allow-file-access-from-files", "--force-device-scale-factor=1",
                 "--disable-background-networking", "--disable-component-update",
-                f"--window-size={width},{height + 200}",
-                "--virtual-time-budget=2000", f"--screenshot={raw}", html.as_uri(),
+                f"--window-size={max(width, 500)},{height + 200}",
+                "--virtual-time-budget=2000", f"--screenshot={raw}", source.as_uri(),
             ],
             check=True,
             capture_output=True,
         )
-        # App Store icons and link previews must have no transparency.
-        from PIL import Image
-
+        info = PngInfo()
+        if note:
+            info.add_text("Drawn from", note)
         with Image.open(raw) as image:
-            image.convert("RGB").crop((0, 0, width, height)).save(out, optimize=True)
+            image.convert("RGB").crop((0, 0, width, height)).save(out, optimize=True, pnginfo=info)
     print(out.relative_to(ROOT))
 
 
-def main():
+def icon(drawing: str, out: pathlib.Path, size: int) -> None:
+    """Photographs one of the icons in assets/brand."""
+    svg = (BRAND / drawing).read_bytes()
+    page = (
+        '<!DOCTYPE html><meta charset="utf-8"><body style="margin: 0">'
+        f'<img src="{(BRAND / drawing).as_uri()}" style="display: block; width: {size}px">'
+    )
+    photograph(page, out, size, size, note=hashlib.sha256(svg).hexdigest())
+
+
+def main() -> None:
     """Writes every picture."""
-    web = ROOT / "apps/steadyish_site/web"
-    (web / "icon.svg").write_text(mark(colors("daylight"), radius=230, small=True))
-    shoot(mark(colors("daylight")), ".svg", web / "apple-touch-icon.png", 180, 180)
-    shoot(picture(1200, 630), ".html", web / "social-card.png", 1200, 630)
-    shoot(picture(1280, 640), ".html", ROOT / "docs/assets/github-social-preview.png", 1280, 640)
-    icons = ROOT / "ios/Steadyish/Resources/Assets.xcassets/AppIcon.appiconset"
-    for name, palette in {
-        "icon": colors("daylight"),
-        "icon-dark": colors("evening"),
-        "icon-tinted": GRAY,
-    }.items():
-        shoot(mark(palette), ".svg", icons / f"{name}.png", 1024, 1024)
+    icon("icon.svg", APP_ICON / "icon.png", 1024)
+    icon("icon-dark.svg", APP_ICON / "icon-dark.png", 1024)
+    icon("icon-tinted.svg", APP_ICON / "icon-tinted.png", 1024)
+    icon("icon.svg", WEB / "apple-touch-icon.png", 180)
+    photograph(preview(1200, 630, painted("Got a minute?", 5.75)), WEB / "social-card.png", 1200, 630)
+    photograph(preview(1280, 640, name()), ROOT / "docs/assets/github-social-preview.png", 1280, 640)
 
 
 if __name__ == "__main__":

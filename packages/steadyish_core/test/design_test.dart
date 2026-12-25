@@ -22,6 +22,24 @@ void main() {
       }
     });
 
+    test('mixes channel by channel', () {
+      final plum = SrgbColor.parse('#542040');
+      final cream = SrgbColor.parse('#F4E0C0');
+      expect(plum.mixedWith(cream, 0), plum);
+      expect(plum.mixedWith(cream, 1), cream);
+      expect(plum.mixedWith(cream, 0.5).hex, '#A48080');
+    });
+
+    test('finds the gray that is as bright as a color', () {
+      expect(SrgbColor.gray(0).hex, '#000000');
+      expect(SrgbColor.gray(1).hex, '#FFFFFF');
+      final ember = SrgbColor.parse('#E06A3C');
+      expect(
+        SrgbColor.gray(ember.relativeLuminance).relativeLuminance,
+        closeTo(ember.relativeLuminance, 0.005),
+      );
+    });
+
     test('flags hospital blue and keeps warm greys', () {
       expect(SrgbColor.parse('#DCE8F5').isHospitalBlue, isFalse);
       expect(SrgbColor.parse('#BFD4EE').isHospitalBlue, isTrue);
