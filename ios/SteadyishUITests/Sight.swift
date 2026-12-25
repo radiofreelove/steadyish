@@ -7,39 +7,51 @@ import XCTest
 @MainActor
 struct Sight {
     let screen: CGRect
+    /// The part of the screen that the app draws on.
+    let window: CGRect
     /// The part of the page that nothing covers.
     ///
-    /// A page goes on behind the round corners of a handle below it. A handle at
-    /// the side covers nothing.
+    /// The dock floats over the end of a page. At the side it covers nothing.
     let area: CGRect
+    /// How far the page is scrolled.
+    let offset: CGFloat
     /// Everything on the open sheet, or on the screen if none is open.
     let seen: [Seen]
 
     /// Nothing, for when the app did not answer.
-    init() { (screen, area, seen) = (.zero, .zero, []) }
+    init() { (screen, window, area, offset, seen) = (.zero, .zero, .zero, 0, []) }
 
     init(_ app: any XCUIElementSnapshot) {
-        screen = app.frame
+        let screen = app.frame
         let sheet = app.first { $0.isScroller(named: "sheet") }
-        let page = (sheet ?? app.first { $0.isScroller(named: "page") })?.frame.intersection(app.frame) ?? .zero
+        // All the pages are listed, and the hidden ones have nothing on them.
+        let scroller = sheet ?? app.first { $0.isScroller(named: "page") && $0.scrolled?.children.isEmpty == false }
+        let page = scroller?.frame.intersection(screen) ?? .zero
         let keyboard = app.first { $0.elementType == .keyboard }
-        let handle = sheet == nil ? app.first { $0.identifier == "handle" } : nil
-        let tops = [keyboard, handle].compactMap { $0?.frame }
+        let dock = sheet == nil ? app.first { $0.identifier == "dock" } : nil
+        let tops = [keyboard, dock].compactMap { $0?.frame }
             .filter { $0.isReal && $0.minX < page.midX && $0.maxX > page.midX }
             .map(\.minY)
         let bottom = min(page.maxY, tops.min() ?? page.maxY)
-        area = page.isReal
+        let area = page.isReal
             ? CGRect(x: page.minX, y: page.minY, width: page.width, height: max(0, bottom - page.minY))
             : .zero
-        seen = app.seen(in: app.frame, page: area, without: sheet == nil ? nil : "screen")
+        self.screen = screen
+        window = (sheet == nil ? app.first { $0.identifier == "screen" }?.frame : nil) ?? screen
+        self.area = area
+        offset = scroller.flatMap { scroller in scroller.scrolled.map { scroller.frame.minY - $0.frame.minY } } ?? 0
+        seen = app.seen(from: Outlook(window: screen, page: area, hidden: sheet == nil ? nil : "screen"))
     }
 
-    /// The words and keys in sight and where they are. The list changes whenever
-    /// the page moves.
+    /// Everything on the page that is in sight, and where. The list changes
+    /// whenever something moves.
     var places: [String] {
         seen.filter { $0.isOnPage && $0.element.isWorthNaming && !$0.visible.isEmpty }
             .map { "\($0.element.label) \($0.element.frame.integral)" }
     }
+
+    /// Every key, switch, link and field.
+    var controls: [Seen] { seen.filter { $0.element.isControl && !$0.isPart && $0.element.frame.isReal } }
 
     /// The element with this name that lies closest to `frame`.
     func find(_ label: String, near frame: CGRect) -> Seen? {
@@ -59,10 +71,30 @@ struct Seen {
     let visible: CGRect
     /// How many things that scroll it is in: the page, and a row on the page.
     let depth: Int
+    /// Whether it is part of a title that is fitted to the width of the page.
+    let isPainted: Bool
+    /// Whether it is part of a control. iOS lists the words on a key as well, in
+    /// a tab bar even as keys of their own.
+    let isPart: Bool
 
+    /// Whether something covers a part of it, or it runs past the end of the page.
+    var isCovered: Bool { visible != element.frame }
     var isOnPage: Bool { depth > 0 }
     /// Whether it is in a row that scrolls sideways and may run past the edge.
     var isInRow: Bool { depth > 1 }
+}
+
+/// What can be seen from where an element is.
+struct Outlook {
+    /// The part of the screen that shows it.
+    var window: CGRect
+    /// The part of the screen that shows the page.
+    let page: CGRect
+    /// Identifier of a part to leave out, such as the screen behind a sheet.
+    let hidden: String?
+    var depth = 0
+    var isPainted = false
+    var isPart = false
 }
 
 extension XCUIElementSnapshot {
@@ -82,6 +114,9 @@ extension XCUIElementSnapshot {
 
     func isScroller(named name: String) -> Bool { elementType == .scrollView && identifier == name }
 
+    /// What a scroll view moves. Everything else in it is a scroll bar.
+    var scrolled: (any XCUIElementSnapshot)? { children.first { !$0.label.contains("scroll bar") } }
+
     /// The first element that fits, from the outside in.
     func first(where fits: (any XCUIElementSnapshot) -> Bool) -> (any XCUIElementSnapshot)? {
         if fits(self) { return self }
@@ -97,22 +132,24 @@ extension XCUIElementSnapshot {
     }
 
     /// This element and everything in it.
-    ///
-    /// - Parameters:
-    ///   - window: The part of the screen that shows this element.
-    ///   - page: The part of the screen that shows the page.
-    ///   - hidden: Identifier of a part to leave out, such as the screen behind a
-    ///     sheet.
-    func seen(in window: CGRect, page: CGRect, without hidden: String?, depth: Int = 0) -> [Seen] {
-        if hidden != nil, identifier == hidden { return [] }
-        let itself = Seen(element: self, visible: frame.intersection(window), depth: depth)
-        var (window, inside) = (window, depth)
+    func seen(from outlook: Outlook) -> [Seen] {
+        if outlook.hidden != nil, identifier == outlook.hidden { return [] }
+        let isPainted = outlook.isPainted || identifier == "painted"
+        // An intersection can differ from the frame by a rounding error.
+        let visible = outlook.window.contains(frame) ? frame : frame.intersection(outlook.window)
+        let itself = Seen(
+            element: self, visible: visible, depth: outlook.depth,
+            isPainted: isPainted, isPart: outlook.isPart
+        )
+        var inside = outlook
+        inside.isPainted = isPainted
+        inside.isPart = outlook.isPart || isControl
         if isScroller(named: "page") || isScroller(named: "sheet") {
-            (window, inside) = (page, 1)
-        } else if depth > 0, elementType == .scrollView {
-            (window, inside) = (window.intersection(frame), depth + 1)
+            (inside.window, inside.depth) = (outlook.page, 1)
+        } else if outlook.depth > 0, elementType == .scrollView {
+            (inside.window, inside.depth) = (outlook.window.intersection(frame), outlook.depth + 1)
         }
-        return [itself] + children.flatMap { $0.seen(in: window, page: page, without: hidden, depth: inside) }
+        return [itself] + children.flatMap { $0.seen(from: inside) }
     }
 }
 

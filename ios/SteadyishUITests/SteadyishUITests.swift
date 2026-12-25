@@ -10,6 +10,8 @@ final class ReaderJourneyTests: XCTestCase {
         XCTAssertTrue(reader.text(UIText.bundledGuide).waitForExistence(timeout: 10))
         for stop in [Stop.lifelines, .resets, .reset, .today, .comfort] {
             try stop.visit(reader)
+            // It stays in reach however far somebody has scrolled.
+            reader.scroll(Aim(across: reader.look().area, isUp: false))
             reader.openHelp()
             for words in ["988", "888-793-9355", UIText.emergency] {
                 XCTAssertTrue(reader.sheet.staticTexts[words].exists, "\(words), from \(stop.rawValue)")
@@ -65,12 +67,16 @@ final class ReaderJourneyTests: XCTestCase {
         let first = UIText.breathCount.filling(1, try Stop.guide().resets[0].hapticPattern.cycles)
         try Stop.reset.visit(reader)
         XCTAssertTrue(reader.says(UIText.holdToStart, reader.stone))
-        reader.push(UIText.startHandsFree)
-        XCTAssertTrue(reader.says(first, reader.stone))
-        reader.push(UIText.pausePacer)
-        XCTAssertTrue(reader.says(UIText.paused, reader.stone))
-        reader.push(UIText.resumePacer)
-        XCTAssertTrue(reader.says(first, reader.stone))
+        // The keys below the stone. The breath goes on meanwhile, so there is no
+        // time to wait until everything stands still.
+        reader.reveal(reader.button(UIText.startHandsFree))
+        for (key, answer) in [
+            (UIText.startHandsFree, first), (UIText.pausePacer, UIText.paused), (UIText.resumePacer, first),
+            (UIText.pausePacer, UIText.paused), (UIText.startOver, first), (UIText.pausePacer, UIText.paused),
+        ] {
+            reader.button(key).tap()
+            XCTAssertTrue(reader.says(answer, reader.stone), "\(answer) after \(key)")
+        }
 
         // Opened again, it starts from the beginning.
         Stop.reset.leave(reader)
@@ -146,13 +152,13 @@ final class ReaderJourneyTests: XCTestCase {
         let lead = reader.text(UIText.lifelinesLead)
         let small = lead.frame.height
         let middle = reader.app.frame.midX
-        XCTAssertGreaterThan(reader.help.frame.midX, middle)
+        XCTAssertGreaterThan(reader.key(UIText.about).frame.midX, middle)
         reader.choose(PaletteID.evening.label, UIText.sizeLargest, UIText.leftThumb)
         let wall = PaletteID.evening.colors.lifelines.field
         for isRestarted in [false, true] {
             if isRestarted { reader.comeBack() }
             XCTAssertGreaterThan(lead.frame.height, small * 1.3)
-            XCTAssertLessThan(reader.help.frame.midX, middle)
+            XCTAssertLessThan(reader.key(UIText.about).frame.midX, middle)
             let page = reader.look().area
             let paint = try Pixels().color(at: CGPoint(x: page.minX + 4, y: page.midY))
             // The wall gets a little darker toward the floor.
@@ -231,12 +237,12 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(shown.contains(where: \.isOnPage), "\(stop.rawValue): no page")
         XCTAssertGreaterThan(sight.area.minY, sight.screen.minY + 20, "\(stop.rawValue) reaches behind the clock")
         for seen in shown where !seen.isInRow {
-            let (frame, room) = (seen.element.frame, seen.isOnPage ? sight.area : sight.screen)
+            let (frame, room) = (seen.element.frame, seen.isOnPage ? sight.area : sight.window)
             let name = "\(stop.rawValue): \(seen.element.label)"
             XCTAssertGreaterThanOrEqual(frame.minX, room.minX - 0.5, name)
             XCTAssertLessThanOrEqual(frame.maxX, room.maxX + 0.5, name)
         }
-        let controls = shown.filter(\.element.isControl)
+        let controls = sight.controls
         for (index, control) in controls.enumerated() {
             let (label, frame) = (control.element.label, control.element.frame)
             XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 47.5, "\(stop.rawValue): \(label)")
@@ -261,13 +267,13 @@ final class AccessibilityAuditTests: XCTestCase {
             try stop.visit(reader)
             checkFrames(reader, stop)
             for _ in 0..<8 where !small.isEmpty && count - small.count < 6 {
-                let sight = reader.look()
+                let sight = reader.lookAtRest()
                 for seen in sight.seen where seen.isOnPage && seen.element.frame.isReal {
                     let element = seen.element
                     guard let before = small.removeValue(forKey: element.label) else { continue }
                     XCTAssertGreaterThan(element.frame.height, before * 1.35, "\(stop.rawValue): \(element.label)")
                 }
-                reader.scroll(by: sight.area.height * 0.7, in: sight)
+                reader.scroll(Aim(across: sight.area, isUp: false), in: sight)
             }
             XCTAssertLessThan(small.count, count, "\(stop.rawValue): found none of \(small.keys)")
             stop.leave(reader)
@@ -282,7 +288,7 @@ final class StoreScreenshotTests: XCTestCase {
 
     func testTenScreenshots() throws {
         let reader = try Reader()
-        reader.placeAtRest(reader.text(UIText.lifelinesLead))
+        reader.lookAtRest()
         shoot("01-lifelines")
         try Stop.program.visit(reader)
         shoot("02-the-catch")
@@ -311,12 +317,14 @@ final class StoreScreenshotTests: XCTestCase {
 
         reader.choose(PaletteID.evening.label)
         try Stop.reset.visit(reader)
-        reader.reveal(reader.stone)
-        reader.push(UIText.startHandsFree)
+        reader.reveal(reader.button(UIText.startHandsFree))
+        reader.button(UIText.startHandsFree).tap()
         // Late in the first breath in, when the stone stands high.
         RunLoop.current.run(until: .now + 1.5)
         shoot("08-pocket-stone")
-        reader.push(UIText.pausePacer)
+        // On a slow Mac all nine breaths can be over by now.
+        let pause = reader.button(UIText.pausePacer)
+        if pause.exists { pause.tap() }
         reader.tap(reader.button(UIText.transcript))
         shoot("09-every-word")
         Stop.reset.leave(reader)

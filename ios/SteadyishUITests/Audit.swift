@@ -77,7 +77,7 @@ final class Audit {
                 return
             } catch let error as NSError where error.code == -56 {
                 note("\(what): timed out, try \(attempt)")
-                reader.scroll(by: attempt.isMultiple(of: 2) ? -60 : 60)
+                reader.scroll(Aim(by: attempt.isMultiple(of: 2) ? -60 : 60))
             }
         }
         XCTFail("\(what): the audit never finished")
@@ -90,10 +90,10 @@ final class Audit {
             note("  no element: \(issue.compactDescription)")
             return nil
         }
-        let (label, frame) = (element.label, element.frame)
-        let seen = sight.find(label, near: frame)
-        let shown = seen?.visible ?? frame
-        let name = "\"\(label.prefix(60))\" at \(frame.integral)"
+        let seen = sight.find(element.label, near: element.frame)
+        let frame = seen?.element.frame ?? element.frame
+        let (shown, isCovered) = (seen?.visible ?? frame, seen?.isCovered ?? false)
+        let name = "\"\(element.label.prefix(60))\" at \(frame.integral)"
         note("  \(name): \(issue.compactDescription)")
         switch issue.auditType {
         case .contrast:
@@ -101,9 +101,11 @@ final class Audit {
             // colors. Half a line at the edge of the page says nothing.
             guard element.identifier != "pocket-stone", shown.height > 12, shown.width > 12 else { return nil }
             let ratio = pixels.contrast(in: shown)
-            return ratio >= 4.5 ? nil : "\(name) has contrast \(ratio)"
+            // All that is in sight may be the empty rim of a key.
+            let isBlank = isCovered && ratio < 1.5
+            return ratio >= 4.5 || isBlank ? nil : "\(name) has contrast \(ratio)"
         case .textClipped:
-            guard shown == frame else { return nil }
+            guard !isCovered else { return nil }
             let words = element.elementType == .staticText ? frame : frame.insetBy(dx: 7, dy: 7)
             return pixels.isCut(at: words) ? "\(name) is cut off" : nil
         case .dynamicType:
@@ -116,15 +118,16 @@ final class Audit {
 
     /// Remembers how high the words of an element are.
     ///
-    /// The keys on the handle grow a little and show a large preview on a long
-    /// press. What is painted from wall to wall is as large as it can be.
+    /// The keys on the dock and at the top grow a little and show a large
+    /// preview on a long press. A title that is painted from wall to wall is as
+    /// large as it can be.
     private func suspect(_ seen: Seen) {
-        guard seen.isOnPage else { return }
+        guard seen.isOnPage, !seen.isPainted else { return }
         let element = seen.element
         let inside = element.texts
         // A key without words has a drawing on it.
         let words = inside.isEmpty && element.elementType != .button ? [element] : inside
-        for word in words where word.identifier != "painted" { suspects[word.label] = word.frame.height }
+        for word in words { suspects[word.label] = word.frame.height }
     }
 
     private func note(_ line: String) {
