@@ -589,7 +589,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -597,7 +598,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -605,7 +607,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 199,
+          "fullness_milli": 856,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -613,7 +616,8 @@
           "phase": "top_up",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 200,
+          "fullness_milli": 857,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -621,7 +625,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 300,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -629,7 +634,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -637,7 +643,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -645,7 +652,8 @@
           "phase": "inhale",
           "breath": 4,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -653,7 +661,8 @@
           "phase": "exhale",
           "breath": 5,
           "phase_progress_milli": 333,
-          "turn_milli": 500,
+          "fullness_milli": 742,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -661,7 +670,8 @@
           "phase": "pause",
           "breath": 9,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -669,7 +679,8 @@
           "phase": "pause",
           "breath": 9,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -677,7 +688,8 @@
           "phase": "pause",
           "breath": 9,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -1423,7 +1435,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -1431,7 +1444,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -1439,7 +1453,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 333,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -1447,7 +1462,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 333,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -1455,7 +1471,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -1463,7 +1480,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -1471,7 +1489,8 @@
           "phase": "inhale",
           "breath": 6,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -1479,7 +1498,8 @@
           "phase": "exhale",
           "breath": 8,
           "phase_progress_milli": 333,
-          "turn_milli": 500,
+          "fullness_milli": 742,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -1487,7 +1507,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -1495,7 +1516,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -1503,7 +1525,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -2009,7 +2032,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2017,7 +2041,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2025,7 +2050,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 333,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2033,7 +2059,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 333,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2041,7 +2068,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2049,7 +2077,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2057,7 +2086,8 @@
           "phase": "exhale",
           "breath": 4,
           "phase_progress_milli": 0,
-          "turn_milli": 333,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2065,7 +2095,8 @@
           "phase": "inhale",
           "breath": 6,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2073,7 +2104,8 @@
           "phase": "pause",
           "breath": 10,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2081,7 +2113,8 @@
           "phase": "pause",
           "breath": 10,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -2089,7 +2122,8 @@
           "phase": "pause",
           "breath": 10,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -2643,7 +2677,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2651,7 +2686,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2659,7 +2695,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 260,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2667,7 +2704,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 260,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2675,7 +2713,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2683,7 +2722,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -2691,7 +2731,8 @@
           "phase": "exhale",
           "breath": 4,
           "phase_progress_milli": 666,
-          "turn_milli": 666,
+          "fullness_milli": 261,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2699,7 +2740,8 @@
           "phase": "exhale",
           "breath": 6,
           "phase_progress_milli": 392,
-          "turn_milli": 500,
+          "fullness_milli": 660,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2707,7 +2749,8 @@
           "phase": "pause",
           "breath": 11,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -2715,7 +2758,8 @@
           "phase": "pause",
           "breath": 11,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -2723,7 +2767,8 @@
           "phase": "pause",
           "breath": 11,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -3037,7 +3082,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -3045,7 +3091,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -3053,7 +3100,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 285,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -3061,7 +3109,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 285,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -3069,7 +3118,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -3077,7 +3127,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -3085,7 +3136,8 @@
           "phase": "inhale",
           "breath": 3,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -3093,7 +3145,8 @@
           "phase": "inhale",
           "breath": 4,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -3101,7 +3154,8 @@
           "phase": "pause",
           "breath": 6,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -3109,7 +3163,8 @@
           "phase": "pause",
           "breath": 6,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -3117,7 +3172,8 @@
           "phase": "pause",
           "breath": 6,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -3899,7 +3955,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -3907,7 +3964,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -3915,7 +3973,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 260,
+          "fullness_milli": 856,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -3923,7 +3982,8 @@
           "phase": "top_up",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 260,
+          "fullness_milli": 857,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -3931,7 +3991,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 347,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -3939,7 +4000,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -3947,7 +4009,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -3955,7 +4018,8 @@
           "phase": "inhale",
           "breath": 5,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -3963,7 +4027,8 @@
           "phase": "inhale",
           "breath": 7,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -3971,7 +4036,8 @@
           "phase": "pause",
           "breath": 12,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -3979,7 +4045,8 @@
           "phase": "pause",
           "breath": 12,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -3987,7 +4054,8 @@
           "phase": "pause",
           "breath": 12,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -4958,7 +5026,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -4966,7 +5035,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -4974,7 +5044,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 199,
+          "fullness_milli": 856,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -4982,7 +5053,8 @@
           "phase": "top_up",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 200,
+          "fullness_milli": 857,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -4990,7 +5062,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 300,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -4998,7 +5071,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -5006,7 +5080,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -5014,7 +5089,8 @@
           "phase": "inhale",
           "breath": 6,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -5022,7 +5098,8 @@
           "phase": "exhale",
           "breath": 8,
           "phase_progress_milli": 333,
-          "turn_milli": 500,
+          "fullness_milli": 742,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -5030,7 +5107,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -5038,7 +5116,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -5046,7 +5125,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -5456,7 +5536,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -5464,7 +5545,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -5472,7 +5554,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 333,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -5480,7 +5563,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 333,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -5488,7 +5572,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -5496,7 +5581,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -5504,7 +5590,8 @@
           "phase": "exhale",
           "breath": 3,
           "phase_progress_milli": 666,
-          "turn_milli": 666,
+          "fullness_milli": 261,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -5512,7 +5599,8 @@
           "phase": "inhale",
           "breath": 5,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -5520,7 +5608,8 @@
           "phase": "pause",
           "breath": 8,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -5528,7 +5617,8 @@
           "phase": "pause",
           "breath": 8,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -5536,7 +5626,8 @@
           "phase": "pause",
           "breath": 8,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -6090,7 +6181,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6098,7 +6190,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6106,7 +6199,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 333,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6114,7 +6208,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 333,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6122,7 +6217,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6130,7 +6226,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6138,7 +6235,8 @@
           "phase": "exhale",
           "breath": 4,
           "phase_progress_milli": 666,
-          "turn_milli": 666,
+          "fullness_milli": 261,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6146,7 +6244,8 @@
           "phase": "exhale",
           "breath": 6,
           "phase_progress_milli": 333,
-          "turn_milli": 500,
+          "fullness_milli": 742,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6154,7 +6253,8 @@
           "phase": "pause",
           "breath": 11,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6162,7 +6262,8 @@
           "phase": "pause",
           "breath": 11,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -6170,7 +6271,8 @@
           "phase": "pause",
           "breath": 11,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -6916,7 +7018,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6924,7 +7027,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6932,7 +7036,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 291,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6940,7 +7045,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 291,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6948,7 +7054,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6956,7 +7063,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6964,7 +7072,8 @@
           "phase": "inhale",
           "breath": 6,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -6972,7 +7081,8 @@
           "phase": "exhale",
           "breath": 8,
           "phase_progress_milli": 357,
-          "turn_milli": 500,
+          "fullness_milli": 709,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6980,7 +7090,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -6988,7 +7099,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -6996,7 +7108,8 @@
           "phase": "pause",
           "breath": 15,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -7400,7 +7513,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -7408,7 +7522,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -7416,7 +7531,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 199,
+          "fullness_milli": 856,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -7424,7 +7540,8 @@
           "phase": "top_up",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 200,
+          "fullness_milli": 857,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -7432,7 +7549,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 300,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -7440,7 +7558,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -7448,7 +7567,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -7456,7 +7576,8 @@
           "phase": "inhale",
           "breath": 3,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -7464,7 +7585,8 @@
           "phase": "inhale",
           "breath": 4,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 857,
           "finished": false
         },
         {
@@ -7472,7 +7594,8 @@
           "phase": "pause",
           "breath": 6,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -7480,7 +7603,8 @@
           "phase": "pause",
           "breath": 6,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -7488,7 +7612,8 @@
           "phase": "pause",
           "breath": 6,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -7994,7 +8119,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8002,7 +8128,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8010,7 +8137,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 333,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8018,7 +8146,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 333,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -8026,7 +8155,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -8034,7 +8164,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8042,7 +8173,8 @@
           "phase": "exhale",
           "breath": 4,
           "phase_progress_milli": 0,
-          "turn_milli": 333,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -8050,7 +8182,8 @@
           "phase": "inhale",
           "breath": 6,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8058,7 +8191,8 @@
           "phase": "pause",
           "breath": 10,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -8066,7 +8200,8 @@
           "phase": "pause",
           "breath": 10,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -8074,7 +8209,8 @@
           "phase": "pause",
           "breath": 10,
           "phase_progress_milli": 999,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]
@@ -8244,7 +8380,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8252,7 +8389,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8260,7 +8398,8 @@
           "phase": "inhale",
           "breath": 1,
           "phase_progress_milli": 998,
-          "turn_milli": 332,
+          "fullness_milli": 999,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8268,7 +8407,8 @@
           "phase": "exhale",
           "breath": 1,
           "phase_progress_milli": 0,
-          "turn_milli": 333,
+          "fullness_milli": 1000,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -8276,7 +8416,8 @@
           "phase": "pause",
           "breath": 1,
           "phase_progress_milli": 998,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -8284,7 +8425,8 @@
           "phase": "inhale",
           "breath": 2,
           "phase_progress_milli": 0,
-          "turn_milli": 0,
+          "fullness_milli": 0,
+          "still_milli": 1000,
           "finished": false
         },
         {
@@ -8292,7 +8434,8 @@
           "phase": "exhale",
           "breath": 2,
           "phase_progress_milli": 500,
-          "turn_milli": 500,
+          "fullness_milli": 500,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -8300,7 +8443,8 @@
           "phase": "pause",
           "breath": 3,
           "phase_progress_milli": 998,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": false
         },
         {
@@ -8308,7 +8452,8 @@
           "phase": "pause",
           "breath": 3,
           "phase_progress_milli": 998,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         },
         {
@@ -8316,7 +8461,8 @@
           "phase": "pause",
           "breath": 3,
           "phase_progress_milli": 998,
-          "turn_milli": 999,
+          "fullness_milli": 0,
+          "still_milli": 0,
           "finished": true
         }
       ]

@@ -2,224 +2,1376 @@
 // Source: config/design_tokens.json
 
 import 'package:flutter/painting.dart';
-import 'package:steadyish_core/steadyish_core.dart' show PaletteId, TypeFace;
+import 'package:steadyish_core/steadyish_core.dart'
+    show PaletteId, TypeFace, TypeStyle;
 
-/// Every color of one palette.
-final class PaletteColors {
-  /// Creates a palette.
-  const PaletteColors({
-    required this.canvas,
-    required this.card,
-    required this.inset,
-    required this.dock,
-    required this.textPrimary,
-    required this.textSecondary,
-    required this.controlBorder,
-    required this.hairline,
-    required this.gridLine,
+/// A surface and the only colors that may be used on it.
+final class SurfaceColors {
+  /// Creates a set.
+  const SurfaceColors({
+    required this.fill,
+    required this.low,
+    required this.lit,
+    required this.thick,
+    required this.text,
+    required this.soft,
     required this.accent,
-    required this.accentSecondary,
-    required this.ctaFill,
-    required this.ctaText,
-    required this.vial,
-    required this.vialEdge,
-    required this.vialMark,
-    required this.bubble,
-    required this.statusOpen,
-    required this.statusWaitlist,
-    required this.statusPaused,
-    required this.statusVerify,
-    required this.crisisFill,
-    required this.crisisText,
-    required this.stoneHigh,
-    required this.stoneLow,
+    required this.edge,
   });
 
-  /// `canvas`.
-  final Color canvas;
+  /// `fill`.
+  final Color fill;
 
-  /// `card`.
-  final Color card;
+  /// `low`.
+  final Color low;
 
-  /// `inset`.
-  final Color inset;
+  /// `lit`.
+  final Color lit;
 
-  /// `dock`.
-  final Color dock;
+  /// `thick`.
+  final Color thick;
 
-  /// `text_primary`.
-  final Color textPrimary;
+  /// `text`.
+  final Color text;
 
-  /// `text_secondary`.
-  final Color textSecondary;
-
-  /// `control_border`.
-  final Color controlBorder;
-
-  /// `hairline`.
-  final Color hairline;
-
-  /// `grid_line`.
-  final Color gridLine;
+  /// `soft`.
+  final Color soft;
 
   /// `accent`.
   final Color accent;
 
-  /// `accent_secondary`.
-  final Color accentSecondary;
+  /// `edge`.
+  final Color edge;
+}
 
-  /// `cta_fill`.
-  final Color ctaFill;
+/// Anything you press.
+final class KeyColors {
+  /// Creates a set.
+  const KeyColors({
+    required this.fill,
+    required this.text,
+    required this.lit,
+    required this.thick,
+  });
 
-  /// `cta_text`.
-  final Color ctaText;
+  /// `fill`.
+  final Color fill;
 
-  /// `vial`.
-  final Color vial;
+  /// `text`.
+  final Color text;
 
-  /// `vial_edge`.
-  final Color vialEdge;
+  /// `lit`.
+  final Color lit;
 
-  /// `vial_mark`.
-  final Color vialMark;
+  /// `thick`.
+  final Color thick;
+}
 
-  /// `bubble`.
-  final Color bubble;
+/// A small sign with a word on it.
+final class PlateColors {
+  /// Creates a set.
+  const PlateColors({required this.fill, required this.text});
 
-  /// `status_open`.
-  final Color statusOpen;
+  /// `fill`.
+  final Color fill;
 
-  /// `status_waitlist`.
-  final Color statusWaitlist;
+  /// `text`.
+  final Color text;
+}
 
-  /// `status_paused`.
-  final Color statusPaused;
+/// What the Pocket Stone is made of.
+final class StoneColors {
+  /// Creates a set.
+  const StoneColors({
+    required this.coldRim,
+    required this.coldCore,
+    required this.coldWall,
+    required this.warmRim,
+    required this.warmCore,
+    required this.warmWall,
+    required this.warmShade,
+    required this.shadow,
+    required this.light,
+  });
 
-  /// `status_verify`.
-  final Color statusVerify;
+  /// `coldRim`.
+  final Color coldRim;
 
-  /// `crisis_fill`.
-  final Color crisisFill;
+  /// `coldCore`.
+  final Color coldCore;
 
-  /// `crisis_text`.
-  final Color crisisText;
+  /// `coldWall`.
+  final Color coldWall;
 
-  /// `stone_high`.
-  final Color stoneHigh;
+  /// `warmRim`.
+  final Color warmRim;
 
-  /// `stone_low`.
-  final Color stoneLow;
+  /// `warmCore`.
+  final Color warmCore;
+
+  /// `warmWall`.
+  final Color warmWall;
+
+  /// `warmShade`.
+  final Color warmShade;
+
+  /// `shadow`.
+  final Color shadow;
+
+  /// `light`.
+  final Color light;
+}
+
+/// The colors of one part of the app.
+final class ZoneColors {
+  /// Creates a set.
+  const ZoneColors({
+    required this.field,
+    required this.slab,
+    required this.well,
+    required this.block,
+    required this.key,
+    required this.quiet,
+    required this.sign,
+  });
+
+  /// `field`.
+  final SurfaceColors field;
+
+  /// `slab`.
+  final SurfaceColors slab;
+
+  /// `well`.
+  final SurfaceColors well;
+
+  /// `block`.
+  final SurfaceColors block;
+
+  /// `key`.
+  final KeyColors key;
+
+  /// `quiet`.
+  final KeyColors quiet;
+
+  /// `sign`.
+  final KeyColors sign;
+}
+
+/// The four status signs.
+final class StatusColors {
+  /// Creates a set.
+  const StatusColors({
+    required this.open,
+    required this.waitlistOrSeasonal,
+    required this.paused,
+    required this.verifyOnSite,
+  });
+
+  /// `open`.
+  final PlateColors open;
+
+  /// `waitlistOrSeasonal`.
+  final PlateColors waitlistOrSeasonal;
+
+  /// `paused`.
+  final PlateColors paused;
+
+  /// `verifyOnSite`.
+  final PlateColors verifyOnSite;
+}
+
+/// Every color of one palette.
+final class PaletteColors {
+  /// Creates a set.
+  const PaletteColors({
+    required this.house,
+    required this.lifelines,
+    required this.resets,
+    required this.shield,
+    required this.dock,
+    required this.dockKey,
+    required this.help,
+    required this.status,
+    required this.stone,
+  });
+
+  /// `house`.
+  final ZoneColors house;
+
+  /// `lifelines`.
+  final ZoneColors lifelines;
+
+  /// `resets`.
+  final ZoneColors resets;
+
+  /// `shield`.
+  final ZoneColors shield;
+
+  /// `dock`.
+  final SurfaceColors dock;
+
+  /// `dockKey`.
+  final KeyColors dockKey;
+
+  /// `help`.
+  final KeyColors help;
+
+  /// `status`.
+  final StatusColors status;
+
+  /// `stone`.
+  final StoneColors stone;
 }
 
 /// The four palettes.
 const steadyishPalettes = <PaletteId, PaletteColors>{
   PaletteId.daylight: PaletteColors(
-    canvas: Color(0xFFE4E9DA),
-    card: Color(0xFFF4F7EE),
-    inset: Color(0xFFD8DFCB),
-    dock: Color(0xFFEDF1E4),
-    textPrimary: Color(0xFF1C211A),
-    textSecondary: Color(0xFF3F473A),
-    controlBorder: Color(0xFF6A7560),
-    hairline: Color(0xFFBFC9AF),
-    gridLine: Color(0xFFD6DDC8),
-    accent: Color(0xFF8A3A14),
-    accentSecondary: Color(0xFF4A561B),
-    ctaFill: Color(0xFF29331E),
-    ctaText: Color(0xFFF4F7EE),
-    vial: Color(0xFFC6CF57),
-    vialEdge: Color(0xFF6C7720),
-    vialMark: Color(0xFF1C211A),
-    bubble: Color(0xFFF4F7EE),
-    statusOpen: Color(0xFF3F5A17),
-    statusWaitlist: Color(0xFF754B00),
-    statusPaused: Color(0xFF8E2F22),
-    statusVerify: Color(0xFF45484F),
-    crisisFill: Color(0xFF7A2915),
-    crisisText: Color(0xFFF8F1E8),
-    stoneHigh: Color(0xFFCBD3BC),
-    stoneLow: Color(0xFFA9B499),
+    house: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFFE2D9DF),
+        low: Color(0xFFD6CAD3),
+        lit: Color(0xFFE2D9DF),
+        thick: Color(0xFFE2D9DF),
+        text: Color(0xFF22121B),
+        soft: Color(0xFF513C48),
+        accent: Color(0xFF7E2B12),
+        edge: Color(0xFF7B6472),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFFF7F1F2),
+        low: Color(0xFFF7F1F2),
+        lit: Color(0xFFFFFDFB),
+        thick: Color(0xFFA9969F),
+        text: Color(0xFF22121B),
+        soft: Color(0xFF54404B),
+        accent: Color(0xFF8A2F13),
+        edge: Color(0xFF826E7A),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFFD9CCD5),
+        low: Color(0xFFD9CCD5),
+        lit: Color(0xFFD9CCD5),
+        thick: Color(0xFFD9CCD5),
+        text: Color(0xFF22121B),
+        soft: Color(0xFF4E3945),
+        accent: Color(0xFF7A2910),
+        edge: Color(0xFF75606C),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF2A1A22),
+        low: Color(0xFF2A1A22),
+        lit: Color(0xFF5C4350),
+        thick: Color(0xFF0F070B),
+        text: Color(0xFFF9E6D0),
+        soft: Color(0xFFD9BFBC),
+        accent: Color(0xFFFFC069),
+        edge: Color(0xFF957A87),
+      ),
+      key: KeyColors(
+        fill: Color(0xFF2A1A22),
+        text: Color(0xFFF9E6D0),
+        lit: Color(0xFF5C4350),
+        thick: Color(0xFF0F070B),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFFCDBCC8),
+        text: Color(0xFF22121B),
+        lit: Color(0xFFEFE5EA),
+        thick: Color(0xFF6E5665),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFC35A),
+        text: Color(0xFF22121B),
+        lit: Color(0xFFFFE3AE),
+        thick: Color(0xFF9C6410),
+      ),
+    ),
+    lifelines: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFFF2A51F),
+        low: Color(0xFFEA9A16),
+        lit: Color(0xFFF2A51F),
+        thick: Color(0xFFF2A51F),
+        text: Color(0xFF24130A),
+        soft: Color(0xFF43230A),
+        accent: Color(0xFF6A2300),
+        edge: Color(0xFF754600),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFFFFEBC2),
+        low: Color(0xFFFFEBC2),
+        lit: Color(0xFFFFF9EA),
+        thick: Color(0xFFB8751A),
+        text: Color(0xFF24130A),
+        soft: Color(0xFF5B3A15),
+        accent: Color(0xFF8A3300),
+        edge: Color(0xFF94662A),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFFFAD287),
+        low: Color(0xFFFAD287),
+        lit: Color(0xFFFAD287),
+        thick: Color(0xFFFAD287),
+        text: Color(0xFF24130A),
+        soft: Color(0xFF52330F),
+        accent: Color(0xFF7D2D00),
+        edge: Color(0xFF855817),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF2B1709),
+        low: Color(0xFF2B1709),
+        lit: Color(0xFF6B431C),
+        thick: Color(0xFF0E0602),
+        text: Color(0xFFFFE3AE),
+        soft: Color(0xFFEBC184),
+        accent: Color(0xFFFFB52E),
+        edge: Color(0xFFA77B38),
+      ),
+      key: KeyColors(
+        fill: Color(0xFF2B1709),
+        text: Color(0xFFFFE3AE),
+        lit: Color(0xFF6B431C),
+        thick: Color(0xFF0E0602),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFFFFD27C),
+        text: Color(0xFF24130A),
+        lit: Color(0xFFFFEBC0),
+        thick: Color(0xFF774806),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFB52E),
+        text: Color(0xFF24130A),
+        lit: Color(0xFFFFDD94),
+        thick: Color(0xFFA8680A),
+      ),
+    ),
+    resets: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF54224C),
+        low: Color(0xFF3B1636),
+        lit: Color(0xFF54224C),
+        thick: Color(0xFF54224C),
+        text: Color(0xFFFFE9D2),
+        soft: Color(0xFFEDCBCB),
+        accent: Color(0xFFFFB887),
+        edge: Color(0xFFC692B5),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFFF8D9B8),
+        low: Color(0xFFF8D9B8),
+        lit: Color(0xFFFFEFDC),
+        thick: Color(0xFFB97F6C),
+        text: Color(0xFF2B0F28),
+        soft: Color(0xFF5F3450),
+        accent: Color(0xFF8E2A3B),
+        edge: Color(0xFF97606E),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFFEFC39B),
+        low: Color(0xFFEFC39B),
+        lit: Color(0xFFEFC39B),
+        thick: Color(0xFFEFC39B),
+        text: Color(0xFF2B0F28),
+        soft: Color(0xFF582D48),
+        accent: Color(0xFF82203A),
+        edge: Color(0xFF8B5360),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF2B0F28),
+        low: Color(0xFF2B0F28),
+        lit: Color(0xFF6C3C64),
+        thick: Color(0xFF100310),
+        text: Color(0xFFFFE0C0),
+        soft: Color(0xFFE6B8B8),
+        accent: Color(0xFFFFA469),
+        edge: Color(0xFFA4748F),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFFA469),
+        text: Color(0xFF2B0F28),
+        lit: Color(0xFFFFD0A6),
+        thick: Color(0xFF98451D),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFFF1C7A4),
+        text: Color(0xFF2B0F28),
+        lit: Color(0xFFFFE6CC),
+        thick: Color(0xFF8F5450),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFA469),
+        text: Color(0xFF2B0F28),
+        lit: Color(0xFFFFD0A6),
+        thick: Color(0xFF9A4A20),
+      ),
+    ),
+    shield: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF962612),
+        low: Color(0xFF79190B),
+        lit: Color(0xFF962612),
+        thick: Color(0xFF962612),
+        text: Color(0xFFFFEDDC),
+        soft: Color(0xFFFFDAC6),
+        accent: Color(0xFFFFC48E),
+        edge: Color(0xFFEDA389),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFFFFE3CB),
+        low: Color(0xFFFFE3CB),
+        lit: Color(0xFFFFF6EC),
+        thick: Color(0xFFCF8D6E),
+        text: Color(0xFF2E0E08),
+        soft: Color(0xFF6A2E1E),
+        accent: Color(0xFF96230F),
+        edge: Color(0xFFA35F4A),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFFFACBAD),
+        low: Color(0xFFFACBAD),
+        lit: Color(0xFFFACBAD),
+        thick: Color(0xFFFACBAD),
+        text: Color(0xFF2E0E08),
+        soft: Color(0xFF632818),
+        accent: Color(0xFF8C1E0C),
+        edge: Color(0xFF975340),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF2E0E08),
+        low: Color(0xFF2E0E08),
+        lit: Color(0xFF78382A),
+        thick: Color(0xFF130302),
+        text: Color(0xFFFFE1CD),
+        soft: Color(0xFFF1BDA6),
+        accent: Color(0xFFFF8660),
+        edge: Color(0xFFAE6B57),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFF8059),
+        text: Color(0xFF2E0E08),
+        lit: Color(0xFFFFBFA2),
+        thick: Color(0xFF93290F),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFFFCCFB2),
+        text: Color(0xFF2E0E08),
+        lit: Color(0xFFFFEADB),
+        thick: Color(0xFFA04D34),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFF8059),
+        text: Color(0xFF2E0E08),
+        lit: Color(0xFFFFBFA2),
+        thick: Color(0xFF93290F),
+      ),
+    ),
+    dock: SurfaceColors(
+      fill: Color(0xFF2A1A22),
+      low: Color(0xFF2A1A22),
+      lit: Color(0xFF6A4C58),
+      thick: Color(0xFF2A1A22),
+      text: Color(0xFFF9E6D0),
+      soft: Color(0xFFD3B9B7),
+      accent: Color(0xFFFFC069),
+      edge: Color(0xFF957A87),
+    ),
+    dockKey: KeyColors(
+      fill: Color(0xFF46303A),
+      text: Color(0xFFF9E6D0),
+      lit: Color(0xFF7D5E6B),
+      thick: Color(0xFF110A0E),
+    ),
+    help: KeyColors(
+      fill: Color(0xFFFFE9C9),
+      text: Color(0xFF24110C),
+      lit: Color(0xFFFFF9EE),
+      thick: Color(0xFF93704A),
+    ),
+    status: StatusColors(
+      open: PlateColors(fill: Color(0xFF1E5130), text: Color(0xFFFFF0D2)),
+      waitlistOrSeasonal: PlateColors(
+        fill: Color(0xFF6B4100),
+        text: Color(0xFFFFF0D2),
+      ),
+      paused: PlateColors(fill: Color(0xFF7E1E12), text: Color(0xFFFFEBDC)),
+      verifyOnSite: PlateColors(
+        fill: Color(0xFF3E342C),
+        text: Color(0xFFFBEBDC),
+      ),
+    ),
+    stone: StoneColors(
+      coldRim: Color(0xFF8C4C7E),
+      coldCore: Color(0xFF481B43),
+      coldWall: Color(0xFF2A0A24),
+      warmRim: Color(0xFFE06A3C),
+      warmCore: Color(0xFFFFC78C),
+      warmWall: Color(0xFF983A1C),
+      warmShade: Color(0xFF5E1A10),
+      shadow: Color(0xFF1C0618),
+      light: Color(0xFFFFF0DC),
+    ),
   ),
   PaletteId.evening: PaletteColors(
-    canvas: Color(0xFF17151A),
-    card: Color(0xFF211E25),
-    inset: Color(0xFF2C2832),
-    dock: Color(0xFF1D1A21),
-    textPrimary: Color(0xFFF2EDE4),
-    textSecondary: Color(0xFFCBC2C8),
-    controlBorder: Color(0xFF8E8494),
-    hairline: Color(0xFF3B3642),
-    gridLine: Color(0xFF1E1B22),
-    accent: Color(0xFFEBA877),
-    accentSecondary: Color(0xFFBFC98C),
-    ctaFill: Color(0xFFF2A65E),
-    ctaText: Color(0xFF1B1216),
-    vial: Color(0xFFF2A65E),
-    vialEdge: Color(0xFFA86A33),
-    vialMark: Color(0xFF1B1216),
-    bubble: Color(0xFFFFF1DC),
-    statusOpen: Color(0xFFBFD08A),
-    statusWaitlist: Color(0xFFF0C26A),
-    statusPaused: Color(0xFFF29A86),
-    statusVerify: Color(0xFFC9C6D2),
-    crisisFill: Color(0xFFF0B9A2),
-    crisisText: Color(0xFF24110C),
-    stoneHigh: Color(0xFF4A4453),
-    stoneLow: Color(0xFF27232C),
+    house: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF21171C),
+        low: Color(0xFF161015),
+        lit: Color(0xFF21171C),
+        thick: Color(0xFF21171C),
+        text: Color(0xFFF6E4D2),
+        soft: Color(0xFFCFB8B7),
+        accent: Color(0xFFFFC27A),
+        edge: Color(0xFF927986),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFF35272E),
+        low: Color(0xFF35272E),
+        lit: Color(0xFF5E4954),
+        thick: Color(0xFF0D080B),
+        text: Color(0xFFF6E4D2),
+        soft: Color(0xFFD3BDBB),
+        accent: Color(0xFFFFC27A),
+        edge: Color(0xFFA78D9A),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFF291D23),
+        low: Color(0xFF291D23),
+        lit: Color(0xFF291D23),
+        thick: Color(0xFF291D23),
+        text: Color(0xFFF6E4D2),
+        soft: Color(0xFFCFB8B7),
+        accent: Color(0xFFFFC27A),
+        edge: Color(0xFF9A808D),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF0F090C),
+        low: Color(0xFF0F090C),
+        lit: Color(0xFF3A2A32),
+        thick: Color(0xFF050304),
+        text: Color(0xFFF6E4D2),
+        soft: Color(0xFFCDB5B4),
+        accent: Color(0xFFFFC27A),
+        edge: Color(0xFF8A727E),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFF6DCB6),
+        text: Color(0xFF24110C),
+        lit: Color(0xFFFFF6E6),
+        thick: Color(0xFF8E6F49),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFF57424D),
+        text: Color(0xFFF9E9D8),
+        lit: Color(0xFFB99CA9),
+        thick: Color(0xFF120B0F),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFC35A),
+        text: Color(0xFF22121B),
+        lit: Color(0xFFFFE3AE),
+        thick: Color(0xFF8C5A10),
+      ),
+    ),
+    lifelines: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF2C1B08),
+        low: Color(0xFF1C1105),
+        lit: Color(0xFF2C1B08),
+        thick: Color(0xFF2C1B08),
+        text: Color(0xFFFFE7BE),
+        soft: Color(0xFFDFBC87),
+        accent: Color(0xFFFFB52E),
+        edge: Color(0xFFA17C43),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFF452D11),
+        low: Color(0xFF452D11),
+        lit: Color(0xFF7A5626),
+        thick: Color(0xFF140B02),
+        text: Color(0xFFFFE7BE),
+        soft: Color(0xFFE6C693),
+        accent: Color(0xFFFFB93A),
+        edge: Color(0xFFB98F50),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFF35220B),
+        low: Color(0xFF35220B),
+        lit: Color(0xFF35220B),
+        thick: Color(0xFF35220B),
+        text: Color(0xFFFFE7BE),
+        soft: Color(0xFFE2C08B),
+        accent: Color(0xFFFFB52E),
+        edge: Color(0xFFAB8346),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF120A03),
+        low: Color(0xFF120A03),
+        lit: Color(0xFF4A3213),
+        thick: Color(0xFF050200),
+        text: Color(0xFFFFE7BE),
+        soft: Color(0xFFDDB982),
+        accent: Color(0xFFFFB52E),
+        edge: Color(0xFF917040),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFFB52E),
+        text: Color(0xFF24130A),
+        lit: Color(0xFFFFDD94),
+        thick: Color(0xFF8A5407),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFF67461B),
+        text: Color(0xFFFFEBC8),
+        lit: Color(0xFFCB9F5C),
+        thick: Color(0xFF160C02),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFB52E),
+        text: Color(0xFF24130A),
+        lit: Color(0xFFFFDD94),
+        thick: Color(0xFF8A5407),
+      ),
+    ),
+    resets: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF28132B),
+        low: Color(0xFF170A1A),
+        lit: Color(0xFF28132B),
+        thick: Color(0xFF28132B),
+        text: Color(0xFFFFE3CB),
+        soft: Color(0xFFDDB9C2),
+        accent: Color(0xFFFFA469),
+        edge: Color(0xFF9F7BA0),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFF40223F),
+        low: Color(0xFF40223F),
+        lit: Color(0xFF744A72),
+        thick: Color(0xFF110513),
+        text: Color(0xFFFFE3CB),
+        soft: Color(0xFFE2C0C6),
+        accent: Color(0xFFFFAA73),
+        edge: Color(0xFFB48DB1),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFF311832),
+        low: Color(0xFF311832),
+        lit: Color(0xFF311832),
+        thick: Color(0xFF311832),
+        text: Color(0xFFFFE3CB),
+        soft: Color(0xFFDEBAC2),
+        accent: Color(0xFFFFA469),
+        edge: Color(0xFFA983A8),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF120614),
+        low: Color(0xFF120614),
+        lit: Color(0xFF46284A),
+        thick: Color(0xFF050106),
+        text: Color(0xFFFFE3CB),
+        soft: Color(0xFFD9B3BE),
+        accent: Color(0xFFFFA469),
+        edge: Color(0xFF94728F),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFFA469),
+        text: Color(0xFF2B0F28),
+        lit: Color(0xFFFFD0A6),
+        thick: Color(0xFF8F431C),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFF5F3660),
+        text: Color(0xFFFFE9D6),
+        lit: Color(0xFFC894C2),
+        thick: Color(0xFF150717),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFA469),
+        text: Color(0xFF2B0F28),
+        lit: Color(0xFFFFD0A6),
+        thick: Color(0xFF8F431C),
+      ),
+    ),
+    shield: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF34100A),
+        low: Color(0xFF210805),
+        lit: Color(0xFF34100A),
+        thick: Color(0xFF34100A),
+        text: Color(0xFFFFE2D0),
+        soft: Color(0xFFE8B9A8),
+        accent: Color(0xFFFF9A78),
+        edge: Color(0xFFAF7565),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFF521E14),
+        low: Color(0xFF521E14),
+        lit: Color(0xFF8A3F2E),
+        thick: Color(0xFF170402),
+        text: Color(0xFFFFE2D0),
+        soft: Color(0xFFF0C5B4),
+        accent: Color(0xFFFFA283),
+        edge: Color(0xFFC98B7A),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFF3F150D),
+        low: Color(0xFF3F150D),
+        lit: Color(0xFF3F150D),
+        thick: Color(0xFF3F150D),
+        text: Color(0xFFFFE2D0),
+        soft: Color(0xFFEBBDAC),
+        accent: Color(0xFFFF9A78),
+        edge: Color(0xFFB97D6C),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF160504),
+        low: Color(0xFF160504),
+        lit: Color(0xFF55231A),
+        thick: Color(0xFF070100),
+        text: Color(0xFFFFE2D0),
+        soft: Color(0xFFE5B2A0),
+        accent: Color(0xFFFF8D68),
+        edge: Color(0xFF9B6758),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFF8059),
+        text: Color(0xFF2E0E08),
+        lit: Color(0xFFFFBFA2),
+        thick: Color(0xFF8C2F14),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFF773325),
+        text: Color(0xFFFFE9DC),
+        lit: Color(0xFFDD9180),
+        thick: Color(0xFF1B0503),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFF8059),
+        text: Color(0xFF2E0E08),
+        lit: Color(0xFFFFBFA2),
+        thick: Color(0xFF8C2F14),
+      ),
+    ),
+    dock: SurfaceColors(
+      fill: Color(0xFF120B10),
+      low: Color(0xFF120B10),
+      lit: Color(0xFF4B3641),
+      thick: Color(0xFF120B10),
+      text: Color(0xFFF6E4D2),
+      soft: Color(0xFFBFA7A8),
+      accent: Color(0xFFFFC27A),
+      edge: Color(0xFF8A727E),
+    ),
+    dockKey: KeyColors(
+      fill: Color(0xFF2F212A),
+      text: Color(0xFFF6E4D2),
+      lit: Color(0xFF5D4652),
+      thick: Color(0xFF050304),
+    ),
+    help: KeyColors(
+      fill: Color(0xFFF6DCB6),
+      text: Color(0xFF24110C),
+      lit: Color(0xFFFFF3DF),
+      thick: Color(0xFF7E6242),
+    ),
+    status: StatusColors(
+      open: PlateColors(fill: Color(0xFFA8D68A), text: Color(0xFF10240A)),
+      waitlistOrSeasonal: PlateColors(
+        fill: Color(0xFFFFC964),
+        text: Color(0xFF2B1900),
+      ),
+      paused: PlateColors(fill: Color(0xFFFF9F88), text: Color(0xFF330C05)),
+      verifyOnSite: PlateColors(
+        fill: Color(0xFFDCCDBD),
+        text: Color(0xFF221910),
+      ),
+    ),
+    stone: StoneColors(
+      coldRim: Color(0xFF5A335C),
+      coldCore: Color(0xFF2A1330),
+      coldWall: Color(0xFF1A0820),
+      warmRim: Color(0xFFC4552C),
+      warmCore: Color(0xFFFFBD7E),
+      warmWall: Color(0xFF7C2A14),
+      warmShade: Color(0xFF4A130A),
+      shadow: Color(0xFF07020A),
+      light: Color(0xFFFFE9CF),
+    ),
   ),
   PaletteId.daylightHighContrast: PaletteColors(
-    canvas: Color(0xFFF1F4E8),
-    card: Color(0xFFFBFCF7),
-    inset: Color(0xFFE5EADA),
-    dock: Color(0xFFF6F8F0),
-    textPrimary: Color(0xFF0A0D08),
-    textSecondary: Color(0xFF22281E),
-    controlBorder: Color(0xFF39422F),
-    hairline: Color(0xFF7C8770),
-    gridLine: Color(0xFFF1F4E8),
-    accent: Color(0xFF6A2708),
-    accentSecondary: Color(0xFF343E0C),
-    ctaFill: Color(0xFF10160A),
-    ctaText: Color(0xFFFBFCF7),
-    vial: Color(0xFFC6CF57),
-    vialEdge: Color(0xFF3F470C),
-    vialMark: Color(0xFF0A0D08),
-    bubble: Color(0xFFFBFCF7),
-    statusOpen: Color(0xFF2B400B),
-    statusWaitlist: Color(0xFF553500),
-    statusPaused: Color(0xFF6E1D13),
-    statusVerify: Color(0xFF2C2E34),
-    crisisFill: Color(0xFF5E1A0A),
-    crisisText: Color(0xFFFDF6EE),
-    stoneHigh: Color(0xFFC3CCB2),
-    stoneLow: Color(0xFF8D997B),
+    house: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFFEFE8EC),
+        low: Color(0xFFE8DFE5),
+        lit: Color(0xFFEFE8EC),
+        thick: Color(0xFFEFE8EC),
+        text: Color(0xFF12070D),
+        soft: Color(0xFF362430),
+        accent: Color(0xFF5E1A05),
+        edge: Color(0xFF58434F),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFFFDF9F8),
+        low: Color(0xFFFDF9F8),
+        lit: Color(0xFFFFFEFC),
+        thick: Color(0xFF5F4A56),
+        text: Color(0xFF12070D),
+        soft: Color(0xFF3A2833),
+        accent: Color(0xFF66200A),
+        edge: Color(0xFF5F4A56),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFFE4D9E0),
+        low: Color(0xFFE4D9E0),
+        lit: Color(0xFFE4D9E0),
+        thick: Color(0xFFE4D9E0),
+        text: Color(0xFF12070D),
+        soft: Color(0xFF342230),
+        accent: Color(0xFF581803),
+        edge: Color(0xFF523D49),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF180C12),
+        low: Color(0xFF180C12),
+        lit: Color(0xFFB79FAA),
+        thick: Color(0xFF060204),
+        text: Color(0xFFFFF3E3),
+        soft: Color(0xFFF0DCD3),
+        accent: Color(0xFFFFD08A),
+        edge: Color(0xFFB79FAA),
+      ),
+      key: KeyColors(
+        fill: Color(0xFF180C12),
+        text: Color(0xFFFFF3E3),
+        lit: Color(0xFF5C4350),
+        thick: Color(0xFF060204),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFFDCCDD7),
+        text: Color(0xFF12070D),
+        lit: Color(0xFFF7F0F3),
+        thick: Color(0xFF4A3542),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFCB6B),
+        text: Color(0xFF12070D),
+        lit: Color(0xFFFFEBC4),
+        thick: Color(0xFF6E4303),
+      ),
+    ),
+    lifelines: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFFFFBE4A),
+        low: Color(0xFFFBB53C),
+        lit: Color(0xFFFFBE4A),
+        thick: Color(0xFFFFBE4A),
+        text: Color(0xFF160A03),
+        soft: Color(0xFF341A04),
+        accent: Color(0xFF521900),
+        edge: Color(0xFF5E3600),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFFFFF6E0),
+        low: Color(0xFFFFF6E0),
+        lit: Color(0xFFFFFDF6),
+        thick: Color(0xFF7A4A08),
+        text: Color(0xFF160A03),
+        soft: Color(0xFF432708),
+        accent: Color(0xFF672400),
+        edge: Color(0xFF6E4712),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFFFFE2A6),
+        low: Color(0xFFFFE2A6),
+        lit: Color(0xFFFFE2A6),
+        thick: Color(0xFFFFE2A6),
+        text: Color(0xFF160A03),
+        soft: Color(0xFF3D2306),
+        accent: Color(0xFF5C1F00),
+        edge: Color(0xFF643F0C),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF1A0C03),
+        low: Color(0xFF1A0C03),
+        lit: Color(0xFFC89A52),
+        thick: Color(0xFF070200),
+        text: Color(0xFFFFF1D4),
+        soft: Color(0xFFF8DAA6),
+        accent: Color(0xFFFFC654),
+        edge: Color(0xFFC89A52),
+      ),
+      key: KeyColors(
+        fill: Color(0xFF1A0C03),
+        text: Color(0xFFFFF1D4),
+        lit: Color(0xFF6B431C),
+        thick: Color(0xFF070200),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFFFFDE9A),
+        text: Color(0xFF160A03),
+        lit: Color(0xFFFFF3D8),
+        thick: Color(0xFF6B3F04),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFC654),
+        text: Color(0xFF160A03),
+        lit: Color(0xFFFFE9B8),
+        thick: Color(0xFF6E4303),
+      ),
+    ),
+    resets: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF3A1234),
+        low: Color(0xFF280A24),
+        lit: Color(0xFF3A1234),
+        thick: Color(0xFF3A1234),
+        text: Color(0xFFFFF5E8),
+        soft: Color(0xFFF8E0DC),
+        accent: Color(0xFFFFD0A8),
+        edge: Color(0xFFDDB3CF),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFFFDEBD6),
+        low: Color(0xFFFDEBD6),
+        lit: Color(0xFFFFFAF2),
+        thick: Color(0xFF6C3B48),
+        text: Color(0xFF1A0618),
+        soft: Color(0xFF46203A),
+        accent: Color(0xFF6E1429),
+        edge: Color(0xFF73424F),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFFF8D6B4),
+        low: Color(0xFFF8D6B4),
+        lit: Color(0xFFF8D6B4),
+        thick: Color(0xFFF8D6B4),
+        text: Color(0xFF1A0618),
+        soft: Color(0xFF411B35),
+        accent: Color(0xFF661026),
+        edge: Color(0xFF693A47),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF1A0618),
+        low: Color(0xFF1A0618),
+        lit: Color(0xFFC79AB8),
+        thick: Color(0xFF080107),
+        text: Color(0xFFFFF0DE),
+        soft: Color(0xFFF6D9D3),
+        accent: Color(0xFFFFBC8C),
+        edge: Color(0xFFC79AB8),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFFB887),
+        text: Color(0xFF1A0618),
+        lit: Color(0xFFFFE2C8),
+        thick: Color(0xFF6C2B0C),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFFF8D8BA),
+        text: Color(0xFF1A0618),
+        lit: Color(0xFFFFF0DF),
+        thick: Color(0xFF6B3734),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFB887),
+        text: Color(0xFF1A0618),
+        lit: Color(0xFFFFE2C8),
+        thick: Color(0xFF6C2B0C),
+      ),
+    ),
+    shield: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF7A1808),
+        low: Color(0xFF641104),
+        lit: Color(0xFF7A1808),
+        thick: Color(0xFF7A1808),
+        text: Color(0xFFFFF6EC),
+        soft: Color(0xFFFFE6D8),
+        accent: Color(0xFFFFDCB4),
+        edge: Color(0xFFFFC4AC),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFFFFF0E2),
+        low: Color(0xFFFFF0E2),
+        lit: Color(0xFFFFFBF6),
+        thick: Color(0xFF7C3520),
+        text: Color(0xFF1C0603),
+        soft: Color(0xFF4E1C0F),
+        accent: Color(0xFF701303),
+        edge: Color(0xFF7C4030),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFFFEDCC6),
+        low: Color(0xFFFEDCC6),
+        lit: Color(0xFFFEDCC6),
+        thick: Color(0xFFFEDCC6),
+        text: Color(0xFF1C0603),
+        soft: Color(0xFF48180C),
+        accent: Color(0xFF681002),
+        edge: Color(0xFF743828),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF1C0603),
+        low: Color(0xFF1C0603),
+        lit: Color(0xFFD08D79),
+        thick: Color(0xFF080100),
+        text: Color(0xFFFFF1E6),
+        soft: Color(0xFFFBD8C8),
+        accent: Color(0xFFFFA586),
+        edge: Color(0xFFD08D79),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFF9A78),
+        text: Color(0xFF1C0603),
+        lit: Color(0xFFFFD8C6),
+        thick: Color(0xFF651704),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFFFEDCC6),
+        text: Color(0xFF1C0603),
+        lit: Color(0xFFFFF3EB),
+        thick: Color(0xFF77301A),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFF9A78),
+        text: Color(0xFF1C0603),
+        lit: Color(0xFFFFD8C6),
+        thick: Color(0xFF651704),
+      ),
+    ),
+    dock: SurfaceColors(
+      fill: Color(0xFF180C12),
+      low: Color(0xFF180C12),
+      lit: Color(0xFFB79FAA),
+      thick: Color(0xFF180C12),
+      text: Color(0xFFFFF3E3),
+      soft: Color(0xFFF0DCD3),
+      accent: Color(0xFFFFD08A),
+      edge: Color(0xFFB79FAA),
+    ),
+    dockKey: KeyColors(
+      fill: Color(0xFF33212A),
+      text: Color(0xFFFFF3E3),
+      lit: Color(0xFFB79FAA),
+      thick: Color(0xFF060204),
+    ),
+    help: KeyColors(
+      fill: Color(0xFFFFF1DB),
+      text: Color(0xFF12070D),
+      lit: Color(0xFFFFFCF5),
+      thick: Color(0xFFC39A68),
+    ),
+    status: StatusColors(
+      open: PlateColors(fill: Color(0xFF0F3A1E), text: Color(0xFFFFF8E6)),
+      waitlistOrSeasonal: PlateColors(
+        fill: Color(0xFF4C2C00),
+        text: Color(0xFFFFF8E6),
+      ),
+      paused: PlateColors(fill: Color(0xFF5F0F06), text: Color(0xFFFFF4EA)),
+      verifyOnSite: PlateColors(
+        fill: Color(0xFF231B14),
+        text: Color(0xFFFFF6EC),
+      ),
+    ),
+    stone: StoneColors(
+      coldRim: Color(0xFF8E4E80),
+      coldCore: Color(0xFF31102D),
+      coldWall: Color(0xFF1C0518),
+      warmRim: Color(0xFFF07D4C),
+      warmCore: Color(0xFFFFDDB4),
+      warmWall: Color(0xFF7C2A10),
+      warmShade: Color(0xFF3E0E06),
+      shadow: Color(0xFF0E020C),
+      light: Color(0xFFFFF8EE),
+    ),
   ),
   PaletteId.eveningHighContrast: PaletteColors(
-    canvas: Color(0xFF0B0A0D),
-    card: Color(0xFF141217),
-    inset: Color(0xFF1E1B22),
-    dock: Color(0xFF100E13),
-    textPrimary: Color(0xFFFFFAF1),
-    textSecondary: Color(0xFFEAE3E8),
-    controlBorder: Color(0xFFC8BFCE),
-    hairline: Color(0xFF756C7C),
-    gridLine: Color(0xFF0B0A0D),
-    accent: Color(0xFFFFC79E),
-    accentSecondary: Color(0xFFDCE6AC),
-    ctaFill: Color(0xFFFFBE7D),
-    ctaText: Color(0xFF120A0D),
-    vial: Color(0xFFFFBE7D),
-    vialEdge: Color(0xFFD08D4E),
-    vialMark: Color(0xFF120A0D),
-    bubble: Color(0xFFFFF6E6),
-    statusOpen: Color(0xFFD9EBA3),
-    statusWaitlist: Color(0xFFFFDC93),
-    statusPaused: Color(0xFFFFBDAE),
-    statusVerify: Color(0xFFE6E3EE),
-    crisisFill: Color(0xFFFFCDBA),
-    crisisText: Color(0xFF1A0A06),
-    stoneHigh: Color(0xFF5A5364),
-    stoneLow: Color(0xFF221E27),
+    house: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF120C10),
+        low: Color(0xFF0C080A),
+        lit: Color(0xFF120C10),
+        thick: Color(0xFF120C10),
+        text: Color(0xFFFFF6EA),
+        soft: Color(0xFFEBDAD4),
+        accent: Color(0xFFFFD29A),
+        edge: Color(0xFFB9A0AC),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFF21171C),
+        low: Color(0xFF21171C),
+        lit: Color(0xFFC5ADB8),
+        thick: Color(0xFF050304),
+        text: Color(0xFFFFF6EA),
+        soft: Color(0xFFEEDFD9),
+        accent: Color(0xFFFFD29A),
+        edge: Color(0xFFC5ADB8),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFF191116),
+        low: Color(0xFF191116),
+        lit: Color(0xFF191116),
+        thick: Color(0xFF191116),
+        text: Color(0xFFFFF6EA),
+        soft: Color(0xFFEBDAD4),
+        accent: Color(0xFFFFD29A),
+        edge: Color(0xFFBFA6B2),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF070406),
+        low: Color(0xFF070406),
+        lit: Color(0xFFB0979F),
+        thick: Color(0xFF020101),
+        text: Color(0xFFFFF6EA),
+        soft: Color(0xFFE9D7D1),
+        accent: Color(0xFFFFD29A),
+        edge: Color(0xFFB0979F),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFFEBCF),
+        text: Color(0xFF12070D),
+        lit: Color(0xFFFFFAF0),
+        thick: Color(0xFFA8875C),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFF3E2D36),
+        text: Color(0xFFFFF6EA),
+        lit: Color(0xFFD9C2CD),
+        thick: Color(0xFF050304),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFD075),
+        text: Color(0xFF12070D),
+        lit: Color(0xFFFFEDC8),
+        thick: Color(0xFFA87418),
+      ),
+    ),
+    lifelines: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF170D03),
+        low: Color(0xFF0F0801),
+        lit: Color(0xFF170D03),
+        thick: Color(0xFF170D03),
+        text: Color(0xFFFFF4DC),
+        soft: Color(0xFFF3D9AC),
+        accent: Color(0xFFFFC654),
+        edge: Color(0xFFC39A5C),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFF2A1A07),
+        low: Color(0xFF2A1A07),
+        lit: Color(0xFFD2A968),
+        thick: Color(0xFF060300),
+        text: Color(0xFFFFF4DC),
+        soft: Color(0xFFF6DFB8),
+        accent: Color(0xFFFFCB62),
+        edge: Color(0xFFD2A968),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFF1F1304),
+        low: Color(0xFF1F1304),
+        lit: Color(0xFF1F1304),
+        thick: Color(0xFF1F1304),
+        text: Color(0xFFFFF4DC),
+        soft: Color(0xFFF4DBB0),
+        accent: Color(0xFFFFC654),
+        edge: Color(0xFFCAA162),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF080401),
+        low: Color(0xFF080401),
+        lit: Color(0xFFBA9254),
+        thick: Color(0xFF020100),
+        text: Color(0xFFFFF4DC),
+        soft: Color(0xFFF1D5A6),
+        accent: Color(0xFFFFC654),
+        edge: Color(0xFFBA9254),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFFC654),
+        text: Color(0xFF160A03),
+        lit: Color(0xFFFFEBBD),
+        thick: Color(0xFFA66A0E),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFF4A3110),
+        text: Color(0xFFFFF6E2),
+        lit: Color(0xFFE9C181),
+        thick: Color(0xFF080400),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFC654),
+        text: Color(0xFF160A03),
+        lit: Color(0xFFFFEBBD),
+        thick: Color(0xFFA66A0E),
+      ),
+    ),
+    resets: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF150817),
+        low: Color(0xFF0D040F),
+        lit: Color(0xFF150817),
+        thick: Color(0xFF150817),
+        text: Color(0xFFFFF2E4),
+        soft: Color(0xFFF0D8DA),
+        accent: Color(0xFFFFBC8C),
+        edge: Color(0xFFC09CBE),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFF291229),
+        low: Color(0xFF291229),
+        lit: Color(0xFFCFA9CB),
+        thick: Color(0xFF060107),
+        text: Color(0xFFFFF2E4),
+        soft: Color(0xFFF3DEDF),
+        accent: Color(0xFFFFC296),
+        edge: Color(0xFFCFA9CB),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFF1D0C1F),
+        low: Color(0xFF1D0C1F),
+        lit: Color(0xFF1D0C1F),
+        thick: Color(0xFF1D0C1F),
+        text: Color(0xFFFFF2E4),
+        soft: Color(0xFFF1DADC),
+        accent: Color(0xFFFFBC8C),
+        edge: Color(0xFFC7A3C5),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF080209),
+        low: Color(0xFF080209),
+        lit: Color(0xFFB692B2),
+        thick: Color(0xFF020002),
+        text: Color(0xFFFFF2E4),
+        soft: Color(0xFFEED4D6),
+        accent: Color(0xFFFFBC8C),
+        edge: Color(0xFFB692B2),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFFBC8C),
+        text: Color(0xFF1A0618),
+        lit: Color(0xFFFFE4CE),
+        thick: Color(0xFFA85526),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFF452148),
+        text: Color(0xFFFFF4E9),
+        lit: Color(0xFFE2B3DD),
+        thick: Color(0xFF07020A),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFFBC8C),
+        text: Color(0xFF1A0618),
+        lit: Color(0xFFFFE4CE),
+        thick: Color(0xFFA85526),
+      ),
+    ),
+    shield: ZoneColors(
+      field: SurfaceColors(
+        fill: Color(0xFF1B0503),
+        low: Color(0xFF120302),
+        lit: Color(0xFF1B0503),
+        thick: Color(0xFF1B0503),
+        text: Color(0xFFFFF1E8),
+        soft: Color(0xFFF8DACC),
+        accent: Color(0xFFFFB196),
+        edge: Color(0xFFD29A89),
+      ),
+      slab: SurfaceColors(
+        fill: Color(0xFF330D07),
+        low: Color(0xFF330D07),
+        lit: Color(0xFFE2AB9A),
+        thick: Color(0xFF080100),
+        text: Color(0xFFFFF1E8),
+        soft: Color(0xFFFBE1D6),
+        accent: Color(0xFFFFB9A0),
+        edge: Color(0xFFE2AB9A),
+      ),
+      well: SurfaceColors(
+        fill: Color(0xFF250805),
+        low: Color(0xFF250805),
+        lit: Color(0xFF250805),
+        thick: Color(0xFF250805),
+        text: Color(0xFFFFF1E8),
+        soft: Color(0xFFF9DDD0),
+        accent: Color(0xFFFFB196),
+        edge: Color(0xFFDAA291),
+      ),
+      block: SurfaceColors(
+        fill: Color(0xFF0A0201),
+        low: Color(0xFF0A0201),
+        lit: Color(0xFFC9917F),
+        thick: Color(0xFF020000),
+        text: Color(0xFFFFF1E8),
+        soft: Color(0xFFF6D5C6),
+        accent: Color(0xFFFFA98C),
+        edge: Color(0xFFC9917F),
+      ),
+      key: KeyColors(
+        fill: Color(0xFFFF9F80),
+        text: Color(0xFF1C0603),
+        lit: Color(0xFFFFDCCD),
+        thick: Color(0xFFA84222),
+      ),
+      quiet: KeyColors(
+        fill: Color(0xFF551D12),
+        text: Color(0xFFFFF3EC),
+        lit: Color(0xFFF2B2A1),
+        thick: Color(0xFF090100),
+      ),
+      sign: KeyColors(
+        fill: Color(0xFFFF9F80),
+        text: Color(0xFF1C0603),
+        lit: Color(0xFFFFDCCD),
+        thick: Color(0xFFA84222),
+      ),
+    ),
+    dock: SurfaceColors(
+      fill: Color(0xFF070406),
+      low: Color(0xFF070406),
+      lit: Color(0xFFB0979F),
+      thick: Color(0xFF070406),
+      text: Color(0xFFFFF6EA),
+      soft: Color(0xFFE9D7D1),
+      accent: Color(0xFFFFD29A),
+      edge: Color(0xFFB0979F),
+    ),
+    dockKey: KeyColors(
+      fill: Color(0xFF1E1419),
+      text: Color(0xFFFFF6EA),
+      lit: Color(0xFFB0979F),
+      thick: Color(0xFF020101),
+    ),
+    help: KeyColors(
+      fill: Color(0xFFFFEBCF),
+      text: Color(0xFF12070D),
+      lit: Color(0xFFFFFAF0),
+      thick: Color(0xFFA8875C),
+    ),
+    status: StatusColors(
+      open: PlateColors(fill: Color(0xFFC2EFA6), text: Color(0xFF0A1A05)),
+      waitlistOrSeasonal: PlateColors(
+        fill: Color(0xFFFFDB90),
+        text: Color(0xFF1D1000),
+      ),
+      paused: PlateColors(fill: Color(0xFFFFBBA9), text: Color(0xFF240602)),
+      verifyOnSite: PlateColors(
+        fill: Color(0xFFF1E5D8),
+        text: Color(0xFF140D07),
+      ),
+    ),
+    stone: StoneColors(
+      coldRim: Color(0xFF6E4270),
+      coldCore: Color(0xFF1C0A21),
+      coldWall: Color(0xFF0E0312),
+      warmRim: Color(0xFFE0693B),
+      warmCore: Color(0xFFFFD2A4),
+      warmWall: Color(0xFF66200C),
+      warmShade: Color(0xFF2C0903),
+      shadow: Color(0xFF040006),
+      light: Color(0xFFFFF4E6),
+    ),
   ),
 };
 
@@ -227,63 +1379,171 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
 abstract final class TypeFaces {
   /// `display`.
   static const display = TypeFace(
-    family: 'Besley',
-    postscriptName: 'Besley-Regular',
-    weight: 600,
-    strongWeight: 600,
-    lineHeightPercent: 112,
-    trackingMilliEm: -12,
+    family: 'Anybody',
+    postscriptName: 'Anybody-Regular',
+    minWeight: 600,
+    maxWeight: 900,
+    minLetterWidth: 50,
+    maxLetterWidth: 150,
   );
 
   /// `body`.
   static const body = TypeFace(
-    family: 'Atkinson Hyperlegible Next',
-    postscriptName: 'AtkinsonHyperlegibleNext-Regular',
-    weight: 400,
-    strongWeight: 650,
-    lineHeightPercent: 145,
-    trackingMilliEm: 0,
+    family: 'Radio Canada',
+    postscriptName: 'RadioCanada-Regular',
+    minWeight: 400,
+    maxWeight: 700,
+    minLetterWidth: 75,
+    maxLetterWidth: 100,
   );
 
   /// `mono`.
   static const mono = TypeFace(
-    family: 'Atkinson Hyperlegible Mono',
-    postscriptName: 'AtkinsonHyperlegibleMono-Regular',
-    weight: 500,
-    strongWeight: 500,
-    lineHeightPercent: 130,
-    trackingMilliEm: -10,
+    family: 'Martian Mono',
+    postscriptName: 'MartianMono-Regular',
+    minWeight: 400,
+    maxWeight: 800,
+    minLetterWidth: 75,
+    maxLetterWidth: 75,
   );
+
+  /// Every face by role.
+  static const all = {'display': display, 'body': body, 'mono': mono};
 }
 
-/// Type sizes in points.
-abstract final class TypeSizes {
-  /// `screen_title`.
-  static const double screenTitle = 34;
+/// Every way to set text.
+abstract final class TypeStyles {
+  /// `section`.
+  static const section = TypeStyle(
+    name: 'section',
+    face: 'display',
+    sizePt: 30,
+    weight: 900,
+    letterWidth: 100,
+    lineHeightPercent: 104,
+    stopsAtPt: 56,
+  );
 
-  /// `section_title`.
-  static const double sectionTitle = 27;
+  /// `card`.
+  static const card = TypeStyle(
+    name: 'card',
+    face: 'display',
+    sizePt: 22,
+    weight: 850,
+    letterWidth: 88,
+    lineHeightPercent: 104,
+    stopsAtPt: 56,
+  );
 
-  /// `card_title`.
-  static const double cardTitle = 22;
+  /// `moment`.
+  static const moment = TypeStyle(
+    name: 'moment',
+    face: 'display',
+    sizePt: 21,
+    weight: 850,
+    letterWidth: 78,
+    lineHeightPercent: 105,
+    stopsAtPt: 56,
+  );
 
-  /// `lead`.
-  static const double lead = 20;
-
-  /// `body`.
-  static const double body = 17;
-
-  /// `control`.
-  static const double control = 17;
+  /// `label`.
+  static const label = TypeStyle(
+    name: 'label',
+    face: 'display',
+    sizePt: 16,
+    weight: 850,
+    letterWidth: 95,
+    lineHeightPercent: 104,
+    stopsAtPt: 50,
+  );
 
   /// `dock`.
-  static const double dock = 16;
+  static const dock = TypeStyle(
+    name: 'dock',
+    face: 'display',
+    sizePt: 14,
+    weight: 700,
+    letterWidth: 90,
+    lineHeightPercent: 104,
+    stopsAtPt: 20,
+  );
+
+  /// `lead`.
+  static const lead = TypeStyle(
+    name: 'lead',
+    face: 'body',
+    sizePt: 19,
+    weight: 400,
+    letterWidth: 100,
+    lineHeightPercent: 136,
+    stopsAtPt: null,
+  );
+
+  /// `body`.
+  static const body = TypeStyle(
+    name: 'body',
+    face: 'body',
+    sizePt: 17,
+    weight: 400,
+    letterWidth: 100,
+    lineHeightPercent: 142,
+    stopsAtPt: null,
+  );
+
+  /// `strong`.
+  static const strong = TypeStyle(
+    name: 'strong',
+    face: 'body',
+    sizePt: 17,
+    weight: 650,
+    letterWidth: 100,
+    lineHeightPercent: 136,
+    stopsAtPt: null,
+  );
+
+  /// `control`.
+  static const control = TypeStyle(
+    name: 'control',
+    face: 'body',
+    sizePt: 17,
+    weight: 650,
+    letterWidth: 100,
+    lineHeightPercent: 118,
+    stopsAtPt: null,
+  );
 
   /// `note`.
-  static const double note = 15;
+  static const note = TypeStyle(
+    name: 'note',
+    face: 'body',
+    sizePt: 15,
+    weight: 400,
+    letterWidth: 100,
+    lineHeightPercent: 138,
+    stopsAtPt: null,
+  );
 
   /// `status`.
-  static const double status = 14;
+  static const status = TypeStyle(
+    name: 'status',
+    face: 'mono',
+    sizePt: 13,
+    weight: 600,
+    letterWidth: 75,
+    lineHeightPercent: 125,
+    stopsAtPt: null,
+  );
+
+  /// `stamp`.
+  static const stamp = TypeStyle(
+    name: 'stamp',
+    face: 'mono',
+    sizePt: 12,
+    weight: 500,
+    letterWidth: 75,
+    lineHeightPercent: 130,
+    stopsAtPt: null,
+  );
 }
 
 /// Spacing in points.
@@ -300,38 +1560,35 @@ abstract final class Space {
   /// `base`.
   static const double base = 16;
 
-  /// `page`.
-  static const double page = 20;
-
   /// `loose`.
   static const double loose = 24;
 
   /// `section`.
-  static const double section = 36;
+  static const double section = 34;
+
+  /// `page`.
+  static const double page = 16;
+
+  /// `page_wide`.
+  static const double pageWide = 28;
 }
 
 /// Corner radii in points.
 abstract final class Radii {
-  /// `sheet_top`.
-  static const double sheetTop = 4;
+  /// `plate`.
+  static const double plate = 7;
 
-  /// `sheet_bottom`.
-  static const double sheetBottom = 14;
+  /// `key`.
+  static const double key = 14;
 
-  /// `control`.
-  static const double control = 14;
-
-  /// `pill`.
-  static const double pill = 26;
-
-  /// `dock`.
-  static const double dock = 34;
+  /// `slab`.
+  static const double slab = 16;
 
   /// `panel`.
-  static const double panel = 28;
+  static const double panel = 20;
 
-  /// `stone`.
-  static const double stone = 66;
+  /// `dock`.
+  static const double dock = 26;
 }
 
 /// Control sizes in points.
@@ -339,8 +1596,11 @@ abstract final class Sizes {
   /// `primary_control`.
   static const double primaryControl = 52;
 
-  /// `dock_tab`.
-  static const double dockTab = 56;
+  /// `dock_key`.
+  static const double dockKey = 62;
+
+  /// `help_key`.
+  static const double helpKey = 60;
 
   /// `utility`.
   static const double utility = 48;
@@ -348,29 +1608,29 @@ abstract final class Sizes {
   /// `min_gap`.
   static const double minGap = 8;
 
-  /// `dock_height`.
-  static const double dockHeight = 68;
+  /// `key_side`.
+  static const double keySide = 5;
 
-  /// `grid_step`.
-  static const double gridStep = 24;
+  /// `key_travel`.
+  static const double keyTravel = 4;
+
+  /// `numeral_plate`.
+  static const double numeralPlate = 104;
 
   /// `stone`.
-  static const double stone = 204;
+  static const double stone = 318;
 
-  /// `ring`.
-  static const double ring = 300;
-
-  /// `ring_width`.
-  static const double ringWidth = 24;
+  /// `stone_wide`.
+  static const double stoneWide = 460;
 }
 
 /// Durations.
 abstract final class Motion {
   /// `answer`.
-  static const answer = Duration(milliseconds: 160);
+  static const answer = Duration(milliseconds: 120);
 
   /// `settle`.
-  static const settle = Duration(milliseconds: 420);
+  static const settle = Duration(milliseconds: 320);
 
   /// `reduced`.
   static const reduced = Duration(milliseconds: 0);

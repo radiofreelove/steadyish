@@ -1,153 +1,247 @@
 {
-  "version": 1,
-  "concept": "A spirit level whose bubble sits slightly off center. The dock is the vial, the active tab is the bubble, and the breathing ring is the same vial bent into a circle.",
+  "version": 2,
+  "concept": "A hospital garage that somebody finally labeled properly. Each part of the app is a level with its own paint, how long a thing takes is painted bigger than anything else, and everything you press has an edge a thumb can find.",
   "palettes": {
     "daylight": {
-      "mood": "An engineer's computation pad: pale green paper, faint grid, iron ink, and the yellow-green of the fluid in a spirit level.",
-      "canvas": "#E4E9DA",
-      "card": "#F4F7EE",
-      "inset": "#D8DFCB",
-      "dock": "#EDF1E4",
-      "text_primary": "#1C211A",
-      "text_secondary": "#3F473A",
-      "control_border": "#6A7560",
-      "hairline": "#BFC9AF",
-      "grid_line": "#D6DDC8",
-      "accent": "#8A3A14",
-      "accent_secondary": "#4A561B",
-      "cta_fill": "#29331E",
-      "cta_text": "#F4F7EE",
-      "vial": "#C6CF57",
-      "vial_edge": "#6C7720",
-      "vial_mark": "#1C211A",
-      "bubble": "#F4F7EE",
-      "status_open": "#3F5A17",
-      "status_waitlist": "#754B00",
-      "status_paused": "#8E2F22",
-      "status_verify": "#45484F",
-      "crisis_fill": "#7A2915",
-      "crisis_text": "#F8F1E8",
-      "stone_high": "#CBD3BC",
-      "stone_low": "#A9B499"
+      "mood": "Painted levels with the shutters up: sodium yellow, plum and brick on raw concrete.",
+      "zones": {
+        "house": {
+          "field": {"fill": "#E2D9DF", "low": "#D6CAD3", "text": "#22121B", "soft": "#513C48", "accent": "#7E2B12", "edge": "#7B6472"},
+          "slab": {"fill": "#F7F1F2", "lit": "#FFFDFB", "thick": "#A9969F", "text": "#22121B", "soft": "#54404B", "accent": "#8A2F13", "edge": "#826E7A"},
+          "well": {"fill": "#D9CCD5", "text": "#22121B", "soft": "#4E3945", "accent": "#7A2910", "edge": "#75606C"},
+          "block": {"fill": "#2A1A22", "lit": "#5C4350", "thick": "#0F070B", "text": "#F9E6D0", "soft": "#D9BFBC", "accent": "#FFC069", "edge": "#957A87"},
+          "key": {"fill": "#2A1A22", "text": "#F9E6D0", "lit": "#5C4350", "thick": "#0F070B"},
+          "quiet": {"fill": "#CDBCC8", "text": "#22121B", "lit": "#EFE5EA", "thick": "#6E5665"},
+          "sign": {"fill": "#FFC35A", "text": "#22121B", "lit": "#FFE3AE", "thick": "#9C6410"}
+        },
+        "lifelines": {
+          "field": {"fill": "#F2A51F", "low": "#EA9A16", "text": "#24130A", "soft": "#43230A", "accent": "#6A2300", "edge": "#754600"},
+          "slab": {"fill": "#FFEBC2", "lit": "#FFF9EA", "thick": "#B8751A", "text": "#24130A", "soft": "#5B3A15", "accent": "#8A3300", "edge": "#94662A"},
+          "well": {"fill": "#FAD287", "text": "#24130A", "soft": "#52330F", "accent": "#7D2D00", "edge": "#855817"},
+          "block": {"fill": "#2B1709", "lit": "#6B431C", "thick": "#0E0602", "text": "#FFE3AE", "soft": "#EBC184", "accent": "#FFB52E", "edge": "#A77B38"},
+          "key": {"fill": "#2B1709", "text": "#FFE3AE", "lit": "#6B431C", "thick": "#0E0602"},
+          "quiet": {"fill": "#FFD27C", "text": "#24130A", "lit": "#FFEBC0", "thick": "#774806"},
+          "sign": {"fill": "#FFB52E", "text": "#24130A", "lit": "#FFDD94", "thick": "#A8680A"}
+        },
+        "resets": {
+          "field": {"fill": "#54224C", "low": "#3B1636", "text": "#FFE9D2", "soft": "#EDCBCB", "accent": "#FFB887", "edge": "#C692B5"},
+          "slab": {"fill": "#F8D9B8", "lit": "#FFEFDC", "thick": "#B97F6C", "text": "#2B0F28", "soft": "#5F3450", "accent": "#8E2A3B", "edge": "#97606E"},
+          "well": {"fill": "#EFC39B", "text": "#2B0F28", "soft": "#582D48", "accent": "#82203A", "edge": "#8B5360"},
+          "block": {"fill": "#2B0F28", "lit": "#6C3C64", "thick": "#100310", "text": "#FFE0C0", "soft": "#E6B8B8", "accent": "#FFA469", "edge": "#A4748F"},
+          "key": {"fill": "#FFA469", "text": "#2B0F28", "lit": "#FFD0A6", "thick": "#98451D"},
+          "quiet": {"fill": "#F1C7A4", "text": "#2B0F28", "lit": "#FFE6CC", "thick": "#8F5450"},
+          "sign": {"fill": "#FFA469", "text": "#2B0F28", "lit": "#FFD0A6", "thick": "#9A4A20"}
+        },
+        "shield": {
+          "field": {"fill": "#962612", "low": "#79190B", "text": "#FFEDDC", "soft": "#FFDAC6", "accent": "#FFC48E", "edge": "#EDA389"},
+          "slab": {"fill": "#FFE3CB", "lit": "#FFF6EC", "thick": "#CF8D6E", "text": "#2E0E08", "soft": "#6A2E1E", "accent": "#96230F", "edge": "#A35F4A"},
+          "well": {"fill": "#FACBAD", "text": "#2E0E08", "soft": "#632818", "accent": "#8C1E0C", "edge": "#975340"},
+          "block": {"fill": "#2E0E08", "lit": "#78382A", "thick": "#130302", "text": "#FFE1CD", "soft": "#F1BDA6", "accent": "#FF8660", "edge": "#AE6B57"},
+          "key": {"fill": "#FF8059", "text": "#2E0E08", "lit": "#FFBFA2", "thick": "#93290F"},
+          "quiet": {"fill": "#FCCFB2", "text": "#2E0E08", "lit": "#FFEADB", "thick": "#A04D34"},
+          "sign": {"fill": "#FF8059", "text": "#2E0E08", "lit": "#FFBFA2", "thick": "#93290F"}
+        }
+      },
+      "dock": {"fill": "#2A1A22", "lit": "#6A4C58", "text": "#F9E6D0", "soft": "#D3B9B7", "accent": "#FFC069", "edge": "#957A87"},
+      "dock_key": {"fill": "#46303A", "text": "#F9E6D0", "lit": "#7D5E6B", "thick": "#110A0E"},
+      "help": {"fill": "#FFE9C9", "text": "#24110C", "lit": "#FFF9EE", "thick": "#93704A"},
+      "status": {
+        "open": {"fill": "#1E5130", "text": "#FFF0D2"},
+        "waitlist_or_seasonal": {"fill": "#6B4100", "text": "#FFF0D2"},
+        "paused": {"fill": "#7E1E12", "text": "#FFEBDC"},
+        "verify_on_site": {"fill": "#3E342C", "text": "#FBEBDC"}
+      },
+      "stone": {
+        "cold_rim": "#8C4C7E", "cold_core": "#481B43", "cold_wall": "#2A0A24",
+        "warm_rim": "#E06A3C", "warm_core": "#FFC78C", "warm_wall": "#983A1C", "warm_shade": "#5E1A10",
+        "shadow": "#1C0618", "light": "#FFF0DC"
+      }
     },
     "evening": {
-      "mood": "Parking level P3 after dark: aubergine carbon under one sodium lamp.",
-      "canvas": "#17151A",
-      "card": "#211E25",
-      "inset": "#2C2832",
-      "dock": "#1D1A21",
-      "text_primary": "#F2EDE4",
-      "text_secondary": "#CBC2C8",
-      "control_border": "#8E8494",
-      "hairline": "#3B3642",
-      "grid_line": "#1E1B22",
-      "accent": "#EBA877",
-      "accent_secondary": "#BFC98C",
-      "cta_fill": "#F2A65E",
-      "cta_text": "#1B1216",
-      "vial": "#F2A65E",
-      "vial_edge": "#A86A33",
-      "vial_mark": "#1B1216",
-      "bubble": "#FFF1DC",
-      "status_open": "#BFD08A",
-      "status_waitlist": "#F0C26A",
-      "status_paused": "#F29A86",
-      "status_verify": "#C9C6D2",
-      "crisis_fill": "#F0B9A2",
-      "crisis_text": "#24110C",
-      "stone_high": "#4A4453",
-      "stone_low": "#27232C"
+      "mood": "The same garage at 9:30 PM: one sodium lamp, paint that glows only where it is needed.",
+      "zones": {
+        "house": {
+          "field": {"fill": "#21171C", "low": "#161015", "text": "#F6E4D2", "soft": "#CFB8B7", "accent": "#FFC27A", "edge": "#927986"},
+          "slab": {"fill": "#35272E", "lit": "#5E4954", "thick": "#0D080B", "text": "#F6E4D2", "soft": "#D3BDBB", "accent": "#FFC27A", "edge": "#A78D9A"},
+          "well": {"fill": "#291D23", "text": "#F6E4D2", "soft": "#CFB8B7", "accent": "#FFC27A", "edge": "#9A808D"},
+          "block": {"fill": "#0F090C", "lit": "#3A2A32", "thick": "#050304", "text": "#F6E4D2", "soft": "#CDB5B4", "accent": "#FFC27A", "edge": "#8A727E"},
+          "key": {"fill": "#F6DCB6", "text": "#24110C", "lit": "#FFF6E6", "thick": "#8E6F49"},
+          "quiet": {"fill": "#57424D", "text": "#F9E9D8", "lit": "#B99CA9", "thick": "#120B0F"},
+          "sign": {"fill": "#FFC35A", "text": "#22121B", "lit": "#FFE3AE", "thick": "#8C5A10"}
+        },
+        "lifelines": {
+          "field": {"fill": "#2C1B08", "low": "#1C1105", "text": "#FFE7BE", "soft": "#DFBC87", "accent": "#FFB52E", "edge": "#A17C43"},
+          "slab": {"fill": "#452D11", "lit": "#7A5626", "thick": "#140B02", "text": "#FFE7BE", "soft": "#E6C693", "accent": "#FFB93A", "edge": "#B98F50"},
+          "well": {"fill": "#35220B", "text": "#FFE7BE", "soft": "#E2C08B", "accent": "#FFB52E", "edge": "#AB8346"},
+          "block": {"fill": "#120A03", "lit": "#4A3213", "thick": "#050200", "text": "#FFE7BE", "soft": "#DDB982", "accent": "#FFB52E", "edge": "#917040"},
+          "key": {"fill": "#FFB52E", "text": "#24130A", "lit": "#FFDD94", "thick": "#8A5407"},
+          "quiet": {"fill": "#67461B", "text": "#FFEBC8", "lit": "#CB9F5C", "thick": "#160C02"},
+          "sign": {"fill": "#FFB52E", "text": "#24130A", "lit": "#FFDD94", "thick": "#8A5407"}
+        },
+        "resets": {
+          "field": {"fill": "#28132B", "low": "#170A1A", "text": "#FFE3CB", "soft": "#DDB9C2", "accent": "#FFA469", "edge": "#9F7BA0"},
+          "slab": {"fill": "#40223F", "lit": "#744A72", "thick": "#110513", "text": "#FFE3CB", "soft": "#E2C0C6", "accent": "#FFAA73", "edge": "#B48DB1"},
+          "well": {"fill": "#311832", "text": "#FFE3CB", "soft": "#DEBAC2", "accent": "#FFA469", "edge": "#A983A8"},
+          "block": {"fill": "#120614", "lit": "#46284A", "thick": "#050106", "text": "#FFE3CB", "soft": "#D9B3BE", "accent": "#FFA469", "edge": "#94728F"},
+          "key": {"fill": "#FFA469", "text": "#2B0F28", "lit": "#FFD0A6", "thick": "#8F431C"},
+          "quiet": {"fill": "#5F3660", "text": "#FFE9D6", "lit": "#C894C2", "thick": "#150717"},
+          "sign": {"fill": "#FFA469", "text": "#2B0F28", "lit": "#FFD0A6", "thick": "#8F431C"}
+        },
+        "shield": {
+          "field": {"fill": "#34100A", "low": "#210805", "text": "#FFE2D0", "soft": "#E8B9A8", "accent": "#FF9A78", "edge": "#AF7565"},
+          "slab": {"fill": "#521E14", "lit": "#8A3F2E", "thick": "#170402", "text": "#FFE2D0", "soft": "#F0C5B4", "accent": "#FFA283", "edge": "#C98B7A"},
+          "well": {"fill": "#3F150D", "text": "#FFE2D0", "soft": "#EBBDAC", "accent": "#FF9A78", "edge": "#B97D6C"},
+          "block": {"fill": "#160504", "lit": "#55231A", "thick": "#070100", "text": "#FFE2D0", "soft": "#E5B2A0", "accent": "#FF8D68", "edge": "#9B6758"},
+          "key": {"fill": "#FF8059", "text": "#2E0E08", "lit": "#FFBFA2", "thick": "#8C2F14"},
+          "quiet": {"fill": "#773325", "text": "#FFE9DC", "lit": "#DD9180", "thick": "#1B0503"},
+          "sign": {"fill": "#FF8059", "text": "#2E0E08", "lit": "#FFBFA2", "thick": "#8C2F14"}
+        }
+      },
+      "dock": {"fill": "#120B10", "lit": "#4B3641", "text": "#F6E4D2", "soft": "#BFA7A8", "accent": "#FFC27A", "edge": "#8A727E"},
+      "dock_key": {"fill": "#2F212A", "text": "#F6E4D2", "lit": "#5D4652", "thick": "#050304"},
+      "help": {"fill": "#F6DCB6", "text": "#24110C", "lit": "#FFF3DF", "thick": "#7E6242"},
+      "status": {
+        "open": {"fill": "#A8D68A", "text": "#10240A"},
+        "waitlist_or_seasonal": {"fill": "#FFC964", "text": "#2B1900"},
+        "paused": {"fill": "#FF9F88", "text": "#330C05"},
+        "verify_on_site": {"fill": "#DCCDBD", "text": "#221910"}
+      },
+      "stone": {
+        "cold_rim": "#5A335C", "cold_core": "#2A1330", "cold_wall": "#1A0820",
+        "warm_rim": "#C4552C", "warm_core": "#FFBD7E", "warm_wall": "#7C2A14", "warm_shade": "#4A130A",
+        "shadow": "#07020A", "light": "#FFE9CF"
+      }
     },
     "daylight_high_contrast": {
-      "mood": "The same pad with the grid erased and the ink pressed harder.",
-      "canvas": "#F1F4E8",
-      "card": "#FBFCF7",
-      "inset": "#E5EADA",
-      "dock": "#F6F8F0",
-      "text_primary": "#0A0D08",
-      "text_secondary": "#22281E",
-      "control_border": "#39422F",
-      "hairline": "#7C8770",
-      "grid_line": "#F1F4E8",
-      "accent": "#6A2708",
-      "accent_secondary": "#343E0C",
-      "cta_fill": "#10160A",
-      "cta_text": "#FBFCF7",
-      "vial": "#C6CF57",
-      "vial_edge": "#3F470C",
-      "vial_mark": "#0A0D08",
-      "bubble": "#FBFCF7",
-      "status_open": "#2B400B",
-      "status_waitlist": "#553500",
-      "status_paused": "#6E1D13",
-      "status_verify": "#2C2E34",
-      "crisis_fill": "#5E1A0A",
-      "crisis_text": "#FDF6EE",
-      "stone_high": "#C3CCB2",
-      "stone_low": "#8D997B"
+      "mood": "Daylight with the paint pushed apart: paler slabs, blacker ink, and a line around every edge.",
+      "zones": {
+        "house": {
+          "field": {"fill": "#EFE8EC", "low": "#E8DFE5", "text": "#12070D", "soft": "#362430", "accent": "#5E1A05", "edge": "#58434F"},
+          "slab": {"fill": "#FDF9F8", "lit": "#FFFEFC", "thick": "#5F4A56", "text": "#12070D", "soft": "#3A2833", "accent": "#66200A", "edge": "#5F4A56"},
+          "well": {"fill": "#E4D9E0", "text": "#12070D", "soft": "#342230", "accent": "#581803", "edge": "#523D49"},
+          "block": {"fill": "#180C12", "lit": "#B79FAA", "thick": "#060204", "text": "#FFF3E3", "soft": "#F0DCD3", "accent": "#FFD08A", "edge": "#B79FAA"},
+          "key": {"fill": "#180C12", "text": "#FFF3E3", "lit": "#5C4350", "thick": "#060204"},
+          "quiet": {"fill": "#DCCDD7", "text": "#12070D", "lit": "#F7F0F3", "thick": "#4A3542"},
+          "sign": {"fill": "#FFCB6B", "text": "#12070D", "lit": "#FFEBC4", "thick": "#6E4303"}
+        },
+        "lifelines": {
+          "field": {"fill": "#FFBE4A", "low": "#FBB53C", "text": "#160A03", "soft": "#341A04", "accent": "#521900", "edge": "#5E3600"},
+          "slab": {"fill": "#FFF6E0", "lit": "#FFFDF6", "thick": "#7A4A08", "text": "#160A03", "soft": "#432708", "accent": "#672400", "edge": "#6E4712"},
+          "well": {"fill": "#FFE2A6", "text": "#160A03", "soft": "#3D2306", "accent": "#5C1F00", "edge": "#643F0C"},
+          "block": {"fill": "#1A0C03", "lit": "#C89A52", "thick": "#070200", "text": "#FFF1D4", "soft": "#F8DAA6", "accent": "#FFC654", "edge": "#C89A52"},
+          "key": {"fill": "#1A0C03", "text": "#FFF1D4", "lit": "#6B431C", "thick": "#070200"},
+          "quiet": {"fill": "#FFDE9A", "text": "#160A03", "lit": "#FFF3D8", "thick": "#6B3F04"},
+          "sign": {"fill": "#FFC654", "text": "#160A03", "lit": "#FFE9B8", "thick": "#6E4303"}
+        },
+        "resets": {
+          "field": {"fill": "#3A1234", "low": "#280A24", "text": "#FFF5E8", "soft": "#F8E0DC", "accent": "#FFD0A8", "edge": "#DDB3CF"},
+          "slab": {"fill": "#FDEBD6", "lit": "#FFFAF2", "thick": "#6C3B48", "text": "#1A0618", "soft": "#46203A", "accent": "#6E1429", "edge": "#73424F"},
+          "well": {"fill": "#F8D6B4", "text": "#1A0618", "soft": "#411B35", "accent": "#661026", "edge": "#693A47"},
+          "block": {"fill": "#1A0618", "lit": "#C79AB8", "thick": "#080107", "text": "#FFF0DE", "soft": "#F6D9D3", "accent": "#FFBC8C", "edge": "#C79AB8"},
+          "key": {"fill": "#FFB887", "text": "#1A0618", "lit": "#FFE2C8", "thick": "#6C2B0C"},
+          "quiet": {"fill": "#F8D8BA", "text": "#1A0618", "lit": "#FFF0DF", "thick": "#6B3734"},
+          "sign": {"fill": "#FFB887", "text": "#1A0618", "lit": "#FFE2C8", "thick": "#6C2B0C"}
+        },
+        "shield": {
+          "field": {"fill": "#7A1808", "low": "#641104", "text": "#FFF6EC", "soft": "#FFE6D8", "accent": "#FFDCB4", "edge": "#FFC4AC"},
+          "slab": {"fill": "#FFF0E2", "lit": "#FFFBF6", "thick": "#7C3520", "text": "#1C0603", "soft": "#4E1C0F", "accent": "#701303", "edge": "#7C4030"},
+          "well": {"fill": "#FEDCC6", "text": "#1C0603", "soft": "#48180C", "accent": "#681002", "edge": "#743828"},
+          "block": {"fill": "#1C0603", "lit": "#D08D79", "thick": "#080100", "text": "#FFF1E6", "soft": "#FBD8C8", "accent": "#FFA586", "edge": "#D08D79"},
+          "key": {"fill": "#FF9A78", "text": "#1C0603", "lit": "#FFD8C6", "thick": "#651704"},
+          "quiet": {"fill": "#FEDCC6", "text": "#1C0603", "lit": "#FFF3EB", "thick": "#77301A"},
+          "sign": {"fill": "#FF9A78", "text": "#1C0603", "lit": "#FFD8C6", "thick": "#651704"}
+        }
+      },
+      "dock": {"fill": "#180C12", "lit": "#B79FAA", "text": "#FFF3E3", "soft": "#F0DCD3", "accent": "#FFD08A", "edge": "#B79FAA"},
+      "dock_key": {"fill": "#33212A", "text": "#FFF3E3", "lit": "#B79FAA", "thick": "#060204"},
+      "help": {"fill": "#FFF1DB", "text": "#12070D", "lit": "#FFFCF5", "thick": "#C39A68"},
+      "status": {
+        "open": {"fill": "#0F3A1E", "text": "#FFF8E6"},
+        "waitlist_or_seasonal": {"fill": "#4C2C00", "text": "#FFF8E6"},
+        "paused": {"fill": "#5F0F06", "text": "#FFF4EA"},
+        "verify_on_site": {"fill": "#231B14", "text": "#FFF6EC"}
+      },
+      "stone": {
+        "cold_rim": "#8E4E80", "cold_core": "#31102D", "cold_wall": "#1C0518",
+        "warm_rim": "#F07D4C", "warm_core": "#FFDDB4", "warm_wall": "#7C2A10", "warm_shade": "#3E0E06",
+        "shadow": "#0E020C", "light": "#FFF8EE"
+      }
     },
     "evening_high_contrast": {
-      "mood": "The same garage with the lights up on the words and nothing else.",
-      "canvas": "#0B0A0D",
-      "card": "#141217",
-      "inset": "#1E1B22",
-      "dock": "#100E13",
-      "text_primary": "#FFFAF1",
-      "text_secondary": "#EAE3E8",
-      "control_border": "#C8BFCE",
-      "hairline": "#756C7C",
-      "grid_line": "#0B0A0D",
-      "accent": "#FFC79E",
-      "accent_secondary": "#DCE6AC",
-      "cta_fill": "#FFBE7D",
-      "cta_text": "#120A0D",
-      "vial": "#FFBE7D",
-      "vial_edge": "#D08D4E",
-      "vial_mark": "#120A0D",
-      "bubble": "#FFF6E6",
-      "status_open": "#D9EBA3",
-      "status_waitlist": "#FFDC93",
-      "status_paused": "#FFBDAE",
-      "status_verify": "#E6E3EE",
-      "crisis_fill": "#FFCDBA",
-      "crisis_text": "#1A0A06",
-      "stone_high": "#5A5364",
-      "stone_low": "#221E27"
+      "mood": "Lights out except the signs: near-black paint, bright words, and a line around every edge.",
+      "zones": {
+        "house": {
+          "field": {"fill": "#120C10", "low": "#0C080A", "text": "#FFF6EA", "soft": "#EBDAD4", "accent": "#FFD29A", "edge": "#B9A0AC"},
+          "slab": {"fill": "#21171C", "lit": "#C5ADB8", "thick": "#050304", "text": "#FFF6EA", "soft": "#EEDFD9", "accent": "#FFD29A", "edge": "#C5ADB8"},
+          "well": {"fill": "#191116", "text": "#FFF6EA", "soft": "#EBDAD4", "accent": "#FFD29A", "edge": "#BFA6B2"},
+          "block": {"fill": "#070406", "lit": "#B0979F", "thick": "#020101", "text": "#FFF6EA", "soft": "#E9D7D1", "accent": "#FFD29A", "edge": "#B0979F"},
+          "key": {"fill": "#FFEBCF", "text": "#12070D", "lit": "#FFFAF0", "thick": "#A8875C"},
+          "quiet": {"fill": "#3E2D36", "text": "#FFF6EA", "lit": "#D9C2CD", "thick": "#050304"},
+          "sign": {"fill": "#FFD075", "text": "#12070D", "lit": "#FFEDC8", "thick": "#A87418"}
+        },
+        "lifelines": {
+          "field": {"fill": "#170D03", "low": "#0F0801", "text": "#FFF4DC", "soft": "#F3D9AC", "accent": "#FFC654", "edge": "#C39A5C"},
+          "slab": {"fill": "#2A1A07", "lit": "#D2A968", "thick": "#060300", "text": "#FFF4DC", "soft": "#F6DFB8", "accent": "#FFCB62", "edge": "#D2A968"},
+          "well": {"fill": "#1F1304", "text": "#FFF4DC", "soft": "#F4DBB0", "accent": "#FFC654", "edge": "#CAA162"},
+          "block": {"fill": "#080401", "lit": "#BA9254", "thick": "#020100", "text": "#FFF4DC", "soft": "#F1D5A6", "accent": "#FFC654", "edge": "#BA9254"},
+          "key": {"fill": "#FFC654", "text": "#160A03", "lit": "#FFEBBD", "thick": "#A66A0E"},
+          "quiet": {"fill": "#4A3110", "text": "#FFF6E2", "lit": "#E9C181", "thick": "#080400"},
+          "sign": {"fill": "#FFC654", "text": "#160A03", "lit": "#FFEBBD", "thick": "#A66A0E"}
+        },
+        "resets": {
+          "field": {"fill": "#150817", "low": "#0D040F", "text": "#FFF2E4", "soft": "#F0D8DA", "accent": "#FFBC8C", "edge": "#C09CBE"},
+          "slab": {"fill": "#291229", "lit": "#CFA9CB", "thick": "#060107", "text": "#FFF2E4", "soft": "#F3DEDF", "accent": "#FFC296", "edge": "#CFA9CB"},
+          "well": {"fill": "#1D0C1F", "text": "#FFF2E4", "soft": "#F1DADC", "accent": "#FFBC8C", "edge": "#C7A3C5"},
+          "block": {"fill": "#080209", "lit": "#B692B2", "thick": "#020002", "text": "#FFF2E4", "soft": "#EED4D6", "accent": "#FFBC8C", "edge": "#B692B2"},
+          "key": {"fill": "#FFBC8C", "text": "#1A0618", "lit": "#FFE4CE", "thick": "#A85526"},
+          "quiet": {"fill": "#452148", "text": "#FFF4E9", "lit": "#E2B3DD", "thick": "#07020A"},
+          "sign": {"fill": "#FFBC8C", "text": "#1A0618", "lit": "#FFE4CE", "thick": "#A85526"}
+        },
+        "shield": {
+          "field": {"fill": "#1B0503", "low": "#120302", "text": "#FFF1E8", "soft": "#F8DACC", "accent": "#FFB196", "edge": "#D29A89"},
+          "slab": {"fill": "#330D07", "lit": "#E2AB9A", "thick": "#080100", "text": "#FFF1E8", "soft": "#FBE1D6", "accent": "#FFB9A0", "edge": "#E2AB9A"},
+          "well": {"fill": "#250805", "text": "#FFF1E8", "soft": "#F9DDD0", "accent": "#FFB196", "edge": "#DAA291"},
+          "block": {"fill": "#0A0201", "lit": "#C9917F", "thick": "#020000", "text": "#FFF1E8", "soft": "#F6D5C6", "accent": "#FFA98C", "edge": "#C9917F"},
+          "key": {"fill": "#FF9F80", "text": "#1C0603", "lit": "#FFDCCD", "thick": "#A84222"},
+          "quiet": {"fill": "#551D12", "text": "#FFF3EC", "lit": "#F2B2A1", "thick": "#090100"},
+          "sign": {"fill": "#FF9F80", "text": "#1C0603", "lit": "#FFDCCD", "thick": "#A84222"}
+        }
+      },
+      "dock": {"fill": "#070406", "lit": "#B0979F", "text": "#FFF6EA", "soft": "#E9D7D1", "accent": "#FFD29A", "edge": "#B0979F"},
+      "dock_key": {"fill": "#1E1419", "text": "#FFF6EA", "lit": "#B0979F", "thick": "#020101"},
+      "help": {"fill": "#FFEBCF", "text": "#12070D", "lit": "#FFFAF0", "thick": "#A8875C"},
+      "status": {
+        "open": {"fill": "#C2EFA6", "text": "#0A1A05"},
+        "waitlist_or_seasonal": {"fill": "#FFDB90", "text": "#1D1000"},
+        "paused": {"fill": "#FFBBA9", "text": "#240602"},
+        "verify_on_site": {"fill": "#F1E5D8", "text": "#140D07"}
+      },
+      "stone": {
+        "cold_rim": "#6E4270", "cold_core": "#1C0A21", "cold_wall": "#0E0312",
+        "warm_rim": "#E0693B", "warm_core": "#FFD2A4", "warm_wall": "#66200C", "warm_shade": "#2C0903",
+        "shadow": "#040006", "light": "#FFF4E6"
+      }
     }
   },
   "type": {
-    "display": {
-      "family": "Besley",
-      "postscript_name": "Besley-Regular",
-      "weight": 600,
-      "line_height_percent": 112,
-      "tracking_milli_em": -12
+    "faces": {
+      "display": {"family": "Anybody", "postscript_name": "Anybody-Regular", "weights": [600, 900], "letter_widths": [50, 150]},
+      "body": {"family": "Radio Canada", "postscript_name": "RadioCanada-Regular", "weights": [400, 700], "letter_widths": [75, 100]},
+      "mono": {"family": "Martian Mono", "postscript_name": "MartianMono-Regular", "weights": [400, 800], "letter_widths": [75, 75]}
     },
-    "body": {
-      "family": "Atkinson Hyperlegible Next",
-      "postscript_name": "AtkinsonHyperlegibleNext-Regular",
-      "weight": 400,
-      "strong_weight": 650,
-      "line_height_percent": 145,
-      "tracking_milli_em": 0
-    },
-    "mono": {
-      "family": "Atkinson Hyperlegible Mono",
-      "postscript_name": "AtkinsonHyperlegibleMono-Regular",
-      "weight": 500,
-      "line_height_percent": 130,
-      "tracking_milli_em": -10
-    },
-    "size_pt": {
-      "screen_title": 34,
-      "section_title": 27,
-      "card_title": 22,
-      "lead": 20,
-      "body": 17,
-      "control": 17,
-      "dock": 16,
-      "note": 15,
-      "status": 14
+    "styles": {
+      "section": {"face": "display", "size_pt": 30, "weight": 900, "letter_width": 100, "line_height_percent": 104, "stops_at_pt": 56},
+      "card": {"face": "display", "size_pt": 22, "weight": 850, "letter_width": 88, "line_height_percent": 104, "stops_at_pt": 56},
+      "moment": {"face": "display", "size_pt": 21, "weight": 850, "letter_width": 78, "line_height_percent": 105, "stops_at_pt": 56},
+      "label": {"face": "display", "size_pt": 16, "weight": 850, "letter_width": 95, "line_height_percent": 104, "stops_at_pt": 50},
+      "dock": {"face": "display", "size_pt": 14, "weight": 700, "letter_width": 90, "line_height_percent": 104, "stops_at_pt": 20},
+      "lead": {"face": "body", "size_pt": 19, "weight": 400, "letter_width": 100, "line_height_percent": 136},
+      "body": {"face": "body", "size_pt": 17, "weight": 400, "letter_width": 100, "line_height_percent": 142},
+      "strong": {"face": "body", "size_pt": 17, "weight": 650, "letter_width": 100, "line_height_percent": 136},
+      "control": {"face": "body", "size_pt": 17, "weight": 650, "letter_width": 100, "line_height_percent": 118},
+      "note": {"face": "body", "size_pt": 15, "weight": 400, "letter_width": 100, "line_height_percent": 138},
+      "status": {"face": "mono", "size_pt": 13, "weight": 600, "letter_width": 75, "line_height_percent": 125},
+      "stamp": {"face": "mono", "size_pt": 12, "weight": 500, "letter_width": 75, "line_height_percent": 130}
     }
   },
   "space_pt": {
@@ -155,33 +249,33 @@
     "tight": 8,
     "snug": 12,
     "base": 16,
-    "page": 20,
     "loose": 24,
-    "section": 36
+    "section": 34,
+    "page": 16,
+    "page_wide": 28
   },
   "radius_pt": {
-    "sheet_top": 4,
-    "sheet_bottom": 14,
-    "control": 14,
-    "pill": 26,
-    "dock": 34,
-    "panel": 28,
-    "stone": 66
+    "plate": 7,
+    "key": 14,
+    "slab": 16,
+    "panel": 20,
+    "dock": 26
   },
   "size": {
     "primary_control_pt": 52,
-    "dock_tab_pt": 56,
+    "dock_key_pt": 62,
+    "help_key_pt": 60,
     "utility_pt": 48,
     "min_gap_pt": 8,
-    "dock_height_pt": 68,
-    "grid_step_pt": 24,
-    "stone_pt": 204,
-    "ring_pt": 300,
-    "ring_width_pt": 24
+    "key_side_pt": 5,
+    "key_travel_pt": 4,
+    "numeral_plate_pt": 104,
+    "stone_pt": 318,
+    "stone_wide_pt": 460
   },
   "motion_ms": {
-    "answer": 160,
-    "settle": 420,
+    "answer": 120,
+    "settle": 320,
     "reduced": 0
   },
   "haptics": {
@@ -194,17 +288,11 @@
     "tap_percent": 40,
     "tap_sharpness_milli": 350
   },
-  "comfort_scale_milli": [
-    1000,
-    1200,
-    1400
-  ],
+  "comfort_scale_milli": [1000, 1200, 1400],
   "web": {
-    "page_max_px": 1180,
-    "measure_ch": 64,
-    "hero_min_px": 42,
-    "hero_max_px": 92,
-    "narrow_px": 560,
-    "wide_px": 900
+    "page_max_px": 1440,
+    "measure_ch": 62,
+    "narrow_px": 620,
+    "wide_px": 1000
   }
 }

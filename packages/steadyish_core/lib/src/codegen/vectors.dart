@@ -6,7 +6,9 @@ import '../crypto/ed25519.dart';
 import '../crypto/signed_edition.dart';
 import '../design/color.dart';
 import '../design/design_tokens.dart';
+import '../design/glyph.dart';
 import '../design/layout_rules.dart';
+import '../design/stone_shape.dart';
 import '../enums/wire_enums.dart';
 import '../haptics/haptic_pattern.dart';
 import '../haptics/haptic_score.dart';
@@ -508,7 +510,8 @@ Object? _haptics(DesignTokens tokens, Edition seed) {
       'phase': f.phase.wire,
       'breath': f.breath,
       'phase_progress_milli': f.phaseProgressMilli,
-      'turn_milli': f.turnMilli,
+      'fullness_milli': f.fullnessMilli,
+      'still_milli': f.stillMilli,
       'finished': f.finished,
     };
   }
@@ -657,23 +660,100 @@ Object? _scripts() {
   };
 }
 
+Iterable<Object?> _contrast(SteadyishPalette palette) sync* {
+  final colors = palette.colors;
+  for (final pair in palette.contrastPairs) {
+    final front = colors[pair.foreground]!;
+    final back = colors[pair.background]!;
+    yield {
+      'palette': palette.id.wire,
+      'foreground': pair.foreground,
+      'background': pair.background,
+      'foreground_color': front.hex,
+      'background_color': back.hex,
+      'ratio_centi': (front.contrastWith(back) * 100).floor(),
+      'minimum': pair.minimum,
+    };
+  }
+}
+
+int _centi(double value) => (value * 100).round();
+
+Object? _wordFit(
+  double room,
+  double normal,
+  double narrowest,
+  int normalWidth,
+  int narrowestWidth,
+) {
+  final fit = LayoutRules.fitWord(
+    roomPt: room,
+    normalPt: normal,
+    narrowestPt: narrowest,
+    normalWidth: normalWidth,
+    narrowestWidth: narrowestWidth,
+  );
+  return {
+    'room_pt': room.round(),
+    'normal_pt': normal.round(),
+    'narrowest_pt': narrowest.round(),
+    'normal_width': normalWidth,
+    'narrowest_width': narrowestWidth,
+    'letter_width': fit.letterWidth.round(),
+    'share_milli': (fit.share * 1000).round(),
+  };
+}
+
+Object? _lineFit(int room, int atHundred) {
+  final fit = LayoutRules.fitLine(
+    roomPt: room.toDouble(),
+    narrowestWidth: 50,
+    widestWidth: 150,
+    measure: (letterWidth) => atHundred * letterWidth / 100,
+  );
+  return {
+    'room_pt': room,
+    'length_at_100_pt': atHundred,
+    'letter_width': fit.letterWidth.round(),
+    'share_milli': (fit.share * 1000).round(),
+  };
+}
+
+Object? _stoneSize(int room, int height, int scale) {
+  final isBeside = LayoutRules.stoneIsBeside(
+    roomPt: room.toDouble(),
+    heightPt: height.toDouble(),
+    scaleMilli: scale,
+  );
+  return {
+    'room_pt': room,
+    'height_pt': height,
+    'scale_milli': scale,
+    'beside': isBeside,
+    'stone_centi_pt': _centi(
+      LayoutRules.stonePt(
+        roomPt: room.toDouble(),
+        heightPt: height.toDouble(),
+        isBeside: isBeside,
+      ),
+    ),
+  };
+}
+
+Object? _relief(int step, int fullness) {
+  final relief = StoneShape.relief(step, fullnessMilli: fullness);
+  return {
+    'step': step,
+    'fullness_milli': fullness,
+    'lift_milli': (relief.lift * 1000).round(),
+    'warmth_milli': (relief.warmth * 1000).round(),
+  };
+}
+
 Object? _design(DesignTokens tokens) => {
   'note': _note,
   'contrast': [
-    for (final palette in tokens.palettes.values)
-      for (final pair in palette.contrastPairs)
-        {
-          'palette': palette.id.wire,
-          'foreground_role': pair.foreground.wire,
-          'background_role': pair.background.wire,
-          'foreground': palette[pair.foreground].hex,
-          'background': palette[pair.background].hex,
-          'ratio_centi':
-              (palette[pair.foreground].contrastWith(palette[pair.background]) *
-                      100)
-                  .floor(),
-          'minimum': pair.minimum,
-        },
+    for (final palette in tokens.palettes.values) ..._contrast(palette),
   ],
   'blue_ceiling': [
     for (final hex in {
@@ -681,7 +761,7 @@ Object? _design(DesignTokens tokens) => {
       '#2A2440',
       '#808080',
       for (final palette in tokens.palettes.values)
-        for (final surface in ColorRole.surfaces) palette[surface].hex,
+        for (final color in palette.colors.values) color.hex,
     })
       {'color': hex, 'too_blue': SrgbColor.parse(hex).isHospitalBlue},
   ],
@@ -697,9 +777,198 @@ Object? _design(DesignTokens tokens) => {
           ),
         },
   ],
-  'layout': [
-    for (final width in [320, 339, 340, 393, 440, 659, 660, 744, 1032])
-      for (final scale in [850, 1000, 1500, 1501, 2000, 2001, 3100])
+  'type': [
+    for (final (basePt, stopsAtPt) in {
+      for (final style in tokens.type.styles.values)
+        (style.sizePt, style.stopsAtPt),
+    })
+      for (final scale in [850, 1000, 1500, 2100, 3100])
+        {
+          'base_pt': basePt,
+          'stops_at_pt': stopsAtPt,
+          'scale_milli': scale,
+          'size_centi_pt': _centi(
+            LayoutRules.typePt(
+              basePt: basePt,
+              scaleMilli: scale,
+              stopsAtPt: stopsAtPt,
+            ),
+          ),
+        },
+  ],
+  'window': [
+    for (final (width, height) in [
+      (320, 568),
+      (375, 667),
+      (393, 852),
+      (440, 956),
+      (479, 479),
+      (480, 479),
+      (480, 480),
+      (699, 900),
+      (700, 900),
+      (852, 393),
+      (1032, 1376),
+      (1376, 1032),
+    ])
+      {
+        'width_pt': width,
+        'height_pt': height,
+        'rail': LayoutRules.usesRail(widthPt: width, heightPt: height),
+        'painted_title_centi_pt': _centi(
+          LayoutRules.paintedTitlePt(widthPt: width, heightPt: height),
+        ),
+        'dock_key_centi_pt': _centi(LayoutRules.dockKeyWidthPt(widthPt: width)),
+      },
+  ],
+  'glyphs': [
+    for (final glyph in Glyph.values)
+      {
+        'name': glyph.name,
+        'steps': [for (final step in glyph.steps) step.command].join(),
+        'ends_at': [
+          for (final step in glyph.steps)
+            if (step.points.isNotEmpty) step.points.last,
+        ].map((at) => [at.$1, at.$2]).last,
+      },
+  ],
+  'margin': [
+    for (final width in [320, 393, 699, 700, 1272])
+      for (final scale in [1000, 2000, 2001, 3100])
+        {
+          'width_pt': width,
+          'scale_milli': scale,
+          'margin_pt': LayoutRules.marginPt(widthPt: width, scaleMilli: scale),
+        },
+  ],
+  'stone_size': [
+    for (final (room, height) in [
+      (296, 466),
+      (296, 300),
+      (361, 677),
+      (598, 372),
+      (608, 980),
+      (759, 1322),
+      (760, 1322),
+      (1180, 940),
+    ])
+      for (final scale in [1000, 1501]) _stoneSize(room, height, scale),
+  ],
+  'sheet_title': [
+    for (final (room, height) in [(361, 852), (296, 568), (524, 640)])
+      for (final scale in [850, 1000, 1200, 3100])
+        {
+          'room_pt': room,
+          'height_pt': height,
+          'scale_milli': scale,
+          'size_centi_pt': _centi(
+            LayoutRules.sheetTitlePt(
+              roomPt: room.toDouble(),
+              heightPt: height.toDouble(),
+              scaleMilli: scale,
+            ),
+          ),
+        },
+  ],
+  'stage_title': [
+    for (final (room, height) in [(361, 759), (296, 548), (632, 1000)])
+      for (final scale in [850, 1000, 1300, 3100])
+        {
+          'room_pt': room,
+          'height_pt': height,
+          'scale_milli': scale,
+          'size_centi_pt': _centi(
+            LayoutRules.stageTitlePt(
+              roomPt: room.toDouble(),
+              heightPt: height.toDouble(),
+              scaleMilli: scale,
+            ),
+          ),
+        },
+  ],
+  'pieces': [
+    for (final text in [
+      'disaster-movie brain',
+      'Call 888-793-9355',
+      'skills\u00A0· Not',
+      'one\n\ntwo -',
+    ])
+      {'text': text, 'pieces': LayoutRules.pieces(text)},
+  ],
+  'title_lines': [
+    for (final (words, room) in [
+      ([300], 200),
+      ([120, 120], 200),
+      ([120, 150], 200),
+      ([139, 35, 126, 181, 142, 150], 296),
+      ([139, 35, 126, 181, 142, 150], 524),
+      ([90, 40, 40, 90], 120),
+    ])
+      {
+        'words_pt': words,
+        'gap_pt': 10,
+        'room_pt': room,
+        'words_in_line': LayoutRules.titleLines(
+          wordsPt: [for (final word in words) word.toDouble()],
+          gapPt: 10,
+          roomPt: room.toDouble(),
+        ),
+      },
+  ],
+  'heading_width': [
+    for (final (normal, room, size, scale) in [
+      (100, 361, 30, 1000),
+      (78, 140, 21, 1000),
+      (100, 361, 54, 1800),
+      (88, 331, 40, 1800),
+      (100, 604, 56, 3100),
+      (100, 296, 56, 3100),
+    ])
+      {
+        'normal_width': normal,
+        'room_pt': room,
+        'size_pt': size,
+        'scale_milli': scale,
+        'letter_width': LayoutRules.headingWidth(
+          normalWidth: normal,
+          roomPt: room.toDouble(),
+          sizePt: size.toDouble(),
+          scaleMilli: scale,
+        ),
+      },
+  ],
+  'reading_width': [
+    for (final (room, size) in [
+      (361, 17),
+      (296, 24),
+      (296, 30),
+      (296, 40),
+      (296, 53),
+      (143, 13),
+    ])
+      {
+        'room_pt': room,
+        'size_pt': size,
+        'letter_width': LayoutRules.readingWidth(
+          roomPt: room.toDouble(),
+          sizePt: size.toDouble(),
+        ),
+      },
+  ],
+  'line_fit': [
+    // A line that is [atHundred] points long at 100 percent.
+    for (final (room, atHundred) in [
+      (400, 400),
+      (503, 400),
+      (900, 400),
+      (201, 400),
+      (100, 400),
+    ])
+      _lineFit(room, atHundred),
+  ],
+  'columns': [
+    for (final width in [288, 339, 340, 361, 598, 716, 720, 928, 1180])
+      for (final scale in [850, 1000, 1400, 1500, 1501, 3100])
         {
           'width_pt': width,
           'scale_milli': scale,
@@ -707,16 +976,51 @@ Object? _design(DesignTokens tokens) => {
             widthPt: width,
             scaleMilli: scale,
           ),
-          'utilities_in_flow': LayoutRules.utilitiesInFlow(scaleMilli: scale),
-          'one_bar': LayoutRules.oneBar(widthPt: width),
-          'headline_centi_pt':
-              (LayoutRules.headlinePt(basePt: 34, scaleMilli: scale) * 100)
-                  .round(),
-          'dock_label_centi_pt':
-              (LayoutRules.dockLabelPt(basePt: 16, scaleMilli: scale) * 100)
-                  .round(),
-          'dock_tab_centi_pt':
-              (LayoutRules.dockTabWidthPt(widthPt: width) * 100).round(),
+          'resets': LayoutRules.columns(
+            widthPt: width,
+            scaleMilli: scale,
+            cellPt: LayoutRules.resetCellPt,
+            atLeast: 2,
+            atMost: 4,
+          ),
+          'cards': LayoutRules.columns(
+            widthPt: width,
+            scaleMilli: scale,
+            cellPt: LayoutRules.cardCellPt,
+            atLeast: 1,
+            atMost: 3,
+          ),
+        },
+  ],
+  'word_fit': [
+    for (final (room, normal, narrowest, width, thinnest) in [
+      (300.0, 300.0, 200.0, 100, 50),
+      (299.0, 300.0, 200.0, 100, 50),
+      (250.0, 300.0, 200.0, 100, 50),
+      (200.0, 300.0, 200.0, 100, 50),
+      (160.0, 300.0, 200.0, 100, 50),
+      (160.0, 200.0, 200.0, 75, 75),
+    ])
+      _wordFit(room, normal, narrowest, width, thinnest),
+  ],
+  'stone_relief': [
+    for (var step = 0; step < StoneShape.steps; step++)
+      for (final fullness in [0, 143, 500, 857, 929, 1000])
+        _relief(step, fullness),
+  ],
+  'stone_outline': [
+    for (final side in ThumbSide.values)
+      for (final index in [0, 3, 7])
+        {
+          'thumb_side': side.name,
+          'step': index,
+          'points': [
+            for (final (x, y) in StoneShape.step(
+              index,
+              thumbSide: side,
+            ).outline(8))
+              [(x * 10000).round(), (y * 10000).round()],
+          ],
         },
   ],
   'palette_choice': [

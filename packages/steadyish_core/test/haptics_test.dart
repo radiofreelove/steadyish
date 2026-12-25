@@ -151,4 +151,64 @@ void main() {
       }
     });
   });
+
+  group('how full a breath is', () {
+    const sigh = HapticPattern(
+      cycles: 2,
+      inhaleMs: 2000,
+      topUpInhaleMs: 1000,
+      exhaleMs: 6000,
+      pauseMs: 1000,
+      intensityMilli: 550,
+    );
+    const plain = HapticPattern(
+      cycles: 2,
+      inhaleMs: 4000,
+      topUpInhaleMs: 0,
+      exhaleMs: 6000,
+      pauseMs: 0,
+      intensityMilli: 550,
+    );
+    int full(HapticPattern p, int ms) => PacerFrame.at(p, ms).fullnessMilli;
+
+    test('the first inhale leaves room for the second one', () {
+      expect(full(sigh, 0), 0);
+      expect(full(sigh, 2000), PacerFrame.firstInhaleMilli);
+      expect(full(sigh, 2999), greaterThan(990));
+      expect(full(sigh, 3000), 1000);
+      expect(full(sigh, 6000), 500);
+      expect(full(sigh, 9500), 0);
+    });
+
+    test('a breath without a second inhale fills all the way', () {
+      expect(full(plain, 2000), 500);
+      expect(full(plain, 3999), greaterThan(990));
+      expect(full(plain, 4000), 1000);
+    });
+
+    test('it starts and stops gently, and never jumps', () {
+      for (final pattern in [sigh, plain]) {
+        var before = 0;
+        for (var ms = 0; ms < pattern.cycleMs; ms += 20) {
+          final now = full(pattern, ms);
+          expect((now - before).abs(), lessThan(25), reason: '$ms');
+          before = now;
+        }
+      }
+      expect(full(sigh, 200), lessThan(PacerFrame.firstInhaleMilli ~/ 10));
+    });
+
+    test('Reduce Motion shows where each part of the breath ends', () {
+      int still(int ms) => PacerFrame.at(sigh, ms).stillMilli;
+      expect([0, 1999, 2000, 3000, 8999, 9500].map(still), [
+        PacerFrame.firstInhaleMilli,
+        PacerFrame.firstInhaleMilli,
+        1000,
+        0,
+        0,
+        0,
+      ]);
+      expect(PacerFrame.at(plain, 10).stillMilli, 1000);
+    });
+  });
 }

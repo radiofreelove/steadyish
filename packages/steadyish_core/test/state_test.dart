@@ -538,7 +538,6 @@ void main() {
       expect(at(9500).phase, HapticPhase.pause);
       expect(at(10000).breath, 2);
       expect(at(10000).phase, HapticPhase.inhale);
-      expect(at(15000).turnMilli, 500);
       expect(at(29999).finished, isFalse);
       expect(at(30000).finished, isTrue);
       expect(at(30000).breath, 3);

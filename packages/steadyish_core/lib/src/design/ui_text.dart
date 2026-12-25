@@ -52,6 +52,12 @@ enum UiText {
   /// Section of news cards.
   weeklyDrop("This week's drop"),
 
+  /// Name of a card in the week's deck, for screen readers.
+  cardOf('Card {} of {}'),
+
+  /// A card is read, for screen readers.
+  cardDone('done'),
+
   /// Marks a card read.
   markRead('Done with this one'),
 
@@ -85,6 +91,12 @@ enum UiText {
   /// Time to apply.
   minutesToApply('{} min to apply'),
 
+  /// Unit under a large number of minutes.
+  minutesUnit('MIN'),
+
+  /// Unit under a large number of seconds.
+  secondsUnit('SEC'),
+
   /// Unfolds the rest of a program.
   programDetails('What it is and who qualifies'),
 
@@ -109,13 +121,16 @@ enum UiText {
   /// The saved list is empty.
   savedEmpty('Nothing here yet. Tap Save on a program and it will wait here.'),
 
+  /// Small print above the Resets title.
+  noScore('Nothing here keeps score.'),
+
   /// Under the Resets title.
   resetsLead(
     'Pick the moment you are in. Each one takes one to three minutes.',
   ),
 
   /// Length of a reset.
-  seconds('{} sec'),
+  seconds('{} seconds'),
 
   /// Length in minutes.
   minutes('{} min'),
@@ -132,7 +147,10 @@ enum UiText {
   /// On the stone after the thumb lifts.
   paused('Paused'),
 
-  /// Starts the pacer without holding.
+  /// The key that starts the pacer.
+  startPacer('Start'),
+
+  /// What that key does, for screen readers.
   startHandsFree('Start without holding'),
 
   /// Pauses the pacer.
@@ -161,6 +179,9 @@ enum UiText {
 
   /// The pattern is over.
   pacerDone('Done. Steady-ish.'),
+
+  /// The four parts of a breath, for screen readers.
+  partsOfABreath('One breath'),
 
   /// Heading over the voice controls.
   spokenVersion('Spoken version'),
@@ -267,6 +288,9 @@ enum UiText {
   /// Copies a text.
   copyText('Copy text'),
 
+  /// The text is on the clipboard.
+  copied('Copied'),
+
   /// Opens the share sheet.
   shareText('Share'),
 
@@ -358,7 +382,7 @@ enum UiText {
 
   /// Credits the typefaces.
   fontCredit(
-    'Set in Besley and Atkinson Hyperlegible, both under the SIL Open Font License 1.1.',
+    'Set in Anybody, Radio Canada and Martian Mono, all under the SIL Open Font License 1.1.',
   ),
 
   /// Opens the repository.

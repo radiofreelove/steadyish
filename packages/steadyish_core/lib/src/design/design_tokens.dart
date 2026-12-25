@@ -1,3 +1,4 @@
+import '../enums/wire_enums.dart';
 import '../haptics/haptic_pattern.dart';
 import '../json/json_reader.dart';
 import 'color.dart';
@@ -5,10 +6,10 @@ import 'layout_rules.dart';
 
 /// The four palettes.
 enum PaletteId {
-  /// Computation-pad green.
+  /// Paint in the light.
   daylight('daylight', 'Daylight', isDark: false, isHighContrast: false),
 
-  /// Parking garage at night.
+  /// The same paint at half past nine in the evening.
   evening('evening', 'Evening', isDark: true, isHighContrast: false),
 
   /// Daylight with stronger contrast.
@@ -47,113 +48,339 @@ enum PaletteId {
   final bool isHighContrast;
 }
 
-/// What a color is for. Every palette fills every role.
-enum ColorRole {
-  /// Page background.
-  canvas('canvas'),
+/// The parts of the app. Each is painted its own color, like the levels of a
+/// parking garage.
+enum PaintZone {
+  /// Sheets, the website's plain pages, and anything outside the three tabs.
+  house('house'),
 
-  /// Sheets of paper on the page.
-  card('card'),
+  /// Practical programs.
+  lifelines('lifelines'),
 
-  /// Wells inside a card.
-  inset('inset'),
+  /// Brief resets.
+  resets('resets'),
 
-  /// The dock.
-  dock('dock'),
+  /// Boundary texts, today's list and off-topic prompts.
+  shield('shield');
 
-  /// Main text.
-  textPrimary('text_primary'),
-
-  /// Quieter text.
-  textSecondary('text_secondary'),
-
-  /// Edges of controls.
-  controlBorder('control_border'),
-
-  /// Rules inside a card. Decorative.
-  hairline('hairline'),
-
-  /// The printed grid. Decorative, and gone in high contrast.
-  gridLine('grid_line'),
-
-  /// Links and "The catch".
-  accent('accent'),
-
-  /// Second accent, for permission and done marks.
-  accentSecondary('accent_secondary'),
-
-  /// Main button.
-  ctaFill('cta_fill'),
-
-  /// Text on the main button.
-  ctaText('cta_text'),
-
-  /// Fluid in the level.
-  vial('vial'),
-
-  /// Edge of the fluid.
-  vialEdge('vial_edge'),
-
-  /// Marks and text on the fluid.
-  vialMark('vial_mark'),
-
-  /// The bubble.
-  bubble('bubble'),
-
-  /// Open.
-  statusOpen('status_open'),
-
-  /// Waitlist or seasonal.
-  statusWaitlist('status_waitlist'),
-
-  /// Paused.
-  statusPaused('status_paused'),
-
-  /// Check the site.
-  statusVerify('status_verify'),
-
-  /// Crisis button.
-  crisisFill('crisis_fill'),
-
-  /// Text on the crisis button.
-  crisisText('crisis_text'),
-
-  /// Lit side of the stone.
-  stoneHigh('stone_high'),
-
-  /// Shaded side of the stone.
-  stoneLow('stone_low');
-
-  const ColorRole(this.wire);
+  const PaintZone(this.wire);
 
   /// Key in the tokens file.
   final String wire;
+}
 
-  /// The backgrounds that text and controls sit on.
-  static const surfaces = [canvas, card, inset, dock];
+/// The surfaces every zone has.
+enum SurfaceRole {
+  /// The painted wall. The page itself.
+  field('field'),
+
+  /// A raised card.
+  slab('slab'),
+
+  /// A place cut into a card.
+  well('well'),
+
+  /// A plate in the opposite tone: numerals, the weekly deck, today's slate.
+  block('block');
+
+  const SurfaceRole(this.wire);
+
+  /// Key in the tokens file.
+  final String wire;
+}
+
+/// A surface, and the only colors that may be used on it.
+///
+/// Every surface brings its own ink, so readable text is a property of the
+/// surface and not something each screen has to remember.
+final class SurfacePaint {
+  SurfacePaint._(JsonReader r)
+    : fill = _color(r, 'fill'),
+      low = _color(r, 'low', orElse: 'fill'),
+      lit = _color(r, 'lit', orElse: 'fill'),
+      thick = _color(r, 'thick', orElse: 'fill'),
+      text = _color(r, 'text'),
+      soft = _color(r, 'soft'),
+      accent = _color(r, 'accent'),
+      edge = _color(r, 'edge') {
+    _refuseStrays(r, names.toSet());
+  }
+
+  /// The colors in order.
+  static const names = [
+    'fill',
+    'low',
+    'lit',
+    'thick',
+    'text',
+    'soft',
+    'accent',
+    'edge',
+  ];
+
+  /// The surface.
+  final SrgbColor fill;
+
+  /// Where the light falls off. The same as [fill] on a small surface.
+  final SrgbColor low;
+
+  /// The top edge that catches the light. The same as [fill] when flat.
+  final SrgbColor lit;
+
+  /// The side below a raised surface. The same as [fill] when flat.
+  final SrgbColor thick;
+
+  /// Main text.
+  final SrgbColor text;
+
+  /// Quieter text.
+  final SrgbColor soft;
+
+  /// Links, labels and numerals.
+  final SrgbColor accent;
+
+  /// Outlines of fields, switches and marks.
+  final SrgbColor edge;
+
+  /// The colors by name.
+  Map<String, SrgbColor> get colors => {
+    'fill': fill,
+    'low': low,
+    'lit': lit,
+    'thick': thick,
+    'text': text,
+    'soft': soft,
+    'accent': accent,
+    'edge': edge,
+  };
+}
+
+/// Anything you press. It stands on its surface and goes down under a thumb.
+final class KeyPaint {
+  KeyPaint._(JsonReader r)
+    : fill = _color(r, 'fill'),
+      text = _color(r, 'text'),
+      lit = _color(r, 'lit'),
+      thick = _color(r, 'thick') {
+    _refuseStrays(r, names.toSet());
+  }
+
+  /// The colors in order.
+  static const names = ['fill', 'text', 'lit', 'thick'];
+
+  /// Top of the key.
+  final SrgbColor fill;
+
+  /// Words and icons on it.
+  final SrgbColor text;
+
+  /// The edge that catches the light.
+  final SrgbColor lit;
+
+  /// The side you can feel for.
+  final SrgbColor thick;
+
+  /// The colors by name.
+  Map<String, SrgbColor> get colors => {
+    'fill': fill,
+    'text': text,
+    'lit': lit,
+    'thick': thick,
+  };
+}
+
+/// A small sign with an icon and a word on it.
+final class PlatePaint {
+  PlatePaint._(JsonReader r)
+    : fill = _color(r, 'fill'),
+      text = _color(r, 'text') {
+    _refuseStrays(r, names.toSet());
+  }
+
+  /// The colors in order.
+  static const names = ['fill', 'text'];
+
+  /// The sign.
+  final SrgbColor fill;
+
+  /// What is on it.
+  final SrgbColor text;
+
+  /// The colors by name.
+  Map<String, SrgbColor> get colors => {'fill': fill, 'text': text};
+}
+
+/// The colors of one zone.
+final class ZonePaint {
+  ZonePaint._(JsonReader r)
+    : field = SurfacePaint._(r.object('field')),
+      slab = SurfacePaint._(r.object('slab')),
+      well = SurfacePaint._(r.object('well')),
+      block = SurfacePaint._(r.object('block')),
+      key = KeyPaint._(r.object('key')),
+      quiet = KeyPaint._(r.object('quiet')),
+      sign = KeyPaint._(r.object('sign')) {
+    _refuseStrays(r, {
+      for (final role in SurfaceRole.values) role.wire,
+      ...keyNames,
+    });
+  }
+
+  /// The three kinds of key.
+  static const keyNames = ['key', 'quiet', 'sign'];
+
+  /// The painted wall.
+  final SurfacePaint field;
+
+  /// A raised card.
+  final SurfacePaint slab;
+
+  /// A place cut into a card.
+  final SurfacePaint well;
+
+  /// A plate in the opposite tone.
+  final SurfacePaint block;
+
+  /// The main thing to press. Not for use on [block].
+  final KeyPaint key;
+
+  /// Any other thing to press.
+  final KeyPaint quiet;
+
+  /// The main thing to press on [block], and the lit tab on the handle.
+  final KeyPaint sign;
+
+  /// The surface for [role].
+  SurfacePaint operator [](SurfaceRole role) => switch (role) {
+    SurfaceRole.field => field,
+    SurfaceRole.slab => slab,
+    SurfaceRole.well => well,
+    SurfaceRole.block => block,
+  };
+
+  /// The keys by name.
+  Map<String, KeyPaint> get keys => {'key': key, 'quiet': quiet, 'sign': sign};
+
+  /// Whether the wall is dark, so that a clock drawn over it has to be light.
+  bool get isDark =>
+      field.fill.relativeLuminance < field.text.relativeLuminance;
+}
+
+/// What the Pocket Stone is made of. Cold steps lie low, warm steps stand up.
+final class StonePaint {
+  StonePaint._(JsonReader r)
+    : coldRim = _color(r, 'cold_rim'),
+      coldCore = _color(r, 'cold_core'),
+      coldWall = _color(r, 'cold_wall'),
+      warmRim = _color(r, 'warm_rim'),
+      warmCore = _color(r, 'warm_core'),
+      warmWall = _color(r, 'warm_wall'),
+      warmShade = _color(r, 'warm_shade'),
+      shadow = _color(r, 'shadow'),
+      light = _color(r, 'light') {
+    _refuseStrays(r, names.toSet());
+  }
+
+  /// The colors in order.
+  static const names = [
+    'cold_rim',
+    'cold_core',
+    'cold_wall',
+    'warm_rim',
+    'warm_core',
+    'warm_wall',
+    'warm_shade',
+    'shadow',
+    'light',
+  ];
+
+  /// Outermost step, cold.
+  final SrgbColor coldRim;
+
+  /// Innermost step, cold.
+  final SrgbColor coldCore;
+
+  /// Side of a cold step.
+  final SrgbColor coldWall;
+
+  /// Outermost step, warm.
+  final SrgbColor warmRim;
+
+  /// Innermost step, warm.
+  final SrgbColor warmCore;
+
+  /// Side of a warm step.
+  final SrgbColor warmWall;
+
+  /// Shadow a warm step throws.
+  final SrgbColor warmShade;
+
+  /// Every other shadow.
+  final SrgbColor shadow;
+
+  /// The one lamp, from the upper left.
+  final SrgbColor light;
+
+  /// The colors by name, in the order of [names].
+  Map<String, SrgbColor> get colors => {
+    'coldRim': coldRim,
+    'coldCore': coldCore,
+    'coldWall': coldWall,
+    'warmRim': warmRim,
+    'warmCore': warmCore,
+    'warmWall': warmWall,
+    'warmShade': warmShade,
+    'shadow': shadow,
+    'light': light,
+  };
+}
+
+SrgbColor _color(JsonReader r, String key, {String? orElse}) {
+  final from = orElse != null && !r.keys.contains(key) ? orElse : key;
+  try {
+    return SrgbColor.parse(r.string(from, maxLength: 9));
+  } on FormatException {
+    throw r.error(from, 'expected #RRGGBB');
+  }
+}
+
+void _refuseStrays(JsonReader r, Set<String> known) {
+  for (final key in r.keys) {
+    if (!known.contains(key)) throw r.error(key, 'is not a color role');
+  }
 }
 
 /// One complete set of colors.
 final class SteadyishPalette {
-  SteadyishPalette._(this.id, this.mood, this._colors);
-
-  factory SteadyishPalette._read(JsonReader palettes, PaletteId id) {
-    final r = palettes.object(id.wire);
-    final known = {'mood', for (final role in ColorRole.values) role.wire};
-    for (final key in r.keys) {
-      if (!known.contains(key)) throw r.error(key, 'is not a color role');
-    }
-    return SteadyishPalette._(id, r.string('mood', maxLength: 200), {
-      for (final role in ColorRole.values) role: _color(r, role.wire),
+  SteadyishPalette._(this.id, JsonReader r)
+    : mood = r.string('mood', maxLength: 200),
+      zones = {
+        for (final zone in PaintZone.values)
+          zone: ZonePaint._(r.object('zones').object(zone.wire)),
+      },
+      dock = SurfacePaint._(r.object('dock')),
+      dockKey = KeyPaint._(r.object('dock_key')),
+      help = KeyPaint._(r.object('help')),
+      status = {
+        for (final status in LiveStatus.values)
+          status: PlatePaint._(r.object('status').object(status.wire)),
+      },
+      stone = StonePaint._(r.object('stone')) {
+    _refuseStrays(r, const {
+      'mood',
+      'zones',
+      'dock',
+      'dock_key',
+      'help',
+      'status',
+      'stone',
     });
-  }
-
-  static SrgbColor _color(JsonReader r, String key) {
-    try {
-      return SrgbColor.parse(r.string(key, maxLength: 7));
-    } on FormatException {
-      throw r.error(key, 'expected #RRGGBB');
-    }
+    _refuseStrays(r.object('zones'), {
+      for (final zone in PaintZone.values) zone.wire,
+    });
+    _refuseStrays(r.object('status'), {
+      for (final status in LiveStatus.values) status.wire,
+    });
   }
 
   /// Which palette this is.
@@ -162,10 +389,47 @@ final class SteadyishPalette {
   /// One line about where it comes from.
   final String mood;
 
-  final Map<ColorRole, SrgbColor> _colors;
+  /// The four painted parts of the app.
+  final Map<PaintZone, ZonePaint> zones;
 
-  /// The color for [role].
-  SrgbColor operator [](ColorRole role) => _colors[role]!;
+  /// The handle that holds the keys.
+  final SurfacePaint dock;
+
+  /// A key on the handle.
+  final KeyPaint dockKey;
+
+  /// The 988 key. It looks the same everywhere.
+  final KeyPaint help;
+
+  /// The four status signs.
+  final Map<LiveStatus, PlatePaint> status;
+
+  /// The Pocket Stone.
+  final StonePaint stone;
+
+  /// Every color by its path, as in `lifelines.slab.text`. The generated code
+  /// of the apps uses the same names.
+  Map<String, SrgbColor> get colors => {
+    for (final MapEntry(key: zone, value: paint) in zones.entries) ...{
+      for (final role in SurfaceRole.values)
+        for (final MapEntry(:key, :value) in paint[role].colors.entries)
+          '${zone.name}.${role.name}.$key': value,
+      for (final MapEntry(key: name, value: button) in paint.keys.entries)
+        for (final MapEntry(:key, :value) in button.colors.entries)
+          '${zone.name}.$name.$key': value,
+    },
+    for (final MapEntry(:key, :value) in dock.colors.entries)
+      'dock.$key': value,
+    for (final MapEntry(:key, :value) in dockKey.colors.entries)
+      'dockKey.$key': value,
+    for (final MapEntry(:key, :value) in help.colors.entries)
+      'help.$key': value,
+    for (final MapEntry(key: sign, value: plate) in status.entries)
+      for (final MapEntry(:key, :value) in plate.colors.entries)
+        'status.${sign.name}.$key': value,
+    for (final MapEntry(:key, :value) in stone.colors.entries)
+      'stone.$key': value,
+  };
 
   /// Pairs that must be readable, with the lowest ratio each may have.
   ///
@@ -173,127 +437,258 @@ final class SteadyishPalette {
   /// checks the colors it really compiled.
   Iterable<ContrastPair> get contrastPairs sync* {
     final strict = id.isHighContrast;
-    for (final surface in ColorRole.surfaces) {
-      yield ContrastPair(ColorRole.textPrimary, surface, 7);
-      yield ContrastPair(ColorRole.textSecondary, surface, strict ? 7 : 6);
-      yield ContrastPair(ColorRole.controlBorder, surface, 3);
-      for (final role in const [
-        ColorRole.accent,
-        ColorRole.accentSecondary,
-        ColorRole.statusOpen,
-        ColorRole.statusWaitlist,
-        ColorRole.statusPaused,
-        ColorRole.statusVerify,
-      ]) {
-        yield ContrastPair(role, surface, strict ? 7 : 4.5);
-      }
-      yield ContrastPair(ColorRole.vialEdge, surface, 3);
-      yield ContrastPair(ColorRole.ctaFill, surface, 3);
-      yield ContrastPair(ColorRole.crisisFill, surface, 3);
+
+    Iterable<ContrastPair> inkOn(String at, String ground) sync* {
+      yield ContrastPair('$at.text', ground, 7);
+      yield ContrastPair('$at.soft', ground, strict ? 7 : 6);
+      yield ContrastPair('$at.accent', ground, strict ? 7 : 4.5);
+      yield ContrastPair('$at.edge', ground, strict ? 4.5 : 3);
     }
-    yield const ContrastPair(ColorRole.ctaText, ColorRole.ctaFill, 7);
-    yield const ContrastPair(ColorRole.crisisText, ColorRole.crisisFill, 7);
-    yield const ContrastPair(ColorRole.vialMark, ColorRole.vial, 7);
+
+    Iterable<ContrastPair> ink(String at, SurfacePaint surface) sync* {
+      yield* inkOn(at, '$at.fill');
+      if (surface.low != surface.fill) yield* inkOn(at, '$at.low');
+    }
+
+    // A key has to be found before it can be read. Its top, its lit edge or
+    // its side has to stand out from every surface it is used on.
+    Iterable<ContrastPair> button(
+      String at,
+      KeyPaint key,
+      Map<String, SrgbColor> grounds,
+    ) sync* {
+      yield ContrastPair('$at.text', '$at.fill', 7);
+      for (final MapEntry(key: ground, value: color) in grounds.entries) {
+        final clearest = ['fill', 'lit', 'thick'].reduce(
+          (a, b) =>
+              key.colors[a]!.contrastWith(color) >=
+                  key.colors[b]!.contrastWith(color)
+              ? a
+              : b,
+        );
+        yield ContrastPair('$at.$clearest', ground, 3);
+      }
+    }
+
+    for (final MapEntry(key: zone, value: paint) in zones.entries) {
+      final at = zone.name;
+      for (final role in SurfaceRole.values) {
+        yield* ink('$at.${role.name}', paint[role]);
+      }
+      // The slot for what stays undone has stripes of slab and well.
+      yield* inkOn('$at.slab', '$at.well.fill');
+      // A bay cut into a block is as dark as the side of the block.
+      yield* inkOn('$at.block', '$at.block.thick');
+      final open = {
+        '$at.field.fill': paint.field.fill,
+        '$at.field.low': paint.field.low,
+        '$at.slab.fill': paint.slab.fill,
+        '$at.well.fill': paint.well.fill,
+      };
+      final onBlock = {'$at.block.fill': paint.block.fill};
+      yield* button('$at.key', paint.key, open);
+      yield* button('$at.quiet', paint.quiet, {...open, ...onBlock});
+      yield* button('$at.sign', paint.sign, {
+        ...onBlock,
+        'dock.fill': dock.fill,
+      });
+    }
+    yield* ink('dock', dock);
+    yield* button('dockKey', dockKey, const {});
+    yield* button('help', help, {'dock.fill': dock.fill});
+    for (final sign in status.keys) {
+      final at = 'status.${sign.name}';
+      yield ContrastPair('$at.text', '$at.fill', 7);
+      for (final zone in const [PaintZone.house, PaintZone.lifelines]) {
+        yield ContrastPair('$at.fill', '${zone.name}.slab.fill', 3);
+      }
+    }
+    // A breath is a change from cold to warm that anyone can see.
+    yield const ContrastPair('stone.warmCore', 'stone.coldCore', 3);
+    yield const ContrastPair('stone.light', 'resets.field.fill', 3);
   }
 
   /// Everything wrong with this palette, or an empty list.
-  List<String> problems() => [
-    for (final role in ColorRole.values)
-      if (this[role].hex == '#FFFFFF' || this[role].hex == '#000000')
-        '${id.wire}: ${role.wire} is ${this[role].hex == '#FFFFFF' ? 'pure white' : 'pure black'}',
-    for (final surface in ColorRole.surfaces)
-      if (this[surface].isHospitalBlue)
-        '${id.wire}: ${surface.wire} is hospital blue',
-    for (final pair in contrastPairs)
-      if (this[pair.foreground].contrastWith(this[pair.background]) <
-          pair.minimum)
-        '${id.wire}: ${pair.foreground.wire} on ${pair.background.wire} is '
-            '${this[pair.foreground].contrastWith(this[pair.background]).toStringAsFixed(2)}, '
-            'needs ${pair.minimum}',
-  ];
+  List<String> problems() {
+    final colors = this.colors;
+    return [
+      for (final MapEntry(key: at, value: color) in colors.entries) ...[
+        if (color.hex == '#FFFFFF') '${id.wire}: $at is pure white',
+        if (color.hex == '#000000') '${id.wire}: $at is pure black',
+        if (color.isHospitalBlue) '${id.wire}: $at is hospital blue',
+      ],
+      for (final pair in contrastPairs)
+        if (colors[pair.foreground]!.contrastWith(colors[pair.background]!)
+            case final ratio when ratio < pair.minimum)
+          '${id.wire}: ${pair.foreground} on ${pair.background} is '
+              '${ratio.toStringAsFixed(2)}, needs ${pair.minimum}',
+    ];
+  }
 }
 
-/// Two roles that meet on screen and the contrast they need.
+/// Two colors that meet on screen and the contrast they need.
 final class ContrastPair {
   /// Creates a pair.
   const ContrastPair(this.foreground, this.background, this.minimum);
 
-  /// Text, icon or edge.
-  final ColorRole foreground;
+  /// Text, icon or edge, by its path.
+  final String foreground;
 
-  /// What it sits on.
-  final ColorRole background;
+  /// What it sits on, by its path.
+  final String background;
 
   /// Lowest allowed ratio.
   final double minimum;
 }
 
-/// One typeface and how it is set.
+/// One typeface and how far its axes reach.
 final class TypeFace {
   /// Creates a typeface token.
   const TypeFace({
     required this.family,
     required this.postscriptName,
-    required this.weight,
-    required this.strongWeight,
-    required this.lineHeightPercent,
-    required this.trackingMilliEm,
+    required this.minWeight,
+    required this.maxWeight,
+    required this.minLetterWidth,
+    required this.maxLetterWidth,
   });
 
   factory TypeFace._read(JsonReader r) {
-    final weight = r.integer('weight', min: 400, max: 800);
+    final weights = r.integers('weights', min: 100, max: 900);
+    final widths = r.integers('letter_widths', min: 50, max: 200);
+    if (weights.length != 2) throw r.error('weights', 'expected two numbers');
+    if (widths.length != 2) {
+      throw r.error('letter_widths', 'expected two numbers');
+    }
     return TypeFace(
       family: r.string('family', maxLength: 60),
       postscriptName: r.string('postscript_name', maxLength: 60),
-      weight: weight,
-      strongWeight: r.keys.contains('strong_weight')
-          ? r.integer('strong_weight', min: weight, max: 800)
-          : weight,
-      lineHeightPercent: r.integer('line_height_percent', min: 100, max: 200),
-      trackingMilliEm: r.integer('tracking_milli_em', min: -50, max: 50),
+      minWeight: weights.first,
+      maxWeight: weights.last,
+      minLetterWidth: widths.first,
+      maxLetterWidth: widths.last,
     );
   }
 
   /// Family name.
   final String family;
 
+  /// Name of its files, without the ending.
+  String get fileStem => family.replaceAll(' ', '');
+
   /// Name iOS loads it by.
   final String postscriptName;
 
-  /// Normal weight.
+  /// Lightest weight in the file.
+  final int minWeight;
+
+  /// Heaviest weight in the file.
+  final int maxWeight;
+
+  /// Narrowest letters, in percent.
+  final int minLetterWidth;
+
+  /// Widest letters, in percent.
+  final int maxLetterWidth;
+}
+
+/// One way to set text.
+final class TypeStyle {
+  /// Creates a style.
+  const TypeStyle({
+    required this.name,
+    required this.face,
+    required this.sizePt,
+    required this.weight,
+    required this.letterWidth,
+    required this.lineHeightPercent,
+    required this.stopsAtPt,
+  });
+
+  factory TypeStyle._read(JsonReader styles, String name) {
+    final r = styles.object(name);
+    return TypeStyle(
+      name: name,
+      face: r.string('face', maxLength: 10),
+      sizePt: r.integer('size_pt', min: 12, max: 60),
+      weight: r.integer('weight', min: 100, max: 900),
+      letterWidth: r.integer('letter_width', min: 50, max: 200),
+      lineHeightPercent: r.integer('line_height_percent', min: 100, max: 200),
+      stopsAtPt: r.keys.contains('stops_at_pt')
+          ? r.integer('stops_at_pt', min: 12, max: 100)
+          : null,
+    );
+  }
+
+  /// Name in the tokens file.
+  final String name;
+
+  /// `display`, `body` or `mono`.
+  final String face;
+
+  /// Size at the standard text size.
+  final int sizePt;
+
+  /// Weight.
   final int weight;
 
-  /// Weight for emphasis.
-  final int strongWeight;
+  /// Letter width in percent, before anything has to be fitted.
+  final int letterWidth;
 
   /// Line height as a share of the size.
   final int lineHeightPercent;
 
-  /// Letter spacing in thousandths of the size.
-  final int trackingMilliEm;
+  /// Size where it stops growing, or null when it follows the reader all the
+  /// way.
+  final int? stopsAtPt;
 }
 
-/// Typefaces and sizes.
+/// Typefaces and styles.
 final class TypeTokens {
-  /// Creates type tokens.
-  const TypeTokens({
-    required this.display,
-    required this.body,
-    required this.mono,
-    required this.sizes,
-  });
+  TypeTokens._(JsonReader r)
+    : faces = {
+        for (final role in const ['display', 'body', 'mono'])
+          role: TypeFace._read(r.object('faces').object(role)),
+      },
+      styles = {
+        for (final name in r.object('styles').keys)
+          name: TypeStyle._read(r.object('styles'), name),
+      } {
+    for (final style in styles.values) {
+      if (!faces.containsKey(style.face)) {
+        throw r.error('styles.${style.name}', 'names an unknown face');
+      }
+    }
+  }
 
-  /// Headlines.
-  final TypeFace display;
+  /// The three typefaces by role.
+  final Map<String, TypeFace> faces;
 
-  /// Everything people read.
-  final TypeFace body;
+  /// The styles by name.
+  final Map<String, TypeStyle> styles;
 
-  /// Statuses, durations and minutes.
-  final TypeFace mono;
-
-  /// Sizes in points by role.
-  final Map<String, int> sizes;
+  /// Everything a style asks for that its typeface or the reader cannot give.
+  Iterable<String> problems() sync* {
+    for (final style in styles.values) {
+      final face = faces[style.face]!;
+      final at = 'type.styles.${style.name}';
+      if (style.weight < face.minWeight || style.weight > face.maxWeight) {
+        yield '$at: ${face.family} has no weight ${style.weight}';
+      }
+      if (style.letterWidth < face.minLetterWidth ||
+          style.letterWidth > face.maxLetterWidth) {
+        yield '$at: ${face.family} has no letter width ${style.letterWidth}';
+      }
+      final stop = style.stopsAtPt;
+      if (style.face == 'display') {
+        if (stop == null || stop > LayoutRules.headlineCapPt) {
+          yield '$at must stop growing at ${LayoutRules.headlineCapPt} or below';
+        }
+      } else if (stop != null) {
+        yield '$at must grow with the reader all the way';
+      }
+    }
+  }
 }
 
 /// Sizes that touch depends on.
@@ -304,8 +699,11 @@ final class SizeTokens {
   /// All sizes in points, by key.
   final Map<String, int> values;
 
-  /// Smallest dock tab.
-  int get dockTab => values['dock_tab_pt']!;
+  /// Height of a key on the handle.
+  int get dockKey => values['dock_key_pt']!;
+
+  /// Width of the 988 key.
+  int get helpKey => values['help_key_pt']!;
 
   /// Smallest main button.
   int get primaryControl => values['primary_control_pt']!;
@@ -387,21 +785,15 @@ final class DesignTokens {
 
   /// Reads the tokens file. Call [problems] to judge it.
   factory DesignTokens.fromJson(Object? json) {
-    final root = JsonReader(json, r'$')..integer('version', min: 1, max: 1);
+    final root = JsonReader(json, r'$')..integer('version', min: 2, max: 2);
     final palettes = root.object('palettes');
-    final type = root.object('type');
     return DesignTokens._(
       concept: root.string('concept', maxLength: 400),
       palettes: {
         for (final id in PaletteId.values)
-          id: SteadyishPalette._read(palettes, id),
+          id: SteadyishPalette._(id, palettes.object(id.wire)),
       },
-      type: TypeTokens(
-        display: TypeFace._read(type.object('display')),
-        body: TypeFace._read(type.object('body')),
-        mono: TypeFace._read(type.object('mono')),
-        sizes: _ints(type.object('size_pt')),
-      ),
+      type: TypeTokens._(root.object('type')),
       space: _ints(root.object('space_pt')),
       radius: _ints(root.object('radius_pt')),
       size: SizeTokens(_ints(root.object('size'))),
@@ -426,7 +818,7 @@ final class DesignTokens {
   /// All four palettes.
   final Map<PaletteId, SteadyishPalette> palettes;
 
-  /// Typefaces and sizes.
+  /// Typefaces and styles.
   final TypeTokens type;
 
   /// Spacing by name.
@@ -453,9 +845,11 @@ final class DesignTokens {
   /// Everything that breaks a design rule, or an empty list.
   List<String> problems() => [
     for (final palette in palettes.values) ...palette.problems(),
+    ...type.problems(),
     for (final (key, minimum) in const [
       ('primary_control_pt', 52),
-      ('dock_tab_pt', 56),
+      ('dock_key_pt', 56),
+      ('help_key_pt', 48),
       ('utility_pt', 48),
       ('min_gap_pt', 8),
     ])
@@ -468,7 +862,5 @@ final class DesignTokens {
     if (comfortScaleMilli.first != 1000 ||
         comfortScaleMilli.last > LayoutRules.maxScaleMilli)
       'comfort_scale_milli must start at 1000',
-    if ((type.sizes['screen_title'] ?? 0) > LayoutRules.headlineCapPt)
-      'screen_title starts above the headline cap',
   ];
 }

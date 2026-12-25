@@ -17,6 +17,13 @@ CodegenInputs _inputs() => CodegenInputs.fromConfig(
   shield: readJson('config/shield_seed.json'),
 );
 
+String _folderOf(DesignTokens tokens, TypeFace face) => tokens
+    .type
+    .faces
+    .entries
+    .firstWhere((entry) => identical(entry.value, face))
+    .key;
+
 void main() {
   late Map<String, String> files;
   setUpAll(() async => files = await Codegen.build(_inputs()));
@@ -42,6 +49,23 @@ void main() {
     expect(await Codegen.build(_inputs()), files);
   });
 
+  test('writes Dart the way `dart format` would', () {
+    final folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.deleteSync(recursive: true));
+    for (final MapEntry(key: path, value: code) in files.entries) {
+      if (!path.endsWith('.dart')) continue;
+      final file = File('${folder.path}/${path.split('/').last}')
+        ..writeAsStringSync(code);
+      final format = Process.runSync(Platform.resolvedExecutable, [
+        'format',
+        '--output=none',
+        '--set-exit-if-changed',
+        file.path,
+      ]);
+      expect(format.exitCode, 0, reason: '$path\n${format.stdout}');
+    }
+  });
+
   test('matches what is committed', () {
     for (final MapEntry(key: path, value: content) in files.entries) {
       final file = File('${repoRoot().path}/$path');
@@ -54,37 +78,95 @@ void main() {
     }
   });
 
-  test('CSS carries every color of every palette', () {
-    final css = files['apps/steadyish_site/web/styles/tokens.g.css']!;
-    final tokens = DesignTokens.fromJson(readJson('config/design_tokens.json'));
-    for (final palette in tokens.palettes.values) {
-      for (final role in ColorRole.values) {
+  group('colors and type', () {
+    late DesignTokens tokens;
+    setUpAll(
+      () =>
+          tokens = DesignTokens.fromJson(readJson('config/design_tokens.json')),
+    );
+
+    test('CSS carries every color of every palette', () {
+      final css = files['apps/steadyish_site/web/styles/tokens.g.css']!;
+      for (final (day, evening) in [
+        (PaletteId.daylight, PaletteId.daylight),
+        (PaletteId.daylight, PaletteId.evening),
+        (PaletteId.daylightHighContrast, PaletteId.eveningHighContrast),
+      ]) {
+        final light = tokens.palettes[day]!.colors;
+        final dark = tokens.palettes[evening]!.colors;
+        for (final path in light.keys) {
+          final (a, b) = (light[path]!.hex, dark[path]!.hex);
+          expect(
+            css,
+            contains(a == b ? ': $a;' : ': light-dark($a, $b);'),
+            reason: '${day.wire} and ${evening.wire}, $path',
+          );
+        }
+      }
+      expect(css, contains('@media (prefers-contrast: more)'));
+      expect(css, contains('  .lifelines {\n    --field: light-dark('));
+      expect(css, contains('    --field-text: light-dark('));
+      expect(css, contains('    --stone-warm-core: '));
+    });
+
+    test('CSS loads each font with the axes it really has', () {
+      final css = files['apps/steadyish_site/web/styles/tokens.g.css']!;
+      for (final face in tokens.type.faces.values) {
+        expect(css, contains('font-family: "${face.family}";'));
+        expect(
+          File(
+            '${repoRoot().path}/assets/fonts/${_folderOf(tokens, face)}/'
+            '${face.fileStem}.woff2',
+          ).existsSync(),
+          isTrue,
+        );
+        expect(css, contains('src: url("/fonts/${face.fileStem}.woff2")'));
         expect(
           css,
-          contains('--${role.wire.replaceAll('_', '-')}: ${palette[role].hex}'),
-          reason: '${palette.id.wire} ${role.wire}',
+          contains('font-weight: ${face.minWeight} ${face.maxWeight};'),
         );
       }
-    }
-    expect(css, contains('prefers-color-scheme: dark'));
-    expect(css, contains('prefers-contrast: more'));
-  });
+      expect(css, contains('font-stretch: 50% 150%;'));
+    });
 
-  test('Flutter carries how each typeface is set', () {
-    final dart =
-        files['apps/steadyish_flutter/lib/src/generated/design_tokens.g.dart']!;
-    final type = DesignTokens.fromJson(readJson('config/design_tokens.json'))
-        .type;
-    for (final (name, face) in [
-      ('display', type.display),
-      ('body', type.body),
-      ('mono', type.mono),
-    ]) {
-      expect(dart, contains('static const $name = TypeFace('));
-      expect(dart, contains("family: '${face.family}'"));
-      expect(dart, contains('strongWeight: ${face.strongWeight},'));
-      expect(dart, contains('trackingMilliEm: ${face.trackingMilliEm},'));
-    }
+    test('Flutter carries every color, typeface and style', () {
+      final dart =
+          files['apps/steadyish_flutter/lib/src/generated/design_tokens.g.dart']!;
+      for (final palette in tokens.palettes.values) {
+        expect(dart, contains('PaletteId.${palette.id.name}: PaletteColors('));
+        for (final color in palette.colors.values) {
+          expect(dart, contains('0xFF${color.hex.substring(1)}'));
+        }
+      }
+      for (final face in tokens.type.faces.values) {
+        expect(dart, contains("family: '${face.family}'"));
+        expect(dart, contains("postscriptName: '${face.postscriptName}'"));
+      }
+      for (final style in tokens.type.styles.keys) {
+        expect(dart, contains("name: '$style'"));
+      }
+    });
+
+    test('Swift carries every color, typeface and style', () {
+      final swift = files['ios/Steadyish/Generated/SteadyishContract.swift']!;
+      for (final palette in tokens.palettes.values) {
+        expect(
+          swift,
+          contains('static let ${palette.id.name} = PaletteColors('),
+        );
+        for (final color in palette.colors.values) {
+          expect(swift, contains('0x${color.hex.substring(1)}'));
+        }
+      }
+      for (final face in tokens.type.faces.values) {
+        expect(swift, contains('postscriptName: "${face.postscriptName}"'));
+      }
+      expect(swift, contains('static let section = TypeStyle('));
+      expect(
+        RegExp(r'StoneStep\(centerX: ').allMatches(swift),
+        hasLength(StoneShape.steps),
+      );
+    });
   });
 
   test('Swift carries both keys, the fixed copy and every wire name', () {

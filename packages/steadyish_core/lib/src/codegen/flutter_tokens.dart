@@ -1,4 +1,6 @@
+import '../design/color.dart';
 import '../design/design_tokens.dart';
+import '../enums/wire_enums.dart';
 
 /// Writes `design_tokens.g.dart` for the Flutter twin.
 String flutterTokens(DesignTokens tokens) {
@@ -7,59 +9,110 @@ String flutterTokens(DesignTokens tokens) {
 // Source: config/design_tokens.json
 
 import 'package:flutter/painting.dart';
-import 'package:steadyish_core/steadyish_core.dart' show PaletteId, TypeFace;
-
-/// Every color of one palette.
-final class PaletteColors {
-  /// Creates a palette.
-  const PaletteColors({
+import 'package:steadyish_core/steadyish_core.dart'
+    show PaletteId, TypeFace, TypeStyle;
 ''');
-  for (final role in ColorRole.values) {
-    out.writeln('    required this.${role.name},');
-  }
-  out.writeln('  });');
-  for (final role in ColorRole.values) {
-    out
-      ..writeln()
-      ..writeln('  /// `${role.wire}`.')
-      ..writeln('  final Color ${role.name};');
-  }
+  _colorClass(
+    out,
+    'SurfaceColors',
+    'A surface and the only colors that may be used on it.',
+    SurfacePaint.names,
+  );
+  _colorClass(out, 'KeyColors', 'Anything you press.', KeyPaint.names);
+  _colorClass(
+    out,
+    'PlateColors',
+    'A small sign with a word on it.',
+    PlatePaint.names,
+  );
+  _colorClass(
+    out,
+    'StoneColors',
+    'What the Pocket Stone is made of.',
+    StonePaint.names,
+  );
+  _class(out, 'ZoneColors', 'The colors of one part of the app.', {
+    for (final role in SurfaceRole.values) role.name: 'SurfaceColors',
+    for (final name in ZonePaint.keyNames) name: 'KeyColors',
+  });
+  _class(out, 'StatusColors', 'The four status signs.', {
+    for (final status in LiveStatus.values) status.name: 'PlateColors',
+  });
+  _class(out, 'PaletteColors', 'Every color of one palette.', {
+    for (final zone in PaintZone.values) zone.name: 'ZoneColors',
+    'dock': 'SurfaceColors',
+    'dockKey': 'KeyColors',
+    'help': 'KeyColors',
+    'status': 'StatusColors',
+    'stone': 'StoneColors',
+  });
   out
-    ..writeln('}')
     ..writeln()
     ..writeln('/// The four palettes.')
     ..writeln('const steadyishPalettes = <PaletteId, PaletteColors>{');
   for (final palette in tokens.palettes.values) {
-    out.writeln('  PaletteId.${palette.id.name}: PaletteColors(');
-    for (final role in ColorRole.values) {
-      final argb = palette[role].argb.toRadixString(16).toUpperCase();
-      out.writeln('    ${role.name}: Color(0x$argb),');
-    }
-    out.writeln('  ),');
+    final colors = _Call('PaletteId.${palette.id.name}: PaletteColors', [
+      for (final MapEntry(key: zone, value: paint) in palette.zones.entries)
+        _Call('${zone.name}: ZoneColors', [
+          for (final role in SurfaceRole.values)
+            _colors('${role.name}: SurfaceColors', paint[role].colors),
+          for (final MapEntry(key: name, value: key) in paint.keys.entries)
+            _colors('$name: KeyColors', key.colors),
+        ]),
+      _colors('dock: SurfaceColors', palette.dock.colors),
+      _colors('dockKey: KeyColors', palette.dockKey.colors),
+      _colors('help: KeyColors', palette.help.colors),
+      _Call('status: StatusColors', [
+        for (final MapEntry(key: status, value: plate)
+            in palette.status.entries)
+          _colors('${status.name}: PlateColors', plate.colors),
+      ]),
+      _colors('stone: StoneColors', palette.stone.colors),
+    ]);
+    colors.write(out, '  ');
   }
-  out.writeln('};');
   out
+    ..writeln('};')
     ..writeln()
     ..writeln('/// The three typefaces.')
     ..writeln('abstract final class TypeFaces {');
   _members(out, {
-    for (final (name, face) in [
-      ('display', tokens.type.display),
-      ('body', tokens.type.body),
-      ('mono', tokens.type.mono),
-    ])
-      name:
-          'static const $name = TypeFace(\n'
+    for (final MapEntry(key: role, value: face) in tokens.type.faces.entries)
+      role:
+          'static const $role = TypeFace(\n'
           "    family: '${face.family}',\n"
           "    postscriptName: '${face.postscriptName}',\n"
-          '    weight: ${face.weight},\n'
-          '    strongWeight: ${face.strongWeight},\n'
-          '    lineHeightPercent: ${face.lineHeightPercent},\n'
-          '    trackingMilliEm: ${face.trackingMilliEm},\n'
+          '    minWeight: ${face.minWeight},\n'
+          '    maxWeight: ${face.maxWeight},\n'
+          '    minLetterWidth: ${face.minLetterWidth},\n'
+          '    maxLetterWidth: ${face.maxLetterWidth},\n'
+          '  );',
+  });
+  out
+    ..writeln()
+    ..writeln('  /// Every face by role.')
+    ..writeln(
+      '  static const all = {'
+      '${tokens.type.faces.keys.map((r) => "'$r': $r").join(', ')}};',
+    )
+    ..writeln('}')
+    ..writeln()
+    ..writeln('/// Every way to set text.')
+    ..writeln('abstract final class TypeStyles {');
+  _members(out, {
+    for (final style in tokens.type.styles.values)
+      style.name:
+          'static const ${camelCase(style.name)} = TypeStyle(\n'
+          "    name: '${style.name}',\n"
+          "    face: '${style.face}',\n"
+          '    sizePt: ${style.sizePt},\n'
+          '    weight: ${style.weight},\n'
+          '    letterWidth: ${style.letterWidth},\n'
+          '    lineHeightPercent: ${style.lineHeightPercent},\n'
+          '    stopsAtPt: ${style.stopsAtPt},\n'
           '  );',
   });
   out.writeln('}');
-  _constants(out, 'TypeSizes', 'Type sizes in points.', tokens.type.sizes);
   _constants(out, 'Space', 'Spacing in points.', tokens.space);
   _constants(out, 'Radii', 'Corner radii in points.', tokens.radius);
   _constants(out, 'Sizes', 'Control sizes in points.', {
@@ -76,6 +129,73 @@ final class PaletteColors {
   });
   out.writeln('}');
   return out.toString();
+}
+
+void _colorClass(
+  StringBuffer out,
+  String name,
+  String doc,
+  List<String> colors,
+) => _class(out, name, doc, {for (final c in colors) camelCase(c): 'Color'});
+
+void _class(
+  StringBuffer out,
+  String name,
+  String doc,
+  Map<String, String> fields,
+) {
+  out
+    ..writeln()
+    ..writeln('/// $doc')
+    ..writeln('final class $name {')
+    ..writeln('  /// Creates a set.');
+  final all = [for (final field in fields.keys) 'required this.$field'];
+  final line = '  const $name({${all.join(', ')}});';
+  out.writeln(
+    line.length <= 80
+        ? line
+        : '  const $name({\n    ${all.join(',\n    ')},\n  });',
+  );
+  fields.forEach((field, type) {
+    out
+      ..writeln()
+      ..writeln('  /// `$field`.')
+      ..writeln('  final $type $field;');
+  });
+  out.writeln('}');
+}
+
+_Call _colors(String head, Map<String, SrgbColor> colors) => _Call(head, [
+  for (final MapEntry(key: name, value: color) in colors.entries)
+    _Call('$name: Color', ['0x${color.argb.toRadixString(16).toUpperCase()}']),
+]);
+
+/// A constructor call, laid out the way `dart format` does it: on one line
+/// where it fits, else with one argument in each line.
+final class _Call {
+  const _Call(this.head, this.arguments);
+
+  final String head;
+  final List<Object> arguments;
+
+  @override
+  String toString() => '$head(${arguments.join(', ')})';
+
+  void write(StringBuffer out, String indent) {
+    if (indent.length + toString().length < 80) {
+      out.writeln('$indent$this,');
+      return;
+    }
+    out.writeln('$indent$head(');
+    for (final argument in arguments) {
+      if (argument is _Call) {
+        argument.write(out, '$indent  ');
+      } else {
+        out.writeln('$indent  $argument,');
+      }
+    }
+    out.writeln('$indent),');
+  }
 }
 
 void _constants(

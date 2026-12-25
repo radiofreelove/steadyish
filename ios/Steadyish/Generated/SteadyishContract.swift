@@ -634,6 +634,8 @@ enum UIText {
     static let gotIt = "Got it"
     static let lifelinesLead = "Real programs, the honest catch, and roughly how long applying takes."
     static let weeklyDrop = "This week's drop"
+    static let cardOf = "Card {} of {}"
+    static let cardDone = "done"
     static let markRead = "Done with this one"
     static let showDropAgain = "Show this week's cards"
     static let readSource = "Read the source"
@@ -645,6 +647,8 @@ enum UIText {
     static let whoQualifies = "Who really qualifies"
     static let theCatch = "The catch"
     static let minutesToApply = "{} min to apply"
+    static let minutesUnit = "MIN"
+    static let secondsUnit = "SEC"
     static let programDetails = "What it is and who qualifies"
     static let lastChecked = "Last checked {}"
     static let openSite = "Visit their site"
@@ -653,13 +657,15 @@ enum UIText {
     static let savedTitle = "Saved programs"
     static let openSaved = "Saved ({})"
     static let savedEmpty = "Nothing here yet. Tap Save on a program and it will wait here."
+    static let noScore = "Nothing here keeps score."
     static let resetsLead = "Pick the moment you are in. Each one takes one to three minutes."
-    static let seconds = "{} sec"
+    static let seconds = "{} seconds"
     static let minutes = "{} min"
     static let allResets = "All resets"
     static let pacerLabel = "Breathing pacer"
     static let holdToStart = "Hold to start"
     static let paused = "Paused"
+    static let startPacer = "Start"
     static let startHandsFree = "Start without holding"
     static let pausePacer = "Pause"
     static let resumePacer = "Carry on"
@@ -670,6 +676,7 @@ enum UIText {
     static let rest = "Rest"
     static let breathCount = "Breath {} of {}"
     static let pacerDone = "Done. Steady-ish."
+    static let partsOfABreath = "One breath"
     static let spokenVersion = "Spoken version"
     static let downloadAndPlay = "Download and play"
     static let downloading = "Downloading"
@@ -703,6 +710,7 @@ enum UIText {
     static let partnerName = "Your partner's name"
     static let whichDay = "Which day"
     static let copyText = "Copy text"
+    static let copied = "Copied"
     static let shareText = "Share"
     static let stillBlank = "Still says {}. Fill it in above, or fix it after you paste."
     static let stillUsTitle = "Still us"
@@ -730,7 +738,7 @@ enum UIText {
     static let writeUs = "Write to the editor"
     static let visitChairside = "Visit Chairside"
     static let version = "Version {}"
-    static let fontCredit = "Set in Besley and Atkinson Hyperlegible, both under the SIL Open Font License 1.1."
+    static let fontCredit = "Set in Anybody, Radio Canada and Martian Mono, all under the SIL Open Font License 1.1."
     static let readTheCode = "Read the source code"
     static let emergency = "If someone is in danger right now, call\u{00A0}911."
     static let call988 = "Call 988"
@@ -843,263 +851,358 @@ enum PaletteID: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// What a color is for.
-enum ColorRole: String, CaseIterable, Sendable {
-    case canvas = "canvas"
-    case card = "card"
-    case inset = "inset"
-    case dock = "dock"
-    case textPrimary = "text_primary"
-    case textSecondary = "text_secondary"
-    case controlBorder = "control_border"
-    case hairline = "hairline"
-    case gridLine = "grid_line"
-    case accent = "accent"
-    case accentSecondary = "accent_secondary"
-    case ctaFill = "cta_fill"
-    case ctaText = "cta_text"
-    case vial = "vial"
-    case vialEdge = "vial_edge"
-    case vialMark = "vial_mark"
-    case bubble = "bubble"
-    case statusOpen = "status_open"
-    case statusWaitlist = "status_waitlist"
-    case statusPaused = "status_paused"
-    case statusVerify = "status_verify"
-    case crisisFill = "crisis_fill"
-    case crisisText = "crisis_text"
-    case stoneHigh = "stone_high"
-    case stoneLow = "stone_low"
+/// A surface and the only colors that may be used on it, as 0xRRGGBB.
+struct SurfacePaint: Equatable, Sendable {
+    let fill: UInt32
+    let low: UInt32
+    let lit: UInt32
+    let thick: UInt32
+    let text: UInt32
+    let soft: UInt32
+    let accent: UInt32
+    let edge: UInt32
 }
 
-/// Every color of one palette, as 0xRRGGBB.
-struct PaletteColors: Sendable {
-    let canvas: UInt32
-    let card: UInt32
-    let inset: UInt32
-    let dock: UInt32
-    let textPrimary: UInt32
-    let textSecondary: UInt32
-    let controlBorder: UInt32
-    let hairline: UInt32
-    let gridLine: UInt32
-    let accent: UInt32
-    let accentSecondary: UInt32
-    let ctaFill: UInt32
-    let ctaText: UInt32
-    let vial: UInt32
-    let vialEdge: UInt32
-    let vialMark: UInt32
-    let bubble: UInt32
-    let statusOpen: UInt32
-    let statusWaitlist: UInt32
-    let statusPaused: UInt32
-    let statusVerify: UInt32
-    let crisisFill: UInt32
-    let crisisText: UInt32
-    let stoneHigh: UInt32
-    let stoneLow: UInt32
+/// Anything you press.
+struct KeyPaint: Equatable, Sendable {
+    let fill: UInt32
+    let text: UInt32
+    let lit: UInt32
+    let thick: UInt32
+}
 
-    subscript(role: ColorRole) -> UInt32 {
-        switch role {
-        case .canvas: canvas
-        case .card: card
-        case .inset: inset
-        case .dock: dock
-        case .textPrimary: textPrimary
-        case .textSecondary: textSecondary
-        case .controlBorder: controlBorder
-        case .hairline: hairline
-        case .gridLine: gridLine
-        case .accent: accent
-        case .accentSecondary: accentSecondary
-        case .ctaFill: ctaFill
-        case .ctaText: ctaText
-        case .vial: vial
-        case .vialEdge: vialEdge
-        case .vialMark: vialMark
-        case .bubble: bubble
-        case .statusOpen: statusOpen
-        case .statusWaitlist: statusWaitlist
-        case .statusPaused: statusPaused
-        case .statusVerify: statusVerify
-        case .crisisFill: crisisFill
-        case .crisisText: crisisText
-        case .stoneHigh: stoneHigh
-        case .stoneLow: stoneLow
-        }
-    }
+/// A small sign with a word on it.
+struct PlatePaint: Equatable, Sendable {
+    let fill: UInt32
+    let text: UInt32
+}
+
+/// What the Pocket Stone is made of.
+struct StonePaint: Equatable, Sendable {
+    let coldRim: UInt32
+    let coldCore: UInt32
+    let coldWall: UInt32
+    let warmRim: UInt32
+    let warmCore: UInt32
+    let warmWall: UInt32
+    let warmShade: UInt32
+    let shadow: UInt32
+    let light: UInt32
+}
+
+/// The colors of one part of the app.
+struct ZonePaint: Equatable, Sendable {
+    let field: SurfacePaint
+    let slab: SurfacePaint
+    let well: SurfacePaint
+    let block: SurfacePaint
+    let key: KeyPaint
+    let quiet: KeyPaint
+    let sign: KeyPaint
+    let isDark: Bool
+}
+
+/// The four status signs.
+struct StatusPaint: Equatable, Sendable {
+    let open: PlatePaint
+    let waitlistOrSeasonal: PlatePaint
+    let paused: PlatePaint
+    let verifyOnSite: PlatePaint
+}
+
+/// Every color of one palette.
+struct PaletteColors: Equatable, Sendable {
+    let house: ZonePaint
+    let lifelines: ZonePaint
+    let resets: ZonePaint
+    let shield: ZonePaint
+    let dock: SurfacePaint
+    let dockKey: KeyPaint
+    let help: KeyPaint
+    let status: StatusPaint
+    let stone: StonePaint
 }
 
 extension PaletteID {
     /// The compiled colors.
     var colors: PaletteColors {
         switch self {
-        case .daylight:
-            PaletteColors(
-                canvas: 0xE4E9DA,
-                card: 0xF4F7EE,
-                inset: 0xD8DFCB,
-                dock: 0xEDF1E4,
-                textPrimary: 0x1C211A,
-                textSecondary: 0x3F473A,
-                controlBorder: 0x6A7560,
-                hairline: 0xBFC9AF,
-                gridLine: 0xD6DDC8,
-                accent: 0x8A3A14,
-                accentSecondary: 0x4A561B,
-                ctaFill: 0x29331E,
-                ctaText: 0xF4F7EE,
-                vial: 0xC6CF57,
-                vialEdge: 0x6C7720,
-                vialMark: 0x1C211A,
-                bubble: 0xF4F7EE,
-                statusOpen: 0x3F5A17,
-                statusWaitlist: 0x754B00,
-                statusPaused: 0x8E2F22,
-                statusVerify: 0x45484F,
-                crisisFill: 0x7A2915,
-                crisisText: 0xF8F1E8,
-                stoneHigh: 0xCBD3BC,
-                stoneLow: 0xA9B499
-            )
-        case .evening:
-            PaletteColors(
-                canvas: 0x17151A,
-                card: 0x211E25,
-                inset: 0x2C2832,
-                dock: 0x1D1A21,
-                textPrimary: 0xF2EDE4,
-                textSecondary: 0xCBC2C8,
-                controlBorder: 0x8E8494,
-                hairline: 0x3B3642,
-                gridLine: 0x1E1B22,
-                accent: 0xEBA877,
-                accentSecondary: 0xBFC98C,
-                ctaFill: 0xF2A65E,
-                ctaText: 0x1B1216,
-                vial: 0xF2A65E,
-                vialEdge: 0xA86A33,
-                vialMark: 0x1B1216,
-                bubble: 0xFFF1DC,
-                statusOpen: 0xBFD08A,
-                statusWaitlist: 0xF0C26A,
-                statusPaused: 0xF29A86,
-                statusVerify: 0xC9C6D2,
-                crisisFill: 0xF0B9A2,
-                crisisText: 0x24110C,
-                stoneHigh: 0x4A4453,
-                stoneLow: 0x27232C
-            )
-        case .daylightHighContrast:
-            PaletteColors(
-                canvas: 0xF1F4E8,
-                card: 0xFBFCF7,
-                inset: 0xE5EADA,
-                dock: 0xF6F8F0,
-                textPrimary: 0x0A0D08,
-                textSecondary: 0x22281E,
-                controlBorder: 0x39422F,
-                hairline: 0x7C8770,
-                gridLine: 0xF1F4E8,
-                accent: 0x6A2708,
-                accentSecondary: 0x343E0C,
-                ctaFill: 0x10160A,
-                ctaText: 0xFBFCF7,
-                vial: 0xC6CF57,
-                vialEdge: 0x3F470C,
-                vialMark: 0x0A0D08,
-                bubble: 0xFBFCF7,
-                statusOpen: 0x2B400B,
-                statusWaitlist: 0x553500,
-                statusPaused: 0x6E1D13,
-                statusVerify: 0x2C2E34,
-                crisisFill: 0x5E1A0A,
-                crisisText: 0xFDF6EE,
-                stoneHigh: 0xC3CCB2,
-                stoneLow: 0x8D997B
-            )
-        case .eveningHighContrast:
-            PaletteColors(
-                canvas: 0x0B0A0D,
-                card: 0x141217,
-                inset: 0x1E1B22,
-                dock: 0x100E13,
-                textPrimary: 0xFFFAF1,
-                textSecondary: 0xEAE3E8,
-                controlBorder: 0xC8BFCE,
-                hairline: 0x756C7C,
-                gridLine: 0x0B0A0D,
-                accent: 0xFFC79E,
-                accentSecondary: 0xDCE6AC,
-                ctaFill: 0xFFBE7D,
-                ctaText: 0x120A0D,
-                vial: 0xFFBE7D,
-                vialEdge: 0xD08D4E,
-                vialMark: 0x120A0D,
-                bubble: 0xFFF6E6,
-                statusOpen: 0xD9EBA3,
-                statusWaitlist: 0xFFDC93,
-                statusPaused: 0xFFBDAE,
-                statusVerify: 0xE6E3EE,
-                crisisFill: 0xFFCDBA,
-                crisisText: 0x1A0A06,
-                stoneHigh: 0x5A5364,
-                stoneLow: 0x221E27
-            )
+        case .daylight: .daylight
+        case .evening: .evening
+        case .daylightHighContrast: .daylightHighContrast
+        case .eveningHighContrast: .eveningHighContrast
         }
     }
 }
 
-/// One typeface and how it is set.
-struct TypeFace: Sendable {
+extension PaletteColors {
+    /// Painted levels with the shutters up: sodium yellow, plum and brick on raw concrete.
+    static let daylight = PaletteColors(
+        house: ZonePaint(
+            field: SurfacePaint(fill: 0xE2D9DF, low: 0xD6CAD3, lit: 0xE2D9DF, thick: 0xE2D9DF, text: 0x22121B, soft: 0x513C48, accent: 0x7E2B12, edge: 0x7B6472),
+            slab: SurfacePaint(fill: 0xF7F1F2, low: 0xF7F1F2, lit: 0xFFFDFB, thick: 0xA9969F, text: 0x22121B, soft: 0x54404B, accent: 0x8A2F13, edge: 0x826E7A),
+            well: SurfacePaint(fill: 0xD9CCD5, low: 0xD9CCD5, lit: 0xD9CCD5, thick: 0xD9CCD5, text: 0x22121B, soft: 0x4E3945, accent: 0x7A2910, edge: 0x75606C),
+            block: SurfacePaint(fill: 0x2A1A22, low: 0x2A1A22, lit: 0x5C4350, thick: 0x0F070B, text: 0xF9E6D0, soft: 0xD9BFBC, accent: 0xFFC069, edge: 0x957A87),
+            key: KeyPaint(fill: 0x2A1A22, text: 0xF9E6D0, lit: 0x5C4350, thick: 0x0F070B),
+            quiet: KeyPaint(fill: 0xCDBCC8, text: 0x22121B, lit: 0xEFE5EA, thick: 0x6E5665),
+            sign: KeyPaint(fill: 0xFFC35A, text: 0x22121B, lit: 0xFFE3AE, thick: 0x9C6410),
+            isDark: false
+        ),
+        lifelines: ZonePaint(
+            field: SurfacePaint(fill: 0xF2A51F, low: 0xEA9A16, lit: 0xF2A51F, thick: 0xF2A51F, text: 0x24130A, soft: 0x43230A, accent: 0x6A2300, edge: 0x754600),
+            slab: SurfacePaint(fill: 0xFFEBC2, low: 0xFFEBC2, lit: 0xFFF9EA, thick: 0xB8751A, text: 0x24130A, soft: 0x5B3A15, accent: 0x8A3300, edge: 0x94662A),
+            well: SurfacePaint(fill: 0xFAD287, low: 0xFAD287, lit: 0xFAD287, thick: 0xFAD287, text: 0x24130A, soft: 0x52330F, accent: 0x7D2D00, edge: 0x855817),
+            block: SurfacePaint(fill: 0x2B1709, low: 0x2B1709, lit: 0x6B431C, thick: 0x0E0602, text: 0xFFE3AE, soft: 0xEBC184, accent: 0xFFB52E, edge: 0xA77B38),
+            key: KeyPaint(fill: 0x2B1709, text: 0xFFE3AE, lit: 0x6B431C, thick: 0x0E0602),
+            quiet: KeyPaint(fill: 0xFFD27C, text: 0x24130A, lit: 0xFFEBC0, thick: 0x774806),
+            sign: KeyPaint(fill: 0xFFB52E, text: 0x24130A, lit: 0xFFDD94, thick: 0xA8680A),
+            isDark: false
+        ),
+        resets: ZonePaint(
+            field: SurfacePaint(fill: 0x54224C, low: 0x3B1636, lit: 0x54224C, thick: 0x54224C, text: 0xFFE9D2, soft: 0xEDCBCB, accent: 0xFFB887, edge: 0xC692B5),
+            slab: SurfacePaint(fill: 0xF8D9B8, low: 0xF8D9B8, lit: 0xFFEFDC, thick: 0xB97F6C, text: 0x2B0F28, soft: 0x5F3450, accent: 0x8E2A3B, edge: 0x97606E),
+            well: SurfacePaint(fill: 0xEFC39B, low: 0xEFC39B, lit: 0xEFC39B, thick: 0xEFC39B, text: 0x2B0F28, soft: 0x582D48, accent: 0x82203A, edge: 0x8B5360),
+            block: SurfacePaint(fill: 0x2B0F28, low: 0x2B0F28, lit: 0x6C3C64, thick: 0x100310, text: 0xFFE0C0, soft: 0xE6B8B8, accent: 0xFFA469, edge: 0xA4748F),
+            key: KeyPaint(fill: 0xFFA469, text: 0x2B0F28, lit: 0xFFD0A6, thick: 0x98451D),
+            quiet: KeyPaint(fill: 0xF1C7A4, text: 0x2B0F28, lit: 0xFFE6CC, thick: 0x8F5450),
+            sign: KeyPaint(fill: 0xFFA469, text: 0x2B0F28, lit: 0xFFD0A6, thick: 0x9A4A20),
+            isDark: true
+        ),
+        shield: ZonePaint(
+            field: SurfacePaint(fill: 0x962612, low: 0x79190B, lit: 0x962612, thick: 0x962612, text: 0xFFEDDC, soft: 0xFFDAC6, accent: 0xFFC48E, edge: 0xEDA389),
+            slab: SurfacePaint(fill: 0xFFE3CB, low: 0xFFE3CB, lit: 0xFFF6EC, thick: 0xCF8D6E, text: 0x2E0E08, soft: 0x6A2E1E, accent: 0x96230F, edge: 0xA35F4A),
+            well: SurfacePaint(fill: 0xFACBAD, low: 0xFACBAD, lit: 0xFACBAD, thick: 0xFACBAD, text: 0x2E0E08, soft: 0x632818, accent: 0x8C1E0C, edge: 0x975340),
+            block: SurfacePaint(fill: 0x2E0E08, low: 0x2E0E08, lit: 0x78382A, thick: 0x130302, text: 0xFFE1CD, soft: 0xF1BDA6, accent: 0xFF8660, edge: 0xAE6B57),
+            key: KeyPaint(fill: 0xFF8059, text: 0x2E0E08, lit: 0xFFBFA2, thick: 0x93290F),
+            quiet: KeyPaint(fill: 0xFCCFB2, text: 0x2E0E08, lit: 0xFFEADB, thick: 0xA04D34),
+            sign: KeyPaint(fill: 0xFF8059, text: 0x2E0E08, lit: 0xFFBFA2, thick: 0x93290F),
+            isDark: true
+        ),
+        dock: SurfacePaint(fill: 0x2A1A22, low: 0x2A1A22, lit: 0x6A4C58, thick: 0x2A1A22, text: 0xF9E6D0, soft: 0xD3B9B7, accent: 0xFFC069, edge: 0x957A87),
+        dockKey: KeyPaint(fill: 0x46303A, text: 0xF9E6D0, lit: 0x7D5E6B, thick: 0x110A0E),
+        help: KeyPaint(fill: 0xFFE9C9, text: 0x24110C, lit: 0xFFF9EE, thick: 0x93704A),
+        status: StatusPaint(
+            open: PlatePaint(fill: 0x1E5130, text: 0xFFF0D2),
+            waitlistOrSeasonal: PlatePaint(fill: 0x6B4100, text: 0xFFF0D2),
+            paused: PlatePaint(fill: 0x7E1E12, text: 0xFFEBDC),
+            verifyOnSite: PlatePaint(fill: 0x3E342C, text: 0xFBEBDC)
+        ),
+        stone: StonePaint(coldRim: 0x8C4C7E, coldCore: 0x481B43, coldWall: 0x2A0A24, warmRim: 0xE06A3C, warmCore: 0xFFC78C, warmWall: 0x983A1C, warmShade: 0x5E1A10, shadow: 0x1C0618, light: 0xFFF0DC)
+    )
+    /// The same garage at 9:30 PM: one sodium lamp, paint that glows only where it is needed.
+    static let evening = PaletteColors(
+        house: ZonePaint(
+            field: SurfacePaint(fill: 0x21171C, low: 0x161015, lit: 0x21171C, thick: 0x21171C, text: 0xF6E4D2, soft: 0xCFB8B7, accent: 0xFFC27A, edge: 0x927986),
+            slab: SurfacePaint(fill: 0x35272E, low: 0x35272E, lit: 0x5E4954, thick: 0x0D080B, text: 0xF6E4D2, soft: 0xD3BDBB, accent: 0xFFC27A, edge: 0xA78D9A),
+            well: SurfacePaint(fill: 0x291D23, low: 0x291D23, lit: 0x291D23, thick: 0x291D23, text: 0xF6E4D2, soft: 0xCFB8B7, accent: 0xFFC27A, edge: 0x9A808D),
+            block: SurfacePaint(fill: 0x0F090C, low: 0x0F090C, lit: 0x3A2A32, thick: 0x050304, text: 0xF6E4D2, soft: 0xCDB5B4, accent: 0xFFC27A, edge: 0x8A727E),
+            key: KeyPaint(fill: 0xF6DCB6, text: 0x24110C, lit: 0xFFF6E6, thick: 0x8E6F49),
+            quiet: KeyPaint(fill: 0x57424D, text: 0xF9E9D8, lit: 0xB99CA9, thick: 0x120B0F),
+            sign: KeyPaint(fill: 0xFFC35A, text: 0x22121B, lit: 0xFFE3AE, thick: 0x8C5A10),
+            isDark: true
+        ),
+        lifelines: ZonePaint(
+            field: SurfacePaint(fill: 0x2C1B08, low: 0x1C1105, lit: 0x2C1B08, thick: 0x2C1B08, text: 0xFFE7BE, soft: 0xDFBC87, accent: 0xFFB52E, edge: 0xA17C43),
+            slab: SurfacePaint(fill: 0x452D11, low: 0x452D11, lit: 0x7A5626, thick: 0x140B02, text: 0xFFE7BE, soft: 0xE6C693, accent: 0xFFB93A, edge: 0xB98F50),
+            well: SurfacePaint(fill: 0x35220B, low: 0x35220B, lit: 0x35220B, thick: 0x35220B, text: 0xFFE7BE, soft: 0xE2C08B, accent: 0xFFB52E, edge: 0xAB8346),
+            block: SurfacePaint(fill: 0x120A03, low: 0x120A03, lit: 0x4A3213, thick: 0x050200, text: 0xFFE7BE, soft: 0xDDB982, accent: 0xFFB52E, edge: 0x917040),
+            key: KeyPaint(fill: 0xFFB52E, text: 0x24130A, lit: 0xFFDD94, thick: 0x8A5407),
+            quiet: KeyPaint(fill: 0x67461B, text: 0xFFEBC8, lit: 0xCB9F5C, thick: 0x160C02),
+            sign: KeyPaint(fill: 0xFFB52E, text: 0x24130A, lit: 0xFFDD94, thick: 0x8A5407),
+            isDark: true
+        ),
+        resets: ZonePaint(
+            field: SurfacePaint(fill: 0x28132B, low: 0x170A1A, lit: 0x28132B, thick: 0x28132B, text: 0xFFE3CB, soft: 0xDDB9C2, accent: 0xFFA469, edge: 0x9F7BA0),
+            slab: SurfacePaint(fill: 0x40223F, low: 0x40223F, lit: 0x744A72, thick: 0x110513, text: 0xFFE3CB, soft: 0xE2C0C6, accent: 0xFFAA73, edge: 0xB48DB1),
+            well: SurfacePaint(fill: 0x311832, low: 0x311832, lit: 0x311832, thick: 0x311832, text: 0xFFE3CB, soft: 0xDEBAC2, accent: 0xFFA469, edge: 0xA983A8),
+            block: SurfacePaint(fill: 0x120614, low: 0x120614, lit: 0x46284A, thick: 0x050106, text: 0xFFE3CB, soft: 0xD9B3BE, accent: 0xFFA469, edge: 0x94728F),
+            key: KeyPaint(fill: 0xFFA469, text: 0x2B0F28, lit: 0xFFD0A6, thick: 0x8F431C),
+            quiet: KeyPaint(fill: 0x5F3660, text: 0xFFE9D6, lit: 0xC894C2, thick: 0x150717),
+            sign: KeyPaint(fill: 0xFFA469, text: 0x2B0F28, lit: 0xFFD0A6, thick: 0x8F431C),
+            isDark: true
+        ),
+        shield: ZonePaint(
+            field: SurfacePaint(fill: 0x34100A, low: 0x210805, lit: 0x34100A, thick: 0x34100A, text: 0xFFE2D0, soft: 0xE8B9A8, accent: 0xFF9A78, edge: 0xAF7565),
+            slab: SurfacePaint(fill: 0x521E14, low: 0x521E14, lit: 0x8A3F2E, thick: 0x170402, text: 0xFFE2D0, soft: 0xF0C5B4, accent: 0xFFA283, edge: 0xC98B7A),
+            well: SurfacePaint(fill: 0x3F150D, low: 0x3F150D, lit: 0x3F150D, thick: 0x3F150D, text: 0xFFE2D0, soft: 0xEBBDAC, accent: 0xFF9A78, edge: 0xB97D6C),
+            block: SurfacePaint(fill: 0x160504, low: 0x160504, lit: 0x55231A, thick: 0x070100, text: 0xFFE2D0, soft: 0xE5B2A0, accent: 0xFF8D68, edge: 0x9B6758),
+            key: KeyPaint(fill: 0xFF8059, text: 0x2E0E08, lit: 0xFFBFA2, thick: 0x8C2F14),
+            quiet: KeyPaint(fill: 0x773325, text: 0xFFE9DC, lit: 0xDD9180, thick: 0x1B0503),
+            sign: KeyPaint(fill: 0xFF8059, text: 0x2E0E08, lit: 0xFFBFA2, thick: 0x8C2F14),
+            isDark: true
+        ),
+        dock: SurfacePaint(fill: 0x120B10, low: 0x120B10, lit: 0x4B3641, thick: 0x120B10, text: 0xF6E4D2, soft: 0xBFA7A8, accent: 0xFFC27A, edge: 0x8A727E),
+        dockKey: KeyPaint(fill: 0x2F212A, text: 0xF6E4D2, lit: 0x5D4652, thick: 0x050304),
+        help: KeyPaint(fill: 0xF6DCB6, text: 0x24110C, lit: 0xFFF3DF, thick: 0x7E6242),
+        status: StatusPaint(
+            open: PlatePaint(fill: 0xA8D68A, text: 0x10240A),
+            waitlistOrSeasonal: PlatePaint(fill: 0xFFC964, text: 0x2B1900),
+            paused: PlatePaint(fill: 0xFF9F88, text: 0x330C05),
+            verifyOnSite: PlatePaint(fill: 0xDCCDBD, text: 0x221910)
+        ),
+        stone: StonePaint(coldRim: 0x5A335C, coldCore: 0x2A1330, coldWall: 0x1A0820, warmRim: 0xC4552C, warmCore: 0xFFBD7E, warmWall: 0x7C2A14, warmShade: 0x4A130A, shadow: 0x07020A, light: 0xFFE9CF)
+    )
+    /// Daylight with the paint pushed apart: paler slabs, blacker ink, and a line around every edge.
+    static let daylightHighContrast = PaletteColors(
+        house: ZonePaint(
+            field: SurfacePaint(fill: 0xEFE8EC, low: 0xE8DFE5, lit: 0xEFE8EC, thick: 0xEFE8EC, text: 0x12070D, soft: 0x362430, accent: 0x5E1A05, edge: 0x58434F),
+            slab: SurfacePaint(fill: 0xFDF9F8, low: 0xFDF9F8, lit: 0xFFFEFC, thick: 0x5F4A56, text: 0x12070D, soft: 0x3A2833, accent: 0x66200A, edge: 0x5F4A56),
+            well: SurfacePaint(fill: 0xE4D9E0, low: 0xE4D9E0, lit: 0xE4D9E0, thick: 0xE4D9E0, text: 0x12070D, soft: 0x342230, accent: 0x581803, edge: 0x523D49),
+            block: SurfacePaint(fill: 0x180C12, low: 0x180C12, lit: 0xB79FAA, thick: 0x060204, text: 0xFFF3E3, soft: 0xF0DCD3, accent: 0xFFD08A, edge: 0xB79FAA),
+            key: KeyPaint(fill: 0x180C12, text: 0xFFF3E3, lit: 0x5C4350, thick: 0x060204),
+            quiet: KeyPaint(fill: 0xDCCDD7, text: 0x12070D, lit: 0xF7F0F3, thick: 0x4A3542),
+            sign: KeyPaint(fill: 0xFFCB6B, text: 0x12070D, lit: 0xFFEBC4, thick: 0x6E4303),
+            isDark: false
+        ),
+        lifelines: ZonePaint(
+            field: SurfacePaint(fill: 0xFFBE4A, low: 0xFBB53C, lit: 0xFFBE4A, thick: 0xFFBE4A, text: 0x160A03, soft: 0x341A04, accent: 0x521900, edge: 0x5E3600),
+            slab: SurfacePaint(fill: 0xFFF6E0, low: 0xFFF6E0, lit: 0xFFFDF6, thick: 0x7A4A08, text: 0x160A03, soft: 0x432708, accent: 0x672400, edge: 0x6E4712),
+            well: SurfacePaint(fill: 0xFFE2A6, low: 0xFFE2A6, lit: 0xFFE2A6, thick: 0xFFE2A6, text: 0x160A03, soft: 0x3D2306, accent: 0x5C1F00, edge: 0x643F0C),
+            block: SurfacePaint(fill: 0x1A0C03, low: 0x1A0C03, lit: 0xC89A52, thick: 0x070200, text: 0xFFF1D4, soft: 0xF8DAA6, accent: 0xFFC654, edge: 0xC89A52),
+            key: KeyPaint(fill: 0x1A0C03, text: 0xFFF1D4, lit: 0x6B431C, thick: 0x070200),
+            quiet: KeyPaint(fill: 0xFFDE9A, text: 0x160A03, lit: 0xFFF3D8, thick: 0x6B3F04),
+            sign: KeyPaint(fill: 0xFFC654, text: 0x160A03, lit: 0xFFE9B8, thick: 0x6E4303),
+            isDark: false
+        ),
+        resets: ZonePaint(
+            field: SurfacePaint(fill: 0x3A1234, low: 0x280A24, lit: 0x3A1234, thick: 0x3A1234, text: 0xFFF5E8, soft: 0xF8E0DC, accent: 0xFFD0A8, edge: 0xDDB3CF),
+            slab: SurfacePaint(fill: 0xFDEBD6, low: 0xFDEBD6, lit: 0xFFFAF2, thick: 0x6C3B48, text: 0x1A0618, soft: 0x46203A, accent: 0x6E1429, edge: 0x73424F),
+            well: SurfacePaint(fill: 0xF8D6B4, low: 0xF8D6B4, lit: 0xF8D6B4, thick: 0xF8D6B4, text: 0x1A0618, soft: 0x411B35, accent: 0x661026, edge: 0x693A47),
+            block: SurfacePaint(fill: 0x1A0618, low: 0x1A0618, lit: 0xC79AB8, thick: 0x080107, text: 0xFFF0DE, soft: 0xF6D9D3, accent: 0xFFBC8C, edge: 0xC79AB8),
+            key: KeyPaint(fill: 0xFFB887, text: 0x1A0618, lit: 0xFFE2C8, thick: 0x6C2B0C),
+            quiet: KeyPaint(fill: 0xF8D8BA, text: 0x1A0618, lit: 0xFFF0DF, thick: 0x6B3734),
+            sign: KeyPaint(fill: 0xFFB887, text: 0x1A0618, lit: 0xFFE2C8, thick: 0x6C2B0C),
+            isDark: true
+        ),
+        shield: ZonePaint(
+            field: SurfacePaint(fill: 0x7A1808, low: 0x641104, lit: 0x7A1808, thick: 0x7A1808, text: 0xFFF6EC, soft: 0xFFE6D8, accent: 0xFFDCB4, edge: 0xFFC4AC),
+            slab: SurfacePaint(fill: 0xFFF0E2, low: 0xFFF0E2, lit: 0xFFFBF6, thick: 0x7C3520, text: 0x1C0603, soft: 0x4E1C0F, accent: 0x701303, edge: 0x7C4030),
+            well: SurfacePaint(fill: 0xFEDCC6, low: 0xFEDCC6, lit: 0xFEDCC6, thick: 0xFEDCC6, text: 0x1C0603, soft: 0x48180C, accent: 0x681002, edge: 0x743828),
+            block: SurfacePaint(fill: 0x1C0603, low: 0x1C0603, lit: 0xD08D79, thick: 0x080100, text: 0xFFF1E6, soft: 0xFBD8C8, accent: 0xFFA586, edge: 0xD08D79),
+            key: KeyPaint(fill: 0xFF9A78, text: 0x1C0603, lit: 0xFFD8C6, thick: 0x651704),
+            quiet: KeyPaint(fill: 0xFEDCC6, text: 0x1C0603, lit: 0xFFF3EB, thick: 0x77301A),
+            sign: KeyPaint(fill: 0xFF9A78, text: 0x1C0603, lit: 0xFFD8C6, thick: 0x651704),
+            isDark: true
+        ),
+        dock: SurfacePaint(fill: 0x180C12, low: 0x180C12, lit: 0xB79FAA, thick: 0x180C12, text: 0xFFF3E3, soft: 0xF0DCD3, accent: 0xFFD08A, edge: 0xB79FAA),
+        dockKey: KeyPaint(fill: 0x33212A, text: 0xFFF3E3, lit: 0xB79FAA, thick: 0x060204),
+        help: KeyPaint(fill: 0xFFF1DB, text: 0x12070D, lit: 0xFFFCF5, thick: 0xC39A68),
+        status: StatusPaint(
+            open: PlatePaint(fill: 0x0F3A1E, text: 0xFFF8E6),
+            waitlistOrSeasonal: PlatePaint(fill: 0x4C2C00, text: 0xFFF8E6),
+            paused: PlatePaint(fill: 0x5F0F06, text: 0xFFF4EA),
+            verifyOnSite: PlatePaint(fill: 0x231B14, text: 0xFFF6EC)
+        ),
+        stone: StonePaint(coldRim: 0x8E4E80, coldCore: 0x31102D, coldWall: 0x1C0518, warmRim: 0xF07D4C, warmCore: 0xFFDDB4, warmWall: 0x7C2A10, warmShade: 0x3E0E06, shadow: 0x0E020C, light: 0xFFF8EE)
+    )
+    /// Lights out except the signs: near-black paint, bright words, and a line around every edge.
+    static let eveningHighContrast = PaletteColors(
+        house: ZonePaint(
+            field: SurfacePaint(fill: 0x120C10, low: 0x0C080A, lit: 0x120C10, thick: 0x120C10, text: 0xFFF6EA, soft: 0xEBDAD4, accent: 0xFFD29A, edge: 0xB9A0AC),
+            slab: SurfacePaint(fill: 0x21171C, low: 0x21171C, lit: 0xC5ADB8, thick: 0x050304, text: 0xFFF6EA, soft: 0xEEDFD9, accent: 0xFFD29A, edge: 0xC5ADB8),
+            well: SurfacePaint(fill: 0x191116, low: 0x191116, lit: 0x191116, thick: 0x191116, text: 0xFFF6EA, soft: 0xEBDAD4, accent: 0xFFD29A, edge: 0xBFA6B2),
+            block: SurfacePaint(fill: 0x070406, low: 0x070406, lit: 0xB0979F, thick: 0x020101, text: 0xFFF6EA, soft: 0xE9D7D1, accent: 0xFFD29A, edge: 0xB0979F),
+            key: KeyPaint(fill: 0xFFEBCF, text: 0x12070D, lit: 0xFFFAF0, thick: 0xA8875C),
+            quiet: KeyPaint(fill: 0x3E2D36, text: 0xFFF6EA, lit: 0xD9C2CD, thick: 0x050304),
+            sign: KeyPaint(fill: 0xFFD075, text: 0x12070D, lit: 0xFFEDC8, thick: 0xA87418),
+            isDark: true
+        ),
+        lifelines: ZonePaint(
+            field: SurfacePaint(fill: 0x170D03, low: 0x0F0801, lit: 0x170D03, thick: 0x170D03, text: 0xFFF4DC, soft: 0xF3D9AC, accent: 0xFFC654, edge: 0xC39A5C),
+            slab: SurfacePaint(fill: 0x2A1A07, low: 0x2A1A07, lit: 0xD2A968, thick: 0x060300, text: 0xFFF4DC, soft: 0xF6DFB8, accent: 0xFFCB62, edge: 0xD2A968),
+            well: SurfacePaint(fill: 0x1F1304, low: 0x1F1304, lit: 0x1F1304, thick: 0x1F1304, text: 0xFFF4DC, soft: 0xF4DBB0, accent: 0xFFC654, edge: 0xCAA162),
+            block: SurfacePaint(fill: 0x080401, low: 0x080401, lit: 0xBA9254, thick: 0x020100, text: 0xFFF4DC, soft: 0xF1D5A6, accent: 0xFFC654, edge: 0xBA9254),
+            key: KeyPaint(fill: 0xFFC654, text: 0x160A03, lit: 0xFFEBBD, thick: 0xA66A0E),
+            quiet: KeyPaint(fill: 0x4A3110, text: 0xFFF6E2, lit: 0xE9C181, thick: 0x080400),
+            sign: KeyPaint(fill: 0xFFC654, text: 0x160A03, lit: 0xFFEBBD, thick: 0xA66A0E),
+            isDark: true
+        ),
+        resets: ZonePaint(
+            field: SurfacePaint(fill: 0x150817, low: 0x0D040F, lit: 0x150817, thick: 0x150817, text: 0xFFF2E4, soft: 0xF0D8DA, accent: 0xFFBC8C, edge: 0xC09CBE),
+            slab: SurfacePaint(fill: 0x291229, low: 0x291229, lit: 0xCFA9CB, thick: 0x060107, text: 0xFFF2E4, soft: 0xF3DEDF, accent: 0xFFC296, edge: 0xCFA9CB),
+            well: SurfacePaint(fill: 0x1D0C1F, low: 0x1D0C1F, lit: 0x1D0C1F, thick: 0x1D0C1F, text: 0xFFF2E4, soft: 0xF1DADC, accent: 0xFFBC8C, edge: 0xC7A3C5),
+            block: SurfacePaint(fill: 0x080209, low: 0x080209, lit: 0xB692B2, thick: 0x020002, text: 0xFFF2E4, soft: 0xEED4D6, accent: 0xFFBC8C, edge: 0xB692B2),
+            key: KeyPaint(fill: 0xFFBC8C, text: 0x1A0618, lit: 0xFFE4CE, thick: 0xA85526),
+            quiet: KeyPaint(fill: 0x452148, text: 0xFFF4E9, lit: 0xE2B3DD, thick: 0x07020A),
+            sign: KeyPaint(fill: 0xFFBC8C, text: 0x1A0618, lit: 0xFFE4CE, thick: 0xA85526),
+            isDark: true
+        ),
+        shield: ZonePaint(
+            field: SurfacePaint(fill: 0x1B0503, low: 0x120302, lit: 0x1B0503, thick: 0x1B0503, text: 0xFFF1E8, soft: 0xF8DACC, accent: 0xFFB196, edge: 0xD29A89),
+            slab: SurfacePaint(fill: 0x330D07, low: 0x330D07, lit: 0xE2AB9A, thick: 0x080100, text: 0xFFF1E8, soft: 0xFBE1D6, accent: 0xFFB9A0, edge: 0xE2AB9A),
+            well: SurfacePaint(fill: 0x250805, low: 0x250805, lit: 0x250805, thick: 0x250805, text: 0xFFF1E8, soft: 0xF9DDD0, accent: 0xFFB196, edge: 0xDAA291),
+            block: SurfacePaint(fill: 0x0A0201, low: 0x0A0201, lit: 0xC9917F, thick: 0x020000, text: 0xFFF1E8, soft: 0xF6D5C6, accent: 0xFFA98C, edge: 0xC9917F),
+            key: KeyPaint(fill: 0xFF9F80, text: 0x1C0603, lit: 0xFFDCCD, thick: 0xA84222),
+            quiet: KeyPaint(fill: 0x551D12, text: 0xFFF3EC, lit: 0xF2B2A1, thick: 0x090100),
+            sign: KeyPaint(fill: 0xFF9F80, text: 0x1C0603, lit: 0xFFDCCD, thick: 0xA84222),
+            isDark: true
+        ),
+        dock: SurfacePaint(fill: 0x070406, low: 0x070406, lit: 0xB0979F, thick: 0x070406, text: 0xFFF6EA, soft: 0xE9D7D1, accent: 0xFFD29A, edge: 0xB0979F),
+        dockKey: KeyPaint(fill: 0x1E1419, text: 0xFFF6EA, lit: 0xB0979F, thick: 0x020101),
+        help: KeyPaint(fill: 0xFFEBCF, text: 0x12070D, lit: 0xFFFAF0, thick: 0xA8875C),
+        status: StatusPaint(
+            open: PlatePaint(fill: 0xC2EFA6, text: 0x0A1A05),
+            waitlistOrSeasonal: PlatePaint(fill: 0xFFDB90, text: 0x1D1000),
+            paused: PlatePaint(fill: 0xFFBBA9, text: 0x240602),
+            verifyOnSite: PlatePaint(fill: 0xF1E5D8, text: 0x140D07)
+        ),
+        stone: StonePaint(coldRim: 0x6E4270, coldCore: 0x1C0A21, coldWall: 0x0E0312, warmRim: 0xE0693B, warmCore: 0xFFD2A4, warmWall: 0x66200C, warmShade: 0x2C0903, shadow: 0x040006, light: 0xFFF4E6)
+    )
+}
+
+/// One typeface and how far its axes reach.
+struct TypeFace: Equatable, Sendable {
     let family: String
     let postscriptName: String
-    let weight: CGFloat
-    let strongWeight: CGFloat
-    let lineHeight: CGFloat
-    let tracking: CGFloat
+    let weights: ClosedRange<CGFloat>
+    let letterWidths: ClosedRange<CGFloat>
 }
 
 /// The three typefaces.
 enum TypeFaces {
     static let display = TypeFace(
-        family: "Besley",
-        postscriptName: "Besley-Regular",
-        weight: 600,
-        strongWeight: 600,
-        lineHeight: 1.12,
-        tracking: -0.012
+        family: "Anybody",
+        postscriptName: "Anybody-Regular",
+        weights: 600...900,
+        letterWidths: 50...150
     )
     static let body = TypeFace(
-        family: "Atkinson Hyperlegible Next",
-        postscriptName: "AtkinsonHyperlegibleNext-Regular",
-        weight: 400,
-        strongWeight: 650,
-        lineHeight: 1.45,
-        tracking: 0.0
+        family: "Radio Canada",
+        postscriptName: "RadioCanada-Regular",
+        weights: 400...700,
+        letterWidths: 75...100
     )
     static let mono = TypeFace(
-        family: "Atkinson Hyperlegible Mono",
-        postscriptName: "AtkinsonHyperlegibleMono-Regular",
-        weight: 500,
-        strongWeight: 500,
-        lineHeight: 1.3,
-        tracking: -0.01
+        family: "Martian Mono",
+        postscriptName: "MartianMono-Regular",
+        weights: 400...800,
+        letterWidths: 75...75
     )
+    static let all = [display, body, mono]
 }
 
-/// Type sizes in points.
-enum TypeSize {
-    static let screenTitle: CGFloat = 34
-    static let sectionTitle: CGFloat = 27
-    static let cardTitle: CGFloat = 22
-    static let lead: CGFloat = 20
-    static let body: CGFloat = 17
-    static let control: CGFloat = 17
-    static let dock: CGFloat = 16
-    static let note: CGFloat = 15
-    static let status: CGFloat = 14
+/// One way to set text.
+struct TypeStyle: Equatable, Sendable {
+    let face: TypeFace
+    let size: CGFloat
+    let weight: CGFloat
+    let letterWidth: CGFloat
+    let lineHeight: CGFloat
+    /// Where it stops growing. Reading text never does.
+    let stopsAt: CGFloat?
+
+    static let section = TypeStyle(face: TypeFaces.display, size: 30, weight: 900, letterWidth: 100, lineHeight: 1.04, stopsAt: 56)
+    static let card = TypeStyle(face: TypeFaces.display, size: 22, weight: 850, letterWidth: 88, lineHeight: 1.04, stopsAt: 56)
+    static let moment = TypeStyle(face: TypeFaces.display, size: 21, weight: 850, letterWidth: 78, lineHeight: 1.05, stopsAt: 56)
+    static let label = TypeStyle(face: TypeFaces.display, size: 16, weight: 850, letterWidth: 95, lineHeight: 1.04, stopsAt: 50)
+    static let dock = TypeStyle(face: TypeFaces.display, size: 14, weight: 700, letterWidth: 90, lineHeight: 1.04, stopsAt: 20)
+    static let lead = TypeStyle(face: TypeFaces.body, size: 19, weight: 400, letterWidth: 100, lineHeight: 1.36, stopsAt: nil)
+    static let body = TypeStyle(face: TypeFaces.body, size: 17, weight: 400, letterWidth: 100, lineHeight: 1.42, stopsAt: nil)
+    static let strong = TypeStyle(face: TypeFaces.body, size: 17, weight: 650, letterWidth: 100, lineHeight: 1.36, stopsAt: nil)
+    static let control = TypeStyle(face: TypeFaces.body, size: 17, weight: 650, letterWidth: 100, lineHeight: 1.18, stopsAt: nil)
+    static let note = TypeStyle(face: TypeFaces.body, size: 15, weight: 400, letterWidth: 100, lineHeight: 1.38, stopsAt: nil)
+    static let status = TypeStyle(face: TypeFaces.mono, size: 13, weight: 600, letterWidth: 75, lineHeight: 1.25, stopsAt: nil)
+    static let stamp = TypeStyle(face: TypeFaces.mono, size: 12, weight: 500, letterWidth: 75, lineHeight: 1.3, stopsAt: nil)
 }
 
 /// Spacing in points.
@@ -1108,61 +1211,212 @@ enum Space {
     static let tight: CGFloat = 8
     static let snug: CGFloat = 12
     static let base: CGFloat = 16
-    static let page: CGFloat = 20
     static let loose: CGFloat = 24
-    static let section: CGFloat = 36
+    static let section: CGFloat = 34
+    static let page: CGFloat = 16
+    static let pageWide: CGFloat = 28
 }
 
 /// Corner radii in points.
 enum Radius {
-    static let sheetTop: CGFloat = 4
-    static let sheetBottom: CGFloat = 14
-    static let control: CGFloat = 14
-    static let pill: CGFloat = 26
-    static let dock: CGFloat = 34
-    static let panel: CGFloat = 28
-    static let stone: CGFloat = 66
+    static let plate: CGFloat = 7
+    static let key: CGFloat = 14
+    static let slab: CGFloat = 16
+    static let panel: CGFloat = 20
+    static let dock: CGFloat = 26
 }
 
 /// Control sizes in points.
 enum ControlSize {
     static let primaryControl: CGFloat = 52
-    static let dockTab: CGFloat = 56
+    static let dockKey: CGFloat = 62
+    static let helpKey: CGFloat = 60
     static let utility: CGFloat = 48
     static let minGap: CGFloat = 8
-    static let dockHeight: CGFloat = 68
-    static let gridStep: CGFloat = 24
-    static let stone: CGFloat = 204
-    static let ring: CGFloat = 300
-    static let ringWidth: CGFloat = 24
+    static let keySide: CGFloat = 5
+    static let keyTravel: CGFloat = 4
+    static let numeralPlate: CGFloat = 104
+    static let stone: CGFloat = 318
+    static let stoneWide: CGFloat = 460
 }
 
 /// Numbers behind the layout rules.
 enum LayoutLimits {
-    static let headlineCap: CGFloat = 56.0
-    static let dockLabelCap: CGFloat = 21.0
-    static let readingWidth: CGFloat = 680
-    static let dockMaxWidth: CGFloat = 460
-    static let dockMargin: CGFloat = 14
-    static let oneBarFrom: CGFloat = 660
     static let singleColumnBelow: CGFloat = 340
+    static let railFrom: CGFloat = 700
+    static let railBelowHeight: CGFloat = 480
+    static let railNeeds: CGFloat = 480
+    static let rail: CGFloat = 104
+    static let dockPad: CGFloat = 10
+    static let dockGap: CGFloat = 8
+    static let helpKey: CGFloat = 60
+    static let gridGap: CGFloat = 12
+    static let resetCell: CGFloat = 250
+    static let cardCell: CGFloat = 340
+    static let contentMax: CGFloat = 1180
+    static let reading: CGFloat = 620
+    static let paintedTitleMax: CGFloat = 200.0
+    static let headlineCap: CGFloat = 56
+    static let stageTitleCap: CGFloat = 48
+    static let titleSqueeze: CGFloat = 1.3
+    static let normalMargin: CGFloat = 16
+    static let tightMargin: CGFloat = 12
+    static let wideMargin: CGFloat = 28
+    static let stoneBesideFrom: CGFloat = 760
+    static let stoneNormal: CGFloat = 318
+    static let stoneWide: CGFloat = 460
+    static let stoneSmallest: CGFloat = 180
 }
 
-/// Sizes a headline may take, as shares of its full size.
-let headlineSteps: [CGFloat] = [1.0, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64, 0.58, 0.52]
+/// Small drawings on a grid of 24.
+enum Glyph: String, CaseIterable, Sendable {
+    case lifelines
+    case resets
+    case shield
+    case comfort
+    case about
+    case check
+    case close
+    case back
+    case down
+    case choose
+    case play
+    case pause
+    case restart
+    case download
+    case speaker
+    case bookmark
+    case bookmarkFilled
+    case pin
+    case pinFilled
+    case statusOpen
+    case statusWaitlist
+    case statusPaused
+    case statusVerify
+    case today
+    case texts
+    case stillUs
+    case phone
+
+    static let stroke: CGFloat = 2.4
+
+    /// Whether the shape is filled as well.
+    var isFilled: Bool {
+        self == .play || self == .bookmarkFilled || self == .pinFilled
+    }
+
+    /// Path data with absolute numbers: M, L, C and Z.
+    var path: String {
+        switch self {
+        case .lifelines:
+            "M5 4.5L19 4.5L19 15.5L15 19.5L5 19.5ZM8.5 9L15.5 9M8.5 13L12.5 13"
+        case .resets:
+            "M10 3L14 3C17.87 3 21 6.13 21 10L21 14C21 17.87 17.87 21 14 21L10 21C6.13 21 3 17.87 3 14L3 10C3 6.13 6.13 3 10 3ZM11.5 7.5L12.5 7.5C14.71 7.5 16.5 9.29 16.5 11.5L16.5 12.5C16.5 14.71 14.71 16.5 12.5 16.5L11.5 16.5C9.29 16.5 7.5 14.71 7.5 12.5L7.5 11.5C7.5 9.29 9.29 7.5 11.5 7.5ZM11.8 12L12.2 12"
+        case .shield:
+            "M12 3L20 5.5L20 11.5C20 16.5 16.5 19.5 12 21C7.5 19.5 4 16.5 4 11.5L4 5.5ZM8.5 12L11 14.5L15.5 9.5"
+        case .comfort:
+            "M4 7L13 7M19 7L20 7M4 17L5 17M11 17L20 17M18.6 7C18.6 8.44 17.44 9.6 16 9.6C14.56 9.6 13.4 8.44 13.4 7C13.4 5.56 14.56 4.4 16 4.4C17.44 4.4 18.6 5.56 18.6 7ZM10.6 17C10.6 18.44 9.44 19.6 8 19.6C6.56 19.6 5.4 18.44 5.4 17C5.4 15.56 6.56 14.4 8 14.4C9.44 14.4 10.6 15.56 10.6 17Z"
+        case .about:
+            "M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12ZM12 11L12 16.5M12 7.4L12 7.6"
+        case .check:
+            "M5 13L10 18L19 7"
+        case .close:
+            "M6 6L18 18M18 6L6 18"
+        case .back:
+            "M14.5 5L7.5 12L14.5 19"
+        case .down:
+            "M6 9L12 15L18 9"
+        case .choose:
+            "M8 9.5L12 5.5L16 9.5M8 14.5L12 18.5L16 14.5"
+        case .play:
+            "M8 5.5L18.5 12L8 18.5Z"
+        case .pause:
+            "M8 5.5L8 18.5M16 5.5L16 18.5"
+        case .restart:
+            "M5.61 8.03C7.67 5.08 11.48 3.93 14.83 5.23C18.18 6.53 20.2 9.96 19.73 13.52C19.26 17.08 16.42 19.86 12.85 20.25C9.28 20.64 5.9 18.54 4.67 15.17M5.2 3.6L5.2 8.2L9.8 8.2"
+        case .download:
+            "M12 4L12 14.5M7.5 10.5L12 15L16.5 10.5M5 19.5L19 19.5"
+        case .speaker:
+            "M4 9.5L4 14.5L7.5 14.5L12 18.5L12 5.5L7.5 9.5ZM15.5 9C17 10.5 17 13.5 15.5 15M18 6.5C21 9.5 21 14.5 18 17.5"
+        case .bookmark:
+            "M6.5 4L17.5 4L17.5 20L12 15.5L6.5 20Z"
+        case .bookmarkFilled:
+            "M6.5 4L17.5 4L17.5 20L12 15.5L6.5 20Z"
+        case .pin:
+            "M8.5 3.5L15.5 3.5L14.5 9.5L18 13.5L6 13.5L9.5 9.5ZM12 13.5L12 21"
+        case .pinFilled:
+            "M8.5 3.5L15.5 3.5L14.5 9.5L18 13.5L6 13.5L9.5 9.5ZM12 13.5L12 21"
+        case .statusOpen:
+            "M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12ZM8 12.5L11 15.5L16.5 9.5"
+        case .statusWaitlist:
+            "M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12ZM12 7L12 12L15.5 14"
+        case .statusPaused:
+            "M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12ZM9.6 9L9.6 15M14.4 9L14.4 15"
+        case .statusVerify:
+            "M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12ZM9.4 9.8C9.4 6.4 14.8 6.6 14.8 9.6C14.8 11.6 12.1 11.6 12.1 13.6M12.1 16.9L12.1 17"
+        case .today:
+            "M4.5 7L6.5 9L10 5.5M13.5 7.5L20 7.5M4.5 16L6.5 18L10 14.5M13.5 16.5L20 16.5"
+        case .texts:
+            "M4 5L20 5L20 16L12 16L7.5 20L7.5 16L4 16Z"
+        case .stillUs:
+            "M14.2 12C14.2 15.09 11.69 17.6 8.6 17.6C5.51 17.6 3 15.09 3 12C3 8.91 5.51 6.4 8.6 6.4C11.69 6.4 14.2 8.91 14.2 12ZM21 12C21 15.09 18.49 17.6 15.4 17.6C12.31 17.6 9.8 15.09 9.8 12C9.8 8.91 12.31 6.4 15.4 6.4C18.49 6.4 21 8.91 21 12Z"
+        case .phone:
+            "M6 4L9.5 4L11 8.5L8.8 10.2C9.8 12.4 11.6 14.2 13.8 15.2L15.5 13L20 14.5L20 18C20 19.1 19.1 20 18 20C10.8 19.6 4.4 13.2 4 6C4 4.9 4.9 4 6 4Z"
+        }
+    }
+
+    /// The mark that goes with a status.
+    init(_ status: LiveStatus) {
+        self =
+            switch status {
+            case .open: .statusOpen
+            case .waitlistOrSeasonal: .statusWaitlist
+            case .paused: .statusPaused
+            case .verifyOnSite: .statusVerify
+            }
+    }
+}
 
 /// Text scale limits, in thousandths.
 enum TextScale {
     static let minMilli = 850
     static let maxMilli = 3100
     static let singleColumnAboveMilli = 1500
-    static let utilitiesInFlowAboveMilli = 2000
+    static let tightMarginAboveMilli = 2000
 }
+
+/// One step of the Pocket Stone, in shares of its size.
+struct StoneStep: Equatable, Sendable {
+    let centerX: CGFloat
+    let centerY: CGFloat
+    let radiusX: CGFloat
+    let radiusY: CGFloat
+    let exponent: CGFloat
+    let turn: CGFloat
+}
+
+/// The stone for a right thumb, from the outside in.
+enum StoneShape {
+    static let rise: CGFloat = 0.017
+    static let steps = [
+        StoneStep(centerX: 0.500000, centerY: 0.512600, radiusX: 0.456000, radiusY: 0.437760, exponent: 3.400000, turn: -0.100000),
+        StoneStep(centerX: 0.501122, centerY: 0.514131, radiusX: 0.402732, radiusY: 0.390615, exponent: 3.235714, turn: -0.040000),
+        StoneStep(centerX: 0.504490, centerY: 0.518722, radiusX: 0.349761, radiusY: 0.342726, exponent: 3.071429, turn: 0.020000),
+        StoneStep(centerX: 0.510102, centerY: 0.526376, radiusX: 0.297089, radiusY: 0.294092, exponent: 2.907143, turn: 0.080000),
+        StoneStep(centerX: 0.517959, centerY: 0.537090, radiusX: 0.244714, radiusY: 0.244714, exponent: 2.742857, turn: 0.140000),
+        StoneStep(centerX: 0.528061, centerY: 0.550865, radiusX: 0.192637, radiusY: 0.194591, exponent: 2.578571, turn: 0.200000),
+        StoneStep(centerX: 0.540408, centerY: 0.567702, radiusX: 0.140857, radiusY: 0.143724, exponent: 2.414286, turn: 0.260000),
+        StoneStep(centerX: 0.555000, centerY: 0.587600, radiusX: 0.089376, radiusY: 0.092112, exponent: 2.250000, turn: 0.320000),
+    ]
+}
+
+/// How far the first of two inhales fills the stone.
+let firstInhaleMilli = 857
 
 /// Durations in seconds.
 enum Motion {
-    static let answer: Double = 0.16
-    static let settle: Double = 0.42
+    static let answer: Double = 0.12
+    static let settle: Double = 0.32
     static let reduced: Double = 0.0
 }
 
