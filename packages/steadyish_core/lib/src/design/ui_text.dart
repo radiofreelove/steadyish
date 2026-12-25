@@ -180,12 +180,6 @@ enum UiText {
   /// The pattern is over.
   pacerDone('Done. Steady-ish.'),
 
-  /// The four parts of a breath, for screen readers.
-  partsOfABreath('One breath'),
-
-  /// Heading over the voice controls.
-  spokenVersion('Spoken version'),
-
   /// Downloads and plays a clip.
   downloadAndPlay('Download and play'),
 

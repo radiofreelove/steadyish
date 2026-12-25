@@ -29,7 +29,8 @@ struct RootView: View {
     }
 }
 
-/// Three pages on their painted walls, and one handle.
+/// Three pages on their painted walls. Two things float over them: the dock, and
+/// the row at the top with 988, Comfort and About.
 private struct MainScreen: View {
     @Environment(\.look) private var look
     @State private var keyboardIsUp = false
@@ -38,27 +39,16 @@ private struct MainScreen: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let edges = proxy.safeAreaInsets
-            let isRail = LayoutRules.usesRail(
-                width: proxy.size.width + edges.leading + edges.trailing,
-                height: proxy.size.height + edges.top + edges.bottom
-            )
-            // The page goes on behind the round corners of the handle.
-            let layout = isRail
-                ? AnyLayout(HStackLayout(spacing: 0))
-                : AnyLayout(VStackLayout(spacing: keyboardIsUp ? 0 : -Radius.dock))
-            let handle = Handle(
-                model: model, isRail: isRail, width: proxy.size.width, bottomInset: edges.bottom
-            )
-            layout {
-                if isRail, !look.isRightHanded, !keyboardIsUp { handle }
-                VStack(spacing: 0) {
-                    // A page that touched the edge would reach up behind the
-                    // clock.
-                    Color.clear.frame(height: max(1, windowControls(proxy)))
-                    pages.clipped()
+            let plan = plan(proxy)
+            VStack(spacing: 0) {
+                top(plan)
+                ZStack {
+                    pages(smallPrint: plan.printIsOnTop ? nil : smallPrint)
+                        .clipShape(PageEdges(below: plan.pageBottom == 0 ? proxy.safeAreaInsets.bottom : 0))
+                        .padding(.bottom, plan.pageBottom)
+                        .padding(thumb, plan.besidePage)
+                    dock(plan)
                 }
-                if !isRail || look.isRightHanded, !keyboardIsUp { handle }
             }
         }
         .background { Wall(zone: wall) }
@@ -77,19 +67,131 @@ private struct MainScreen: View {
     }
 
     private var wall: ZonePaint { look.colors.zone(of: model.state.tab) }
+    private var thumb: Edge.Set { look.isRightHanded ? .trailing : .leading }
+    private var smallPrint: SmallPrint { model.smallPrint(of: model.state.tab) }
 
-    /// All three pages stay alive, so each one keeps its place.
-    private var pages: some View {
-        ZStack {
-            LifelinesView(model: model).shown(model.state.tab == .lifelines)
-            ResetsView(isShown: model.state.tab == .resets, model: model)
-            ShieldView(model: model).shown(model.state.tab == .shield)
-        }
+    /// While a reset is open, it has the screen to itself.
+    private var isOnStage: Bool { model.state.tab == .resets && model.openReset != nil }
+    private var showsDock: Bool { !isOnStage && !keyboardIsUp }
+
+    // MARK: Where things go
+
+    /// Measured from the safe edges of the screen.
+    private struct Plan {
+        /// Width of the whole window.
+        let window: CGFloat
+        let isRail: Bool
+        /// Space between the thumb's side and whatever floats there.
+        let edge: CGFloat
+        /// The start of the page's text, on the other side.
+        let start: CGFloat
+        /// Space above the row at the top.
+        let top: CGFloat
+        /// Room beside the keys at the top.
+        let lead: CGFloat
+        let printIsOnTop: Bool
+        /// What the dock at the side takes from the page.
+        let besidePage: CGFloat
+        let dockBottom: CGFloat
+        /// What the dock along the bottom takes from the page.
+        let pageBottom: CGFloat
+    }
+
+    private func plan(_ proxy: GeometryProxy) -> Plan {
+        let edges = proxy.safeAreaInsets
+        let window = CGSize(
+            width: proxy.size.width + edges.leading + edges.trailing,
+            height: proxy.size.height + edges.top + edges.bottom
+        )
+        let isRail = LayoutRules.usesRail(width: window.width, height: window.height)
+        let margin = LayoutRules.margin(width: window.width, scaleMilli: look.scaleMilli)
+        let edge = max(0, margin - (look.isRightHanded ? edges.trailing : edges.leading))
+        // The page keeps its width while somebody types, so its lines stay as
+        // they are.
+        let besidePage = isRail && !isOnStage ? edge + LayoutLimits.rail : 0
+        let page = proxy.size.width - besidePage
+        let start = max(
+            LayoutRules.margin(width: page, scaleMilli: look.scaleMilli),
+            (page - LayoutLimits.contentMax) / 2
+        )
+        let lead = proxy.size.width - start - edge - LayoutLimits.cluster - Space.tight
+        let dockBottom = LayoutRules.dockBottom(inset: edges.bottom, margin: margin) - edges.bottom
+        return Plan(
+            window: window.width,
+            isRail: isRail,
+            edge: edge,
+            start: start,
+            top: Space.hair + windowControls(proxy),
+            lead: lead,
+            // Something that went wrong is worth more than a corner.
+            printIsOnTop: !smallPrint.isNews
+                && LayoutRules.stampIsOnTop(room: lead, scaleMilli: look.scaleMilli),
+            besidePage: besidePage,
+            dockBottom: dockBottom,
+            // A page ends where the dock over it is widest, so nothing looks out
+            // below.
+            pageBottom: isRail || !showsDock ? 0 : dockBottom + LayoutLimits.dock / 2
+        )
     }
 
     /// Height of the window buttons that iPadOS 26 puts in the top corner.
     private func windowControls(_ proxy: GeometryProxy) -> CGFloat {
         guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad else { return 0 }
         return proxy.containerCornerInsets.topLeading.height
+    }
+
+    // MARK: Parts
+
+    private func top(_ plan: Plan) -> some View {
+        TopRow {
+            if isOnStage {
+                BackKey(title: UIText.allResets) { model.closeReset() }.transition(.opacity)
+            } else if plan.printIsOnTop {
+                Words(smallPrint.words, .stamp, .soft).transition(.opacity)
+            }
+        } keys: {
+            PageKeys(model: model)
+        }
+        .animation(look.settle, value: isOnStage)
+        .environment(\.ground, Ground(zone: wall, room: plan.lead))
+        .padding(EdgeInsets(
+            top: plan.top,
+            leading: look.isRightHanded ? plan.start : plan.edge,
+            bottom: Space.hair,
+            trailing: look.isRightHanded ? plan.edge : plan.start
+        ))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("top")
+    }
+
+    /// All three pages stay alive, so each one keeps its place.
+    private func pages(smallPrint: SmallPrint?) -> some View {
+        ZStack {
+            LifelinesView(model: model, smallPrint: smallPrint).shown(model.state.tab == .lifelines)
+            ResetsView(isShown: model.state.tab == .resets, model: model, smallPrint: smallPrint)
+            ShieldView(model: model, smallPrint: smallPrint).shown(model.state.tab == .shield)
+        }
+    }
+
+    private func dock(_ plan: Plan) -> some View {
+        ZStack {
+            if showsDock {
+                Dock(model: model, isRail: plan.isRail, width: plan.window).transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: plan.isRail ? look.thumbEdge : .bottom)
+        .padding(.bottom, plan.dockBottom)
+        .padding(thumb, plan.isRail ? plan.edge : 0)
+        .animation(look.settle, value: showsDock)
+    }
+}
+
+/// Cuts a page off at its edges. A page without a dock below it runs on behind
+/// the home indicator.
+private struct PageEdges: Shape {
+    let below: CGFloat
+
+    func path(in page: CGRect) -> Path {
+        Path(CGRect(x: page.minX, y: page.minY, width: page.width, height: page.height + below))
     }
 }

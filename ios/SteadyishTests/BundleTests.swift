@@ -29,11 +29,16 @@ struct BundleTests {
         }
     }
 
-    @Test("the words on the handle fit their keys on every screen, at every text size")
-    func handle() {
-        let room = LayoutRules.dockKeyWidth(width: 320) - 10
+    @Test("the words in the dock and at the top fit on every screen, at every text size")
+    func bars() {
         for scale in stride(from: TextScale.minMilli, through: TextScale.maxMilli, by: 50) {
-            for tab in AppTab.allCases { expectOneSize(tab.title, .dock, room: room, scaleMilli: scale) }
+            let tab = min(LayoutRules.dockTabWidth(width: 320, scaleMilli: scale), LayoutLimits.rail - 2 * LayoutLimits.dockPad)
+            for title in AppTab.allCases.map(\.title) {
+                expectOneSize(title, .dock, room: tab - 2 * Space.tight, scaleMilli: scale)
+            }
+            let margin = LayoutRules.margin(width: 320, scaleMilli: scale)
+            let beside = 320 - 2 * margin - LayoutLimits.cluster - Space.tight
+            expectOneSize(UIText.allResets, .bar, room: beside - BackKey.mark, scaleMilli: scale)
         }
     }
 

@@ -149,7 +149,7 @@ enum LayoutRules {
         scaleMilli > TextScale.singleColumnAboveMilli || width < LayoutLimits.singleColumnBelow
     }
 
-    /// Whether the handle stands at the side instead of the bottom.
+    /// Whether the dock stands at the side instead of the bottom.
     static func usesRail(width: CGFloat, height: CGFloat) -> Bool {
         width >= LayoutLimits.railFrom
             || (height < LayoutLimits.railBelowHeight && width >= LayoutLimits.railNeeds)
@@ -162,9 +162,26 @@ enum LayoutRules {
             ? LayoutLimits.tightMargin : LayoutLimits.normalMargin
     }
 
-    /// Width of each of the three equal keys on the bottom handle.
-    static func dockKeyWidth(width: CGFloat) -> CGFloat {
-        (width - 2 * LayoutLimits.dockPad - 3 * LayoutLimits.dockGap - LayoutLimits.helpKey) / 3
+    /// Width of each of the three equal tabs in the dock along the bottom. The
+    /// dock is as wide as the cards above it.
+    static func dockTabWidth(width: CGFloat, scaleMilli: Int) -> CGFloat {
+        let sides = margin(width: width, scaleMilli: scaleMilli) + LayoutLimits.dockPad
+        return (width - 2 * sides - 2 * LayoutLimits.dockGap) / 3
+    }
+
+    /// Space below the dock. It floats as far from the bottom edge as from the
+    /// sides, and never over the home indicator.
+    static func dockBottom(inset: CGFloat, margin: CGFloat) -> CGFloat {
+        max(inset, margin)
+    }
+
+    /// Whether the small print of a page fits in the `room` beside the keys at
+    /// the top. If not, it goes below the first sentence.
+    static func stampIsOnTop(room: CGFloat, scaleMilli: Int) -> Bool {
+        let needs = scaleMilli <= TextScale.threeStampLinesUpToMilli
+            ? LayoutLimits.stampNeeds : LayoutLimits.stampNeedsInTwoLines
+        return scaleMilli <= TextScale.singleColumnAboveMilli
+            && room * 1000 >= needs * CGFloat(scaleMilli)
     }
 
     /// How many cards share a row, when each needs `cell` at the standard text
@@ -186,10 +203,39 @@ enum LayoutRules {
                 || (height < LayoutLimits.railBelowHeight && room >= LayoutLimits.railNeeds))
     }
 
-    /// Size of the Pocket Stone. The word below it stays on the screen.
-    static func stone(room: CGFloat, height: CGFloat, isBeside: Bool) -> CGFloat {
+    /// Size of the word that says what to do right now.
+    static func phaseWord(scaleMilli: Int) -> CGFloat {
+        textSize(LayoutLimits.phaseWord, scaleMilli: scaleMilli, stopsAt: LayoutLimits.phaseWordCap)
+    }
+
+    /// Whether the sentence below the name of an open reset stays above the
+    /// stone. On a short page, and with large text, it goes below the control.
+    static func subtitleIsAbove(height: CGFloat, scaleMilli: Int) -> Bool {
+        height >= LayoutLimits.subtitleAboveFrom && scaleMilli <= TextScale.singleColumnAboveMilli
+    }
+
+    /// Size of the Pocket Stone.
+    ///
+    /// The name above it, the word below it and the control stay on the first
+    /// screen, so nobody has to look for them. With large text there is no room
+    /// for that, and the stone takes half of the page.
+    static func stone(room: CGFloat, height: CGFloat, scaleMilli: Int, isBeside: Bool) -> CGFloat {
+        let high = if isBeside {
+            height * 0.76
+        } else if scaleMilli > TextScale.singleColumnAboveMilli {
+            height * 0.5
+        } else {
+            height - aroundStone(room: room, height: height, scaleMilli: scaleMilli)
+        }
         let largest = room >= LayoutLimits.railNeeds ? LayoutLimits.stoneWide : LayoutLimits.stoneNormal
-        let fitting = min(isBeside ? room * 0.46 : room, height * (isBeside ? 0.76 : 0.5), largest)
-        return max(fitting, LayoutLimits.stoneSmallest)
+        return max(min(isBeside ? room * 0.46 : room, high, largest), LayoutLimits.stoneSmallest)
+    }
+
+    private static func aroundStone(room: CGFloat, height: CGFloat, scaleMilli: Int) -> CGFloat {
+        let name = stageTitle(room: room, height: height, scaleMilli: scaleMilli)
+        let sentence = subtitleIsAbove(height: height, scaleMilli: scaleMilli)
+            ? LayoutLimits.subtitle * CGFloat(scaleMilli) / 1000 : 0
+        let lines = 2 * name + phaseWord(scaleMilli: scaleMilli)
+        return LayoutLimits.aroundStone + lines * LayoutLimits.paintedLine + sentence
     }
 }

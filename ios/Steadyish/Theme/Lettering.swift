@@ -204,6 +204,8 @@ struct FittedLine: View {
 /// The name of a page, painted from wall to wall. A long one takes a few lines,
 /// and each of them fills the wall.
 struct PaintedTitle: View {
+    private static let name = "painted"
+
     @Environment(\.ground) private var ground
 
     let text: String
@@ -215,6 +217,9 @@ struct PaintedTitle: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(lines, id: \.self) { line in
                 FittedLine(text: line, size: size, lineHeight: lineHeight)
+                    // Xcode's tests list the lines too, so each one says that it
+                    // is fitted to the page.
+                    .accessibilityIdentifier(Self.name)
             }
         }
         // A line this low ends at the top of a capital. Letters like l and d are
@@ -223,7 +228,7 @@ struct PaintedTitle: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
         .accessibilityAddTraits([.isHeader, .isStaticText])
-        .accessibilityIdentifier("painted")
+        .accessibilityIdentifier(Self.name)
     }
 
     private var lines: [String] {

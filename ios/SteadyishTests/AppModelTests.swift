@@ -59,10 +59,10 @@ struct AppModelTests {
     func bundledGuide() async {
         let model = launch()
         #expect(model.edition == bundled)
-        #expect(model.guideLine == UIText.bundledGuide)
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: UIText.bundledGuide))
         await model.resume()
         #expect(model.edition == bundled)
-        #expect(model.guideLine == UIText.bundledGuide)
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: UIText.bundledGuide))
     }
 
     @Test("shows a newer guide, and keeps it for the next launch")
@@ -71,7 +71,8 @@ struct AppModelTests {
         let model = launch()
         await model.resume()
         #expect(!model.edition.weeklyDrop.isEmpty)
-        #expect(model.guideLine == UIText.editionOf.filling(longDay(model.edition.editionDate)))
+        let line = UIText.editionOf.filling(longDay(model.edition.editionDate))
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: line))
 
         await site.serve(.failure(URLError(.notConnectedToInternet)))
         let later = launch()
@@ -100,15 +101,16 @@ struct AppModelTests {
         clock.now += 86400
         await site.serve(.failure(URLError(.notConnectedToInternet)))
         await model.resume()
-        #expect(model.guideLine == AppCopy.offlineCached)
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: AppCopy.offlineCached, isNews: true))
         await site.serve(.success(Data("<html>".utf8)))
         await model.resume()
-        #expect(model.guideLine == AppCopy.verifyFailed)
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: AppCopy.verifyFailed, isNews: true))
         #expect(model.edition == good)
 
         try await publish()
         await model.resume()
-        #expect(model.guideLine == UIText.editionOf.filling(longDay(model.edition.editionDate)))
+        let line = UIText.editionOf.filling(longDay(model.edition.editionDate))
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: line))
     }
 
     @Test("a program that closed for good leaves the saved list, and that is mentioned once")
@@ -138,6 +140,7 @@ struct AppModelTests {
         model.send(.editUrgent(slot: 0, text: "Call the school"))
         model.send(.setPalette(.evening))
         #expect(model.isKeeping)
+        #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
 
         let later = launch()
         #expect(later.state.comfort.palette == .evening)
@@ -171,6 +174,7 @@ struct AppModelTests {
         try Data().write(to: path)
         model.send(.editDelegate("Dog walk"))
         #expect(!model.isKeeping)
+        #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.notKept, isNews: true))
         #expect(model.state.personal.triage.delegate.text == "Dog walk")
     }
 

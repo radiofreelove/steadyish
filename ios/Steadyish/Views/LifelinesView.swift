@@ -4,15 +4,15 @@ import SwiftUI
 struct LifelinesView: View {
     @Environment(\.look) private var look
     let model: AppModel
+    let smallPrint: SmallPrint?
 
     var body: some View {
         ZonePage(zone: look.colors.lifelines) { height in
             PageOpening(
                 title: AppCopy.tabLifelines,
                 lead: UIText.lifelinesLead,
-                stamp: model.guideLine,
-                height: height,
-                model: model
+                smallPrint: smallPrint,
+                height: height
             )
             if model.state.retiredNotice > 0 {
                 RetiredNotice(model: model).padding(.top, Space.loose)

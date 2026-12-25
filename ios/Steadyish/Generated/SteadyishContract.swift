@@ -676,8 +676,6 @@ enum UIText {
     static let rest = "Rest"
     static let breathCount = "Breath {} of\u{00A0}{}"
     static let pacerDone = "Done. Steady-ish."
-    static let partsOfABreath = "One breath"
-    static let spokenVersion = "Spoken version"
     static let downloadAndPlay = "Download and play"
     static let downloading = "Downloading"
     static let play = "Play"
@@ -1394,6 +1392,7 @@ enum TextScale {
     static let maxMilli = 3100
     static let singleColumnAboveMilli = 1500
     static let tightMarginAboveMilli = 2000
+    static let threeStampLinesUpToMilli = 1190
 }
 
 /// One step of the Pocket Stone, in shares of its size.

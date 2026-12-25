@@ -130,13 +130,30 @@ struct DesignParityTests {
 
     // MARK: Pages
 
-    @Test("where the handle stands", arguments: try VectorFile.design.cases("window"))
+    @Test("where the dock floats, and how wide its tabs are", arguments: try VectorFile.design.cases("window"))
     func window(_ vector: VectorCase) throws {
         let (width, height) = try (vector["width_pt"].points, vector["height_pt"].points)
         #expect(try LayoutRules.usesRail(width: width, height: height) == vector["rail"].flag)
         let title = LayoutRules.paintedTitle(width: width, height: height)
         #expect(try centi(title) == vector["painted_title_centi_pt"].whole)
-        #expect(try centi(LayoutRules.dockKeyWidth(width: width)) == vector["dock_key_centi_pt"].whole)
+        for scale in [1000, 3100] {
+            let tab = LayoutRules.dockTabWidth(width: width, scaleMilli: scale)
+            #expect(try centi(tab) == vector["dock_tab_at_\(scale)_centi_pt"].whole)
+        }
+    }
+
+    @Test("space below the dock", arguments: try VectorFile.design.cases("dock_bottom"))
+    func dockBottom(_ vector: VectorCase) throws {
+        let space = try LayoutRules.dockBottom(inset: vector["inset_pt"].points, margin: vector["margin_pt"].points)
+        #expect(try space == vector["bottom_pt"].points)
+    }
+
+    @Test("small print goes to the top only where it fits", arguments: try VectorFile.design.cases("stamp"))
+    func stamp(_ vector: VectorCase) throws {
+        let isOnTop = try LayoutRules.stampIsOnTop(
+            room: vector["room_pt"].points, scaleMilli: vector["scale_milli"].whole
+        )
+        #expect(try isOnTop == vector["on_top"].flag)
     }
 
     @Test("page margins", arguments: try VectorFile.design.cases("margin"))
@@ -182,11 +199,11 @@ struct DesignParityTests {
     @Test("size of the stone", arguments: try VectorFile.design.cases("stone_size"))
     func stoneSize(_ vector: VectorCase) throws {
         let (room, height) = try (vector["room_pt"].points, vector["height_pt"].points)
-        let isBeside = try LayoutRules.stoneIsBeside(
-            room: room, height: height, scaleMilli: vector["scale_milli"].whole
-        )
+        let scale = try vector["scale_milli"].whole
+        let isBeside = LayoutRules.stoneIsBeside(room: room, height: height, scaleMilli: scale)
         #expect(try isBeside == vector["beside"].flag)
-        let stone = LayoutRules.stone(room: room, height: height, isBeside: isBeside)
+        #expect(try LayoutRules.subtitleIsAbove(height: height, scaleMilli: scale) == vector["subtitle_above"].flag)
+        let stone = LayoutRules.stone(room: room, height: height, scaleMilli: scale, isBeside: isBeside)
         #expect(try centi(stone) == vector["stone_centi_pt"].whole)
     }
 

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Tab 2: pick the moment, then slow down for a minute or three.
 ///
-/// A reset opens inside the tab and takes all of it. The handle below changes
-/// with it.
+/// A reset opens inside the tab and takes all of it. The dock goes away until it
+/// is closed.
 struct ResetsView: View {
     @Environment(\.look) private var look
     @AccessibilityFocusState private var focusedMoment: String?
@@ -11,6 +11,7 @@ struct ResetsView: View {
     /// themselves, so that VoiceOver never finds the moments behind a reset.
     let isShown: Bool
     let model: AppModel
+    let smallPrint: SmallPrint?
 
     var body: some View {
         ZStack {
@@ -33,9 +34,8 @@ struct ResetsView: View {
             PageOpening(
                 title: AppCopy.tabResets,
                 lead: UIText.resetsLead,
-                stamp: UIText.noScore,
-                height: height,
-                model: model
+                smallPrint: smallPrint,
+                height: height
             )
             Moments(model: model, focus: $focusedMoment).padding(.top, Space.loose)
             Reading { Words(AppCopy.disclaimer, .note, .soft) }.padding(.top, Space.loose)
