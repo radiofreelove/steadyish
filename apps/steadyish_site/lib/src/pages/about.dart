@@ -1,6 +1,6 @@
-import 'package:jaspr/dom.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import '../components/marks.dart';
 import '../markup.dart';
 import '../site_inputs.dart';
 import '../site_page.dart';
@@ -15,8 +15,8 @@ SitePage aboutPage(SiteInputs inputs) {
         'Why there is a guide for people in their thirties and forties whose '
         'partner has cancer, who pays for it, and what it leaves out.',
     type: 'AboutPage',
-    body: [
-      h1([t('Why this exists')]),
+    body: wall([
+      const PaintedTitle(['Why this exists'], paint: 'exists'),
       para(
         'Most of what gets handed to the partner of someone with cancer was '
         'written for somebody else. Often it is a retired couple. Sometimes '
@@ -36,8 +36,7 @@ SitePage aboutPage(SiteInputs inputs) {
         'calming-down part to three minutes. It lends you words for the group '
         'chat when you have run out of your own.',
       ),
-      section([
-        h2([t('What it leaves out')]),
+      part('What it leaves out', [
         lines(const [
           'Notifications. The app never sends one.',
           'Counting. Nothing keeps score of how often you open it.',
@@ -45,8 +44,7 @@ SitePage aboutPage(SiteInputs inputs) {
           'Lotus flowers.',
         ]),
       ]),
-      section([
-        h2([t('Money')]),
+      part('Money', [
         para(
           'It is free. There are no ads, no affiliate links and no sponsors, '
           'and no program can pay to be listed. It is an independent project, '
@@ -54,8 +52,7 @@ SitePage aboutPage(SiteInputs inputs) {
           'to cost only a few dollars a month.',
         ),
       ]),
-      section([
-        h2([t('See for yourself')]),
+      part('See for yourself', [
         para(
           'All of the code is [on GitHub](${site.repositoryUrl}), including '
           'the rules, the prompts and the mistakes. [How we check]'
@@ -69,10 +66,9 @@ SitePage aboutPage(SiteInputs inputs) {
           ),
         ),
       ]),
-      section([
-        h2([t(AppCopy.dedicationHeader)]),
+      part(AppCopy.dedicationHeader, [
         para(AppCopy.dedicationBody),
       ], classes: 'dedication'),
-    ],
+    ]),
   );
 }

@@ -15,8 +15,8 @@ final class SitePage {
     required this.description,
     required this.body,
     this.type = 'WebPage',
+    this.zone = PaintZone.house,
     this.inSearch = true,
-    this.classes = 'page',
   });
 
   /// Address, such as `/privacy`.
@@ -34,11 +34,11 @@ final class SitePage {
   /// Schema.org type of the page.
   final String type;
 
+  /// The paint on its walls.
+  final PaintZone zone;
+
   /// False for the error page.
   final bool inSearch;
-
-  /// Class of the `main` element, if it needs one.
-  final String? classes;
 
   /// Path of the file, without a leading slash.
   String get file => switch (route) {
@@ -60,6 +60,10 @@ const _smallPrint = {
   '/accessibility': 'Accessibility',
   '/privacy': 'Privacy',
 };
+
+/// Describes the picture in link previews.
+const _cardAlt =
+    'Three painted bays with a number in each: 5 minutes, 90 seconds and 0.';
 
 /// Head, header and footer around a [page].
 final class PageShell extends StatelessComponent {
@@ -91,11 +95,10 @@ final class PageShell extends StatelessComponent {
             ...page.body,
           ],
           id: 'main',
-          classes: page.classes,
           attributes: scope(page.type),
         ),
         _footer(),
-      ]),
+      ], classes: page.zone.wire),
     ],
   );
 
@@ -106,7 +109,7 @@ final class PageShell extends StatelessComponent {
     Component toolbar(PaletteId id, String scheme) => tag('meta', {
       'name': 'theme-color',
       'media': '(prefers-color-scheme: $scheme)',
-      'content': inputs.tokens.palettes[id]![ColorRole.canvas].hex,
+      'content': inputs.tokens.palettes[id]!.zones[page.zone]!.field.fill.hex,
     });
     return [
       tag('meta', const {'charset': 'utf-8'}),
@@ -130,7 +133,7 @@ final class PageShell extends StatelessComponent {
         'og:description': page.description,
         if (page.inSearch) 'og:url': '$origin${page.route}',
         'og:image': '$origin/social-card.png',
-        'og:image:alt': 'A spirit level with its bubble a little off center.',
+        'og:image:alt': _cardAlt,
       }.entries)
         tag('meta', {'property': key, 'content': value}),
       tag('meta', const {
@@ -146,7 +149,7 @@ final class PageShell extends StatelessComponent {
         'rel': 'apple-touch-icon',
         'href': '/apple-touch-icon.png',
       }),
-      for (final font in const ['Besley-Display', 'AtkinsonHyperlegibleNext'])
+      for (final font in const ['Anybody', 'RadioCanada'])
         tag('link', {
           'rel': 'preload',
           'href': '/fonts/$font.woff2',
@@ -166,9 +169,9 @@ final class PageShell extends StatelessComponent {
 
   Component _header() => header([
     a(
-      [const LevelMark(), t(AppCopy.appName)],
+      [const Wordmark()],
       href: '/',
-      classes: 'wordmark',
+      classes: 'home',
       attributes: {if (page.route == '/') 'aria-current': 'page'},
     ),
     nav(
@@ -176,34 +179,49 @@ final class PageShell extends StatelessComponent {
         for (final MapEntry(:key, :value) in _navigation.entries)
           _navLink(key, value),
       ],
-      classes: 'site-nav',
+      classes: 'tray',
       attributes: const {'aria-label': 'Main'},
     ),
-  ], classes: 'site-header');
+    a(
+      [t(UiText.crisisShort.text)],
+      href: '/support#crisis',
+      classes: 'help',
+      attributes: const {
+        'aria-label': '${AppCopy.crisisLinkLabel} Call or text 988.',
+      },
+    ),
+  ], classes: 'top');
 
   Component _footer() => footer([
     div([
-      p([
+      div([
         a(
-          [t(AppCopy.crisisLinkLabel)],
+          [t(UiText.crisisShort.text)],
           href: '/support#crisis',
-          classes: 'crisis-link',
+          classes: 'foot-number',
+          attributes: const {'tabindex': '-1', 'aria-hidden': 'true'},
         ),
-      ]),
-      para('${AppCopy.crisisPrimary}.'),
-    ], classes: 'footer-crisis'),
-    nav(
-      [
-        for (final MapEntry(:key, :value) in {
-          ..._navigation,
-          ..._smallPrint,
-        }.entries)
-          _navLink(key, value),
-        a([t('Code on GitHub')], href: inputs.site.repositoryUrl),
-      ],
-      classes: 'footer-nav',
-      attributes: const {'aria-label': 'Everything else'},
-    ),
-    para(AppCopy.disclaimer, classes: 'footer-note'),
-  ], classes: 'site-footer');
+        div([
+          p([
+            a([t(AppCopy.crisisLinkLabel)], href: '/support#crisis'),
+          ], classes: 'foot-title'),
+          para('${AppCopy.crisisPrimary}.'),
+          para('${AppCopy.crisisSecondary}.'),
+        ]),
+      ], classes: 'foot-help'),
+      nav(
+        [
+          for (final MapEntry(:key, :value) in {
+            ..._navigation,
+            ..._smallPrint,
+          }.entries)
+            _navLink(key, value),
+          a([t('Code on GitHub')], href: inputs.site.repositoryUrl),
+        ],
+        classes: 'foot-nav',
+        attributes: const {'aria-label': 'Everything else'},
+      ),
+      para(AppCopy.disclaimer, classes: 'foot-note'),
+    ], classes: 'wall'),
+  ], classes: 'foot house');
 }

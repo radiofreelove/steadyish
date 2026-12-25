@@ -23,9 +23,52 @@ List<Component> rich(String text) {
 Component para(String text, {String? classes}) =>
     p(rich(text), classes: classes);
 
+/// The inside of a plain page.
+List<Component> wall(List<Component> children) => [
+  div(children, classes: 'wall sheet'),
+];
+
+/// One part of a plain page: the heading on the left, the rest beside it.
+Component part(
+  String heading,
+  List<Component> children, {
+  String? id,
+  String classes = '',
+}) => section(
+  [
+    h2([t(heading)]),
+    div(children, classes: 'part-body'),
+  ],
+  id: id,
+  classes: 'part $classes'.trimRight(),
+);
+
 /// A list of plain lines, links included.
 Component lines(List<String> items, {String classes = 'lines'}) =>
     ul([for (final item in items) li(rich(item))], classes: classes);
+
+/// A radio button and its label. Only the label shows.
+List<Component> choice(
+  String group,
+  String id, {
+  required List<Component> words,
+  bool isChosen = false,
+  String classes = '',
+  Map<String, String> attributes = const {},
+}) => [
+  Component.element(
+    tag: 'input',
+    id: id,
+    classes: 'unseen $classes'.trimRight(),
+    attributes: {
+      'type': 'radio',
+      'name': group,
+      if (isChosen) 'checked': '',
+      ...attributes,
+    },
+  ),
+  label(words, htmlFor: id),
+];
 
 /// A hidden machine-readable value.
 Component property(String name, String content) => Component.element(

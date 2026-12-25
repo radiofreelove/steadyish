@@ -104,9 +104,39 @@ void main() {
         }
       }
       expect(css, contains('@media (prefers-contrast: more)'));
-      expect(css, contains('  .lifelines {\n    --field: light-dark('));
       expect(css, contains('    --field-text: light-dark('));
       expect(css, contains('    --stone-warm-core: '));
+    });
+
+    test('a chosen radio button can paint the whole page', () {
+      final css = files['apps/steadyish_site/web/styles/tokens.g.css']!;
+      for (final zone in PaintZone.values) {
+        expect(
+          css,
+          contains(
+            '  .${zone.wire}, body:has(.paint-${zone.wire}:checked) {\n'
+            '    --field: light-dark(',
+          ),
+        );
+      }
+    });
+
+    test('an old browser gets plain daylight, whatever its contrast', () {
+      final css = files['apps/steadyish_site/web/styles/tokens.g.css']!;
+      const modern =
+          '(color: light-dark(#111111, #EEEEEE)) and selector(:has(a))';
+      final [_, old, normal, strong] = css.split('\n@supports ');
+      expect(old, startsWith('not ($modern) {\n  :root {'));
+      // One selector that a browser does not know drops the whole rule.
+      expect(old.split('\n').skip(1).join(), isNot(contains(':has(')));
+      expect(old.split('\n').skip(1).join(), isNot(contains('light-dark(')));
+      expect(normal, startsWith('$modern {\n  :root {'));
+      expect(
+        strong,
+        startsWith(
+          '$modern {\n  @media (prefers-contrast: more) {\n    :root {',
+        ),
+      );
     });
 
     test('CSS loads each font with the axes it really has', () {
