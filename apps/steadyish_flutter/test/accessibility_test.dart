@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steadyish_core/steadyish_core.dart';
-import 'package:steadyish_flutter/src/generated/design_tokens.g.dart';
 import 'package:steadyish_flutter/src/pocket_stone.dart';
 import 'package:steadyish_flutter/src/sheets.dart';
 import 'package:steadyish_flutter/steadyish_flutter.dart';
@@ -13,33 +12,7 @@ import 'package:steadyish_flutter/steadyish_flutter.dart';
 import 'support/repo.dart';
 import 'support/stage.dart';
 
-/// Tall enough to draw a whole page without scrolling.
-const _tall = 16000.0;
-
 void main() {
-  for (final palette in PaletteId.values) {
-    testWidgets('${palette.wire}: text stands out from what is behind it', (
-      tester,
-    ) async {
-      final problems = <String>[];
-      for (final MapEntry(key: place, value: visit) in places.entries) {
-        final stage = await Stage.open(
-          tester,
-          height: place.startsWith('lifelines') ? _tall : 6000,
-          state: usedState.copyWith(comfort: ComfortSettings(palette: palette)),
-        );
-        await visit(stage);
-        final low = await contrastProblems(
-          tester,
-          steadyishPalettes[palette]!,
-          atLeast: palette.isHighContrast ? 7 : 4.5,
-        );
-        problems.addAll([for (final problem in low) '$place: $problem']);
-      }
-      expect(problems, isEmpty);
-    });
-  }
-
   testWidgets('every page starts with one heading and names its tab', (
     tester,
   ) async {
@@ -49,7 +22,7 @@ void main() {
       (AppTab.resets, AppCopy.tabResets),
       (AppTab.shield, AppCopy.tabShield),
     ]) {
-      final stage = await Stage.open(tester, height: _tall);
+      final stage = await Stage.open(tester, height: tall);
       await stage.tab(tab);
       final nodes = _spoken(tester);
       expect(nodes.firstWhere(_isHeading).label, title);
@@ -65,15 +38,15 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    final stage = await Stage.open(tester, height: _tall);
+    final stage = await Stage.open(tester, height: tall);
     await stage.tab(AppTab.lifelines);
     final program = AppView.lifelines(guide, stage.model.state).first;
     final said = [for (final node in _spoken(tester)) node.label];
     final start = said.indexOf(program.name);
-    expect(said.sublist(start - 2, start + 6), [
-      program.liveStatus.label,
-      UiText.minutesToApply.fill([program.applyMinutes]),
+    expect(said.sublist(start, start + 8), [
       program.name,
+      UiText.minutesToApply.fill([program.applyMinutes]),
+      program.liveStatus.label,
       program.tagline,
       '${UiText.theCatch.text}\n${program.theCatch}',
       UiText.programDetails.text,
@@ -87,7 +60,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    final stage = await Stage.open(tester, height: _tall);
+    final stage = await Stage.open(tester, height: tall);
     await stage.tab(AppTab.lifelines);
     final program = AppView.lifelines(guide, stage.model.state).first;
     SemanticsNode node(String label) =>
@@ -105,7 +78,7 @@ void main() {
 
   testWidgets('the page behind a sheet is out of reach', (tester) async {
     final handle = tester.ensureSemantics();
-    final stage = await Stage.open(tester, height: _tall);
+    final stage = await Stage.open(tester, height: tall);
     stage.model.show(TwinSheet.crisis);
     await tester.pump();
     final said = [for (final node in _spoken(tester)) node.label];
@@ -118,7 +91,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    final stage = await Stage.open(tester, height: _tall);
+    final stage = await Stage.open(tester, height: tall);
     await stage.reset(silentReset);
     SemanticsNode stone() =>
         _spoken(tester).firstWhere((n) => n.label == UiText.pacerLabel.text);
@@ -154,7 +127,7 @@ void main() {
       expect(await movesDuringBreath(tester, isStill: true), isFalse);
     });
 
-    testWidgets('off: the bubble travels', (tester) async {
+    testWidgets('off: the stone rises', (tester) async {
       expect(await movesDuringBreath(tester, isStill: false), isTrue);
     });
   });

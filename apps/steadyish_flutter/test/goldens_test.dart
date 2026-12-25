@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steadyish_core/steadyish_core.dart';
+import 'package:steadyish_flutter/src/controls.dart';
+import 'package:steadyish_flutter/src/lifelines_tab.dart';
+import 'package:steadyish_flutter/src/shield_tab.dart';
 import 'package:steadyish_flutter/steadyish_flutter.dart';
 
 import 'support/repo.dart';
@@ -14,10 +19,7 @@ void main() {
   for (final palette in PaletteId.values) {
     testWidgets('looks right in ${palette.label}', (tester) async {
       await _show(tester, Device.phone, _screens, palette: palette);
-      await expectLater(
-        find.byType(Row).first,
-        matchesGoldenFile('goldens/${palette.wire}.png'),
-      );
+      await _compare('${palette.wire}.png');
     });
   }
 
@@ -25,53 +27,80 @@ void main() {
     tester,
   ) async {
     await _show(tester, Device.narrow, _screens, textScale: 3.1);
-    await expectLater(
-      find.byType(Row).first,
-      matchesGoldenFile('goldens/largest_text.png'),
-    );
+    await _compare('largest_text.png');
   });
 
   testWidgets('looks right on a phone on its side', (tester) async {
-    await _show(tester, Device.sideways, [_reset]);
-    await expectLater(
-      find.byType(Row).first,
-      matchesGoldenFile('goldens/sideways.png'),
-    );
+    await _show(tester, Device.sideways, const [
+      _Screen.instrument,
+      _Screen.lifelines,
+    ]);
+    await _compare('sideways.png');
   });
 
   testWidgets('looks right on a tablet, for a left thumb', (tester) async {
-    await _show(tester, Device.tablet, [
-      _lifelines,
-      _crisis,
+    await _show(tester, Device.tablet, const [
+      _Screen.guide,
+      _Screen.instrument,
+      _Screen.shield,
     ], thumbSide: ThumbSide.left);
-    await expectLater(
-      find.byType(Row).first,
-      matchesGoldenFile('goldens/tablet.png'),
-    );
+    await _compare('tablet.png');
   });
 }
 
-typedef _Screen = void Function(TwinModel);
+Future<void> _compare(String picture) =>
+    expectLater(find.byType(Row).first, matchesGoldenFile('goldens/$picture'));
 
-void _lifelines(TwinModel model) => model
-  ..send(ToggleDropRead(guide.weeklyDrop.single.id))
-  ..select(AppTab.lifelines);
+/// One of the screens in a picture.
+enum _Screen {
+  /// The first page people see.
+  lifelines,
 
-void _reset(TwinModel model) {
-  model
-    ..select(AppTab.resets)
-    ..open(silentReset);
-  // Part of the way through the second breath.
-  model.pacer!
-    ..startWithoutHolding()
-    ..tick(model.pacer!.pattern.cycleMs + 2600);
+  /// Two program cards further down.
+  guide(ProgramCard),
+
+  /// All the moments.
+  resets,
+
+  /// A reset, part of the way through the second breath.
+  instrument,
+
+  /// Today's list.
+  shield,
+
+  /// Texts to copy.
+  texts(MessageCard),
+
+  /// The card with 988.
+  crisis;
+
+  const _Screen([this.goesTo]);
+
+  /// Scrolls to the first of these, if any.
+  final Type? goesTo;
+
+  void prepare(TwinModel model) {
+    switch (this) {
+      case lifelines || guide:
+        break;
+      case resets:
+        model.select(AppTab.resets);
+      case instrument:
+        model
+          ..select(AppTab.resets)
+          ..open(silentReset);
+        model.pacer!
+          ..startWithoutHolding()
+          ..tick(model.pacer!.pattern.cycleMs + 2600);
+      case shield || texts:
+        model.select(AppTab.shield);
+      case crisis:
+        model.show(TwinSheet.crisis);
+    }
+  }
 }
 
-void _shield(TwinModel model) => model.select(AppTab.shield);
-
-void _crisis(TwinModel model) => model.show(TwinSheet.crisis);
-
-const List<_Screen> _screens = [_lifelines, _reset, _shield, _crisis];
+const List<_Screen> _screens = _Screen.values;
 
 /// Several screens side by side, in one picture.
 Future<void> _show(
@@ -89,11 +118,21 @@ Future<void> _show(
       device.size.height,
     );
   addTearDown(tester.view.reset);
-  final models = [
-    for (final prepare in screens)
-      _model(prepare, ComfortSettings(palette: palette, thumbSide: thumbSide)),
-  ];
-  for (final model in models) {
+  final comfort = ComfortSettings(palette: palette, thumbSide: thumbSide);
+  final models = {
+    for (final screen in screens)
+      screen: TwinModel(
+        edition: guide,
+        state: usedState.copyWith(
+          tab: AppTab.lifelines,
+          retiredNotice: 0,
+          comfort: comfort,
+        ),
+        today: DateTime.utc(2027, 1, 5),
+      ),
+  };
+  for (final MapEntry(key: screen, value: model) in models.entries) {
+    screen.prepare(model);
     addTearDown(model.dispose);
   }
   await tester.pumpWidget(
@@ -102,8 +141,9 @@ Future<void> _show(
       debugShowCheckedModeBanner: false,
       builder: (context, _) => Row(
         children: [
-          for (final model in models)
+          for (final MapEntry(key: screen, value: model) in models.entries)
             SizedBox.fromSize(
+              key: ValueKey(screen),
               size: device.size,
               child: MediaQuery(
                 data: MediaQueryData(
@@ -123,14 +163,28 @@ Future<void> _show(
       ),
     ),
   );
-}
-
-TwinModel _model(_Screen prepare, ComfortSettings comfort) {
-  final model = TwinModel(
-    edition: guide,
-    state: usedState.copyWith(retiredNotice: 0, comfort: comfort),
-    today: DateTime.utc(2027, 1, 5),
-  );
-  prepare(model);
-  return model;
+  for (final screen in screens) {
+    Finder inside(Finder finder) =>
+        find.descendant(of: find.byKey(ValueKey(screen)), matching: finder);
+    if (screen == _Screen.texts) {
+      final part = inside(
+        find.byWidgetPredicate(
+          (w) => w is Tap && w.label == UiText.partTexts.text,
+        ),
+      );
+      tester.widget<Tap>(part).onTap!();
+      await tester.pump();
+    }
+    if (screen.goesTo case final kind?) {
+      unawaited(
+        Scrollable.ensureVisible(
+          tester.element(inside(find.byType(kind)).first),
+          alignment: 0.02,
+        ),
+      );
+    }
+  }
+  await tester.pump();
+  // Keys have come up again and the stone has settled.
+  await tester.pump(const Duration(seconds: 1));
 }

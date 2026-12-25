@@ -3,65 +3,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 
 import 'generated/design_tokens.g.dart';
 
-/// Every kind of text in the app.
-enum TextKind {
-  /// Name of a page or a sheet.
-  screenTitle(TypeFaces.display, TypeSizes.screenTitle),
-
-  /// Name of a section.
-  sectionTitle(TypeFaces.display, TypeSizes.sectionTitle),
-
-  /// Name of a card.
-  cardTitle(TypeFaces.display, TypeSizes.cardTitle),
-
-  /// Larger reading text.
-  lead(TypeFaces.body, TypeSizes.lead),
-
-  /// Reading text.
-  body(TypeFaces.body, TypeSizes.body),
-
-  /// Emphasis inside reading text.
-  strong(TypeFaces.body, TypeSizes.body),
-
-  /// Words on a button.
-  control(TypeFaces.body, TypeSizes.control),
-
-  /// Words on the dock.
-  dock(TypeFaces.body, TypeSizes.dock),
-
-  /// Small print.
-  note(TypeFaces.body, TypeSizes.note),
-
-  /// Statuses, times and prices.
-  status(TypeFaces.mono, TypeSizes.status);
-
-  const TextKind(this.face, this.points);
-
-  /// Typeface.
-  final TypeFace face;
-
-  /// Size at the standard setting.
-  final double points;
-
-  /// Size at [scaleMilli]. Headlines and dock labels stop at a size that still
-  /// fits a 320-point screen. Everything else follows the reader all the way.
-  double size(int scaleMilli) {
-    final base = points.toInt();
-    return switch (this) {
-      screenTitle ||
-      sectionTitle ||
-      cardTitle => LayoutRules.headlinePt(basePt: base, scaleMilli: scaleMilli),
-      dock => LayoutRules.dockLabelPt(basePt: base, scaleMilli: scaleMilli),
-      _ => LayoutRules.bodyPt(basePt: base, scaleMilli: scaleMilli),
-    };
-  }
-
-  bool get _isStrong => this == strong || this == control || this == dock;
-
-  bool get _isHeadline => face == TypeFaces.display;
-}
-
-/// Everything a widget needs to know to draw itself.
+/// Everything that the reader or the device decides.
 @immutable
 final class Look {
   /// Creates a look.
@@ -110,45 +52,26 @@ final class Look {
   /// Colors of the palette.
   PaletteColors get colors => steadyishPalettes[palette]!;
 
-  /// Large text stacks everything that normally sits side by side.
+  /// Large text stacks what normally sits side by side, and nothing leans.
   bool get stacks => scaleMilli > LayoutRules.singleColumnAboveMilli;
-
-  /// Whether 988, Comfort and About are part of the page.
-  bool get utilitiesInFlow =>
-      LayoutRules.utilitiesInFlow(scaleMilli: scaleMilli);
-
-  /// Very large text gets the room that margins would take.
-  double get margin => utilitiesInFlow ? Space.snug : Space.page;
-
-  /// Room inside a card.
-  double get cardPadding => utilitiesInFlow ? Space.snug : Space.base;
 
   /// Whether the thumb is on the right.
   bool get isRightHanded => thumbSide == ThumbSide.right;
 
-  /// Color of a program's status.
-  Color status(LiveStatus status) => switch (status) {
-    LiveStatus.open => colors.statusOpen,
-    LiveStatus.waitlistOrSeasonal => colors.statusWaitlist,
-    LiveStatus.paused => colors.statusPaused,
-    LiveStatus.verifyOnSite => colors.statusVerify,
-  };
+  /// The side of the thumb.
+  Alignment get thumbEdge =>
+      isRightHanded ? Alignment.centerRight : Alignment.centerLeft;
 
-  /// How [kind] is set.
-  TextStyle text(TextKind kind, {Color? color}) {
-    final face = kind.face;
-    final size = kind.size(scaleMilli);
-    final weight = kind._isStrong || isBold ? face.strongWeight : face.weight;
-    return TextStyle(
-      fontFamily: face.family,
-      fontSize: size,
-      height: face.lineHeightPercent / 100,
-      letterSpacing: size * face.trackingMilliEm / 1000,
-      fontVariations: [FontVariation.weight(weight.toDouble())],
-      leadingDistribution: TextLeadingDistribution.even,
-      color: color ?? colors.textPrimary,
-    );
-  }
+  /// Puts the last of [children] where the thumb is.
+  List<Widget> towardThumb(List<Widget> children) =>
+      isRightHanded ? children : children.reversed.toList();
+
+  /// How long an answer to a touch takes.
+  Duration get answer => isStill ? Motion.reduced : Motion.answer;
+
+  /// A size that grows with the text, up to [most].
+  double grown(double points, double most) =>
+      (points * scaleMilli / 1000).clamp(0, most).toDouble();
 
   @override
   bool operator ==(Object other) =>
@@ -176,64 +99,93 @@ final class LookScope extends InheritedWidget {
   bool updateShouldNotify(LookScope oldWidget) => oldWidget.look != look;
 }
 
-/// Text in one of the app's styles.
-final class Words extends StatelessWidget {
-  /// Creates a text.
-  const Words(
-    this.text, {
-    this.kind = TextKind.body,
-    this.color,
-    this.isHeading = false,
-    this.isCentered = false,
+/// What a widget stands on.
+///
+/// Text takes its colors from here, so it can only have one that is readable on
+/// its surface. It also reads how much [room] there is, because a word that is
+/// too long is fitted before it is laid out.
+final class Ground extends InheritedWidget {
+  /// Creates a ground.
+  const Ground({
+    required this.zone,
+    required this.role,
+    required this.room,
+    required super.child,
     super.key,
   });
 
-  /// What it says.
-  final String text;
+  /// The paint of this part of the app.
+  final ZoneColors zone;
 
-  /// How it is set.
-  final TextKind kind;
+  /// Which of its surfaces.
+  final SurfaceRole role;
 
-  /// Color, or the normal text color.
-  final Color? color;
+  /// Width for text, in points.
+  final double room;
 
-  /// Whether screen readers can jump to it.
-  final bool isHeading;
+  /// Colors of the surface.
+  SurfaceColors get paint => zone.surface(role);
 
-  /// Whether it is centered.
-  final bool isCentered;
+  /// Paint of the main key. On a dark block it has the color of a sign, because
+  /// the usual one can be as dark as the block.
+  KeyColors get mainKey => role == SurfaceRole.block ? zone.sign : zone.key;
+
+  /// Paint of a key that is on. It is a sign, except on the painted wall, which
+  /// can have the same color as the sign.
+  KeyColors get onKey => role == SurfaceRole.field ? zone.key : zone.sign;
+
+  /// The ground around [context].
+  static Ground of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Ground>()!;
+
+  @override
+  bool updateShouldNotify(Ground oldWidget) =>
+      oldWidget.zone != zone ||
+      oldWidget.role != role ||
+      oldWidget.room != room;
+}
+
+/// Changes how much room there is, and nothing else.
+final class Room extends StatelessWidget {
+  /// Creates a room that is [points] wide.
+  const Room(this.points, {required this.child, super.key});
+
+  /// Its width.
+  final double points;
+
+  /// What stands in it.
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final look = Look.of(context);
-    final style = look.text(kind, color: color);
-    return Semantics(
-      header: isHeading ? true : null,
-      child: kind._isHeadline && look.stacks
-          ? LayoutBuilder(
-              builder: (context, box) => _text(_shrunk(style, box.maxWidth)),
-            )
-          : _text(style),
+    final ground = Ground.of(context);
+    return Ground(
+      zone: ground.zone,
+      role: ground.role,
+      room: points,
+      child: child,
     );
   }
+}
 
-  Text _text(TextStyle style) => Text(
-    text,
-    style: style,
-    textAlign: isCentered ? TextAlign.center : TextAlign.start,
-  );
+/// Finds a surface by its role.
+extension ZoneSurfaces on ZoneColors {
+  /// The colors of [role].
+  SurfaceColors surface(SurfaceRole role) => switch (role) {
+    SurfaceRole.field => field,
+    SurfaceRole.slab => slab,
+    SurfaceRole.well => well,
+    SurfaceRole.block => block,
+  };
+}
 
-  /// Large headlines give up size before they break a word in two.
-  TextStyle _shrunk(TextStyle style, double width) {
-    final words = TextPainter(
-      text: TextSpan(text: text.replaceAll(' ', '\n'), style: style),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final step = LayoutRules.headlineStep(
-      longestWordPt: words.width,
-      widthPt: width,
-    );
-    words.dispose();
-    return style.apply(fontSizeFactor: step, letterSpacingFactor: step);
-  }
+/// Finds the colors of a status.
+extension StatusPlates on StatusColors {
+  /// The plate for [status].
+  PlateColors plate(LiveStatus status) => switch (status) {
+    LiveStatus.open => open,
+    LiveStatus.waitlistOrSeasonal => waitlistOrSeasonal,
+    LiveStatus.paused => paused,
+    LiveStatus.verifyOnSite => verifyOnSite,
+  };
 }

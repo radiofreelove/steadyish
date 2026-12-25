@@ -1,14 +1,16 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import 'controls.dart';
-import 'dock.dart';
-import 'glyphs.dart';
+import 'frame.dart';
+import 'generated/design_tokens.g.dart';
+import 'lettering.dart';
 import 'look.dart';
-import 'paper.dart';
+import 'surfaces.dart';
 import 'twin_model.dart';
 
-/// Tab 1: this week's cards and the field guide.
+/// Tab 1: this week's cards, which end, and the field guide, which stays.
 final class LifelinesTab extends StatelessWidget {
   /// Creates the tab.
   const LifelinesTab(this.model, {super.key});
@@ -17,76 +19,422 @@ final class LifelinesTab extends StatelessWidget {
   final TwinModel model;
 
   @override
+  Widget build(BuildContext context) => ZonePage(
+    name: 'lifelines',
+    zone: Look.of(context).colors.lifelines,
+    children: (context, _) => [
+      PageOpening(
+        title: AppCopy.tabLifelines,
+        lead: UiText.lifelinesLead.text,
+        stamp: model.isBundled
+            ? UiText.bundledGuide.text
+            : UiText.editionOf.fill([longDay(model.edition.publishedAt)]),
+        open: model.show,
+      ),
+      if (model.state.retiredNotice > 0) ...[
+        const SizedBox(height: Space.loose),
+        _Notice(model),
+      ],
+      if (model.edition.weeklyDrop.isNotEmpty) ...[
+        const SizedBox(height: Space.section),
+        WeeklyDeck(model),
+      ],
+      const SizedBox(height: Space.section),
+      _FieldGuide(model),
+    ],
+  );
+}
+
+/// Says that something the reader saved is gone.
+final class _Notice extends StatelessWidget {
+  const _Notice(this.model);
+
+  final TwinModel model;
+
+  @override
   Widget build(BuildContext context) {
-    final look = Look.of(context);
-    final state = model.state;
-    final gone = state.retiredNotice;
-    return ReadingPage(
-      name: 'lifelines',
-      children: [
-        if (look.utilitiesInFlow) UtilityBar(open: model.show),
-        PageTitle(title: AppCopy.tabLifelines, lead: UiText.lifelinesLead.text),
-        Words(
-          model.isBundled
-              ? UiText.bundledGuide.text
-              : UiText.editionOf.fill([longDay(model.edition.publishedAt)]),
-          kind: TextKind.note,
-          color: look.colors.textSecondary,
+    final gone = model.state.retiredNotice;
+    return Board(
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.snug,
+          children: [
+            Words(
+              gone == 1
+                  ? UiText.retiredOne.text
+                  : UiText.retiredMany.fill([gone]),
+              style: TypeStyles.strong,
+            ),
+            KeyRow(
+              main: ActionKey(
+                UiText.gotIt.text,
+                onTap: () => model.send(const DismissRetiredNotice()),
+              ),
+            ),
+          ],
         ),
-        if (gone > 0)
-          PadCard(
+      ),
+    );
+  }
+}
+
+// ----------------------------------------------------------- the weekly deck
+
+/// At most four cards a week. Each has an index tab, a finished one gets a
+/// check mark, and after the last one there is nothing left to scroll.
+final class WeeklyDeck extends StatefulWidget {
+  /// Creates the deck.
+  const WeeklyDeck(this.model, {super.key});
+
+  /// State of the app.
+  final TwinModel model;
+
+  @override
+  State<WeeklyDeck> createState() => _WeeklyDeckState();
+}
+
+final class _WeeklyDeckState extends State<WeeklyDeck> {
+  late int _open = _nextUnread(0);
+  var _showsRead = false;
+
+  List<WeeklyDropItem> get _cards => widget.model.edition.weeklyDrop;
+
+  bool _isRead(WeeklyDropItem card) =>
+      widget.model.state.personal.readDrops.contains(card.id);
+
+  /// The first unread card from [start] on, then from the beginning.
+  int _nextUnread(int start) {
+    for (var i = 0; i < _cards.length; i++) {
+      final at = (start + i) % _cards.length;
+      if (!_isRead(_cards[at])) return at;
+    }
+    return 0;
+  }
+
+  void _finish(WeeklyDropItem card) {
+    widget.model.send(ToggleDropRead(card.id));
+    setState(() => _open = _nextUnread(_open));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isOver = widget.model.isCaughtUp && !_showsRead;
+    return Section(
+      title: UiText.weeklyDrop.text,
+      children: [
+        if (isOver)
+          Lean(
+            -1.4,
+            child: Board(
+              child: Builder(
+                builder: (context) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.base,
+                  children: [
+                    const Reading(
+                      child: Words(
+                        AppCopy.weeklyDropEnd,
+                        style: TypeStyles.card,
+                      ),
+                    ),
+                    KeyRow(
+                      main: ActionKey(
+                        UiText.showDropAgain.text,
+                        onTap: () => setState(() => _showsRead = true),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          // The open tab is drawn over the edge of the card it belongs to.
+          Column(
+            verticalDirection: VerticalDirection.up,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CardBody(
-                children: [
-                  Words(
-                    gone == 1
-                        ? UiText.retiredOne.text
-                        : UiText.retiredMany.fill([gone]),
-                  ),
-                  ActionButton(
-                    UiText.gotIt.text,
-                    onTap: () => model.send(const DismissRetiredNotice()),
-                  ),
-                ],
+              _DropCard(
+                card: _cards[_open],
+                onDone: _isRead(_cards[_open])
+                    ? null
+                    : () => _finish(_cards[_open]),
+                onSource: widget.model.opened.add,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: Radii.slab),
+                child: Row(
+                  spacing: 6,
+                  children: [
+                    for (final (index, card) in _cards.indexed)
+                      _IndexTab(
+                        number: index + 1,
+                        count: _cards.length,
+                        isOpen: index == _open,
+                        isDone: _isRead(card),
+                        onTap: () => setState(() => _open = index),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
-        if (model.edition.weeklyDrop.isNotEmpty) _WeeklyDrop(model),
-        Section(
-          title: UiText.fieldGuide.text,
-          children: [
-            ChoiceBar<LifelineCategory?>(
-              name: UiText.category.text,
-              choices: [null, ...AppView.categories(state)],
-              selection: state.category,
-              title: (c) => c?.label ?? UiText.allCategories.text,
-              onSelect: (c) => model.send(SelectCategory(c)),
-            ),
-            CheckBox(
-              label: AppCopy.kidsToggleLabel,
-              isOn: state.personal.includeKids,
-              onChange: () => model.send(
-                SetIncludeKids(include: !state.personal.includeKids),
-              ),
-            ),
-            ActionButton(
-              UiText.openSaved.fill([state.personal.savedLifelines.length]),
-              onTap: () => model.show(TwinSheet.saved),
-            ),
-            for (final program in AppView.lifelines(model.edition, state))
-              ProgramCard(
-                key: ValueKey('program.${program.id}'),
-                model: model,
-                program: program,
-              ),
-          ],
+        const Reading(
+          child: Words(
+            AppCopy.verificationFooter,
+            style: TypeStyles.note,
+            ink: Ink.soft,
+          ),
         ),
       ],
     );
   }
 }
 
-/// One program: what it is, who it turns away, and the catch.
+/// The tab of a card, with its number.
+final class _IndexTab extends StatelessWidget {
+  const _IndexTab({
+    required this.number,
+    required this.count,
+    required this.isOpen,
+    required this.isDone,
+    required this.onTap,
+  });
+
+  final int number;
+  final int count;
+  final bool isOpen;
+  final bool isDone;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final ground = Ground.of(context);
+    final role = isOpen ? SurfaceRole.block : SurfaceRole.well;
+    final color = isOpen ? ground.zone.block.accent : ground.zone.well.text;
+    final size = look.grown(22, 34);
+    return Tap(
+      label: UiText.cardOf.fill([number, count]),
+      value: isDone ? UiText.cardDone.text : null,
+      isSelected: isOpen,
+      onTap: onTap,
+      builder: (context, _) => Container(
+        width: 58,
+        height: Sizes.utility,
+        // One point lower than the edge of the card, so the open tab and its
+        // card are one piece.
+        transform: Matrix4.translationValues(0, isOpen ? 1.5 : 0, 0),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: ground.zone.surface(role).fill,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+        ),
+        child: isDone
+            ? GlyphIcon(Glyph.check, size: size + 4, color: color)
+            : Room(
+                size,
+                child: FittedLine('$number', size: size, color: color),
+              ),
+      ),
+    );
+  }
+}
+
+final class _DropCard extends StatelessWidget {
+  const _DropCard({
+    required this.card,
+    required this.onDone,
+    required this.onSource,
+  });
+
+  final WeeklyDropItem card;
+  final VoidCallback? onDone;
+  final ValueChanged<String> onSource;
+
+  @override
+  Widget build(BuildContext context) => Board(
+    role: SurfaceRole.block,
+    child: Builder(
+      builder: (context) {
+        final room = Ground.of(context).room;
+        final isWide = room >= 640 && !Look.of(context).stacks;
+        if (!isWide) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.base,
+            children: [..._news(), ..._details(), _keys()],
+          );
+        }
+        final half = (room - Space.section) / 2;
+        Widget column(List<Widget> children) => SizedBox(
+          width: half,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.base,
+            children: children,
+          ),
+        );
+        return Room(
+          half,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.section,
+            children: [
+              column([..._news(), _keys()]),
+              column(_details()),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  List<Widget> _news() => [
+    Words(
+      '${card.kind.label}\n${card.badge}',
+      style: TypeStyles.stamp,
+      ink: Ink.soft,
+    ),
+    Words(card.headline, style: TypeStyles.card, isHeading: true),
+    Words(card.whyThisHelpsAt40),
+  ];
+
+  List<Widget> _details() => [
+    for (final takeaway in card.keyTakeaways)
+      Labeled(label: takeaway.label, text: takeaway.text, ink: Ink.accent),
+    Labeled(
+      label: UiText.skepticNote.text,
+      text: card.skepticNote,
+      ink: Ink.accent,
+    ),
+    Words(
+      '${card.primarySource.publisher}, '
+      '${longDay(DateTime.parse(card.primarySource.publishedOn))}',
+      style: TypeStyles.stamp,
+      ink: Ink.soft,
+    ),
+  ];
+
+  Widget _keys() {
+    final source = ActionKey(
+      UiText.readSource.text,
+      label: '${UiText.readSource.text}, ${card.headline}',
+      isLink: true,
+      onTap: () => onSource(card.primarySource.url),
+    );
+    final onDone = this.onDone;
+    return onDone == null
+        ? KeyRow(main: source)
+        : KeyRow(
+            main: ActionKey(
+              UiText.markRead.text,
+              glyph: Glyph.check,
+              isMain: true,
+              onTap: onDone,
+            ),
+            other: source,
+          );
+  }
+}
+
+// ----------------------------------------------------------- the field guide
+
+final class _FieldGuide extends StatelessWidget {
+  const _FieldGuide(this.model);
+
+  final TwinModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final state = model.state;
+    final room = Ground.of(context).room;
+    final saved = ActionKey(
+      UiText.openSaved.fill([state.personal.savedLifelines.length]),
+      glyph: Glyph.bookmark,
+      onTap: () => model.show(TwinSheet.saved),
+    );
+    final savedWidth = saved.width(context);
+    final title = Words(
+      UiText.fieldGuide.text,
+      style: TypeStyles.section,
+      isHeading: true,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.base,
+      children: [
+        if (look.stacks) ...[
+          title,
+          saved,
+        ] else
+          Row(
+            spacing: Space.tight,
+            children: look.towardThumb([
+              Expanded(
+                child: Room(room - savedWidth - Space.tight, child: title),
+              ),
+              SizedBox(width: savedWidth, child: saved),
+            ]),
+          ),
+        ChoiceBar<LifelineCategory?>(
+          name: UiText.category.text,
+          choices: [null, ...AppView.categories(state)],
+          selection: state.category,
+          title: (c) => c?.label ?? UiText.allCategories.text,
+          onSelect: (c) => model.send(SelectCategory(c)),
+        ),
+        LatchRow(
+          label: AppCopy.kidsToggleLabel,
+          isOn: state.personal.includeKids,
+          onChange: () =>
+              model.send(SetIncludeKids(include: !state.personal.includeKids)),
+        ),
+        ProgramGrid(
+          model: model,
+          programs: AppView.lifelines(model.edition, state),
+        ),
+      ],
+    );
+  }
+}
+
+/// Program cards in as many columns as fit.
+final class ProgramGrid extends StatelessWidget {
+  /// Creates a grid.
+  const ProgramGrid({required this.model, required this.programs, super.key});
+
+  /// State of the app.
+  final TwinModel model;
+
+  /// The programs, in order.
+  final List<Lifeline> programs;
+
+  @override
+  Widget build(BuildContext context) => CardGrid(
+    gap: Space.base,
+    columns: LayoutRules.columns(
+      widthPt: Ground.of(context).room.floor(),
+      scaleMilli: Look.of(context).scaleMilli,
+      cellPt: LayoutRules.cardCellPt,
+      atLeast: 1,
+      atMost: 3,
+    ),
+    children: [
+      for (final program in programs)
+        ProgramCard(
+          key: ValueKey('program.${program.id}'),
+          model: model,
+          program: program,
+        ),
+    ],
+  );
+}
+
+/// One program. Three things can be read from across the room: how long it
+/// takes to apply, whether it is open, and the catch.
 final class ProgramCard extends StatelessWidget {
   /// Creates a card.
   const ProgramCard({required this.model, required this.program, super.key});
@@ -97,165 +445,253 @@ final class ProgramCard extends StatelessWidget {
   /// The program.
   final Lifeline program;
 
+  static const _sides = EdgeInsets.symmetric(horizontal: 14);
+
   @override
   Widget build(BuildContext context) {
-    final colors = Look.of(context).colors;
     final isSaved = model.state.personal.savedLifelines.contains(program.id);
     final save = (isSaved ? UiText.saved : UiText.save).text;
-    return PadCard(
-      children: [
-        TitleBlock(
-          leading: StatusLabel(program.liveStatus),
-          trailing: Words(
-            UiText.minutesToApply.fill([program.applyMinutes]),
-            kind: TextKind.status,
-            color: colors.textSecondary,
-          ),
-        ),
-        CardBody(
-          children: [
-            Words(program.name, kind: TextKind.cardTitle, isHeading: true),
-            Words(program.tagline),
-            MarginNote(
-              label: UiText.theCatch.text,
-              text: program.theCatch,
-              color: colors.accent,
-            ),
-            Fold(
-              title: UiText.programDetails.text,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 16,
+    return Board(
+      padding: EdgeInsets.zero,
+      child: Builder(
+        builder: (context) {
+          final room = Ground.of(context).room - _sides.horizontal;
+          Widget padded(Widget child, {double top = 0, double bottom = 0}) =>
+              Padding(
+                padding: _sides.copyWith(top: top, bottom: bottom),
+                child: Room(room, child: child),
+              );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  LabeledText(
-                    label: UiText.whatItIs.text,
-                    text: program.whatItActuallyIs,
+                  _Head(program),
+                  padded(
+                    Words(program.tagline),
+                    top: Space.snug,
+                    bottom: Space.snug,
                   ),
-                  LabeledText(
-                    label: UiText.whoQualifies.text,
-                    text: program.whoReallyQualifies,
-                  ),
-                  Words(
-                    '${program.statusNote}\n'
-                    '${UiText.lastChecked.fill([longDay(program.lastCheckedAt)])}',
-                    kind: TextKind.note,
-                    color: colors.textSecondary,
+                  Patch(
+                    padding: _sides.copyWith(top: Space.snug, bottom: 14),
+                    child: Labeled(
+                      label: UiText.theCatch.text,
+                      text: program.theCatch,
+                      ink: Ink.accent,
+                    ),
                   ),
                 ],
               ),
-            ),
-            ActionRow(
-              main: ActionButton.main(
-                UiText.openSite.text,
-                label: '${UiText.openSite.text}, ${program.name}',
-                isLink: true,
-                onTap: () => model.opened.add(program.url),
-              ),
-              other: ActionButton(
-                save,
-                label: '$save, ${program.name}',
-                glyph: isSaved ? Glyph.bookmarkFilled : Glyph.bookmark,
-                isSelected: isSaved,
-                onTap: () => model.send(ToggleSavedLifeline(program.id)),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// At most four cards a week, and then an end.
-final class _WeeklyDrop extends StatefulWidget {
-  const _WeeklyDrop(this.model);
-
-  final TwinModel model;
-
-  @override
-  State<_WeeklyDrop> createState() => _WeeklyDropState();
-}
-
-final class _WeeklyDropState extends State<_WeeklyDrop> {
-  var _showsRead = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final model = widget.model;
-    final read = model.state.personal.readDrops;
-    return Section(
-      title: UiText.weeklyDrop.text,
-      children: [
-        for (final item in model.edition.weeklyDrop)
-          if (_showsRead || !read.contains(item.id))
-            _DropCard(model: model, item: item),
-        if (model.isCaughtUp) ...[
-          const Words(AppCopy.weeklyDropEnd, kind: TextKind.lead),
-          if (!_showsRead)
-            ActionButton(
-              UiText.showDropAgain.text,
-              onTap: () => setState(() => _showsRead = true),
-            ),
-        ],
-        Words(
-          AppCopy.verificationFooter,
-          kind: TextKind.note,
-          color: Look.of(context).colors.textSecondary,
-        ),
-      ],
-    );
-  }
-}
-
-final class _DropCard extends StatelessWidget {
-  const _DropCard({required this.model, required this.item});
-
-  final TwinModel model;
-  final WeeklyDropItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Look.of(context).colors;
-    final source = item.primarySource;
-    Words cell(String text) =>
-        Words(text, kind: TextKind.status, color: colors.textSecondary);
-    return PadCard(
-      children: [
-        TitleBlock(leading: cell(item.badge), trailing: cell(item.kind.label)),
-        CardBody(
-          children: [
-            Words(item.headline, kind: TextKind.cardTitle, isHeading: true),
-            Words(item.whyThisHelpsAt40),
-            for (final takeaway in item.keyTakeaways)
-              LabeledText(label: takeaway.label, text: takeaway.text),
-            MarginNote(
-              label: UiText.skepticNote.text,
-              text: item.skepticNote,
-              color: colors.accentSecondary,
-            ),
-            Words(
-              '${source.publisher}, '
-              '${longDay(DateTime.parse(source.publishedOn))}',
-              kind: TextKind.note,
-              color: colors.textSecondary,
-            ),
-            ActionRow(
-              main: model.state.personal.readDrops.contains(item.id)
-                  ? null
-                  : ActionButton.main(
-                      UiText.markRead.text,
-                      onTap: () => model.send(ToggleDropRead(item.id)),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  padded(_details(context), top: Space.hair),
+                  padded(
+                    KeyRow(
+                      main: ActionKey(
+                        UiText.openSite.text,
+                        label: '${UiText.openSite.text}, ${program.name}',
+                        isMain: true,
+                        isLink: true,
+                        onTap: () => model.opened.add(program.url),
+                      ),
+                      other: ActionKey(
+                        save,
+                        label: '$save, ${program.name}',
+                        glyph: isSaved ? Glyph.bookmarkFilled : Glyph.bookmark,
+                        isOn: isSaved,
+                        onTap: () =>
+                            model.send(ToggleSavedLifeline(program.id)),
+                      ),
                     ),
-              other: ActionButton(
-                UiText.readSource.text,
-                label: '${UiText.readSource.text}, ${item.headline}',
-                isLink: true,
-                onTap: () => model.opened.add(source.url),
+                    top: Space.hair,
+                    bottom: 14,
+                  ),
+                ],
               ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _details(BuildContext context) => Fold(
+    title: UiText.programDetails.text,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.base,
+      children: [
+        Labeled(label: UiText.whatItIs.text, text: program.whatItActuallyIs),
+        Labeled(
+          label: UiText.whoQualifies.text,
+          text: program.whoReallyQualifies,
+        ),
+        Words(
+          '${program.statusNote}\n'
+          '${UiText.lastChecked.fill([longDay(program.lastCheckedAt)])}',
+          style: TypeStyles.note,
+          ink: Ink.soft,
+        ),
+      ],
+    ),
+  );
+}
+
+/// Minutes on a dark plate, and beside it the name and the status. A screen
+/// reader says the name first.
+final class _Head extends StatelessWidget {
+  const _Head(this.program);
+
+  final Lifeline program;
+
+  @override
+  Widget build(BuildContext context) {
+    final isStacked = Look.of(context).stacks;
+    final room = Ground.of(context).room;
+    final words = Room(
+      isStacked ? room - 28 : room - Sizes.numeralPlate - 28,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, Space.snug),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: Space.tight,
+          children: [
+            Semantics(
+              sortKey: const OrdinalSortKey(0),
+              child: Words(
+                program.name,
+                style: TypeStyles.card,
+                isHeading: true,
+              ),
+            ),
+            Semantics(
+              sortKey: const OrdinalSortKey(2),
+              child: StatusPlate(program.liveStatus),
             ),
           ],
         ),
-      ],
+      ),
+    );
+    final time = Semantics(
+      sortKey: const OrdinalSortKey(1),
+      container: true,
+      excludeSemantics: true,
+      label: UiText.minutesToApply.fill([program.applyMinutes]),
+      child: _TimePlate(minutes: program.applyMinutes, isBand: isStacked),
+    );
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: isStacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [time, words],
+            )
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: Sizes.numeralPlate, child: time),
+                  Expanded(child: words),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+/// How long applying takes, larger than anything else on the card.
+final class _TimePlate extends StatelessWidget {
+  const _TimePlate({required this.minutes, required this.isBand});
+
+  final int minutes;
+
+  /// With large text it runs along the top of the card.
+  final bool isBand;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final unit = Words(
+      UiText.minutesUnit.text,
+      style: TypeStyles.status,
+      ink: Ink.accent,
+    );
+    Widget number(double size, double room) => Room(
+      room,
+      child: FittedLine('$minutes', size: size, ink: Ink.accent),
+    );
+    return Patch(
+      role: SurfaceRole.block,
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.tight,
+        vertical: Space.snug,
+      ),
+      child: isBand
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: Space.snug,
+                children: [
+                  number(look.grown(52, 110), 150),
+                  Expanded(child: unit),
+                ],
+              ),
+            )
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 6,
+              children: [
+                number(76, Sizes.numeralPlate - 2 * Space.tight),
+                unit,
+              ],
+            ),
+    );
+  }
+}
+
+/// A status in words, with its own mark, on its own color.
+final class StatusPlate extends StatelessWidget {
+  /// Creates a plate.
+  const StatusPlate(this.status, {super.key});
+
+  /// The status.
+  final LiveStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final paint = look.colors.status.plate(status);
+    final mark = look.grown(17, 44);
+    const sides = 9.0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: sides, vertical: 6),
+      decoration: BoxDecoration(
+        color: paint.fill,
+        borderRadius: BorderRadius.circular(Radii.plate),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 7,
+        children: [
+          GlyphIcon(Glyph.of(status), size: mark, color: paint.text),
+          Flexible(
+            child: Room(
+              Ground.of(context).room - 2 * sides - mark - 7,
+              child: Words(
+                status.label,
+                style: TypeStyles.status,
+                color: paint.text,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

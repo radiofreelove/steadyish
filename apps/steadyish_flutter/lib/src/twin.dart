@@ -1,16 +1,14 @@
-import 'dart:math';
-
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
-import 'dock.dart';
+import 'frame.dart';
 import 'generated/design_tokens.g.dart';
 import 'lifelines_tab.dart';
 import 'look.dart';
-import 'paper.dart';
 import 'resets_tab.dart';
 import 'sheets.dart';
 import 'shield_tab.dart';
+import 'surfaces.dart';
 import 'twin_model.dart';
 
 /// The whole app on one screen.
@@ -30,10 +28,9 @@ final class SteadyishTwin extends StatelessWidget {
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
-        final look = Look.from(model.state.comfort, device);
         final sheet = model.sheet;
         return LookScope(
-          look: look,
+          look: Look.from(model.state.comfort, device),
           // The styles already follow the reader's size and weight.
           child: MediaQuery(
             data: device.copyWith(
@@ -56,7 +53,7 @@ final class SteadyishTwin extends StatelessWidget {
   }
 }
 
-/// Three equal tabs, and three small buttons that are never far away.
+/// A page on its painted wall, and the handle.
 final class _MainScreen extends StatelessWidget {
   const _MainScreen(this.model);
 
@@ -65,88 +62,51 @@ final class _MainScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
+    final window = MediaQuery.sizeOf(context);
+    final insets = MediaQuery.paddingOf(context);
     final keyboardIsUp = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final showsUtilities = !look.utilitiesInFlow && !keyboardIsUp;
-    final utilities = UtilityBar(open: model.show);
-    final dock = Dock(selection: model.state.tab, onSelect: model.select);
-    return PadGrid(
-      child: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final oneBar = LayoutRules.oneBar(widthPt: box.maxWidth.floor());
-            return Column(
+    final isRail = LayoutRules.usesRail(
+      widthPt: window.width.floor(),
+      heightPt: window.height.floor(),
+    );
+    final page = ClipRect(
+      child: switch (model.state.tab) {
+        AppTab.lifelines => LifelinesTab(model),
+        AppTab.resets => ResetsTab(model),
+        AppTab.shield => ShieldTab(model),
+      },
+    );
+    final handle = Handle(model: model, isRail: isRail);
+    // The page goes on behind the round corners of the handle.
+    final covered = keyboardIsUp
+        ? 0.0
+        : Handle.heightAbove(insets.bottom) - Radii.dock;
+    return Wall(
+      zone: zoneOf(model.state.tab, look.colors),
+      child: isRail
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: look.towardThumb([
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: insets.top,
+                      left: look.isRightHanded ? insets.left : 0,
+                      right: look.isRightHanded ? 0 : insets.right,
+                    ),
+                    child: page,
+                  ),
+                ),
+                if (!keyboardIsUp) handle,
+              ]),
+            )
+          : Stack(
               children: [
-                if (showsUtilities && !oneBar)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Space.page,
-                      vertical: Space.tight,
-                    ),
-                    child: utilities,
-                  ),
-                // The page always ends at a line, also below the clock.
-                const Hairline(),
-                Expanded(child: ClipRect(child: _page())),
-                if (!keyboardIsUp) ...[
-                  const Hairline(),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: LayoutRules.dockMarginPt.toDouble(),
-                      vertical: Space.tight,
-                    ),
-                    child: oneBar && showsUtilities
-                        ? _BottomRow(dock: dock, utilities: utilities)
-                        : Align(
-                            alignment: look.isRightHanded
-                                ? Alignment.centerRight
-                                : Alignment.centerLeft,
-                            heightFactor: 1,
-                            child: dock,
-                          ),
-                  ),
-                ],
+                Positioned.fill(top: insets.top, bottom: covered, child: page),
+                if (!keyboardIsUp)
+                  Positioned(left: 0, right: 0, bottom: 0, child: handle),
               ],
-            );
-          },
-        ),
-      ),
+            ),
     );
   }
-
-  Widget _page() => switch (model.state.tab) {
-    AppTab.lifelines => LifelinesTab(model),
-    AppTab.resets => ResetsTab(model),
-    AppTab.shield => ShieldTab(model),
-  };
-}
-
-/// Everything in one row, for screens with the width. Dock and buttons get half
-/// each, until the dock is as wide as it needs to be.
-final class _BottomRow extends StatelessWidget {
-  const _BottomRow({required this.dock, required this.utilities});
-
-  final Widget dock;
-  final Widget utilities;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final children = [
-        Expanded(child: utilities),
-        SizedBox(
-          width: min(
-            (box.maxWidth - Space.base) / 2,
-            LayoutRules.dockMaxWidthPt.toDouble(),
-          ),
-          child: dock,
-        ),
-      ];
-      return Row(
-        spacing: Space.base,
-        children: Look.of(context).isRightHanded
-            ? children
-            : children.reversed.toList(),
-      );
-    },
-  );
 }

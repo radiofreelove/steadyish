@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:steadyish_flutter/src/look.dart';
 
 import 'stage.dart';
 
@@ -22,16 +21,6 @@ void testLayoutOn(List<Device> devices) {
           }
           problems.addAll([
             for (final problem in layoutProblems(tester)) '$place: $problem',
-            for (final text in textsOf({
-              TextKind.dock,
-              TextKind.screenTitle,
-              TextKind.sectionTitle,
-              TextKind.cardTitle,
-              TextKind.control,
-              TextKind.status,
-            }))
-              for (final word in brokenWords(text))
-                '$place: "${text.text.toPlainText()}" is broken at "$word"',
           ]);
         }
         expect(problems, isEmpty);

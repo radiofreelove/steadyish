@@ -13,9 +13,9 @@ import 'support/repo.dart';
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final (face, path) in [
-    (TypeFaces.display, 'display/Besley-Display.ttf'),
-    (TypeFaces.body, 'body/AtkinsonHyperlegibleNext.ttf'),
-    (TypeFaces.mono, 'mono/AtkinsonHyperlegibleMono.ttf'),
+    (TypeFaces.display, 'display/Anybody.ttf'),
+    (TypeFaces.body, 'body/RadioCanada.ttf'),
+    (TypeFaces.mono, 'mono/MartianMono.ttf'),
   ]) {
     final bytes = File('${repoRoot.path}/assets/fonts/$path').readAsBytesSync();
     final loader = FontLoader(face.family)
