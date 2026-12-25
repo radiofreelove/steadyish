@@ -116,6 +116,8 @@ struct Outlook {
 extension XCUIElementSnapshot {
     var isText: Bool { elementType == .staticText }
 
+    var isField: Bool { elementType == .textField || elementType == .textView }
+
     /// Something to tap. SwiftUI also lists a few nameless leftovers, and the
     /// audit reports every control without a name.
     var isControl: Bool {

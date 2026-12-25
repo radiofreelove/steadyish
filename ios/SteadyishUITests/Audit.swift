@@ -12,7 +12,8 @@ final class Audit {
     private let start = Date.now
     /// What happened when, for the report.
     private var diary: [String] = []
-    /// Height of each text that, says the audit, does not follow the text size.
+    /// Each text that, says the audit, does not follow the text size, and how
+    /// high it has to be at the largest one.
     private var suspects: [String: CGFloat] = [:]
 
     private static let checks: [(XCUIAccessibilityAuditType, String)] = [
@@ -118,7 +119,7 @@ final class Audit {
         }
     }
 
-    /// Remembers how high the words of an element are.
+    /// Remembers how high the words of an element have to get.
     ///
     /// The keys on the dock and at the top grow a little and show a large
     /// preview on a long press. A title that is painted from wall to wall is as
@@ -129,7 +130,12 @@ final class Audit {
         let inside = element.texts
         // A key without words has a drawing on it.
         let words = inside.isEmpty && element.elementType != .button ? [element] : inside
-        for word in words { suspects[word.label] = word.frame.height }
+        for word in words {
+            // iOS can list words with the height of their whole key. That has
+            // room to spare, so it gets higher only when they outgrow it.
+            let isWholeKey = element.isControl && word.frame.height >= element.frame.height
+            suspects[word.label] = word.frame.height * (isWholeKey ? 1 : 1.35)
+        }
     }
 
     private func note(_ line: String) {
