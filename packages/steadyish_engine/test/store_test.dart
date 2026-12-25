@@ -98,6 +98,47 @@ void main() {
       expect((totals.today, totals.month), (0, 500000));
     });
 
+    test('a call at midnight UTC snapshots the clock once', () async {
+      final ticks = [
+        DateTime.utc(2026, 12, 31, 23, 59, 59, 999),
+        DateTime.utc(2027, 1, 1, 0, 0, 0, 1),
+        DateTime.utc(2027, 1, 1, 0, 0, 0, 2),
+        DateTime.utc(2027, 1, 1, 0, 0, 0, 3),
+        DateTime.utc(2027, 1, 1, 0, 0, 0, 4),
+      ];
+      var i = 0;
+      final ticking = StateStore(
+        D1Client(cloud, _site.cloudflare, token: 't'),
+        now: () => ticks[i < ticks.length ? i++ : ticks.length - 1],
+      );
+      final id = await ticking.reserveSpend(
+        runId: 'midnight',
+        stage: 'draft_drop',
+        modelId: 'gemini-helium',
+        worstCaseMicroUsd: 1000,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+      );
+      expect(id, isNotNull);
+      final row = (await cloud.sql(
+        "SELECT utc_month, utc_day FROM ai_spend_ledger WHERE run_id = 'midnight'",
+      )).single;
+      expect(row['utc_month'], '2026-12');
+      expect(row['utc_day'], '2026-12-31');
+
+      final totalsTicks = [
+        DateTime.utc(2026, 12, 31, 23, 59, 59, 999),
+        DateTime.utc(2027, 1, 1, 0, 0, 0, 1),
+      ];
+      var j = 0;
+      final totalsStore = StateStore(
+        D1Client(cloud, _site.cloudflare, token: 't'),
+        now: () => totalsTicks[j < totalsTicks.length ? j++ : 1],
+      );
+      final totals = await totalsStore.spendTotals();
+      expect((totals.today, totals.month), (1000, 1000));
+    });
+
     test('settling replaces the worst case with the real cost', () async {
       final id = await reserve(40000);
       await store.settleSpend(

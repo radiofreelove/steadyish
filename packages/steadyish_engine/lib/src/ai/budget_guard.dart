@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:steadyish_core/steadyish_core.dart';
 
+import '../data/d1_client.dart';
 import '../data/state_store.dart';
 import '../http/http_call.dart';
 
@@ -232,14 +233,18 @@ final class BudgetGuard {
     if (json == null || usage == null) {
       throw AiProblem(call.stage, 'the reply does not say what it cost');
     }
-    await _store.settleSpend(
-      id,
-      inputTokens: usage.input,
-      outputTokens: usage.output,
-      thoughtTokens: usage.thought,
-      costMicroUsd: call.cost(usage),
-      status: 'settled',
-    );
+    try {
+      await _store.settleSpend(
+        id,
+        inputTokens: usage.input,
+        outputTokens: usage.output,
+        thoughtTokens: usage.thought,
+        costMicroUsd: call.cost(usage),
+        status: 'settled',
+      );
+    } on D1Unavailable {
+      // Worst-case reservation is already in the ledger.
+    }
     if (json['status'] != 'completed') {
       throw AiProblem(call.stage, 'the reply was cut off');
     }
@@ -279,12 +284,16 @@ final class BudgetGuard {
         'prompt_tokens': final int input,
         'completion_tokens': final int output,
       }) {
-        await _store.settleNeurons(
-          id,
-          inputTokens: input,
-          outputTokens: output,
-          neurons: call.neurons(input, output),
-        );
+        try {
+          await _store.settleNeurons(
+            id,
+            inputTokens: input,
+            outputTokens: output,
+            neurons: call.neurons(input, output),
+          );
+        } on D1Unavailable {
+          // Worst-case reservation is already in the ledger.
+        }
       }
       return result;
     }

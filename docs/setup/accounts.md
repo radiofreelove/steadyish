@@ -11,7 +11,7 @@ Three environments hold the keys. Each allows only the branch `main`, so a pull 
 | Environment | Secret | What it is |
 | --- | --- | --- |
 | `publish` | `GEMINI_API_KEY` | The key named `Steadyish` in the shared Google project |
-| `publish` | `CLOUDFLARE_API_TOKEN` | The token named `steadyish-engine` |
+| `publish` | `CLOUDFLARE_API_TOKEN` | The token named `steadyish-shared-engine` |
 | `publish` | `EDITION_SIGNING_KEY` | The private key of `2027-01`, as the PEM text that `openssl genpkey -algorithm ED25519` writes |
 | `site` | `CLOUDFLARE_API_TOKEN` | The same token again. Environments do not share secrets. |
 | `ios-release` | `APP_STORE_CONNECT_API_KEY` | The whole text of the `.p8` file |
@@ -54,7 +54,7 @@ Chairside's key in the same project is named `Chairside`. Leave it alone.
 | Database | `steadyish-state`, `fc261345-08e9-4b28-996d-ee11d4a0d070` |
 | Worker `steadyish-site` | Serves `readsteadyish.com` and `preview.readsteadyish.com` |
 | Worker `steadyish-edition` | Serves `/edition/*` and `/audio/*` on `readsteadyish.com` |
-| Token `steadyish-engine` | Workers AI Read, D1 Edit, Workers Scripts Edit |
+| Token `steadyish-shared-engine` | Workers AI Read, D1 Edit, Workers Scripts Edit |
 | Zone settings | Always Use HTTPS on, minimum TLS version 1.2 |
 | Email Routing | `editorial@`, `security@` and `privacy@` go to the owner. Everything else is dropped. |
 

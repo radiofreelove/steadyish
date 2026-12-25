@@ -5,6 +5,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 import '../ai/budget_guard.dart';
 import '../ai/gemini_voice.dart';
 import '../alerts/run_log.dart';
+import '../data/d1_client.dart';
 import '../data/records.dart';
 import '../publish/edition_publisher.dart';
 import 'ffmpeg_encoder.dart';
@@ -107,6 +108,9 @@ final class AudioStudio {
       } on SpendRefused catch (refused) {
         stop = refused.stop;
         _log.event('recording_stopped', {'reason': refused.stop});
+        break;
+      } on D1Unavailable {
+        _log.event('recording_stopped', {'reason': 'database'});
         break;
       } on StageAborted {
         _log.event('recording_stopped', {'reason': 'repeated_failures'});

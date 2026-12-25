@@ -144,6 +144,20 @@ void main() {
       await expectLater(guard().pay(call()), throwsA(isA<AiProblem>()));
       await expectCost(5096, 'settled');
     });
+
+    test(
+      'a database outage while settling still returns the paid reply',
+      () async {
+        cloud.on(_google, (_) {
+          cloud.databaseDown = true;
+          return jsonReply(usage(1000, 500));
+        });
+        final reply = await guard().pay(call());
+        expect(reply['status'], 'completed');
+        cloud.databaseDown = false;
+        await expectCost(40000, 'reserved');
+      },
+    );
   });
 
   group('no request goes out', () {

@@ -278,11 +278,16 @@ final class Engine {
           if (!retired.contains(reset.id)) reset,
       ], have.map((c) => c.record));
       final session = await studio.record(todo.take(perRun).toList());
+      if (session.clips.isNotEmpty) {
+        await publisher.publish(_replace(have, session.clips));
+      }
       await _spending.check(session.stop);
       if (todo.isNotEmpty && session.clips.isEmpty) {
         throw const JobProblem('No clip came out usable. Nothing changed.');
       }
-      await publisher.publish(_replace(have, session.clips));
+      if (session.clips.isEmpty) {
+        await publisher.publish(have);
+      }
       return (
         tally: {
           'recorded': session.clips.length,
@@ -435,13 +440,18 @@ final class Engine {
     final studio = _studio(_guard());
     final publisher = await _publisher();
     return _override('rerender-audio', id, note, () async {
+      if ((await _store.retiredIds()).contains(id)) {
+        throw JobProblem('Reset "$id" is retired.');
+      }
       final have = await publisher.liveClips(skipGone: true);
       final session = await studio.record([reset]);
+      if (session.clips.isNotEmpty) {
+        await publisher.publish(_replace(have, session.clips));
+      }
       await _spending.check(session.stop);
       if (session.clips.isEmpty) {
         throw const JobProblem('The new take was not usable. Nothing changed.');
       }
-      await publisher.publish(_replace(have, session.clips));
     });
   }
 

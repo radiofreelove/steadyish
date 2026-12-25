@@ -39,9 +39,43 @@ void main() {
         'A & B said "yes" - it\'s P<0.05. Next.',
       );
     });
+
+    test('reads extremely nested pages without overflowing the stack', () {
+      const depth = 12000;
+      final markup =
+          '${'<div>' * depth}<p>Apply now for assistance.</p>${'</div>' * depth}';
+      expect(pageText(markup), 'Apply now for assistance.');
+    });
   });
 
   group('RSS', () {
+    test(
+      'skips one item with a malformed link instead of the whole feed',
+      () async {
+        cloud.on(
+          'triagecancer.org',
+          (_) => textReply(
+            rss([
+              (
+                title: 'Broken item',
+                link: 'https://triagecancer.org:badport/x',
+                date: 'Fri, 15 Jan 2027 09:30:00 -0800',
+                body: '<p>${'Good text but broken address. ' * 20}</p>',
+              ),
+              (
+                title: 'Working item',
+                link: 'https://triagecancer.org/good-leave',
+                date: 'Fri, 15 Jan 2027 09:30:00 -0800',
+                body: '<p>${'Partners can now file online. ' * 30}</p>',
+              ),
+            ]),
+          ),
+        );
+        final found = await reader.read(source('triage_cancer_rss'));
+        expect(found.map((c) => c.title), ['Working item']);
+      },
+    );
+
     test('reads what a feed says about each story', () async {
       cloud.on(
         'triagecancer.org',
@@ -200,6 +234,31 @@ void main() {
     expect(study.publishedOn, DateTime.utc(2027, 1, 8));
     expect(study.text, startsWith('Background Couples were asked'));
     expect(study.licenseTier, 'open_access');
+  });
+
+  test('Europe PMC skips a result with a bad date', () async {
+    cloud.on(
+      'www.ebi.ac.uk',
+      (_) => jsonReply({
+        'resultList': {
+          'result': [
+            {
+              'pmid': '999',
+              'title': 'Bad date',
+              'abstractText': 'Skipped.',
+              'firstPublicationDate': 'not-a-date',
+              'journalInfo': {
+                'journal': {'title': 'Journal'},
+              },
+            },
+            ...(europePmc['resultList']! as Map<String, Object?>)['result']!
+                as List<Object?>,
+          ],
+        },
+      }),
+    );
+    final found = await reader.read(source('europe_pmc_caregiver_oa'));
+    expect(found.single.url, 'https://doi.org/10.1007/s00520-027-00001-1');
   });
 
   test('a source that is down is a problem the run can survive', () async {

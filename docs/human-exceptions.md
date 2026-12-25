@@ -21,7 +21,7 @@ Open the repository on GitHub, then Actions, "Editorial override", "Run workflow
 
 | Action | What it does | Example of an id |
 | --- | --- | --- |
-| `status` | Sets the status of a program. The note appears on the card, 140 characters at most. | `lazarex-cancer-foundation` |
+| `status` | Sets the status of a program. The note appears on the card, 140 characters at most. | `acs-hope-lodge` |
 | `status` with `active` | Puts a card from a trial run on show | `drop-` and 12 letters and digits |
 | `correct` | Replaces the skeptic note of a Weekly Drop card, 500 characters at most | the same |
 | `retire` | Removes a card, program, reset, script or prompt from this and every later guide. There is no way back except a new id. | `epic-experience` |
