@@ -12,10 +12,12 @@ Colors, sizes and interface texts exist once. The website, the twin and the app 
 | A color, a size, a space, a corner | `config/design_tokens.json` |
 | A word in the interface | `packages/steadyish_core/lib/src/design/ui_text.dart` |
 | A font | `assets/fonts/`, with `tool/subset_fonts.py` |
-| The icon, the banner, the share picture | `tool/draw_art.py` |
+| A title on the website | The page, then run `tool/fit_titles.py`, which makes it fit from wall to wall |
+| The icon | `packages/steadyish_core/lib/src/codegen/icon_art.dart`, then run `codegen` and `tool/draw_art.py` |
+| The two pictures for link previews | `tool/draw_art.py` |
 | How a screen is put together | The view itself, in the app and in the twin |
 
-Read [the design system](../../../docs/design-system.md) before you pick a color. The bubble that sits slightly off center belongs in four places and nowhere else.
+Read [the design system](../../../docs/design-system.md) before you pick a color. Marigold, plum and brick stand for the three parts of the app, so none of them is free to use as decoration.
 
 ## Steps
 
@@ -25,7 +27,7 @@ Read [the design system](../../../docs/design-system.md) before you pick a color
    dart run steadyish_engine codegen
    ```
 
-2. Run the contrast and wording tests. They measure 51 pairs in each of the four palettes:
+2. Run the contrast and wording tests. They measure 188 pairs in each of the four palettes, and they notice when the icon no longer matches the stone:
 
    ```bash
    dart test packages/steadyish_core
@@ -57,9 +59,10 @@ Read [the design system](../../../docs/design-system.md) before you pick a color
 - Text reaches 7 to 1 on every surface, and second text 6 to 1.
 - Nothing depends on color alone. A status has a word and a mark.
 - Every control is at least 48 points high, with 8 points between two of them.
-- Text grows to 3.1 times its size without being cut off. Headlines stop at 56 points.
-- With Reduce Motion the stone stands still and shows numbers. With Reduce Transparency the dock is solid.
-- On page, card, inset and dock, blue may exceed the stronger of red and green by 0.08 at most. That keeps the evening palette away from navy.
+- Text grows to 3.1 times its size without being cut off. Headings stop at 56 points, and only the painted name of a page is larger.
+- A word that does not fit gets narrower letters first and smaller ones second. It is never cut in two.
+- With Reduce Motion nothing glides, and the stone goes straight to the end of each part of a breath. Every surface is solid paint, so Reduce Transparency has nothing to change.
+- In no color may blue exceed the stronger of red and green by more than 0.08. That keeps the plum away from navy.
 
 ## Fonts
 

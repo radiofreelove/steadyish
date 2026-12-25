@@ -21,9 +21,11 @@ These came with the assignment. Do not trade one away to make something else eas
 
 ## Design brief
 
-The one idea is a spirit level whose bubble sits slightly off center. It appears in four places: the icon, the top of the website, the dock, and the ring around the Pocket Stone. Everything around it stays quiet. [Decision 6](docs/decisions/0006-modern-2027-design-system.md) has the reasons and [the design system](docs/design-system.md) has the values.
+The picture behind it is a hospital garage that somebody finally labeled properly. Each part of the app is a level with its own paint: marigold for Lifelines, plum for Resets, brick for Shield. How long something takes is painted larger than anything else, because time is what the readers are short of. Keys on a page have a thick edge and go down under a thumb. The dock with its three tabs and the tray with 988 float above the page and stay flat. The Pocket Stone is the one sculpture, and it is also the icon.
 
-What to avoid, because it makes a thing look generated or like a clinic: cream paper with a serif and terracotta, near-black with one acid color, rows of identical rounded cards, labels in capitals above every heading, one accented word in a headline, and anything that belongs in a spa.
+[Decision 6](docs/decisions/0006-modern-2027-design-system.md) has the reasons and [the design system](docs/design-system.md) has the values. The owner turned down the first design because it looked like a relative of Chairside. So nothing here may drift back to a literary serif, one narrow column, or thin outlines around everything.
+
+Also avoid what makes a thing look generated or like a clinic: cream paper with a serif and terracotta, near-black with one acid color, rows of identical rounded cards, labels in capitals above every heading, one accented word in a headline, and anything that belongs in a spa.
 
 ## Touch and sound
 

@@ -6,7 +6,7 @@
 
 | Address | What is there |
 | --- | --- |
-| `/` | What Steadyish is, and a preview of the app that works, with a few programs, one reset and a few texts |
+| `/` | A question, three painted levels with the things themselves, and a breathing pacer that works |
 | `/field-guide` | All 24 programs with their limits and labels, and the cards of the Weekly Drop |
 | `/methodology` | How a card gets made, all 56 rules, the models and the limits, and the score of the trial run |
 | `/about` | Who it is for, who writes it, the dedication |
@@ -19,11 +19,31 @@
 
 The ninth page is the one for wrong addresses. Recordings are under `/audio/v1/`.
 
-## The preview without JavaScript
+## The front page
 
-The front page has a small model of the app. Its tabs and its light switch are real radio buttons, and the CSS selector `:has()` shows the part that belongs to the chosen one. Keyboards and screen readers treat them as what they are. In a browser that does not know `:has()`, all three parts are shown one after another. The programs and texts inside come from the same guide as the app, and the breathing preview takes its timing from the first reset.
+It opens with "Got a minute?" and three answers in huge numbers: 5 minutes to apply for something real, 65 seconds to get your shoulders down, or none at all, for a text you can send and be done with. Below that the page goes down through the levels of the app, each with its own paint.
 
-The filters on the field guide work the same way. In the preview, longer texts use `details`, so they open and close without a script. The field guide shows everything at once and prints well.
+The visitor gets the things themselves here and no pictures of an app. The Lifelines level files all 24 programs under the minutes their forms take, and picking one opens its card, catch included. The Resets level lists all 12 moments beside a Pocket Stone that paces real breaths. The Shield level has all the texts and all the questions of Still Us. Everything comes from the same guide that the app reads.
+
+## How it works without JavaScript
+
+Every choice is a real radio button or checkbox, and the CSS selector `:has()` shows what belongs to it. Keyboards and screen readers treat them as what they are. The filters on the field guide work the same way, and long passages use `details`.
+
+The pacer is a checkbox and an animation. `apps/steadyish_site/lib/src/breath.dart` turns the pattern of each reset into keyframes: the steps of the stone rise and sink, the word changes, and a counter runs along. For a visitor whose browser asks for less motion the stone holds still, and the word and the count keep time.
+
+The light switch on the front page has three positions: like the device, day, or evening. It changes the colors through the tokens file and stores nothing, so the next page follows the device again. A browser that knows neither `:has()` nor `light-dark()` shows everything one after another, in plain daylight.
+
+## Painted titles
+
+The title of a page runs from one side of the wall to the other. CSS cannot fit a line to a width, so the widths of the letters are measured beforehand. `tool/fit_titles.py` takes the words from the built pages, looks up their outlines in the font, and writes the result between two marks in `site.css`:
+
+```bash
+dart run steadyish_site
+/tmp/fonts-venv/bin/python tool/fit_titles.py
+dart run steadyish_site
+```
+
+Run it whenever the words of a title change. The first lines of the script say how to install what it needs. On a phone each part of a title has a line of its own, and on a wider window the whole title is one line.
 
 ## Building and looking at it
 
@@ -34,7 +54,7 @@ dart test apps/steadyish_site
 
 The first command writes 19 files to `build/site`. It reads `config/` and, with `--edition FILE`, a signed guide, so the pages show the current status of each program. The same input always gives the same bytes. The name of the stylesheet contains its hash.
 
-The largest page is the field guide, at about 57 KB before compression. The three fonts are 82 KB together, limited to Latin letters, and come from our own server.
+The front page is the largest one: 26 KB on the way to the browser, and 129 KB unpacked, because all programs, moments and texts are in it. The stylesheet adds 16 KB. The tests stop a page at 30 KB and the stylesheet at 18 KB, both compressed. The three fonts are 139 KB together, limited to Latin letters, and come from our own server.
 
 ## Putting it online
 
@@ -52,4 +72,4 @@ There is no Node.js and no Wrangler in any of this. The uploader is a few hundre
 
 ## Changing a page
 
-Pages are in `apps/steadyish_site/lib/src/pages/`, and styles are in `web/styles/site.css`. The tests refuse a color that is not a design token, a class that nothing uses, and a page that loads anything from elsewhere. The tone rules read every sentence.
+Pages are in `apps/steadyish_site/lib/src/pages/`, the three levels of the front page in `lib/src/levels/`, and styles in `web/styles/site.css`. The tests refuse a color that is not a design token, a class that nothing uses, and a page that loads anything from elsewhere. The tone rules read every sentence.

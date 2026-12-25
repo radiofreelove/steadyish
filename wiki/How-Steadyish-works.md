@@ -26,7 +26,7 @@ A card that fails a step stays out of the guide. If the signing or the upload fa
 | --- | --- |
 | Edition | The signed file with everything in it |
 | Weekly Drop | Up to four cards about new studies or money, each on show for seven days |
-| Pocket Stone | The shape under your thumb that paces a breath |
+| Pocket Stone | The stone on the screen that paces a breath under your thumb |
 | Watchdog | The Monday robot |
 
 [Architecture](https://github.com/radiofreelove/steadyish/blob/main/docs/architecture.md) has the drawing and the details.

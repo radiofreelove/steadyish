@@ -16,7 +16,7 @@ Steadyish has three parts, side by side in the dock, none of them the main one:
 - Resets: 12 short exercises for named bad moments, each with a study behind it
 - Shield: texts that say no, a card for a day that asks too much, and small talk that is not about cancer
 
-The Weekly Drop, with four cards at most, sits inside Lifelines and ends. About, Comfort and the crisis card are one tap away and never compete with the three.
+Each part has walls of its own color and its own kind of page, so you know where you are before you have read a word. The Weekly Drop, with four cards at most, sits inside Lifelines and ends. The crisis card, Comfort and About are one tap away on every page. They have a small tray of their own at the top, so the dock belongs to the three.
 
 ## What else we looked at
 

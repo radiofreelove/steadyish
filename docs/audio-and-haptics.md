@@ -4,9 +4,11 @@ A reset comes in two forms. The Pocket Stone paces your breath against your thum
 
 ## The Pocket Stone
 
-It is a round thumb rest with a ring around it. While a thumb rests on it, the phone pulses with the breath: stronger as you breathe in, fading as you breathe out, still while you rest. A soft tap marks each change of direction. Lift the thumb and it stops. A bubble on the ring shows the same rhythm to the eyes, so it also paces on an iPad, which has nothing to pulse with.
+It is the large stone in the middle of an open reset, a soft block with seven steps cut into it. While a thumb rests on it, the phone pulses with the breath: stronger as you breathe in, fading as you breathe out, still while you rest. A soft tap marks each change of direction. Lift the thumb and it stops.
 
-People who cannot or would rather not hold a thumb down can start it with a button.
+The eyes can follow the same rhythm. The steps rise and turn warm as the air comes in and sink back as it goes out, and below them stands what to do right now, in letters you can read from the passenger seat. So it also paces on an iPad, which has nothing to pulse with.
+
+People who cannot or would rather not hold a thumb down can start it with the key below the stone. The same key pauses it.
 
 | Setting | Allowed range | In our 12 resets |
 | --- | --- | --- |
@@ -17,9 +19,9 @@ People who cannot or would rather not hold a thumb down can start it with a butt
 | Rest | 500 to 8,000 ms | 1 to 3 seconds |
 | Strength at the peak | 200 to 850 thousandths | 360 to 650 |
 
-The way out is played at 60 percent of the strength of the way in. These numbers and the shape of each curve come from [`config/design_tokens.json`](../config/design_tokens.json), and the patterns come from [`config/resets_seed.json`](../config/resets_seed.json). Rule 48 checks every pattern. Rule 49 checks that the total fits the length of the reset.
+The way out is played at 60 percent of the strength of the way in. These numbers and the shape of each curve come from [`config/design_tokens.json`](../config/design_tokens.json), and the patterns come from [`config/resets_seed.json`](../config/resets_seed.json). Rule 50 checks every pattern, and a test of the resets checks that all breaths together take as long as the reset promises, give or take six seconds.
 
-One clock drives the ring, the words and the motor. When the phone has no motor, or iOS takes it away for a call, the ring and the words go on. After a break the pacer starts again at the beginning of a breath.
+One clock drives the stone, the words and the motor. When the phone has no motor, or iOS takes it away for a call, the stone and the words go on. After a break the pacer starts again at the beginning of a breath.
 
 `TapticMotor` plays the pattern with Core Haptics. It is set to haptics only, so it works with the mute switch on and leaves music alone. It stops when the app leaves the screen.
 

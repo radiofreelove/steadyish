@@ -1,6 +1,6 @@
 # Design token pipeline
 
-Colors, sizes, texts, limits and keys are written down once, in `config/` and in the Dart code of `steadyish_core`. One command turns them into the files that CSS, Flutter and Swift read:
+Colors, sizes, texts, limits and keys are written down once, in `config/` and in the Dart code of `steadyish_core`. One command turns them into 16 files that CSS, Flutter, Swift and the icons are made of:
 
 ```bash
 dart run steadyish_engine codegen
@@ -14,6 +14,7 @@ dart run steadyish_engine codegen
 | `apps/steadyish_flutter/lib/src/generated/design_tokens.g.dart` | The design tokens |
 | `ios/Steadyish/Generated/SteadyishContract.swift` | Tokens, `edition_keys.json`, `site.json`, every enum and limit, the haptic envelope, the layout rules, the interface texts and the crisis numbers |
 | `ios/Steadyish/Resources/seed_edition.json` | The programs, resets and texts that ship with the app |
+| `assets/brand/*.svg`, three files, and `apps/steadyish_site/web/icon.svg` | The outline of the Pocket Stone and the colors of the Lifelines wall |
 | `test_vectors/*.json`, eight files | The Dart code itself, as cases for Swift |
 
 The Swift file also holds the data types of the guide. A new field in Dart shows up in Swift by itself.
@@ -24,15 +25,29 @@ Never edit a generated file. The first line says so, and CI runs `codegen --chec
 
 1. Edit `config/design_tokens.json`. A color that breaks a contrast floor or the blue ceiling stops the next step with a message that names the pair.
 2. Run `dart run steadyish_engine codegen`.
-3. Run `dart test packages/steadyish_core` and `flutter test apps/steadyish_flutter/test`. The twin's pictures will differ. Look at the differences, then accept them with `flutter test --update-goldens apps/steadyish_flutter/test/goldens_test.dart`.
-4. Build the site with `dart run steadyish_site` and look at it.
-5. Open a pull request. GitHub builds the app and walks through every screen.
+3. Run `dart test packages/steadyish_core`. If the color belongs to the stone or to the Lifelines wall, a test will say that the icon is out of date. `tool/draw_art.py` makes the pictures again.
+4. Run `flutter test apps/steadyish_flutter/test`. The twin's pictures will differ. Look at the differences, then accept them with `flutter test --update-goldens apps/steadyish_flutter/test/goldens_test.dart`.
+5. Build the site with `dart run steadyish_site` and look at it.
+6. Open a pull request. GitHub builds the app and walks through every screen.
 
 [The design sync skill](../.agents/skills/steadyish-design-sync/SKILL.md) has the same steps for an agent.
 
 ## Change a sentence in the app
 
 The texts are in `packages/steadyish_core/lib/src/design/ui_text.dart`. Change one there and run `codegen`. Site, twin and app all get it. A sentence that breaks a tone rule fails a test.
+
+## Change the icon
+
+The icon is the Pocket Stone, so it changes when the stone does. `packages/steadyish_core/lib/src/codegen/icon_art.dart` draws it four times: for the day, for a dark Home Screen, in grays for iOS to tint, and with half the steps for a browser tab. Apple wants pictures without transparency, and link previews need pictures as well. A browser takes them:
+
+```bash
+dart run steadyish_engine codegen
+python3 -m venv /tmp/fonts-venv
+/tmp/fonts-venv/bin/pip install fonttools==4.69.1 pillow==13.0.0
+/tmp/fonts-venv/bin/python tool/draw_art.py google-chrome
+```
+
+Each icon file carries the checksum of the drawing it was made from. When the two stop matching, a test in `packages/steadyish_core/test/icon_test.dart` fails.
 
 ## Add a signing key
 

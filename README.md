@@ -1,6 +1,6 @@
 # Steadyish
 
-![Steadyish. Practical lifelines and brief resets for skeptical partners and caregivers. A spirit level whose bubble sits slightly off center.](docs/assets/github-social-preview.png)
+![Steadyish. Below the name are three painted bays: 5 minutes to apply for something real, 65 seconds to get your shoulders down, 0 minutes to send a text and be done.](docs/assets/github-social-preview.png)
 
 Steadyish is a free iPhone and iPad app and a website for people in their 30s and 40s whose partner has cancer. It lists real programs with the catch spelled out, offers short resets that take about three minutes, and lends you texts for the group chat. It is not medical advice or therapy.
 

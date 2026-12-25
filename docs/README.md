@@ -54,7 +54,7 @@ Each one says what we chose, why, and what it costs us.
 | [0003](decisions/0003-native-swiftui-plus-flutter-harness.md) | A native app, and a Flutter twin to test it on Linux |
 | [0004](decisions/0004-cloudflare-free-edge-and-d1.md) | Static files and one small database on Cloudflare |
 | [0005](decisions/0005-gemini-helium-tts-with-cross-family-audit.md) | One company writes, two others audit |
-| [0006](decisions/0006-modern-2027-design-system.md) | The spirit level |
+| [0006](decisions/0006-modern-2027-design-system.md) | Painted levels |
 | [0007](decisions/0007-coordinated-two-app-spend-caps.md) | Caps for two apps that share one credit |
 | [0008](decisions/0008-anti-woo-and-non-therapy-safety.md) | Tone and safety as code |
 | [0009](decisions/0009-dual-modality-haptics-and-dry-audio.md) | A pacer for the thumb and a dry voice for the ear |

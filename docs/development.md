@@ -48,7 +48,7 @@ Without a key and without a network:
 | --- | --- |
 | `check-sentence "Some text."` | Runs the tone rules on a sentence. `--example` shows six. |
 | `check` | Runs the ten checks on the repository |
-| `codegen` | Writes the Swift, CSS, Dart and test files from `config/`. `--check` only compares. |
+| `codegen` | Writes the Swift, CSS, Dart, icon and test files from `config/`. `--check` only compares. |
 | `wiki-export --out FOLDER` | Copies `wiki/` with links that work on GitHub's wiki |
 | `bootstrap-resets --dry-run` | Prints what the missing recordings would cost |
 
@@ -101,7 +101,8 @@ Write the test first and watch it fail. Then look at this table for what has to 
 | A price or a cap | `spend.dart`, [spending caps](spending-caps.md) and `wiki/Spending-caps-and-costs.md` |
 | A program | [Lifelines](lifelines-and-watchdog.md), `wiki/Underground-lifelines.md` and [the corrections file](../config/corrections.json) if it was wrong |
 | A workflow | [Operations](operations.md), and pin every action to a full commit |
-| An icon or a social picture | Run `tool/draw_art.py`, which needs Chromium |
+| The icon, or a picture for link previews | Run `codegen`, then `tool/draw_art.py`, which needs Chrome, fonttools and Pillow. [The token pipeline](design-token-pipeline.md#change-the-icon) has the commands. |
+| The words of a title on the website | Run `tool/fit_titles.py` between two builds. It needs fonttools. [Website](website.md#painted-titles) says why. |
 | The characters a font has to cover | Run `tool/subset_fonts.py`, which needs fonttools |
 
 ## The wiki

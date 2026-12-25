@@ -12,6 +12,20 @@ Steadyish was built from a launch plan of about 1,700 lines, written before any 
 
 The eight constraints in [CLAUDE.md](../../CLAUDE.md) stand unchanged. Where a detail got in their way, the smaller change won.
 
+### The design
+
+The plan suggested a field notebook on warm paper. The build has painted levels, for the reasons in [decision 6](0006-modern-2027-design-system.md). These details came with it:
+
+- 988, Comfort and About share a tray at the top of every page, and it stays there while the page scrolls. The row costs 64 points of height. Among the tabs, 988 looked like a fourth part of the app, and nobody should have to scroll back up to find it.
+- The painted name of a page may be larger than the 56 points at which headlines stop. It is made from the width of the page, so it cannot run off the edge.
+- When a word does not fit, its letters get narrower first and smaller second. At large text sizes a heading goes down to 70 percent of its width before it takes another line.
+- An open reset puts the tabs away and has one key below the stone for starting and pausing. The way back is at the top.
+- With Reduce Motion the stone goes straight to the end of each part of a breath and stays there. A bar with one field for each part shows how far along you are.
+- When a download failed or a guide was refused, the app says so in reading size below the first sentence of the page. The small print at the top is only for good news.
+- The keyboard and the menus follow the wall and not the clock. On Resets and Shield they are dark by day as well.
+- The plan's sentence "Follow the pacing ring slowly" stays word for word, although the pacer is a stone with steps now. VoiceOver says it on devices that cannot pulse.
+- The icon is drawn by code from the shape of the stone. Apple's tinted version is gray on black, because iOS adds the color, and a browser tab gets half of the steps, because more would turn to mush.
+
 ### Facts and texts
 
 | The plan | The build | Why |
@@ -42,10 +56,8 @@ The eight constraints in [CLAUDE.md](../../CLAUDE.md) stand unchanged. Where a d
 | --- | --- | --- |
 | Speech that mixes with other audio | It does not mix | An app that mixes gets no controls on the lock screen, and those are the reason to allow audio in the background |
 | A subtle sound where there is no haptic motor | No sound. VoiceOver speaks each breath, and the spoken version is the sound. | A chime in a waiting room is what our readers left other apps for |
-| All button text grows 3.1 times | Dock labels stop at 21 points and show a large preview while you hold them | Three tabs have to fit next to each other on 320 points. Apple's tab bars do the same. |
-| A floating dock | A dock in its own band | Large text slid under it |
+| All button text grows 3.1 times | Dock labels stop at 20 points and show a large preview while you hold them | Three tabs have to fit next to each other on 320 points. Apple's tab bars do the same. |
 | A fallback for Reduce Transparency | Nothing to change, because every surface is solid | Fewer looks to test, and better contrast |
-| Headlines stop at 56 points | They also shrink in steps when a word does not fit | "Foundati-on" on a small phone |
 | StoreKit among the frameworks | Not used | There is nothing to buy, and we do not ask for stars |
 | Age rating 12+ or 16+ | 13+ expected | Apple's list no longer has 12+ |
 | An app of about 4.5 MB | A check that stops at 8 MB | The limit should catch a mistake and not a font |
@@ -56,7 +68,8 @@ The eight constraints in [CLAUDE.md](../../CLAUDE.md) stand unchanged. Where a d
 | --- | --- | --- |
 | "Source-checked by code and cross-family AI audit" as a footer | Only under the weekly cards | No model audits the other pages |
 | Open and Waitlist marks in the demonstration | The real status of each program | A sample would be a claim |
-| A preview of the breath for everybody | Written steps for people who asked for less motion | It would move |
+| A model of a phone with a preview of the app | The programs, the pacer and the texts themselves, on three painted levels | The owner wanted a page that stands on its own feet, and a picture of an app helps nobody at 2 in the morning |
+| A moving preview of the breath for everybody | With less motion the stone holds still, and the words and the count keep time | A pacer that does nothing is no help, and a word that changes is no motion |
 
 ### Running it
 
@@ -89,7 +102,8 @@ What readers get to see:
 - A quarantined card stays quarantined. A trial card can be put on show by hand.
 - The Cancer Support Helpline appears with its weekday hours, so nobody calls it at night.
 - The website says that the trial has not run yet, until it has.
-- On the website one click selects a text, because copying needs JavaScript.
+- On the website one click selects a text, because copying needs JavaScript. The light switch forgets its position from page to page for the same reason.
+- The headline of the website is "Got a minute?". The first idea was "How long have you got?", until it became clear in what other room these readers have heard that question.
 
 What keeps it safe:
 
