@@ -674,7 +674,7 @@ enum UIText {
     static let topUp = "A little more"
     static let breatheOut = "Breathe out"
     static let rest = "Rest"
-    static let breathCount = "Breath {} of {}"
+    static let breathCount = "Breath {} of\u{00A0}{}"
     static let pacerDone = "Done. Steady-ish."
     static let partsOfABreath = "One breath"
     static let spokenVersion = "Spoken version"
@@ -917,8 +917,7 @@ struct PaletteColors: Equatable, Sendable {
     let resets: ZonePaint
     let shield: ZonePaint
     let dock: SurfacePaint
-    let dockKey: KeyPaint
-    let help: KeyPaint
+    let help: PlatePaint
     let status: StatusPaint
     let stone: StonePaint
 }
@@ -979,8 +978,7 @@ extension PaletteColors {
             isDark: true
         ),
         dock: SurfacePaint(fill: 0x2A1A22, low: 0x2A1A22, lit: 0x6A4C58, thick: 0x2A1A22, text: 0xF9E6D0, soft: 0xD3B9B7, accent: 0xFFC069, edge: 0x957A87),
-        dockKey: KeyPaint(fill: 0x46303A, text: 0xF9E6D0, lit: 0x7D5E6B, thick: 0x110A0E),
-        help: KeyPaint(fill: 0xFFE9C9, text: 0x24110C, lit: 0xFFF9EE, thick: 0x93704A),
+        help: PlatePaint(fill: 0xFFE9C9, text: 0x24110C),
         status: StatusPaint(
             open: PlatePaint(fill: 0x1E5130, text: 0xFFF0D2),
             waitlistOrSeasonal: PlatePaint(fill: 0x6B4100, text: 0xFFF0D2),
@@ -1032,8 +1030,7 @@ extension PaletteColors {
             isDark: true
         ),
         dock: SurfacePaint(fill: 0x120B10, low: 0x120B10, lit: 0x4B3641, thick: 0x120B10, text: 0xF6E4D2, soft: 0xBFA7A8, accent: 0xFFC27A, edge: 0x8A727E),
-        dockKey: KeyPaint(fill: 0x2F212A, text: 0xF6E4D2, lit: 0x5D4652, thick: 0x050304),
-        help: KeyPaint(fill: 0xF6DCB6, text: 0x24110C, lit: 0xFFF3DF, thick: 0x7E6242),
+        help: PlatePaint(fill: 0xF6DCB6, text: 0x24110C),
         status: StatusPaint(
             open: PlatePaint(fill: 0xA8D68A, text: 0x10240A),
             waitlistOrSeasonal: PlatePaint(fill: 0xFFC964, text: 0x2B1900),
@@ -1085,8 +1082,7 @@ extension PaletteColors {
             isDark: true
         ),
         dock: SurfacePaint(fill: 0x180C12, low: 0x180C12, lit: 0xB79FAA, thick: 0x180C12, text: 0xFFF3E3, soft: 0xF0DCD3, accent: 0xFFD08A, edge: 0xB79FAA),
-        dockKey: KeyPaint(fill: 0x33212A, text: 0xFFF3E3, lit: 0xB79FAA, thick: 0x060204),
-        help: KeyPaint(fill: 0xFFF1DB, text: 0x12070D, lit: 0xFFFCF5, thick: 0xC39A68),
+        help: PlatePaint(fill: 0xFFF1DB, text: 0x12070D),
         status: StatusPaint(
             open: PlatePaint(fill: 0x0F3A1E, text: 0xFFF8E6),
             waitlistOrSeasonal: PlatePaint(fill: 0x4C2C00, text: 0xFFF8E6),
@@ -1138,8 +1134,7 @@ extension PaletteColors {
             isDark: true
         ),
         dock: SurfacePaint(fill: 0x070406, low: 0x070406, lit: 0xB0979F, thick: 0x070406, text: 0xFFF6EA, soft: 0xE9D7D1, accent: 0xFFD29A, edge: 0xB0979F),
-        dockKey: KeyPaint(fill: 0x1E1419, text: 0xFFF6EA, lit: 0xB0979F, thick: 0x020101),
-        help: KeyPaint(fill: 0xFFEBCF, text: 0x12070D, lit: 0xFFFAF0, thick: 0xA8875C),
+        help: PlatePaint(fill: 0xFFEBCF, text: 0x12070D),
         status: StatusPaint(
             open: PlatePaint(fill: 0xC2EFA6, text: 0x0A1A05),
             waitlistOrSeasonal: PlatePaint(fill: 0xFFDB90, text: 0x1D1000),
@@ -1195,6 +1190,7 @@ struct TypeStyle: Equatable, Sendable {
     static let card = TypeStyle(face: TypeFaces.display, size: 22, weight: 850, letterWidth: 88, lineHeight: 1.04, stopsAt: 56)
     static let moment = TypeStyle(face: TypeFaces.display, size: 21, weight: 850, letterWidth: 78, lineHeight: 1.05, stopsAt: 56)
     static let label = TypeStyle(face: TypeFaces.display, size: 16, weight: 850, letterWidth: 95, lineHeight: 1.04, stopsAt: 50)
+    static let bar = TypeStyle(face: TypeFaces.display, size: 17, weight: 750, letterWidth: 88, lineHeight: 1.04, stopsAt: 22)
     static let dock = TypeStyle(face: TypeFaces.display, size: 14, weight: 700, letterWidth: 90, lineHeight: 1.04, stopsAt: 20)
     static let lead = TypeStyle(face: TypeFaces.body, size: 19, weight: 400, letterWidth: 100, lineHeight: 1.36, stopsAt: nil)
     static let body = TypeStyle(face: TypeFaces.body, size: 17, weight: 400, letterWidth: 100, lineHeight: 1.42, stopsAt: nil)
@@ -1223,14 +1219,16 @@ enum Radius {
     static let key: CGFloat = 14
     static let slab: CGFloat = 16
     static let panel: CGFloat = 20
-    static let dock: CGFloat = 26
+    static let sheet: CGFloat = 26
+    static let dock: CGFloat = 34
+    static let dockTab: CGFloat = 28
 }
 
 /// Control sizes in points.
 enum ControlSize {
     static let primaryControl: CGFloat = 52
-    static let dockKey: CGFloat = 62
-    static let helpKey: CGFloat = 60
+    static let dockTab: CGFloat = 56
+    static let helpPill: CGFloat = 64
     static let utility: CGFloat = 48
     static let minGap: CGFloat = 8
     static let keySide: CGFloat = 5
@@ -1246,10 +1244,17 @@ enum LayoutLimits {
     static let railFrom: CGFloat = 700
     static let railBelowHeight: CGFloat = 480
     static let railNeeds: CGFloat = 480
-    static let rail: CGFloat = 104
-    static let dockPad: CGFloat = 10
+    static let dock: CGFloat = 68
+    static let dockPad: CGFloat = 6
     static let dockGap: CGFloat = 8
-    static let helpKey: CGFloat = 60
+    static let rail: CGFloat = 84
+    static let railTab: CGFloat = 64
+    static let railHeight: CGFloat = 220
+    static let header: CGFloat = 56
+    static let cluster: CGFloat = 184
+    static let clusterPad: CGFloat = 4
+    static let stampNeeds: CGFloat = 130
+    static let stampNeedsInTwoLines: CGFloat = 160
     static let gridGap: CGFloat = 12
     static let resetCell: CGFloat = 250
     static let cardCell: CGFloat = 340
@@ -1266,6 +1271,12 @@ enum LayoutLimits {
     static let stoneNormal: CGFloat = 318
     static let stoneWide: CGFloat = 460
     static let stoneSmallest: CGFloat = 180
+    static let aroundStone: CGFloat = 128
+    static let phaseWord: CGFloat = 60
+    static let phaseWordCap: CGFloat = 76
+    static let subtitleAboveFrom: CGFloat = 640
+    static let subtitle: CGFloat = 48
+    static let paintedLine: CGFloat = 1.035
 }
 
 /// Small drawings on a grid of 24.

@@ -612,7 +612,7 @@ void main() {
     });
 
     test('fills its blanks in order', () {
-      expect(UiText.breathCount.fill([2, 9]), 'Breath 2 of 9');
+      expect(UiText.breathCount.fill([2, 9]), 'Breath 2 of\u00A09');
       expect(() => UiText.breathCount.fill([2]), throwsArgumentError);
       expect(() => UiText.save.fill([1]), throwsArgumentError);
     });

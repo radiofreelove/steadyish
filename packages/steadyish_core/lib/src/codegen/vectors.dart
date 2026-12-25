@@ -730,10 +730,15 @@ Object? _stoneSize(int room, int height, int scale) {
     'height_pt': height,
     'scale_milli': scale,
     'beside': isBeside,
+    'subtitle_above': LayoutRules.subtitleIsAbove(
+      heightPt: height.toDouble(),
+      scaleMilli: scale,
+    ),
     'stone_centi_pt': _centi(
       LayoutRules.stonePt(
         roomPt: room.toDouble(),
         heightPt: height.toDouble(),
+        scaleMilli: scale,
         isBeside: isBeside,
       ),
     ),
@@ -818,7 +823,10 @@ Object? _design(DesignTokens tokens) => {
         'painted_title_centi_pt': _centi(
           LayoutRules.paintedTitlePt(widthPt: width, heightPt: height),
         ),
-        'dock_key_centi_pt': _centi(LayoutRules.dockKeyWidthPt(widthPt: width)),
+        for (final scale in [1000, 3100])
+          'dock_tab_at_${scale}_centi_pt': _centi(
+            LayoutRules.dockTabWidthPt(widthPt: width, scaleMilli: scale),
+          ),
       },
   ],
   'glyphs': [
@@ -841,18 +849,43 @@ Object? _design(DesignTokens tokens) => {
           'margin_pt': LayoutRules.marginPt(widthPt: width, scaleMilli: scale),
         },
   ],
+  'stamp': [
+    for (final room in [96.0, 151.0, 169.0, 224.0, 900.0])
+      for (final scale in [1000, 1190, 1191, 1400, 1500, 1501])
+        {
+          'room_pt': room,
+          'scale_milli': scale,
+          'on_top': LayoutRules.stampIsOnTop(roomPt: room, scaleMilli: scale),
+        },
+  ],
+  'dock_bottom': [
+    for (final inset in [0.0, 21.0, 34.0])
+      for (final margin in [12.0, 16.0, 28.0])
+        {
+          'inset_pt': inset,
+          'margin_pt': margin,
+          'bottom_pt': LayoutRules.dockBottomPt(
+            insetPt: inset,
+            marginPt: margin,
+          ),
+        },
+  ],
   'stone_size': [
     for (final (room, height) in [
-      (296, 466),
-      (296, 300),
-      (361, 677),
+      (288, 484),
+      (288, 300),
+      (343, 583),
+      (361, 639),
+      (361, 640),
+      (361, 695),
       (598, 372),
       (608, 980),
       (759, 1322),
       (760, 1322),
       (1180, 940),
     ])
-      for (final scale in [1000, 1501]) _stoneSize(room, height, scale),
+      for (final scale in [1000, 1200, 1500, 1501])
+        _stoneSize(room, height, scale),
   ],
   'sheet_title': [
     for (final (room, height) in [(361, 852), (296, 568), (524, 640)])

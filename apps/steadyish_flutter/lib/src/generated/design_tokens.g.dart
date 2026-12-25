@@ -189,7 +189,6 @@ final class PaletteColors {
     required this.resets,
     required this.shield,
     required this.dock,
-    required this.dockKey,
     required this.help,
     required this.status,
     required this.stone,
@@ -210,11 +209,8 @@ final class PaletteColors {
   /// `dock`.
   final SurfaceColors dock;
 
-  /// `dockKey`.
-  final KeyColors dockKey;
-
   /// `help`.
-  final KeyColors help;
+  final PlateColors help;
 
   /// `status`.
   final StatusColors status;
@@ -476,18 +472,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
       accent: Color(0xFFFFC069),
       edge: Color(0xFF957A87),
     ),
-    dockKey: KeyColors(
-      fill: Color(0xFF46303A),
-      text: Color(0xFFF9E6D0),
-      lit: Color(0xFF7D5E6B),
-      thick: Color(0xFF110A0E),
-    ),
-    help: KeyColors(
-      fill: Color(0xFFFFE9C9),
-      text: Color(0xFF24110C),
-      lit: Color(0xFFFFF9EE),
-      thick: Color(0xFF93704A),
-    ),
+    help: PlateColors(fill: Color(0xFFFFE9C9), text: Color(0xFF24110C)),
     status: StatusColors(
       open: PlateColors(fill: Color(0xFF1E5130), text: Color(0xFFFFF0D2)),
       waitlistOrSeasonal: PlateColors(
@@ -763,18 +748,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
       accent: Color(0xFFFFC27A),
       edge: Color(0xFF8A727E),
     ),
-    dockKey: KeyColors(
-      fill: Color(0xFF2F212A),
-      text: Color(0xFFF6E4D2),
-      lit: Color(0xFF5D4652),
-      thick: Color(0xFF050304),
-    ),
-    help: KeyColors(
-      fill: Color(0xFFF6DCB6),
-      text: Color(0xFF24110C),
-      lit: Color(0xFFFFF3DF),
-      thick: Color(0xFF7E6242),
-    ),
+    help: PlateColors(fill: Color(0xFFF6DCB6), text: Color(0xFF24110C)),
     status: StatusColors(
       open: PlateColors(fill: Color(0xFFA8D68A), text: Color(0xFF10240A)),
       waitlistOrSeasonal: PlateColors(
@@ -1050,18 +1024,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
       accent: Color(0xFFFFD08A),
       edge: Color(0xFFB79FAA),
     ),
-    dockKey: KeyColors(
-      fill: Color(0xFF33212A),
-      text: Color(0xFFFFF3E3),
-      lit: Color(0xFFB79FAA),
-      thick: Color(0xFF060204),
-    ),
-    help: KeyColors(
-      fill: Color(0xFFFFF1DB),
-      text: Color(0xFF12070D),
-      lit: Color(0xFFFFFCF5),
-      thick: Color(0xFFC39A68),
-    ),
+    help: PlateColors(fill: Color(0xFFFFF1DB), text: Color(0xFF12070D)),
     status: StatusColors(
       open: PlateColors(fill: Color(0xFF0F3A1E), text: Color(0xFFFFF8E6)),
       waitlistOrSeasonal: PlateColors(
@@ -1337,18 +1300,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
       accent: Color(0xFFFFD29A),
       edge: Color(0xFFB0979F),
     ),
-    dockKey: KeyColors(
-      fill: Color(0xFF1E1419),
-      text: Color(0xFFFFF6EA),
-      lit: Color(0xFFB0979F),
-      thick: Color(0xFF020101),
-    ),
-    help: KeyColors(
-      fill: Color(0xFFFFEBCF),
-      text: Color(0xFF12070D),
-      lit: Color(0xFFFFFAF0),
-      thick: Color(0xFFA8875C),
-    ),
+    help: PlateColors(fill: Color(0xFFFFEBCF), text: Color(0xFF12070D)),
     status: StatusColors(
       open: PlateColors(fill: Color(0xFFC2EFA6), text: Color(0xFF0A1A05)),
       waitlistOrSeasonal: PlateColors(
@@ -1455,6 +1407,17 @@ abstract final class TypeStyles {
     letterWidth: 95,
     lineHeightPercent: 104,
     stopsAtPt: 50,
+  );
+
+  /// `bar`.
+  static const bar = TypeStyle(
+    name: 'bar',
+    face: 'display',
+    sizePt: 17,
+    weight: 750,
+    letterWidth: 88,
+    lineHeightPercent: 104,
+    stopsAtPt: 22,
   );
 
   /// `dock`.
@@ -1587,8 +1550,14 @@ abstract final class Radii {
   /// `panel`.
   static const double panel = 20;
 
+  /// `sheet`.
+  static const double sheet = 26;
+
   /// `dock`.
-  static const double dock = 26;
+  static const double dock = 34;
+
+  /// `dock_tab`.
+  static const double dockTab = 28;
 }
 
 /// Control sizes in points.
@@ -1596,11 +1565,11 @@ abstract final class Sizes {
   /// `primary_control`.
   static const double primaryControl = 52;
 
-  /// `dock_key`.
-  static const double dockKey = 62;
+  /// `dock_tab`.
+  static const double dockTab = 56;
 
-  /// `help_key`.
-  static const double helpKey = 60;
+  /// `help_pill`.
+  static const double helpPill = 64;
 
   /// `utility`.
   static const double utility = 48;

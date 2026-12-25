@@ -247,7 +247,7 @@ final class ZonePaint {
   /// Any other thing to press.
   final KeyPaint quiet;
 
-  /// The main thing to press on [block], and the lit tab on the handle.
+  /// The main thing to press on [block], and the lit tab in the dock.
   final KeyPaint sign;
 
   /// The surface for [role].
@@ -359,8 +359,7 @@ final class SteadyishPalette {
           zone: ZonePaint._(r.object('zones').object(zone.wire)),
       },
       dock = SurfacePaint._(r.object('dock')),
-      dockKey = KeyPaint._(r.object('dock_key')),
-      help = KeyPaint._(r.object('help')),
+      help = PlatePaint._(r.object('help')),
       status = {
         for (final status in LiveStatus.values)
           status: PlatePaint._(r.object('status').object(status.wire)),
@@ -370,7 +369,6 @@ final class SteadyishPalette {
       'mood',
       'zones',
       'dock',
-      'dock_key',
       'help',
       'status',
       'stone',
@@ -392,14 +390,12 @@ final class SteadyishPalette {
   /// The four painted parts of the app.
   final Map<PaintZone, ZonePaint> zones;
 
-  /// The handle that holds the keys.
+  /// What floats over a page: the dock with the three tabs, and the row of
+  /// 988, Comfort and About.
   final SurfacePaint dock;
 
-  /// A key on the handle.
-  final KeyPaint dockKey;
-
-  /// The 988 key. It looks the same everywhere.
-  final KeyPaint help;
+  /// The 988 pill. It looks the same everywhere.
+  final PlatePaint help;
 
   /// The four status signs.
   final Map<LiveStatus, PlatePaint> status;
@@ -420,8 +416,6 @@ final class SteadyishPalette {
     },
     for (final MapEntry(:key, :value) in dock.colors.entries)
       'dock.$key': value,
-    for (final MapEntry(:key, :value) in dockKey.colors.entries)
-      'dockKey.$key': value,
     for (final MapEntry(:key, :value) in help.colors.entries)
       'help.$key': value,
     for (final MapEntry(key: sign, value: plate) in status.entries)
@@ -488,14 +482,14 @@ final class SteadyishPalette {
       final onBlock = {'$at.block.fill': paint.block.fill};
       yield* button('$at.key', paint.key, open);
       yield* button('$at.quiet', paint.quiet, {...open, ...onBlock});
-      yield* button('$at.sign', paint.sign, {
-        ...onBlock,
-        'dock.fill': dock.fill,
-      });
+      yield* button('$at.sign', paint.sign, onBlock);
+      // The lit tab lies flat in the dock, so its paint has to do it alone.
+      yield ContrastPair('$at.sign.fill', 'dock.fill', 3);
     }
     yield* ink('dock', dock);
-    yield* button('dockKey', dockKey, const {});
-    yield* button('help', help, {'dock.fill': dock.fill});
+    // Whoever looks for 988 finds it before anything else.
+    yield const ContrastPair('help.text', 'help.fill', 7);
+    yield const ContrastPair('help.fill', 'dock.fill', 7);
     for (final sign in status.keys) {
       final at = 'status.${sign.name}';
       yield ContrastPair('$at.text', '$at.fill', 7);
@@ -699,11 +693,11 @@ final class SizeTokens {
   /// All sizes in points, by key.
   final Map<String, int> values;
 
-  /// Height of a key on the handle.
-  int get dockKey => values['dock_key_pt']!;
+  /// Height of a tab in the dock.
+  int get dockTab => values['dock_tab_pt']!;
 
-  /// Width of the 988 key.
-  int get helpKey => values['help_key_pt']!;
+  /// Width of the 988 pill.
+  int get helpPill => values['help_pill_pt']!;
 
   /// Smallest main button.
   int get primaryControl => values['primary_control_pt']!;
@@ -848,8 +842,8 @@ final class DesignTokens {
     ...type.problems(),
     for (final (key, minimum) in const [
       ('primary_control_pt', 52),
-      ('dock_key_pt', 56),
-      ('help_key_pt', 48),
+      ('dock_tab_pt', 56),
+      ('help_pill_pt', 48),
       ('utility_pt', 48),
       ('min_gap_pt', 8),
     ])

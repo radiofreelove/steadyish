@@ -41,8 +41,7 @@ import 'package:steadyish_core/steadyish_core.dart'
   _class(out, 'PaletteColors', 'Every color of one palette.', {
     for (final zone in PaintZone.values) zone.name: 'ZoneColors',
     'dock': 'SurfaceColors',
-    'dockKey': 'KeyColors',
-    'help': 'KeyColors',
+    'help': 'PlateColors',
     'status': 'StatusColors',
     'stone': 'StoneColors',
   });
@@ -60,8 +59,7 @@ import 'package:steadyish_core/steadyish_core.dart'
             _colors('$name: KeyColors', key.colors),
         ]),
       _colors('dock: SurfaceColors', palette.dock.colors),
-      _colors('dockKey: KeyColors', palette.dockKey.colors),
-      _colors('help: KeyColors', palette.help.colors),
+      _colors('help: PlateColors', palette.help.colors),
       _Call('status: StatusColors', [
         for (final MapEntry(key: status, value: plate)
             in palette.status.entries)

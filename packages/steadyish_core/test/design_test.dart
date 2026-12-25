@@ -138,7 +138,10 @@ void main() {
           }
         }
         expect(pairs['help.text on help.fill'], 7);
-        expect(pairs['dockKey.text on dockKey.fill'], 7);
+        expect(pairs['help.fill on dock.fill'], 7, reason: 'it is never lost');
+        for (final zone in ['lifelines', 'resets', 'shield']) {
+          expect(pairs['$zone.sign.fill on dock.fill'], 3, reason: 'lit tab');
+        }
         for (final status in LiveStatus.values) {
           final at = 'status.${status.name}';
           expect(pairs['$at.text on $at.fill'], 7);
@@ -158,8 +161,9 @@ void main() {
           (['zones', 'house', 'slab', 'fill'], '#BFD4EE', 'hospital blue'),
           (['zones', 'resets', 'field', 'fill'], '#FFFFFF', 'pure white'),
           (['dock', 'fill'], '#000000', 'pure black'),
-          (['dock_key', 'text'], '#808080', 'dockKey.text'),
+          (['dock', 'soft'], '#808080', 'dock.soft'),
           (['help', 'text'], '#808080', 'help.text'),
+          (['help', 'fill'], '#6A4C58', 'help.fill'),
           (['status', 'open', 'text'], '#808080', 'status.open.text'),
           (['stone', 'warm_core'], '#2A1330', 'stone.warmCore'),
         ]) {
@@ -213,9 +217,9 @@ void main() {
     test('touch targets cannot shrink', () {
       for (final (key, floor) in [
         ('primary_control_pt', 52),
-        ('dock_key_pt', 56),
+        ('dock_tab_pt', 56),
         ('utility_pt', 48),
-        ('help_key_pt', 48),
+        ('help_pill_pt', 48),
         ('min_gap_pt', 8),
       ]) {
         final json = config();
@@ -463,19 +467,42 @@ void main() {
       expect(fit(10), const LetterFit(letterWidth: 50, share: 0.5));
     });
 
-    test('the stone leaves room for the word below it', () {
-      double stone(double room, double height, {bool isBeside = false}) =>
-          LayoutRules.stonePt(
-            roomPt: room,
-            heightPt: height,
-            isBeside: isBeside,
-          );
-      expect(stone(361, 677), 318);
-      expect(stone(296, 466), closeTo(233, 0.1));
-      expect(stone(296, 300), 180, reason: 'never too small for a thumb');
-      expect(stone(808, 1322), 460);
+    test('the stone leaves room for its name, the word and the control', () {
+      double stone(
+        double room,
+        double height, {
+        int scale = 1000,
+        bool isBeside = false,
+      }) => LayoutRules.stonePt(
+        roomPt: room,
+        heightPt: height,
+        scaleMilli: scale,
+        isBeside: isBeside,
+      );
+      expect(stone(361, 695), 318, reason: 'iPhone 17');
+      expect(stone(343, 583), 318, reason: 'iPhone SE');
+      expect(stone(343, 583, scale: 1200), closeTo(295.3, 0.1));
+      expect(stone(288, 484), closeTo(234.3, 0.1), reason: 'zoomed iPhone SE');
+      expect(stone(288, 300), 180, reason: 'never too small for a thumb');
+      expect(stone(712, 916), 460, reason: 'iPad mini');
+      expect(stone(296, 484, scale: 3100), 242, reason: 'large text scrolls');
       expect(stone(598, 372, isBeside: true), closeTo(275.1, 0.1));
       expect(stone(808, 1322, isBeside: true), closeTo(371.7, 0.1));
+    });
+
+    test('a short page keeps the sentence below the name for later', () {
+      bool above(double height, int scale) =>
+          LayoutRules.subtitleIsAbove(heightPt: height, scaleMilli: scale);
+      expect(above(695, 1000), isTrue, reason: 'iPhone 17');
+      expect(above(640, 1500), isTrue);
+      expect(above(639, 1000), isFalse, reason: 'iPhone SE has 583');
+      expect(above(695, 1501), isFalse, reason: 'large text');
+    });
+
+    test('the word for a part of a breath grows a little with the text', () {
+      expect(LayoutRules.phaseWordPt(scaleMilli: 1000), 60);
+      expect(LayoutRules.phaseWordPt(scaleMilli: 850), 51);
+      expect(LayoutRules.phaseWordPt(scaleMilli: 3100), 76);
     });
 
     test('stone and words share a row where both have room', () {
@@ -568,7 +595,7 @@ void main() {
       expect(title(700, 372, 1000), closeTo(59.5, 0.1), reason: 'on its side');
     });
 
-    test('the handle moves to the side when the window is wide or short', () {
+    test('the dock moves to the side when the window is wide or short', () {
       bool rail(int width, int height) =>
           LayoutRules.usesRail(widthPt: width, heightPt: height);
       expect(rail(393, 852), isFalse);
@@ -580,23 +607,101 @@ void main() {
       expect(rail(393, 380), isFalse, reason: 'too narrow to give up a side');
     });
 
-    test('three keys and 988 always fit side by side, even at 320 points', () {
+    group('the dock', () {
+      final tokens = DesignTokens.fromJson(
+        readJsonObject('config/design_tokens.json'),
+      );
+      final size = tokens.size;
+
+      test('is as wide as the cards above it, and its tabs are equal', () {
+        double tab(int width, int scale) =>
+            LayoutRules.dockTabWidthPt(widthPt: width, scaleMilli: scale);
+        for (final (width, scale) in [
+          (320, 1000),
+          (320, 3100),
+          (393, 1000),
+          (440, 1000),
+          (699, 1000),
+        ]) {
+          expect(tab(width, scale), greaterThanOrEqualTo(size.dockTab));
+          expect(
+            3 * tab(width, scale) +
+                2 * LayoutRules.dockGapPt +
+                2 * LayoutRules.dockPadPt,
+            closeTo(
+              width -
+                  2 * LayoutRules.marginPt(widthPt: width, scaleMilli: scale),
+              0.001,
+            ),
+          );
+        }
+        expect(LayoutRules.dockGapPt, greaterThanOrEqualTo(size.minGap));
+      });
+
+      test('has corners that share a center with those of the lit tab', () {
+        final (outer, inner) = (
+          tokens.radius['dock']!,
+          tokens.radius['dock_tab']!,
+        );
+        expect(outer - inner, LayoutRules.dockPadPt);
+        expect(LayoutRules.dockPt, size.dockTab + 2 * LayoutRules.dockPadPt);
+        expect(2 * outer, LayoutRules.dockPt, reason: 'a full round end');
+        expect(2 * inner, size.dockTab);
+      });
+
+      test('at the side is a short pill, not a wall', () {
+        expect(LayoutRules.railTabPt, greaterThanOrEqualTo(size.dockTab));
+        expect(
+          LayoutRules.railPt - 2 * LayoutRules.dockPadPt,
+          greaterThanOrEqualTo(size.dockTab),
+        );
+        // It has to fit under the keys at the top of a phone on its side.
+        expect(LayoutRules.railHeightPt + LayoutRules.headerPt, lessThan(320));
+      });
+
+      test('floats clear of the edges and of the home indicator', () {
+        expect(LayoutRules.dockBottomPt(insetPt: 0, marginPt: 16), 16);
+        expect(LayoutRules.dockBottomPt(insetPt: 34, marginPt: 16), 34);
+        expect(LayoutRules.dockBottomPt(insetPt: 0, marginPt: 12), 12);
+      });
+    });
+
+    test('988, Comfort and About stay in one row beside the way back', () {
       final size = DesignTokens.fromJson(
         readJsonObject('config/design_tokens.json'),
       ).size;
+      expect(size.helpPill, greaterThanOrEqualTo(48));
       expect(
-        LayoutRules.dockKeyWidthPt(widthPt: 320),
-        greaterThanOrEqualTo(56),
+        LayoutRules.clusterPt,
+        size.helpPill +
+            2 * size.utility +
+            2 * LayoutRules.dockGapPt +
+            2 * LayoutRules.clusterPadPt,
       );
-      expect(LayoutRules.dockGapPt, greaterThanOrEqualTo(size.minGap));
-      expect(LayoutRules.helpKeyPt, size.helpKey);
-      expect(
-        3 * LayoutRules.dockKeyWidthPt(widthPt: 320) +
-            LayoutRules.helpKeyPt +
-            3 * LayoutRules.dockGapPt +
-            2 * LayoutRules.dockPadPt,
-        closeTo(320, 0.001),
-      );
+      expect(LayoutRules.headerPt, greaterThanOrEqualTo(size.utility));
+      for (final scale in [1000, 3100]) {
+        expect(
+          320 -
+              2 * LayoutRules.marginPt(widthPt: 320, scaleMilli: scale) -
+              LayoutRules.clusterPt -
+              LayoutRules.dockGapPt,
+          greaterThanOrEqualTo(88),
+          reason: 'room for "All resets" in two lines',
+        );
+      }
+    });
+
+    test('small print goes to the top only where it fits in a few lines', () {
+      bool onTop(double room, int scale) =>
+          LayoutRules.stampIsOnTop(roomPt: room, scaleMilli: scale);
+      expect(onTop(169, 1000), isTrue);
+      expect(onTop(151, 1000), isTrue, reason: 'iPhone SE');
+      expect(onTop(96, 1000), isFalse, reason: '320 points');
+      expect(onTop(169, 1190), isTrue);
+      expect(onTop(169, 1200), isFalse, reason: 'two lines instead of three');
+      expect(onTop(224, 1400), isTrue);
+      expect(onTop(900, 1500), isTrue);
+      expect(onTop(900, 1501), isFalse, reason: 'large text');
     });
 
     test('cards share a row only where each has the room it needs', () {

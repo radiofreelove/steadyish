@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import 'chrome.dart';
 import 'controls.dart';
 import 'frame.dart';
 import 'generated/design_tokens.g.dart';
@@ -46,17 +47,12 @@ final class Instrument extends StatelessWidget {
     );
     final size = LayoutRules.stonePt(
       roomPt: room,
-      heightPt: height,
+      heightPt: height - MediaQuery.paddingOf(context).bottom,
+      scaleMilli: look.scaleMilli,
       isBeside: isBeside,
     );
     final stone = Center(
       child: PocketStone(pacer: model.pacer!, size: size),
-    );
-    final header = PageHeader(
-      stamp:
-          '${UiText.seconds.fill([reset.durationSeconds])}\n'
-          '${reset.evidenceMechanism.label}',
-      open: model.show,
     );
     const between = Space.section;
     final half = (room - between) / 2;
@@ -70,10 +66,12 @@ final class Instrument extends StatelessWidget {
       ),
     );
     final subtitle = Words(reset.subtitle, ink: Ink.soft);
+    final subtitleIsAbove = LayoutRules.subtitleIsAbove(
+      heightPt: height - MediaQuery.paddingOf(context).bottom,
+      scaleMilli: look.scaleMilli,
+    );
     const gap = SizedBox(height: Space.tight);
     return [
-      header,
-      gap,
       if (isBeside)
         Row(
           spacing: between,
@@ -99,12 +97,11 @@ final class Instrument extends StatelessWidget {
       else ...[
         title,
         gap,
-        // Large text would push the stone off the screen.
-        if (!look.stacks) subtitle,
+        if (subtitleIsAbove) subtitle,
         stone,
         const SizedBox(height: Space.hair),
         word,
-        if (look.stacks) ...[gap, subtitle],
+        if (!subtitleIsAbove) ...[const SizedBox(height: Space.base), subtitle],
       ],
       const SizedBox(height: Space.base),
       if (isBeside)
@@ -141,35 +138,238 @@ final class _PhaseWord extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final runs = pacer.stage == PacerStage.running;
-    final frame = pacer.frame;
+    const line = 0.8;
+    final size = LayoutRules.phaseWordPt(scaleMilli: look.scaleMilli);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The stone says this to a screen reader.
+        // The stone says this to a screen reader. A long word is smaller, but
+        // its line is not, so nothing below it moves.
         ExcludeSemantics(
-          child: FittedLine(wordFor(pacer).text, size: look.grown(60, 76)),
-        ),
-        const SizedBox(height: Space.snug),
-        ExcludeSemantics(child: _Pips(pacer)),
-        const SizedBox(height: Space.snug),
-        if (look.isStill && runs)
-          _PartsOfABreath(pacer)
-        else
-          ExcludeSemantics(
-            excluding: runs,
-            child: Words(
-              runs
-                  ? UiText.breathCount.fill([
-                      frame.breath,
-                      pacer.pattern.cycles,
-                    ])
-                  : AppCopy.pocketStoneHold,
-              style: TypeStyles.note,
-              ink: Ink.soft,
+          child: SizedBox(
+            height: size * line,
+            child: FittedLine(
+              wordFor(pacer).text,
+              size: size,
+              lineHeight: line,
             ),
           ),
+        ),
+        const SizedBox(height: Space.snug),
+        ExcludeSemantics(
+          key: const ValueKey('marks'),
+          child: look.isStill ? _PartsOfABreath(pacer) : _Pips(pacer),
+        ),
+        const SizedBox(height: Space.snug),
+        StageControl(pacer),
       ],
+    );
+  }
+}
+
+/// Runs the pacer without a thumb. It has the shape of the lit tab, which is
+/// gone while a reset is open.
+final class StageControl extends StatelessWidget {
+  /// Creates a control for [pacer].
+  const StageControl(this.pacer, {super.key});
+
+  /// What it starts and stops.
+  final TwinPacer pacer;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Look.of(context).stacks) {
+      final stage = pacer.stage;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.snug,
+        children: [..._keys(stage).reversed, _note(stage)],
+      );
+    }
+    // Every state takes up its room, and one of them is shown. So the key stays
+    // under the thumb while the words beside it change.
+    return IndexedStack(
+      index: pacer.stage.index,
+      children: [for (final stage in PacerStage.values) _row(context, stage)],
+    );
+  }
+
+  Widget _row(BuildContext context, PacerStage stage) {
+    final look = Look.of(context);
+    final room = Ground.of(context).room;
+    final all = _keys(stage);
+    final main = [
+      for (final key in all) key == all.last ? key : key.withoutWords(),
+    ];
+    final none = [for (final key in all) key.withoutWords()];
+    double width(List<_StageKey> keys) => keys.fold<double>(
+      0,
+      (sum, key) => sum + key.width(context) + Space.tight,
+    );
+    // The first choice that leaves enough room for the words beside the keys.
+    final keys = room - width(all) >= look.grown(120, 180)
+        ? all
+        : room - width(main) >= look.grown(76, 114)
+        ? main
+        : none;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.tight,
+      children: look.towardThumb([
+        Expanded(
+          child: Container(
+            constraints: const BoxConstraints(minHeight: Sizes.dockTab),
+            alignment: Alignment.centerLeft,
+            child: Room(room - width(keys), child: _note(stage)),
+          ),
+        ),
+        ...keys,
+      ]),
+    );
+  }
+
+  /// What to do with the thumb, or how far along the breaths are.
+  Widget _note(PacerStage stage) => ExcludeSemantics(
+    excluding: stage == PacerStage.running,
+    child: Words(
+      stage == PacerStage.ready
+          ? AppCopy.pocketStoneHold
+          : UiText.breathCount.fill([pacer.frame.breath, pacer.pattern.cycles]),
+      style: TypeStyles.note,
+      ink: Ink.soft,
+    ),
+  );
+
+  /// The keys in one state. The last one is what most people want next.
+  List<_StageKey> _keys(PacerStage stage) {
+    final again = _StageKey(
+      title: UiText.startOver.text,
+      glyph: Glyph.restart,
+      onTap: pacer.startOver,
+      isMain: stage == PacerStage.finished,
+    );
+    return switch (stage) {
+      PacerStage.ready => [
+        _StageKey(
+          title: UiText.startPacer.text,
+          label: UiText.startHandsFree.text,
+          glyph: Glyph.play,
+          onTap: pacer.startWithoutHolding,
+        ),
+      ],
+      PacerStage.running => [
+        _StageKey(
+          title: UiText.pausePacer.text,
+          glyph: Glyph.pause,
+          onTap: pacer.pause,
+        ),
+      ],
+      PacerStage.paused => [
+        again,
+        _StageKey(
+          title: UiText.resumePacer.text,
+          glyph: Glyph.play,
+          onTap: pacer.startWithoutHolding,
+        ),
+      ],
+      PacerStage.finished => [again],
+    };
+  }
+}
+
+final class _StageKey extends StatelessWidget {
+  const _StageKey({
+    required this.title,
+    required this.glyph,
+    required this.onTap,
+    this.label,
+    this.isMain = true,
+    this.showsWords = true,
+  });
+
+  final String title;
+  final String? label;
+  final Glyph glyph;
+  final VoidCallback onTap;
+  final bool isMain;
+  final bool showsWords;
+
+  static const _padding = 22.0;
+
+  _StageKey withoutWords() => _StageKey(
+    title: title,
+    label: label,
+    glyph: glyph,
+    onTap: onTap,
+    isMain: isMain,
+    showsWords: false,
+  );
+
+  static double _mark(Look look) => look.grown(22, 44);
+
+  /// How wide it is with its words on one line.
+  double width(BuildContext context) {
+    if (!showsWords) return Sizes.dockTab;
+    final look = Look.of(context);
+    final extra = 2 * _padding + _mark(look) + Space.tight;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: title,
+        style: fitted(
+          title,
+          style: TypeStyles.control,
+          room: Ground.of(context).room - extra,
+          look: look,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width.ceilToDouble() + extra;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final ground = Ground.of(context);
+    final paint = isMain ? ground.zone.sign : ground.zone.quiet;
+    return FlatTap(
+      label: label ?? title,
+      onTap: onTap,
+      builder: (context, isPressed) => Container(
+        constraints: const BoxConstraints(
+          minWidth: Sizes.dockTab,
+          minHeight: Sizes.dockTab,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: showsWords ? _padding : 0,
+          vertical: Space.tight,
+        ),
+        decoration: BoxDecoration(
+          color: isPressed ? paint.lit : paint.fill,
+          borderRadius: BorderRadius.circular(Radii.dockTab),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: Space.tight,
+          children: [
+            GlyphIcon(glyph, size: _mark(look), color: paint.text),
+            if (showsWords)
+              Flexible(
+                child: Room(
+                  ground.room - 2 * _padding - _mark(look) - Space.tight,
+                  child: Words(
+                    title,
+                    style: TypeStyles.control,
+                    color: paint.text,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -182,36 +382,58 @@ final class _Pips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final zone = Ground.of(context).zone;
     final done = switch (pacer.stage) {
       PacerStage.finished => pacer.pattern.cycles,
       PacerStage.ready => 0,
       PacerStage.running => pacer.frame.breath,
       PacerStage.paused => pacer.frame.breath - 1,
     };
-    return SizedBox(
-      height: 12,
-      child: Row(
-        spacing: 5,
-        children: [
-          for (var breath = 1; breath <= pacer.pattern.cycles; breath++)
-            Expanded(
-              child: Container(
-                height: breath <= done ? 12 : 4,
-                decoration: BoxDecoration(
-                  color: breath <= done ? zone.sign.fill : zone.field.edge,
-                  borderRadius: BorderRadius.circular(3),
+    return _Bars([
+      for (var breath = 1; breath <= pacer.pattern.cycles; breath++)
+        (share: 1, isLit: breath <= done),
+    ]);
+  }
+}
+
+/// A row of marks, thin or bright.
+final class _Bars extends StatelessWidget {
+  const _Bars(this.bars);
+
+  final List<({int share, bool isLit})> bars;
+
+  @override
+  Widget build(BuildContext context) {
+    final zone = Ground.of(context).zone;
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 5.0;
+        final all = bars.fold<int>(0, (sum, bar) => sum + bar.share);
+        final room = box.maxWidth - gap * (bars.length - 1);
+        return SizedBox(
+          height: 12,
+          child: Row(
+            spacing: gap,
+            children: [
+              for (final bar in bars)
+                Container(
+                  width: room * bar.share / all,
+                  height: bar.isLit ? 12 : 4,
+                  decoration: BoxDecoration(
+                    color: bar.isLit ? zone.sign.fill : zone.field.edge,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
                 ),
-              ),
-            ),
-        ],
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
 
-/// With Reduce Motion the stone holds still through each part of a breath, so
-/// the parts are written out and the current one is marked.
+/// With Reduce Motion the stone holds still through each part of a breath. This
+/// bar has a piece for each part, as wide as the part is long, and the current
+/// one is bright.
 final class _PartsOfABreath extends StatelessWidget {
   const _PartsOfABreath(this.pacer);
 
@@ -219,46 +441,17 @@ final class _PartsOfABreath extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ground = Ground.of(context);
-    final now = pacer.frame.phase;
+    final now = pacer.stage == PacerStage.running ? pacer.frame.phase : null;
     final pattern = pacer.pattern;
-    return ExcludeSemantics(
-      child: Wrap(
-        spacing: Space.tight,
-        runSpacing: Space.tight,
-        children: [
-          for (final (phase, ms) in [
-            (HapticPhase.inhale, pattern.inhaleMs),
-            (HapticPhase.topUp, pattern.topUpInhaleMs),
-            (HapticPhase.exhale, pattern.exhaleMs),
-            (HapticPhase.pause, pattern.pauseMs),
-          ])
-            if (ms > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: phase == now
-                      ? ground.zone.sign.fill
-                      : ground.zone.well.fill,
-                  borderRadius: BorderRadius.circular(Radii.plate),
-                ),
-                child: Room(
-                  ground.room - 20,
-                  child: Words(
-                    wordForPhase(phase).text,
-                    style: TypeStyles.status,
-                    color: phase == now
-                        ? ground.zone.sign.text
-                        : ground.zone.well.text,
-                  ),
-                ),
-              ),
-        ],
-      ),
-    );
+    return _Bars([
+      for (final (phase, ms) in [
+        (HapticPhase.inhale, pattern.inhaleMs),
+        (HapticPhase.topUp, pattern.topUpInhaleMs),
+        (HapticPhase.exhale, pattern.exhaleMs),
+        (HapticPhase.pause, pattern.pauseMs),
+      ])
+        if (ms > 0) (share: ms, isLit: phase == now),
+    ]);
   }
 }
 
