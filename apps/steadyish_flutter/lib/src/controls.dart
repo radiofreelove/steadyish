@@ -1,11 +1,79 @@
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
-import 'first_that_fits.dart';
 import 'generated/design_tokens.g.dart';
-import 'glyphs.dart';
+import 'lettering.dart';
 import 'look.dart';
-import 'paper.dart';
+import 'surfaces.dart';
+
+/// Draws a [Glyph]. Screen readers skip it, because the words are beside it.
+final class GlyphIcon extends StatelessWidget {
+  /// Creates an icon.
+  const GlyphIcon(this.glyph, {required this.size, this.color, super.key});
+
+  /// Which drawing.
+  final Glyph glyph;
+
+  /// Width and height.
+  final double size;
+
+  /// Color, or that of the text around it.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _GlyphPen(glyph, color ?? Ground.of(context).paint.text),
+    ),
+  );
+}
+
+final class _GlyphPen extends CustomPainter {
+  const _GlyphPen(this.glyph, this.color);
+
+  final Glyph glyph;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    for (final GlyphStep(:command, points: at) in glyph.steps) {
+      switch (command) {
+        case 'M':
+          path.moveTo(at[0].$1, at[0].$2);
+        case 'L':
+          path.lineTo(at[0].$1, at[0].$2);
+        case 'C':
+          path.cubicTo(
+            at[0].$1,
+            at[0].$2,
+            at[1].$1,
+            at[1].$2,
+            at[2].$1,
+            at[2].$2,
+          );
+        default:
+          path.close();
+      }
+    }
+    canvas.scale(size.width / 24);
+    if (glyph.isFilled) canvas.drawPath(path, Paint()..color = color);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = Glyph.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlyphPen oldDelegate) =>
+      oldDelegate.glyph != glyph || oldDelegate.color != color;
+}
 
 /// Something to tap, with what a screen reader says about it.
 final class Tap extends StatefulWidget {
@@ -13,7 +81,7 @@ final class Tap extends StatefulWidget {
   const Tap({
     required this.label,
     required this.onTap,
-    required this.child,
+    required this.builder,
     this.value,
     this.isSelected,
     this.isLink = false,
@@ -26,8 +94,8 @@ final class Tap extends StatefulWidget {
   /// What it does, or null while it is off.
   final VoidCallback? onTap;
 
-  /// How it looks.
-  final Widget child;
+  /// How it looks, and how it looks under a thumb.
+  final Widget Function(BuildContext context, bool isPressed) builder;
 
   /// Its state in words.
   final String? value;
@@ -45,8 +113,7 @@ final class Tap extends StatefulWidget {
 final class _TapState extends State<Tap> {
   var _isPressed = false;
 
-  void _press({required bool isPressed}) =>
-      setState(() => _isPressed = isPressed);
+  void _press(bool isPressed) => setState(() => _isPressed = isPressed);
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -63,41 +130,108 @@ final class _TapState extends State<Tap> {
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       onTap: widget.onTap,
-      onTapDown: (_) => _press(isPressed: true),
-      onTapUp: (_) => _press(isPressed: false),
-      onTapCancel: () => _press(isPressed: false),
-      child: AnimatedOpacity(
-        opacity: _isPressed && widget.onTap != null ? 0.75 : 1,
-        duration: Look.of(context).isStill ? Motion.reduced : Motion.answer,
-        child: widget.child,
-      ),
+      onTapDown: (_) => _press(true),
+      onTapUp: (_) => _press(false),
+      onTapCancel: () => _press(false),
+      child: widget.builder(context, _isPressed && widget.onTap != null),
     ),
   );
 }
 
-/// A button with words on it.
-final class ActionButton extends StatelessWidget {
-  /// Every action but the main one.
-  const ActionButton(
+/// The body of a key. It goes down under a thumb. A key that is on stays down
+/// and changes its paint.
+final class KeyCap extends StatelessWidget {
+  /// Creates a key.
+  const KeyCap({
+    required this.colors,
+    required this.builder,
+    this.isPressed = false,
+    this.isOn = false,
+    this.sign,
+    this.radius = Radii.key,
+    this.minWidth = 0,
+    this.minHeight = Sizes.primaryControl,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: Space.base,
+      vertical: Space.tight,
+    ),
+    super.key,
+  });
+
+  /// Its paint.
+  final KeyColors colors;
+
+  /// What is on it, in the color it is given.
+  final Widget Function(BuildContext context, Color color) builder;
+
+  /// Whether a thumb is on it.
+  final bool isPressed;
+
+  /// Whether it stays down.
+  final bool isOn;
+
+  /// Its paint while it is on, or the usual one for the surface below it.
+  final KeyColors? sign;
+
+  /// Corners.
+  final double radius;
+
+  /// Smallest width of the face.
+  final double minWidth;
+
+  /// Smallest height of the face. The side comes on top.
+  final double minHeight;
+
+  /// Space around the content.
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final paint = isOn ? sign ?? Ground.of(context).onKey : colors;
+    final face = Container(
+      constraints: BoxConstraints(minWidth: minWidth, minHeight: minHeight),
+      padding: padding,
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Builder(builder: (context) => builder(context, paint.text)),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: isPressed || isOn ? Sizes.keyTravel : 0),
+      duration: Look.of(context).answer,
+      builder: (context, sink, child) => CustomPaint(
+        painter: BodyPen(
+          fill: paint.fill,
+          lit: paint.lit,
+          thick: paint.thick,
+          radius: radius,
+          sink: sink,
+          isIn: isOn,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: Sizes.keySide),
+          child: Transform.translate(offset: Offset(0, sink), child: child),
+        ),
+      ),
+      child: face,
+    );
+  }
+}
+
+/// A key with words on it.
+final class ActionKey extends StatelessWidget {
+  /// Creates a key.
+  const ActionKey(
     this.title, {
     required this.onTap,
     this.label,
     this.glyph,
-    this.isSelected,
+    this.isMain = false,
+    this.isOn,
     this.isLink = false,
     super.key,
-  }) : isMain = false;
-
-  /// The one main action of a card.
-  const ActionButton.main(
-    this.title, {
-    required this.onTap,
-    this.label,
-    this.isLink = false,
-    super.key,
-  }) : isMain = true,
-       glyph = null,
-       isSelected = null;
+  });
 
   /// Words on it.
   final String title;
@@ -111,109 +245,175 @@ final class ActionButton extends StatelessWidget {
   /// Drawing before the words.
   final Glyph? glyph;
 
+  /// Whether it is the one thing people come for.
+  final bool isMain;
+
   /// Whether it is on, if it can be.
-  final bool? isSelected;
+  final bool? isOn;
 
   /// Whether it leaves the app.
   final bool isLink;
 
-  /// Whether it is the main action.
-  final bool isMain;
+  static const _padding = 18.0;
+
+  double _glyphSize(Look look) => glyph == null ? 0 : look.grown(22, 48);
+
+  /// Everything on the key but the words.
+  double _extra(Look look) =>
+      2 * _padding + (glyph == null ? 0 : _glyphSize(look) + Space.tight);
+
+  /// How wide it is with its words on one line.
+  double width(BuildContext context) {
+    final look = Look.of(context);
+    final room = Ground.of(context).room - _extra(look);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: title,
+        style: fitted(title, style: TypeStyles.control, room: room, look: look),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width.ceilToDouble() + _extra(look);
+  }
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final colors = look.colors;
-    final color = isMain ? colors.ctaText : colors.textPrimary;
+    final ground = Ground.of(context);
     return Tap(
       label: label ?? title,
       onTap: onTap,
-      isSelected: isSelected,
+      isSelected: isOn,
       isLink: isLink,
-      child: Container(
-        width: look.stacks ? double.infinity : null,
-        constraints: const BoxConstraints(minHeight: Sizes.primaryControl),
-        padding: EdgeInsets.symmetric(
-          horizontal: look.margin,
-          vertical: Space.snug,
+      builder: (context, isPressed) => KeyCap(
+        colors: isMain ? ground.mainKey : ground.zone.quiet,
+        isPressed: isPressed,
+        isOn: isOn ?? false,
+        padding: const EdgeInsets.symmetric(
+          horizontal: _padding,
+          vertical: Space.tight,
         ),
-        decoration: BoxDecoration(
-          color: isMain ? colors.ctaFill : colors.card,
-          border: Border.all(
-            color: isMain ? colors.ctaFill : colors.controlBorder,
-            width: 1.5,
+        builder: (context, color) => Room(
+          ground.room - _extra(look),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Space.tight,
+            children: [
+              if (glyph case final glyph?)
+                GlyphIcon(glyph, size: _glyphSize(look), color: color),
+              Flexible(
+                child: Words(
+                  title,
+                  style: TypeStyles.control,
+                  color: color,
+                  isCentered: true,
+                ),
+              ),
+            ],
           ),
-          borderRadius: BorderRadius.circular(Radii.control),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: Space.tight,
-          children: [
-            if (glyph case final glyph?)
-              GlyphIcon(
-                glyph,
-                size: TextKind.control.size(look.scaleMilli) * 1.15,
-                color: color,
-              ),
-            Flexible(
-              child: Words(
-                // A phone number may go on in the next line after each dash.
-                title.replaceAll('-', '-\u200B'),
-                kind: TextKind.control,
-                color: color,
-                isCentered: true,
-              ),
-            ),
-          ],
         ),
       ),
     );
   }
 }
 
-/// Puts the main action where the thumb is, or stacks both when they need the
-/// width.
-final class ActionRow extends StatelessWidget {
+/// One or two keys. The main one is where the thumb is and takes the rest of
+/// the row. If the two do not fit side by side, each gets the full width.
+///
+/// Alone in its row, the one thing people come for takes all of it. Any other
+/// key is as wide as its words.
+final class KeyRow extends StatelessWidget {
   /// Creates a row.
-  const ActionRow({required this.main, this.other, super.key});
+  const KeyRow({required this.main, this.other, super.key});
 
-  /// The action people came for.
-  final Widget? main;
+  /// The key people came for.
+  final ActionKey main;
 
   /// The other one.
-  final Widget? other;
+  final ActionKey? other;
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final isRight = look.isRightHanded;
-    final sideBySide = isRight ? [?other, ?main] : [?main, ?other];
-    return Align(
-      alignment: isRight ? Alignment.centerRight : Alignment.centerLeft,
-      child: FirstThatFits(
-        row: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: Space.tight,
-          children: [
-            // With large text the two of them share the whole width.
-            for (final action in sideBySide)
-              look.stacks ? Expanded(child: action) : action,
-          ],
-        ),
-        column: Column(
-          crossAxisAlignment: isRight
-              ? CrossAxisAlignment.end
-              : CrossAxisAlignment.start,
-          spacing: Space.tight,
-          children: [?main, ?other],
-        ),
+    final room = Ground.of(context).room;
+    final other = this.other;
+    if (other == null) {
+      return look.stacks || main.isMain
+          ? SizedBox(width: double.infinity, child: main)
+          : Align(alignment: look.thumbEdge, heightFactor: 1, child: main);
+    }
+    final width = other.width(context);
+    if (width + Space.tight + main.width(context) <= room) {
+      return Row(
+        spacing: Space.tight,
+        children: look.towardThumb([
+          SizedBox(width: width, child: other),
+          Expanded(child: main),
+        ]),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.tight,
+      children: [main, other],
+    );
+  }
+}
+
+/// A key with a drawing instead of words.
+final class IconKey extends StatelessWidget {
+  /// Creates a key.
+  const IconKey({
+    required this.glyph,
+    required this.label,
+    required this.onTap,
+    this.isMain = false,
+    this.width = Sizes.utility,
+    this.height = Sizes.utility,
+    super.key,
+  });
+
+  /// The drawing.
+  final Glyph glyph;
+
+  /// What a screen reader says.
+  final String label;
+
+  /// What it does.
+  final VoidCallback onTap;
+
+  /// Whether it is the one thing people come for.
+  final bool isMain;
+
+  /// Width of its face.
+  final double width;
+
+  /// Height of its face.
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final ground = Ground.of(context);
+    return Tap(
+      label: label,
+      onTap: onTap,
+      builder: (context, isPressed) => KeyCap(
+        colors: isMain ? ground.mainKey : ground.zone.quiet,
+        isPressed: isPressed,
+        minWidth: width,
+        minHeight: height,
+        padding: EdgeInsets.zero,
+        builder: (context, color) =>
+            GlyphIcon(glyph, size: height / 2, color: color),
       ),
     );
   }
 }
 
-/// Picks one of a few things: chips in a row, or a menu once the text is large.
+/// Picks one of a few things: keys in a row that scrolls, or a list to open
+/// once the text is large.
 final class ChoiceBar<T> extends StatefulWidget {
   /// Creates a bar.
   const ChoiceBar({
@@ -225,7 +425,7 @@ final class ChoiceBar<T> extends StatefulWidget {
     super.key,
   });
 
-  /// Said before the choice when it is a menu.
+  /// Said before the choice when it is a list to open.
   final String name;
 
   /// What there is.
@@ -249,98 +449,133 @@ final class _ChoiceBarState<T> extends State<ChoiceBar<T>> {
 
   @override
   Widget build(BuildContext context) {
+    final keys = [
+      for (final choice in widget.choices)
+        ActionKey(
+          widget.title(choice),
+          isOn: choice == widget.selection,
+          onTap: () {
+            setState(() => _isOpen = false);
+            widget.onSelect(choice);
+          },
+        ),
+    ];
     if (!Look.of(context).stacks) {
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
-        child: Row(spacing: Space.tight, children: _chips()),
+        child: Row(spacing: Space.tight, children: keys),
       );
     }
     final current = widget.title(widget.selection);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.tight,
       children: [
-        ActionButton(
+        ActionKey(
           current,
           label: '${widget.name}, $current',
-          glyph: Glyph.chevronUpDown,
+          glyph: Glyph.choose,
           onTap: () => setState(() => _isOpen = !_isOpen),
         ),
-        if (_isOpen) ..._chips(),
+        if (_isOpen) ...keys,
       ],
     );
   }
-
-  List<Widget> _chips() => [
-    for (final choice in widget.choices)
-      _Chip(
-        title: widget.title(choice),
-        isSelected: choice == widget.selection,
-        onTap: () {
-          setState(() => _isOpen = false);
-          widget.onSelect(choice);
-        },
-      ),
-  ];
 }
 
-final class _Chip extends StatelessWidget {
-  const _Chip({
+/// Switches between the parts of a page: equal keys side by side. With large
+/// text they get taller, and their letters narrower.
+final class SwitchKeys<T> extends StatelessWidget {
+  /// Creates a switch.
+  const SwitchKeys({
+    required this.choices,
+    required this.selection,
     required this.title,
-    required this.isSelected,
-    required this.onTap,
+    required this.onSelect,
+    this.glyph,
+    super.key,
   });
 
-  final String title;
-  final bool isSelected;
-  final VoidCallback onTap;
+  /// The parts.
+  final List<T> choices;
+
+  /// The open one.
+  final T selection;
+
+  /// Words for a part.
+  final String Function(T) title;
+
+  /// Drawing for a part.
+  final Glyph Function(T)? glyph;
+
+  /// Opens a part.
+  final ValueChanged<T> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final colors = look.colors;
-    return Tap(
-      label: title,
-      isSelected: isSelected,
-      onTap: onTap,
-      child: Container(
-        width: look.stacks ? double.infinity : null,
-        constraints: const BoxConstraints(minHeight: Sizes.utility),
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.base,
-          vertical: Space.tight,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.ctaFill : colors.card,
-          border: Border.all(
-            color: isSelected ? colors.ctaFill : colors.controlBorder,
-            width: 1.5,
-          ),
-          borderRadius: BorderRadius.circular(Radii.pill),
-        ),
-        child: Align(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Words(
-            title,
-            kind: TextKind.control,
-            color: isSelected ? colors.ctaText : colors.textPrimary,
-          ),
-        ),
+    final ground = Ground.of(context);
+    final cell =
+        (ground.room - Space.tight * (choices.length - 1)) / choices.length;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.tight,
+        children: [
+          for (final choice in choices)
+            Expanded(
+              child: Tap(
+                label: title(choice),
+                isSelected: choice == selection,
+                onTap: () => onSelect(choice),
+                builder: (context, isPressed) => KeyCap(
+                  colors: ground.zone.quiet,
+                  isPressed: isPressed,
+                  isOn: choice == selection,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.hair,
+                    vertical: Space.tight,
+                  ),
+                  builder: (context, color) => Room(
+                    cell - 2 * Space.hair,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: Space.hair,
+                      children: [
+                        if (glyph case final glyph?)
+                          GlyphIcon(
+                            glyph(choice),
+                            size: look.grown(22, 40),
+                            color: color,
+                          ),
+                        Words(
+                          title(choice),
+                          style: TypeStyles.label,
+                          color: color,
+                          isCentered: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-/// A square box with a check mark, and its label if [showsLabel].
-final class CheckBox extends StatelessWidget {
-  /// Creates a box.
+/// Something that is on or off, with what a screen reader says about it.
+final class CheckBox extends StatefulWidget {
+  /// Creates a check box.
   const CheckBox({
     required this.label,
     required this.isOn,
     required this.onChange,
-    this.showsLabel = true,
+    required this.builder,
     super.key,
   });
 
@@ -353,71 +588,100 @@ final class CheckBox extends StatelessWidget {
   /// Called on a tap, or null while it is off.
   final VoidCallback? onChange;
 
-  /// Whether the label is visible.
-  final bool showsLabel;
+  /// How it looks, and how it looks under a thumb.
+  final Widget Function(BuildContext context, bool isPressed) builder;
+
+  @override
+  State<CheckBox> createState() => _CheckBoxState();
+}
+
+final class _CheckBoxState extends State<CheckBox> {
+  var _isPressed = false;
+
+  void _press(bool isPressed) => setState(() => _isPressed = isPressed);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    excludeSemantics: true,
+    toggled: widget.isOn,
+    enabled: widget.onChange != null,
+    label: widget.label,
+    onTap: widget.onChange,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: widget.onChange,
+      onTapDown: (_) => _press(true),
+      onTapUp: (_) => _press(false),
+      onTapCancel: () => _press(false),
+      child: widget.builder(context, _isPressed && widget.onChange != null),
+    ),
+  );
+}
+
+/// A small key that stays down while something is on, and its label.
+final class LatchRow extends StatelessWidget {
+  /// Creates a row.
+  const LatchRow({
+    required this.label,
+    required this.isOn,
+    required this.onChange,
+    super.key,
+  });
+
+  /// What it stands for.
+  final String label;
+
+  /// Whether it is on.
+  final bool isOn;
+
+  /// Called on a tap.
+  final VoidCallback onChange;
+
+  static const _width = 56.0;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Look.of(context).colors;
-    final box = Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: isOn ? colors.ctaFill : colors.card,
-        border: Border.all(
-          color: onChange != null ? colors.controlBorder : colors.hairline,
-          width: 2,
-        ),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: isOn
-          ? GlyphIcon(Glyph.check, size: 20, color: colors.ctaText)
-          : null,
-    );
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      toggled: isOn,
-      enabled: onChange != null,
+    final ground = Ground.of(context);
+    return CheckBox(
       label: label,
-      onTap: onChange,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: onChange,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: Sizes.primaryControl,
-            minHeight: Sizes.primaryControl,
+      isOn: isOn,
+      onChange: onChange,
+      builder: (context, isPressed) => Row(
+        spacing: Space.snug,
+        children: [
+          KeyCap(
+            colors: ground.zone.quiet,
+            isPressed: isPressed,
+            isOn: isOn,
+            minWidth: _width,
+            minHeight: Sizes.utility,
+            padding: EdgeInsets.zero,
+            builder: (context, color) => isOn
+                ? GlyphIcon(Glyph.check, size: 28, color: color)
+                : const SizedBox.square(dimension: 28),
           ),
-          child: showsLabel
-              ? Row(
-                  spacing: Space.snug,
-                  children: [
-                    box,
-                    Expanded(child: Words(label)),
-                  ],
-                )
-              : Align(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: box,
-                ),
-        ),
+          Expanded(
+            child: Room(
+              ground.room - _width - Space.snug,
+              child: Words(label, style: TypeStyles.strong),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// One of several settings, with a check mark on the chosen one.
-final class ChoiceRow extends StatelessWidget {
-  /// Creates a row.
-  const ChoiceRow({
+/// One of several settings, as wide as its room. The chosen one stays down.
+final class ChoiceKey extends StatelessWidget {
+  /// Creates a key.
+  const ChoiceKey({
     required this.title,
     required this.isChosen,
     required this.onTap,
+    this.sample,
     super.key,
   });
 
@@ -430,31 +694,44 @@ final class ChoiceRow extends StatelessWidget {
   /// Chooses it.
   final VoidCallback onTap;
 
+  /// Shows what it does. Screen readers skip it.
+  final Widget? sample;
+
   @override
-  Widget build(BuildContext context) => Tap(
-    label: title,
-    isSelected: isChosen,
-    onTap: onTap,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: Sizes.primaryControl),
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.base,
-        vertical: Space.snug,
-      ),
-      child: Row(
-        spacing: Space.snug,
-        children: [
-          Expanded(child: Words(title)),
-          if (isChosen)
-            GlyphIcon(
-              Glyph.check,
-              size: 22,
-              color: Look.of(context).colors.accent,
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final ground = Ground.of(context);
+    final mark = look.grown(24, 44);
+    final sampleWidth = sample == null || look.stacks ? 0.0 : 72 + Space.snug;
+    return Tap(
+      label: title,
+      isSelected: isChosen,
+      onTap: onTap,
+      builder: (context, isPressed) => KeyCap(
+        colors: ground.zone.quiet,
+        isPressed: isPressed,
+        isOn: isChosen,
+        builder: (context, color) => Row(
+          spacing: Space.snug,
+          children: [
+            if (sampleWidth > 0) SizedBox(width: 72, child: sample),
+            Expanded(
+              child: Room(
+                ground.room - 2 * Space.base - mark - Space.snug - sampleWidth,
+                child: Words(title, style: TypeStyles.control, color: color),
+              ),
             ),
-        ],
+            SizedBox.square(
+              dimension: mark,
+              child: isChosen
+                  ? GlyphIcon(Glyph.check, size: mark, color: color)
+                  : null,
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A section that folds away.
@@ -476,35 +753,47 @@ final class _FoldState extends State<Fold> {
   var _isOpen = false;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: Space.tight,
-    children: [
-      Tap(
-        label: widget.title,
-        value: (_isOpen ? UiText.unfolded : UiText.folded).text,
-        onTap: () => setState(() => _isOpen = !_isOpen),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Sizes.primaryControl),
-          child: Row(
-            spacing: Space.tight,
-            children: [
-              Flexible(child: Words(widget.title, kind: TextKind.control)),
-              RotatedBox(
-                quarterTurns: _isOpen ? 2 : 0,
-                child: GlyphIcon(
-                  Glyph.chevronDown,
-                  size: 20,
-                  color: Look.of(context).colors.textPrimary,
+  Widget build(BuildContext context) {
+    final ground = Ground.of(context);
+    final mark = Look.of(context).grown(20, 40);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Tap(
+          label: widget.title,
+          value: (_isOpen ? UiText.unfolded : UiText.folded).text,
+          onTap: () => setState(() => _isOpen = !_isOpen),
+          builder: (context, isPressed) => ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Sizes.primaryControl),
+            child: Row(
+              spacing: Space.tight,
+              children: [
+                Expanded(
+                  child: Room(
+                    ground.room - mark - Space.tight,
+                    child: Words(
+                      widget.title,
+                      style: TypeStyles.control,
+                      ink: isPressed ? Ink.accent : Ink.text,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                RotatedBox(
+                  quarterTurns: _isOpen ? 2 : 0,
+                  child: GlyphIcon(Glyph.down, size: mark),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-      if (_isOpen) widget.child,
-    ],
-  );
+        if (_isOpen)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.hair, bottom: Space.snug),
+            child: widget.child,
+          ),
+      ],
+    );
+  }
 }
 
 /// A line the reader types. It never shows more than the app keeps.
@@ -515,13 +804,16 @@ final class LineField extends StatefulWidget {
     required this.value,
     required this.onChange,
     this.hint,
+    this.color,
+    this.isStruck = false,
     super.key,
   });
 
   /// What it is for.
   final String label;
 
-  /// Shown inside while it is empty. Without one, the label sits above.
+  /// Shown inside while it is empty, for a field that is part of something
+  /// else. Without one, the field is a well of its own below its label.
   final String? hint;
 
   /// What the app keeps.
@@ -529,6 +821,12 @@ final class LineField extends StatefulWidget {
 
   /// Called with every change.
   final ValueChanged<String> onChange;
+
+  /// Its color on a sign.
+  final Color? color;
+
+  /// Whether the line is crossed out.
+  final bool isStruck;
 
   @override
   State<LineField> createState() => _LineFieldState();
@@ -566,63 +864,80 @@ final class _LineFieldState extends State<LineField> {
 
   @override
   Widget build(BuildContext context) {
-    final look = Look.of(context);
-    final colors = look.colors;
+    final hint = widget.hint;
+    if (hint != null) return _field(context, hint);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.hair,
       children: [
-        if (widget.hint == null)
-          ExcludeSemantics(child: Words(widget.label, kind: TextKind.strong)),
-        Semantics(
-          container: true,
-          label: widget.label,
-          child: GestureDetector(
-            excludeFromSemantics: true,
-            onTap: _focus.requestFocus,
-            child: Container(
-              constraints: const BoxConstraints(
-                minHeight: Sizes.primaryControl,
-              ),
-              padding: const EdgeInsets.all(Space.snug),
-              decoration: BoxDecoration(
-                color: colors.inset,
-                border: Border.all(
-                  color: _focus.hasFocus ? colors.accent : colors.controlBorder,
-                  width: _focus.hasFocus ? 2.5 : 1.5,
-                ),
-                borderRadius: BorderRadius.circular(Radii.control),
-              ),
-              child: Stack(
-                children: [
-                  if (_text.text.isEmpty)
-                    if (widget.hint case final hint?)
-                      ExcludeSemantics(
-                        child: Words(hint, color: colors.textSecondary),
-                      ),
-                  EditableText(
-                    controller: _text,
-                    focusNode: _focus,
-                    style: look.text(TextKind.body),
-                    cursorColor: colors.accent,
-                    backgroundCursorColor: colors.inset,
-                    maxLines: null,
-                    onChanged: _keep,
-                  ),
-                ],
-              ),
-            ),
-          ),
+        ExcludeSemantics(child: Words(widget.label, style: TypeStyles.strong)),
+        Patch(
+          borderRadius: BorderRadius.circular(Radii.key),
+          padding: const EdgeInsets.symmetric(horizontal: Space.snug),
+          child: Builder(builder: (context) => _field(context, null)),
         ),
       ],
     );
   }
-}
 
-/// Cards or rows with a hairline between them.
-List<Widget> ruled(Iterable<Widget> rows) => [
-  for (final (index, row) in rows.indexed) ...[
-    if (index > 0) const Hairline(),
-    row,
-  ],
-];
+  Widget _field(BuildContext context, String? hint) {
+    final ground = Ground.of(context);
+    final color = widget.color ?? ground.paint.text;
+    TextStyle style(String text) => fitted(
+      text,
+      style: TypeStyles.strong,
+      room: ground.room,
+      look: Look.of(context),
+      color: color,
+    );
+    return Semantics(
+      container: true,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _focus.requestFocus,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: Sizes.primaryControl),
+          padding: const EdgeInsets.symmetric(vertical: Space.snug),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: _focus.hasFocus ? color : ground.paint.edge,
+                width: _focus.hasFocus ? 3 : 2,
+              ),
+            ),
+          ),
+          child: Stack(
+            children: [
+              if (_text.text.isEmpty && hint != null)
+                ExcludeSemantics(
+                  child: Words(
+                    hint,
+                    style: TypeStyles.strong,
+                    ink: Ink.soft,
+                    color: widget.color,
+                  ),
+                ),
+              EditableText(
+                controller: _text,
+                focusNode: _focus,
+                style: style(_text.text).copyWith(
+                  decoration: widget.isStruck
+                      ? TextDecoration.lineThrough
+                      : null,
+                  decorationColor: color,
+                  decorationThickness: 2,
+                ),
+                cursorColor: color,
+                backgroundCursorColor: ground.paint.edge,
+                maxLines: null,
+                onChanged: _keep,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

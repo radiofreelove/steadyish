@@ -1,15 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import 'controls.dart';
+import 'frame.dart';
 import 'generated/design_tokens.g.dart';
+import 'lettering.dart';
 import 'lifelines_tab.dart';
 import 'look.dart';
-import 'paper.dart';
+import 'surfaces.dart';
 import 'twin_model.dart';
 
 /// The page behind an open sheet, the only thing in the app that is see-through.
-const dimmed = Color(0x66000000);
+const dimmed = Color(0x80000000);
 
 /// The frame around each of the five sheets.
 final class SheetFrame extends StatelessWidget {
@@ -25,15 +29,8 @@ final class SheetFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    final screen = MediaQuery.sizeOf(context);
-    final isWide = screen.width >= LayoutRules.oneBarFromPt;
-    final close = Align(
-      alignment: look.isRightHanded
-          ? Alignment.centerRight
-          : Alignment.centerLeft,
-      heightFactor: 1,
-      child: ActionButton(UiText.close.text, onTap: () => model.show(null)),
-    );
+    final zone = look.colors.house;
+    final isWide = MediaQuery.sizeOf(context).width >= LayoutRules.railFromPt;
     return ColoredBox(
       color: dimmed,
       child: SafeArea(
@@ -42,29 +39,30 @@ final class SheetFrame extends StatelessWidget {
           alignment: isWide ? Alignment.center : Alignment.bottomCenter,
           child: ConstrainedBox(
             constraints: isWide
-                ? const BoxConstraints(maxWidth: 580, maxHeight: 640)
+                ? const BoxConstraints(maxWidth: 580, maxHeight: 700)
                 : const BoxConstraints.expand(),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(Radii.panel),
-              child: PadGrid(
+              borderRadius: BorderRadius.circular(Radii.dock),
+              child: Wall(
+                zone: zone,
                 child: Column(
                   children: [
-                    if (!look.utilitiesInFlow) ...[
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: look.margin,
-                          vertical: Space.snug,
-                        ),
-                        child: close,
-                      ),
-                      const Hairline(),
-                    ],
+                    _SheetBar(model: model, sheet: sheet),
                     Expanded(
-                      child: ReadingPage(
+                      child: ZonePage(
                         name: 'sheet.${sheet.name}',
-                        children: [
-                          if (look.utilitiesInFlow) close,
-                          ..._content(look),
+                        zone: zone,
+                        children: (context, height) => [
+                          PaintedTitle(
+                            _title,
+                            size: LayoutRules.sheetTitlePt(
+                              roomPt: Ground.of(context).room,
+                              heightPt: MediaQuery.sizeOf(context).height,
+                              scaleMilli: look.scaleMilli,
+                            ),
+                          ),
+                          const SizedBox(height: Space.base),
+                          ..._content(context),
                         ],
                       ),
                     ),
@@ -78,18 +76,30 @@ final class SheetFrame extends StatelessWidget {
     );
   }
 
-  List<Widget> _content(Look look) => switch (sheet) {
-    TwinSheet.comfort => _comfort(),
-    TwinSheet.about => _about(look),
-    TwinSheet.crisis => _crisis(look),
-    TwinSheet.saved => _saved(),
-    TwinSheet.glossary => _glossary(look),
+  String get _title => switch (sheet) {
+    TwinSheet.comfort => UiText.comfort.text,
+    TwinSheet.about => UiText.about.text,
+    TwinSheet.crisis => AppCopy.crisisLinkLabel,
+    TwinSheet.saved => UiText.savedTitle.text,
+    TwinSheet.glossary => UiText.glossaryTitle.text,
   };
 
-  static Widget _title(String text) =>
-      Words(text, kind: TextKind.screenTitle, isHeading: true);
+  List<Widget> _content(BuildContext context) => switch (sheet) {
+    TwinSheet.comfort => _spaced(Space.section, _comfort(context)),
+    TwinSheet.about => _spaced(Space.loose, _about()),
+    TwinSheet.crisis => _spaced(Space.loose, _crisis()),
+    TwinSheet.saved => _spaced(Space.base, _saved()),
+    TwinSheet.glossary => _spaced(Space.base, _glossary()),
+  };
 
-  Widget _link(String title, String address, {String? subject}) => ActionButton(
+  static List<Widget> _spaced(double gap, List<Widget> children) => [
+    for (final (index, child) in children.indexed) ...[
+      if (index > 0) SizedBox(height: gap),
+      child,
+    ],
+  ];
+
+  ActionKey _link(String title, String address, {String? subject}) => ActionKey(
     title,
     label: subject == null ? title : '$title, $subject',
     isLink: true,
@@ -98,60 +108,57 @@ final class SheetFrame extends StatelessWidget {
 
   // ---------------------------------------------------------------- comfort
 
-  List<Widget> _comfort() {
+  List<Widget> _comfort(BuildContext context) {
     final comfort = model.state.comfort;
-    ChoiceRow choice(String title, AppEvent event, {required bool isChosen}) =>
-        ChoiceRow(
-          title: title,
-          isChosen: isChosen,
-          onTap: () => model.send(event),
-        );
-    Widget group(UiText title, List<Widget> rows) => Section(
-      title: title.text,
-      gap: Space.snug,
-      children: [PadCard(children: ruled(rows))],
-    );
     return [
-      _title(UiText.comfort.text),
-      group(UiText.light, [
-        choice(
-          UiText.matchDevice.text,
-          const SetPalette(null),
-          isChosen: comfort.palette == null,
-        ),
-        for (final palette in PaletteId.values)
-          choice(
-            palette.label,
-            SetPalette(palette),
-            isChosen: comfort.palette == palette,
+      Section(
+        title: UiText.light.text,
+        children: [
+          ChoiceKey(
+            title: UiText.matchDevice.text,
+            isChosen: comfort.palette == null,
+            onTap: () => model.send(const SetPalette(null)),
           ),
-      ]),
-      group(UiText.textSize, [
-        for (final (index, name) in [
-          UiText.sizeStandard,
-          UiText.sizeLarger,
-          UiText.sizeLargest,
-        ].indexed)
-          choice(
-            name.text,
-            SetScale(ComfortSettings.scales[index]),
-            isChosen: comfort.scaleMilli == ComfortSettings.scales[index],
+          for (final palette in PaletteId.values)
+            ChoiceKey(
+              title: palette.label,
+              isChosen: comfort.palette == palette,
+              sample: _Swatch(palette),
+              onTap: () => model.send(SetPalette(palette)),
+            ),
+        ],
+      ),
+      Section(
+        title: UiText.textSize.text,
+        children: [
+          SwitchKeys(
+            choices: ComfortSettings.scales,
+            selection: comfort.scaleMilli,
+            title: (scale) => [
+              UiText.sizeStandard,
+              UiText.sizeLarger,
+              UiText.sizeLargest,
+            ][ComfortSettings.scales.indexOf(scale)].text,
+            onSelect: (scale) => model.send(SetScale(scale)),
           ),
-      ]),
-      group(UiText.thumbSide, [
-        for (final (side, name) in [
-          (ThumbSide.right, UiText.rightThumb),
-          (ThumbSide.left, UiText.leftThumb),
-        ])
-          choice(
-            name.text,
-            SetThumbSide(side),
-            isChosen: comfort.thumbSide == side,
+        ],
+      ),
+      Section(
+        title: UiText.thumbSide.text,
+        children: [
+          SwitchKeys(
+            choices: const [ThumbSide.left, ThumbSide.right],
+            selection: comfort.thumbSide,
+            title: (side) => switch (side) {
+              ThumbSide.left => UiText.leftThumb.text,
+              ThumbSide.right => UiText.rightThumb.text,
+            },
+            onSelect: (side) => model.send(SetThumbSide(side)),
           ),
-      ]),
+        ],
+      ),
       Section(
         title: UiText.downloadedAudio.text,
-        gap: Space.snug,
         children: [Words(UiText.noAudio.text)],
       ),
     ];
@@ -159,81 +166,76 @@ final class SheetFrame extends StatelessWidget {
 
   // ------------------------------------------------------------------ about
 
-  List<Widget> _about(Look look) {
-    Widget small(String text) =>
-        Words(text, kind: TextKind.note, color: look.colors.textSecondary);
-    Widget column(List<Widget> children, {double gap = Space.tight}) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: gap,
-      children: children,
-    );
-    return [
-      _title(UiText.about.text),
-      Words(UiText.aboutWhy.text, kind: TextKind.lead),
-      Words(UiText.aboutCare.text),
-      Words(UiText.aboutMaking.text),
-      Words(UiText.aboutPrivacy.text),
-      column([
-        _link(UiText.howWeCheck.text, 'https://readsteadyish.com/methodology'),
-        _link(UiText.visitSite.text, 'https://readsteadyish.com/'),
-        _link(
-          UiText.readTheCode.text,
-          'https://github.com/radiofreelove/steadyish',
-        ),
-        _link(UiText.writeUs.text, 'mailto:editorial@readsteadyish.com'),
-      ]),
-      column([
-        const Words(AppCopy.companionNod),
-        _link(UiText.visitChairside.text, 'https://readchairside.com/'),
-      ], gap: Space.snug),
-      column([
-        const Words(
-          AppCopy.dedicationHeader,
-          kind: TextKind.cardTitle,
-          isHeading: true,
-        ),
-        const Words(AppCopy.dedicationBody),
-      ], gap: Space.hair),
-      column([small(AppCopy.disclaimer), small(UiText.fontCredit.text)]),
-    ];
-  }
+  List<Widget> _about() => [
+    Words(UiText.aboutWhy.text, style: TypeStyles.lead),
+    Words(UiText.aboutCare.text, style: TypeStyles.strong),
+    Words(UiText.aboutMaking.text),
+    Words(UiText.aboutPrivacy.text),
+    _KeyPad([
+      _link(UiText.howWeCheck.text, 'https://readsteadyish.com/methodology'),
+      _link(UiText.visitSite.text, 'https://readsteadyish.com/'),
+      _link(
+        UiText.readTheCode.text,
+        'https://github.com/radiofreelove/steadyish',
+      ),
+      _link(UiText.writeUs.text, 'mailto:editorial@readsteadyish.com'),
+    ]),
+    const Board(
+      role: SurfaceRole.block,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.tight,
+        children: [
+          Words(
+            AppCopy.dedicationHeader,
+            style: TypeStyles.label,
+            ink: Ink.accent,
+            isHeading: true,
+          ),
+          Words(AppCopy.dedicationBody, style: TypeStyles.lead),
+        ],
+      ),
+    ),
+    const Words(AppCopy.companionNod),
+    KeyRow(
+      main: _link(UiText.visitChairside.text, 'https://readchairside.com/'),
+    ),
+    const Words(AppCopy.disclaimer, style: TypeStyles.note, ink: Ink.soft),
+    Words(UiText.fontCredit.text, style: TypeStyles.note, ink: Ink.soft),
+  ];
 
   // ----------------------------------------------------------------- crisis
 
-  List<Widget> _crisis(Look look) => [
-    _title(AppCopy.crisisLinkLabel),
-    Words(UiText.emergency.text, kind: TextKind.lead),
-    for (final line in model.edition.crisisHelplines)
-      PadCard(
-        children: [
-          CardBody(
-            children: [
-              Words(line.name, kind: TextKind.cardTitle, isHeading: true),
-              Words(line.availability),
-              // Written out for an iPad, which cannot make the call.
-              Words(line.phoneOrSms, kind: TextKind.sectionTitle),
-              if (line.phoneOrSms == UiText.crisisShort.text)
-                ActionRow(
-                  main: ActionButton.main(
-                    UiText.call988.text,
-                    isLink: true,
-                    onTap: () => model.opened.add('tel:988'),
-                  ),
-                  other: _link(UiText.text988.text, 'sms:988'),
-                )
-              else
-                ActionRow(
-                  main: ActionButton.main(
-                    UiText.callHelpline.text,
-                    isLink: true,
-                    onTap: () => model.opened.add('tel:${line.phoneOrSms}'),
-                  ),
+  /// The number comes first. On the smallest screen with the largest text, the
+  /// key that calls it is still on the first page.
+  List<Widget> _crisis() => [
+    for (final (index, line) in model.edition.crisisHelplines.indexed) ...[
+      if (index == 1) Words(UiText.emergency.text, style: TypeStyles.lead),
+      _Helpline(
+        line: line,
+        keys: line.phoneOrSms == UiText.crisisShort.text
+            ? KeyRow(
+                main: ActionKey(
+                  UiText.call988.text,
+                  glyph: Glyph.phone,
+                  isMain: true,
+                  isLink: true,
+                  onTap: () => model.opened.add('tel:988'),
                 ),
-            ],
-          ),
-        ],
+                other: _link(UiText.text988.text, 'sms:988'),
+              )
+            : KeyRow(
+                main: ActionKey(
+                  UiText.callHelpline.text,
+                  glyph: Glyph.phone,
+                  isMain: true,
+                  isLink: true,
+                  onTap: () => model.opened.add('tel:${line.phoneOrSms}'),
+                ),
+              ),
       ),
-    Words(UiText.crisisOffline.text, color: look.colors.textSecondary),
+    ],
+    Words(UiText.crisisOffline.text, style: TypeStyles.note, ink: Ink.soft),
   ];
 
   // ------------------------------------------------------------------ saved
@@ -241,7 +243,6 @@ final class SheetFrame extends StatelessWidget {
   List<Widget> _saved() {
     final programs = AppView.savedLifelines(model.edition, model.state);
     return [
-      _title(UiText.savedTitle.text),
       if (programs.isEmpty) Words(UiText.savedEmpty.text),
       for (final program in programs)
         ProgramCard(model: model, program: program),
@@ -251,38 +252,176 @@ final class SheetFrame extends StatelessWidget {
   // --------------------------------------------------------------- glossary
 
   /// The idea behind the open reset comes first.
-  List<Widget> _glossary(Look look) {
+  List<Widget> _glossary() {
     final first = model.openReset?.evidenceMechanism;
     return [
-      _title(UiText.glossaryTitle.text),
-      Words(UiText.glossaryLead.text, color: look.colors.textSecondary),
+      Words(UiText.glossaryLead.text, style: TypeStyles.lead),
       for (final entry in [
         ...mechanismGlossary.where((e) => e.mechanism == first),
         ...mechanismGlossary.where((e) => e.mechanism != first),
       ])
-        PadCard(
-          children: [
-            CardBody(
-              children: [
-                Words(
-                  entry.mechanism.label,
-                  kind: TextKind.cardTitle,
-                  isHeading: true,
-                ),
-                Words(entry.whatItIs),
-                LabeledText(
-                  label: UiText.whatStudiesShow.text,
-                  text: entry.whatStudiesShow,
-                ),
-                _link(
+        Board(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.snug,
+            children: [
+              Words(
+                entry.mechanism.label,
+                style: TypeStyles.card,
+                isHeading: true,
+              ),
+              Words(entry.whatItIs),
+              Labeled(
+                label: UiText.whatStudiesShow.text,
+                text: entry.whatStudiesShow,
+                ink: Ink.accent,
+              ),
+              KeyRow(
+                main: _link(
                   UiText.seeStudy.text,
                   entry.citationUrl,
                   subject: entry.mechanism.label,
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
     ];
   }
+}
+
+/// Closes the sheet, where the thumb is. On the far side is 988, unless this is
+/// its own card.
+final class _SheetBar extends StatelessWidget {
+  const _SheetBar({required this.model, required this.sheet});
+
+  final TwinModel model;
+  final TwinSheet sheet;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final margin = LayoutRules.marginPt(
+          widthPt: box.maxWidth.floor(),
+          scaleMilli: look.scaleMilli,
+        ).toDouble();
+        final room = box.maxWidth - 2 * margin;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(margin, Space.snug, margin, Space.tight),
+          child: Ground(
+            zone: look.colors.house,
+            role: SurfaceRole.field,
+            room: room - Sizes.helpKey - Space.tight,
+            child: Row(
+              children: look.towardThumb([
+                if (sheet != TwinSheet.crisis)
+                  HelpKey(
+                    height: Sizes.primaryControl,
+                    onTap: () => model.show(TwinSheet.crisis),
+                  ),
+                const Spacer(),
+                ActionKey(
+                  UiText.close.text,
+                  glyph: Glyph.close,
+                  onTap: () => model.show(null),
+                ),
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Links in a block of keys, two in a row unless the text is large.
+final class _KeyPad extends StatelessWidget {
+  const _KeyPad(this.keys);
+
+  final List<ActionKey> keys;
+
+  @override
+  Widget build(BuildContext context) => CardGrid(
+    gap: Space.tight,
+    columns: Look.of(context).stacks ? 1 : 2,
+    children: keys,
+  );
+}
+
+/// The walls of the three parts of the app in one palette.
+final class _Swatch extends StatelessWidget {
+  const _Swatch(this.palette);
+
+  final PaletteId palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = steadyishPalettes[palette]!;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.plate),
+      child: SizedBox(
+        height: 28,
+        child: Row(
+          children: [
+            for (final zone in [colors.lifelines, colors.resets, colors.shield])
+              Expanded(
+                child: ColoredBox(
+                  color: zone.field.fill,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A number to call, painted across its card. An iPad cannot make the call, so
+/// the number has to be easy to copy by eye.
+final class _Helpline extends StatelessWidget {
+  const _Helpline({required this.line, required this.keys});
+
+  final CrisisHelpline line;
+  final Widget keys;
+
+  @override
+  Widget build(BuildContext context) => Board(
+    role: SurfaceRole.block,
+    radius: Radii.panel,
+    child: Builder(
+      builder: (context) {
+        final look = Look.of(context);
+        final name = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.hair,
+          children: [
+            Words(line.name, style: TypeStyles.card, isHeading: true),
+            Words(line.availability, ink: Ink.soft),
+          ],
+        );
+        final number = Semantics(
+          label: line.phoneOrSms,
+          excludeSemantics: true,
+          child: FittedLine(
+            line.phoneOrSms,
+            // On its side a phone is so low that a full-size number would push
+            // the key below it off the screen.
+            size: math.min(
+              line.phoneOrSms.length > 4 ? 52 : 104,
+              MediaQuery.sizeOf(context).height * 0.2,
+            ),
+            ink: Ink.accent,
+          ),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.base,
+          children: look.stacks ? [number, keys, name] : [number, name, keys],
+        );
+      },
+    ),
+  );
 }

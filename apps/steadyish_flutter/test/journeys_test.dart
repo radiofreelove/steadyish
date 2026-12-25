@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 import 'package:steadyish_flutter/src/controls.dart';
+import 'package:steadyish_flutter/src/lettering.dart';
 import 'package:steadyish_flutter/src/lifelines_tab.dart';
 import 'package:steadyish_flutter/src/pocket_stone.dart';
 import 'package:steadyish_flutter/steadyish_flutter.dart';
@@ -85,7 +86,10 @@ void main() {
     await tester.pump();
     expect(pacer.isHeld, isTrue);
     await tester.pump(Duration(milliseconds: pacer.pattern.inhaleMs + 50));
-    expect(find.text(UiText.breatheIn.text), findsNothing);
+    expect(
+      find.widgetWithText(FittedLine, UiText.breatheIn.text),
+      findsNothing,
+    );
 
     await thumb.moveBy(const Offset(0, -60));
     await tester.pump();
@@ -95,8 +99,9 @@ void main() {
     await tester.pump();
     expect(find.text(UiText.paused.text), findsOneWidget);
     expect(pacer.frame.phase, HapticPhase.inhale);
-    await stage.press(UiText.startOver.text);
-    expect(find.text(UiText.holdToStart.text), findsOneWidget);
+    await stage.press(UiText.resumePacer.text);
+    expect(pacer.stage, PacerStage.running);
+    expect(pacer.isHeld, isFalse, reason: 'it goes on without a thumb');
   });
 
   testWidgets('the pacer finishes by itself and then waits', (tester) async {
@@ -207,9 +212,8 @@ void main() {
   testWidgets('comfort settings change the page at once', (tester) async {
     final stage = await Stage.open(tester, state: const AppState());
     Look look() => tester.widget<LookScope>(find.byType(LookScope)).look;
-    double dockLeft() =>
-        tester.getTopLeft(find.text(UiText.about.text).first).dx;
-    final before = dockLeft();
+    double aboutLeft() => tester.getTopLeft(stage.named(UiText.about.text)).dx;
+    final before = aboutLeft();
     await stage.press(UiText.comfort.text);
     await stage.press(PaletteId.eveningHighContrast.label);
     expect(look().palette, PaletteId.eveningHighContrast);
@@ -217,7 +221,7 @@ void main() {
     expect(look().scaleMilli, 1400);
     await stage.press(UiText.leftThumb.text);
     await stage.press(UiText.close.text);
-    expect(dockLeft(), greaterThan(before));
+    expect(aboutLeft(), lessThan(before));
     expect(find.text(AppCopy.tabLifelines), findsWidgets);
   });
 
@@ -271,7 +275,7 @@ void main() {
     final stage = await Stage.open(tester, state: const AppState());
     await stage.reset(silentReset);
     expect(find.byType(PocketStone), findsOneWidget);
-    await stage.press(AppCopy.tabResets);
+    await stage.tab(AppTab.resets);
     expect(find.byType(PocketStone), findsNothing);
   });
 }

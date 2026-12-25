@@ -82,14 +82,6 @@ final class TwinPacer extends ChangeNotifier {
   /// Where it is.
   PacerFrame get frame => PacerFrame.at(pattern, _elapsedMs);
 
-  /// How full a breath is, in thousandths.
-  int get fullnessMilli => switch (frame.phase) {
-    HapticPhase.inhale => frame.phaseProgressMilli,
-    HapticPhase.topUp => 1000,
-    HapticPhase.exhale => 1000 - frame.phaseProgressMilli,
-    HapticPhase.pause => 0,
-  };
-
   /// A thumb rests on the stone.
   void press() => _run(isHeld: true);
 

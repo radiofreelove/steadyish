@@ -1,13 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import 'controls.dart';
-import 'dock.dart';
+import 'frame.dart';
 import 'generated/design_tokens.g.dart';
-import 'glyphs.dart';
+import 'instrument.dart';
+import 'lettering.dart';
 import 'look.dart';
-import 'paper.dart';
-import 'pocket_stone.dart';
+import 'surfaces.dart';
 import 'twin_model.dart';
 
 /// Tab 2: pick the moment, then slow down for a minute or three.
@@ -20,234 +22,220 @@ final class ResetsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (model.openReset) {
-    final reset? => ListenableBuilder(
-      listenable: model.pacer!,
-      builder: (context, _) => _page(context, reset, model.pacer!),
-    ),
-    null => _list(context),
-  };
-
-  Widget _list(BuildContext context) {
-    final look = Look.of(context);
-    final colors = look.colors;
-    Widget row(ResetItem reset) {
-      final isPinned = model.state.personal.favoriteResets.contains(reset.id);
-      return Tap(
-        key: ValueKey('reset.${reset.id}'),
-        label: [
-          reset.title,
-          reset.subtitle,
-          if (isPinned) UiText.keptOnTop.text,
-        ].join(', '),
-        onTap: () => model.open(reset),
-        child: CardBody(
-          gap: Space.hair,
-          children: [
-            Words(reset.title, kind: TextKind.cardTitle),
-            Words(reset.subtitle, color: colors.textSecondary),
-            if (isPinned)
-              Row(
-                spacing: Space.tight,
-                children: [
-                  GlyphIcon(
-                    Glyph.pinFilled,
-                    size: TextKind.status.size(look.scaleMilli) * 1.15,
-                    color: colors.accentSecondary,
-                  ),
-                  Flexible(
-                    child: Words(
-                      UiText.keptOnTop.text,
-                      kind: TextKind.status,
-                      color: colors.accentSecondary,
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      );
-    }
-
-    return ReadingPage(
+    final reset? => Instrument(model: model, reset: reset),
+    null => ZonePage(
       name: 'resets',
-      children: [
-        if (look.utilitiesInFlow) UtilityBar(open: model.show),
-        PageTitle(title: AppCopy.tabResets, lead: UiText.resetsLead.text),
-        PadCard(
-          children: ruled(AppView.resets(model.edition, model.state).map(row)),
+      zone: Look.of(context).colors.resets,
+      children: (context, _) => [
+        PageOpening(
+          title: AppCopy.tabResets,
+          lead: UiText.resetsLead.text,
+          stamp: UiText.noScore.text,
+          open: model.show,
         ),
-      ],
-    );
-  }
-
-  Widget _page(BuildContext context, ResetItem reset, TwinPacer pacer) {
-    final colors = Look.of(context).colors;
-    final isPinned = model.state.personal.favoriteResets.contains(reset.id);
-    return ReadingPage(
-      name: 'reset.${reset.id}',
-      // A thumb on the stone wanders a little. The page must not follow it.
-      isLocked: pacer.isHeld,
-      children: [
-        ActionButton(
-          UiText.allResets.text,
-          glyph: Glyph.chevronBack,
-          onTap: model.closeReset,
-        ),
-        PageTitle(title: reset.title, lead: reset.subtitle),
-        PocketStone(pacer: pacer),
-        _Spoken(model: model, reset: reset),
-        MarginNote(
-          label: UiText.skepticNote.text,
-          text: reset.skepticNote,
-          color: colors.accentSecondary,
-        ),
-        ActionRow(
-          main: ActionButton(
-            UiText.whyItMightHelp.text,
-            onTap: () => model.show(TwinSheet.glossary),
-          ),
-          other: ActionButton(
-            UiText.seeStudy.text,
-            label: '${UiText.seeStudy.text}, ${reset.evidenceMechanism.label}',
-            isLink: true,
-            onTap: () => model.opened.add(reset.citationUrl),
+        const SizedBox(height: Space.loose),
+        _Moments(model),
+        const SizedBox(height: Space.loose),
+        const Reading(
+          child: Words(
+            AppCopy.disclaimer,
+            style: TypeStyles.note,
+            ink: Ink.soft,
           ),
         ),
-        ActionButton(
-          (isPinned ? UiText.keptOnTop : UiText.keepOnTop).text,
-          glyph: isPinned ? Glyph.pinFilled : Glyph.pin,
-          isSelected: isPinned,
-          onTap: () => model.send(ToggleFavoriteReset(reset.id)),
-        ),
       ],
-    );
-  }
+    ),
+  };
 }
 
-/// A reset read out loud, with every word of it below.
-final class _Spoken extends StatelessWidget {
-  const _Spoken({required this.model, required this.reset});
+final class _Moments extends StatelessWidget {
+  const _Moments(this.model);
 
   final TwinModel model;
-  final ResetItem reset;
 
   @override
-  Widget build(BuildContext context) => Section(
-    title: UiText.spokenVersion.text,
+  Widget build(BuildContext context) => CardGrid(
+    columns: LayoutRules.columns(
+      widthPt: Ground.of(context).room.floor(),
+      scaleMilli: Look.of(context).scaleMilli,
+      cellPt: LayoutRules.resetCellPt,
+      atLeast: 2,
+      atMost: 4,
+    ),
     children: [
-      PadCard(
-        children: [
-          CardBody(
-            children: [
-              ..._controls(context),
-              Fold(
-                title: UiText.transcript.text,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: Space.base,
-                  children: [for (final p in reset.paragraphs) Words(p)],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      for (final reset in AppView.resets(model.edition, model.state))
+        _MomentKey(
+          key: ValueKey('reset.${reset.id}'),
+          reset: reset,
+          isPinned: model.state.personal.favoriteResets.contains(reset.id),
+          onTap: () => model.open(reset),
+        ),
     ],
   );
-
-  List<Widget> _controls(BuildContext context) {
-    final colors = Look.of(context).colors;
-    void playing() => model.say(SpokenStage.playing);
-    ActionButton main(UiText title, VoidCallback onTap) =>
-        ActionButton.main(title.text, onTap: onTap);
-    ActionButton quiet(UiText title, VoidCallback onTap) =>
-        ActionButton(title.text, onTap: onTap);
-    final seconds = reset.audio?.durationSeconds ?? reset.durationSeconds;
-    return switch (model.spoken) {
-      SpokenStage.missing => [
-        Words(UiText.noRecording.text),
-        ActionRow(main: main(UiText.readAloud, playing)),
-      ],
-      SpokenStage.idle => [
-        Words(AppCopy.audioDownloadNote, color: colors.textSecondary),
-        ActionRow(
-          main: main(
-            UiText.downloadAndPlay,
-            () => model.say(SpokenStage.fetching),
-          ),
-          other: quiet(UiText.readAloud, playing),
-        ),
-      ],
-      SpokenStage.downloaded => [
-        ActionRow(
-          main: main(UiText.play, playing),
-          other: quiet(UiText.readAloud, playing),
-        ),
-      ],
-      SpokenStage.fetching => [
-        Words(UiText.downloading.text),
-        ActionRow(main: quiet(UiText.readAloud, playing)),
-      ],
-      SpokenStage.playing || SpokenStage.paused => [
-        _ProgressLine(played: seconds ~/ 3, seconds: seconds),
-        ActionRow(
-          main: model.spoken == SpokenStage.playing
-              ? main(UiText.pause, () => model.say(SpokenStage.paused))
-              : main(UiText.play, playing),
-          other: quiet(UiText.startOver, playing),
-        ),
-      ],
-      SpokenStage.offline => [
-        Words(UiText.audioOffline.text),
-        ActionRow(
-          main: main(UiText.readAloud, playing),
-          other: quiet(
-            UiText.downloadAndPlay,
-            () => model.say(SpokenStage.fetching),
-          ),
-        ),
-      ],
-      SpokenStage.refused => [
-        Words(UiText.audioRejected.text),
-        ActionRow(main: main(UiText.readAloud, playing)),
-      ],
-    };
-  }
 }
 
-final class _ProgressLine extends StatelessWidget {
-  const _ProgressLine({required this.played, required this.seconds});
+/// A whole card that goes down like a key: how long, which moment, and the
+/// idea behind it.
+final class _MomentKey extends StatelessWidget {
+  const _MomentKey({
+    required this.reset,
+    required this.isPinned,
+    required this.onTap,
+    super.key,
+  });
 
-  final int played;
-  final int seconds;
+  final ResetItem reset;
+  final bool isPinned;
+  final VoidCallback onTap;
 
-  static String _clock(int seconds) =>
-      '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}';
+  static const _padding = 13.0;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Look.of(context).colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: Space.tight,
+    final look = Look.of(context);
+    final ground = Ground.of(context);
+    final slab = ground.zone.slab;
+    // Alone in its row, a card has the seconds beside the words.
+    final isRow = ground.room > 240 && !look.stacks;
+    const beside = 104.0;
+    final time = Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
       children: [
-        ColoredBox(
-          color: colors.hairline,
-          child: SizedBox(
-            width: double.infinity,
-            height: 4,
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: played / seconds,
-              child: ColoredBox(color: colors.accent),
-            ),
+        Room(
+          math.min(
+            look.grown(94, 170),
+            ground.room - 2 * _padding - 6 - look.grown(24, 74),
+          ),
+          child: FittedLine(
+            '${reset.durationSeconds}',
+            size: look.grown(48, 88),
+            ink: Ink.accent,
           ),
         ),
         Words(
-          UiText.playedOf.fill([_clock(played), _clock(seconds)]),
-          kind: TextKind.status,
+          UiText.secondsUnit.text,
+          style: TypeStyles.stamp,
+          ink: Ink.accent,
         ),
       ],
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.tight,
+      children: [
+        Words(reset.title, style: TypeStyles.moment),
+        if (look.stacks || isRow)
+          Words(reset.subtitle, style: TypeStyles.note, ink: Ink.soft),
+      ],
+    );
+    final idea = Row(
+      spacing: 6,
+      children: [
+        if (isPinned)
+          GlyphIcon(
+            Glyph.pinFilled,
+            size: look.grown(18, 44),
+            color: slab.accent,
+          ),
+        Expanded(
+          child: Words(
+            reset.evidenceMechanism.label,
+            style: TypeStyles.stamp,
+            ink: Ink.soft,
+          ),
+        ),
+      ],
+    );
+    return Tap(
+      label: [
+        reset.title,
+        reset.subtitle,
+        UiText.seconds.fill([reset.durationSeconds]),
+        reset.evidenceMechanism.label,
+        if (isPinned) UiText.keptOnTop.text,
+      ].join(', '),
+      onTap: onTap,
+      builder: (context, isPressed) => TweenAnimationBuilder<double>(
+        tween: Tween(end: isPressed ? Sizes.keyTravel : 0),
+        duration: look.answer,
+        builder: (context, sink, child) => CustomPaint(
+          painter: BodyPen(
+            fill: slab.fill,
+            lit: slab.lit,
+            thick: slab.thick,
+            radius: Radii.slab,
+            sink: sink,
+          ),
+          child: Transform.translate(offset: Offset(0, sink), child: child),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            _padding,
+            _padding,
+            _padding,
+            _padding + Sizes.keySide,
+          ),
+          child: Ground(
+            zone: ground.zone,
+            role: SurfaceRole.slab,
+            room: ground.room - 2 * _padding - (isRow ? beside : 0),
+            child: isRow
+                ? Row(
+                    children: [
+                      SizedBox(
+                        width: beside,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: Space.tight,
+                          children: [
+                            Room(
+                              beside - Space.snug,
+                              child: FittedLine(
+                                '${reset.durationSeconds}',
+                                size: 48,
+                                ink: Ink.accent,
+                              ),
+                            ),
+                            Words(
+                              UiText.secondsUnit.text,
+                              style: TypeStyles.stamp,
+                              ink: Ink.accent,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          spacing: Space.snug,
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: words,
+                            ),
+                            idea,
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    spacing: Space.snug,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Space.snug,
+                        children: [time, words],
+                      ),
+                      idea,
+                    ],
+                  ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,25 +1,41 @@
-import 'dart:math';
+import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
-import 'controls.dart';
 import 'generated/design_tokens.g.dart';
 import 'look.dart';
 import 'twin_model.dart';
 
-/// A thumb rest that breathes, and the same controls for anyone who does not
-/// want to hold it.
-///
-/// There is no motor here. The bubble on the ring travels through the same
-/// breath that a phone would let the thumb feel.
+/// The word for where a breath is.
+UiText wordFor(TwinPacer pacer) => switch (pacer.stage) {
+  PacerStage.ready => UiText.holdToStart,
+  PacerStage.paused => UiText.paused,
+  PacerStage.finished => UiText.pacerDone,
+  PacerStage.running => wordForPhase(pacer.frame.phase),
+};
+
+/// The word for one part of a breath.
+UiText wordForPhase(HapticPhase phase) => switch (phase) {
+  HapticPhase.inhale => UiText.breatheIn,
+  HapticPhase.topUp => UiText.topUp,
+  HapticPhase.exhale => UiText.breatheOut,
+  HapticPhase.pause => UiText.rest,
+};
+
+/// The stone a thumb rests on. Steps rise out of it as a breath comes in and
+/// sink back as it goes out, so it can be followed from the corner of an eye.
 final class PocketStone extends StatefulWidget {
   /// Creates a stone.
-  const PocketStone({required this.pacer, super.key});
+  const PocketStone({required this.pacer, required this.size, super.key});
 
-  /// Its clock.
+  /// The clock it follows.
   final TwinPacer pacer;
+
+  /// Width and height.
+  final double size;
 
   @override
   State<PocketStone> createState() => _PocketStoneState();
@@ -27,33 +43,10 @@ final class PocketStone extends StatefulWidget {
 
 final class _PocketStoneState extends State<PocketStone>
     with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_tick);
+  late final Ticker _clock = createTicker(_tick);
   var _last = Duration.zero;
-  Offset? _thumb;
 
   TwinPacer get _pacer => widget.pacer;
-
-  void _tick(Duration now) {
-    _pacer.tick((now - _last).inMilliseconds);
-    _last = now;
-  }
-
-  /// The clock only runs while the pacer does.
-  void _follow() {
-    if (_pacer.stage == PacerStage.running) {
-      if (!_ticker.isActive) {
-        _last = Duration.zero;
-        _ticker.start();
-      }
-    } else {
-      _ticker.stop();
-    }
-  }
-
-  void _touch(Offset? thumb) {
-    setState(() => _thumb = thumb);
-    if (thumb == null) _pacer.lift();
-  }
 
   @override
   void initState() {
@@ -65,336 +58,298 @@ final class _PocketStoneState extends State<PocketStone>
   @override
   void didUpdateWidget(PocketStone oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.pacer != _pacer) {
-      oldWidget.pacer.removeListener(_follow);
-      _pacer.addListener(_follow);
-      _follow();
-    }
+    if (oldWidget.pacer == _pacer) return;
+    oldWidget.pacer.removeListener(_follow);
+    _pacer.addListener(_follow);
+    _follow();
   }
 
   @override
   void dispose() {
     _pacer.removeListener(_follow);
-    _ticker.dispose();
+    _clock.dispose();
     super.dispose();
   }
 
-  String get _headline => switch (_pacer.stage) {
-    PacerStage.ready => UiText.holdToStart,
-    PacerStage.running => switch (_pacer.frame.phase) {
-      HapticPhase.inhale => UiText.breatheIn,
-      HapticPhase.topUp => UiText.topUp,
-      HapticPhase.exhale => UiText.breatheOut,
-      HapticPhase.pause => UiText.rest,
-    },
-    PacerStage.paused => UiText.paused,
-    PacerStage.finished => UiText.pacerDone,
-  }.text;
+  void _follow() {
+    final runs = _pacer.stage == PacerStage.running;
+    if (runs && !_clock.isActive) {
+      _last = Duration.zero;
+      unawaited(_clock.start());
+    } else if (!runs && _clock.isActive) {
+      _clock.stop();
+    }
+  }
 
-  String get _detail => _pacer.stage == PacerStage.ready
-      ? AppCopy.pocketStoneFallback
-      : UiText.breathCount.fill([_pacer.frame.breath, _pacer.pattern.cycles]);
+  void _tick(Duration now) {
+    _pacer.tick((now - _last).inMilliseconds);
+    _last = now;
+  }
 
-  void _toggle() => _pacer.stage == PacerStage.running
-      ? _pacer.pause()
-      : _pacer.startWithoutHolding();
+  void _toggle() => switch (_pacer.stage) {
+    PacerStage.running => _pacer.pause(),
+    PacerStage.finished => _pacer.startOver(),
+    _ => _pacer.startWithoutHolding(),
+  };
 
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
-    return Column(
-      spacing: Space.base,
-      children: [
-        Semantics(
-          key: const ValueKey('pocket-stone'),
+    return ListenableBuilder(
+      listenable: _pacer,
+      builder: (context, _) {
+        final frame = _pacer.frame;
+        final runs = _pacer.stage == PacerStage.running;
+        return Semantics(
           container: true,
-          excludeSemantics: true,
           button: true,
           label: UiText.pacerLabel.text,
-          value: '$_headline. $_detail',
+          value: [
+            wordFor(_pacer).text,
+            if (runs)
+              UiText.breathCount.fill([frame.breath, _pacer.pattern.cycles]),
+          ].join(', '),
           onTap: _toggle,
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              spacing: Space.base,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: Sizes.ring),
-                  child: AspectRatio(aspectRatio: 1, child: _dial(look)),
-                ),
-                Column(
-                  spacing: Space.hair,
-                  children: [
-                    Words(
-                      _headline,
-                      kind: TextKind.cardTitle,
-                      isCentered: true,
-                    ),
-                    Words(
-                      _detail,
-                      color: look.colors.textSecondary,
-                      isCentered: true,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        _controls(look),
-      ],
-    );
-  }
-
-  Widget _dial(Look look) => LayoutBuilder(
-    builder: (context, box) {
-      final unit = box.maxWidth / Sizes.ring;
-      final side = Sizes.stone * unit;
-      final glow = switch (look.isStill) {
-        true => _thumb == null ? 0.0 : 0.5,
-        false =>
-          _pacer.stage == PacerStage.running
-              ? _pacer.fullnessMilli / 1000
-              : 0.0,
-      };
-      return CustomPaint(
-        painter: _RingPen(
-          pattern: _pacer.pattern,
-          turnMilli: _pacer.frame.turnMilli,
-          isStill: look.isStill,
-          colors: look.colors,
-          unit: unit,
-        ),
-        child: Center(
           child: Listener(
-            onPointerDown: (e) {
-              _touch(e.localPosition);
-              _pacer.press();
-            },
-            onPointerMove: (e) => setState(() => _thumb = e.localPosition),
-            onPointerUp: (_) => _touch(null),
-            onPointerCancel: (_) => _touch(null),
-            child: CustomPaint(
-              size: Size.square(side),
-              painter: _StonePen(
-                colors: look.colors,
-                thumb: _thumb,
-                glow: glow,
-                unit: unit,
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) => _pacer.press(),
+            onPointerUp: (_) => _pacer.lift(),
+            onPointerCancel: (_) => _pacer.lift(),
+            child: _Settling(
+              press: _pacer.isHeld ? 1 : 0,
+              // Nothing glides with Reduce Motion. The stone goes straight to
+              // where this part of the breath ends.
+              fullness: switch (runs) {
+                false => 0,
+                true when look.isStill => frame.stillMilli.toDouble(),
+                true => frame.fullnessMilli.toDouble(),
+              },
+              // While it runs, the clock moves it. Lifting the thumb lets it
+              // sink back.
+              settles: runs || look.isStill ? Duration.zero : Motion.settle,
+              answers: look.answer,
+              builder: (press, fullness) => CustomPaint(
+                size: Size.square(widget.size),
+                painter: StonePen(
+                  colors: look.colors.stone,
+                  thumbSide: look.thumbSide,
+                  press: press,
+                  fullnessMilli: fullness.round(),
+                ),
               ),
             ),
           ),
-        ),
-      );
-    },
-  );
-
-  Widget _controls(Look look) {
-    final buttons = [
-      switch (_pacer.stage) {
-        PacerStage.ready => ActionButton(
-          UiText.startHandsFree.text,
-          onTap: _pacer.startWithoutHolding,
-        ),
-        PacerStage.running => ActionButton(
-          UiText.pausePacer.text,
-          onTap: _pacer.pause,
-        ),
-        PacerStage.paused || PacerStage.finished => ActionButton(
-          UiText.startOver.text,
-          onTap: _pacer.startOver,
-        ),
+        );
       },
-      if (_pacer.stage == PacerStage.paused)
-        ActionButton(
-          UiText.resumePacer.text,
-          onTap: _pacer.startWithoutHolding,
-        ),
-    ];
-    return look.stacks
-        ? Column(spacing: Space.tight, children: buttons)
-        : Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: Space.tight,
-            children: [for (final button in buttons) Flexible(child: button)],
-          );
+    );
   }
 }
 
-/// One breath, bent into a round spirit level. Each tick ends one part of it.
-final class _RingPen extends CustomPainter {
-  const _RingPen({
-    required this.pattern,
-    required this.turnMilli,
-    required this.isStill,
-    required this.colors,
-    required this.unit,
+/// Moves two numbers to where they should be, each at its own pace.
+final class _Settling extends StatelessWidget {
+  const _Settling({
+    required this.press,
+    required this.fullness,
+    required this.settles,
+    required this.answers,
+    required this.builder,
   });
 
-  final HapticPattern pattern;
-  final int turnMilli;
-  final bool isStill;
-  final PaletteColors colors;
-  final double unit;
+  final double press;
+  final double fullness;
+  final Duration settles;
+  final Duration answers;
+  final Widget Function(double press, double fullness) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: press),
+    duration: answers,
+    builder: (context, press, _) => TweenAnimationBuilder<double>(
+      tween: Tween(end: fullness),
+      duration: settles,
+      curve: Curves.easeOut,
+      builder: (context, fullness, _) => builder(press, fullness),
+    ),
+  );
+}
+
+/// Draws the stone in eight steps with one light from the upper corner on the
+/// far side of the thumb.
+final class StonePen extends CustomPainter {
+  /// Creates a pen.
+  const StonePen({
+    required this.colors,
+    required this.thumbSide,
+    required this.fullnessMilli,
+    this.press = 0,
+  });
+
+  /// Its paint.
+  final StoneColors colors;
+
+  /// The side it leans to.
+  final ThumbSide thumbSide;
+
+  /// How full the lungs are.
+  final int fullnessMilli;
+
+  /// How far a thumb pushes it down, from 0 to 1.
+  final double press;
+
+  static Color _mix(Color a, Color b, double t) =>
+      Color.lerp(a, b, t.clamp(0, 1))!;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final width = Sizes.ringWidth * unit;
-    final outer = size.width / 2;
-    final middle = outer - width / 2;
-    final track = Rect.fromCircle(center: center, radius: middle);
-    Paint stroke(Color color, double width) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width;
-
-    canvas.drawCircle(center, middle, stroke(colors.inset, width));
-    final ends = _ends();
-    final turn = turnMilli / 1000;
-    final (start, end) = isStill
-        ? (
-            ends.lastWhere((e) => e <= turn, orElse: () => 0),
-            ends.firstWhere((e) => e > turn, orElse: () => 1),
-          )
-        : (0.0, turn);
-    canvas.drawArc(
-      track,
-      (start - 0.25) * 2 * pi,
-      (end - start) * 2 * pi,
-      false,
-      stroke(colors.vial, width),
-    );
-    for (final mark in ends) {
-      _turned(canvas, center, mark, () {
-        canvas.drawRect(
-          Rect.fromCenter(
-            center: Offset(0, -middle),
-            width: 2 * unit,
-            height: width + 6 * unit,
+    final whole = size.width;
+    final unit = whole / Sizes.stone;
+    final side = thumbSide == ThumbSide.right ? 1.0 : -1.0;
+    final steps = [
+      for (var i = 0; i < StoneShape.steps; i++)
+        StoneShape.step(i, thumbSide: thumbSide),
+    ];
+    Path shape(StoneStep step, [double dx = 0, double dy = 0]) => Path()
+      ..addPolygon([
+        for (final (x, y) in step.outline(120))
+          Offset(x * whole + dx, y * whole + dy),
+      ], true);
+    Paint lit(StoneStep step, Color from, Color middle, Color to) {
+      final center = Offset(step.centerX, step.centerY) * whole;
+      final (rx, ry) = (step.radiusX * whole, step.radiusY * whole);
+      return Paint()
+        ..shader = LinearGradient(
+          colors: [from, middle, to],
+          stops: const [0, 0.5, 1],
+          transform: _Along(
+            center + Offset(-side * rx * 0.72, -ry * 0.95),
+            center + Offset(side * rx * 0.62, ry * 0.95),
           ),
-          Paint()..color = colors.textSecondary,
-        );
-      });
+        ).createShader(Offset.zero & size);
     }
-    canvas
-      ..drawCircle(center, outer - 0.75, stroke(colors.controlBorder, 1.5))
-      ..drawCircle(center, outer - width, stroke(colors.controlBorder, 1.5));
-    if (isStill) return;
-    _turned(canvas, center, turn, () {
-      final bubble = Offset(0, -middle);
-      final radius = (width - 5 * unit) / 2;
-      canvas
-        ..drawCircle(bubble, radius, Paint()..color = colors.bubble)
-        ..drawCircle(bubble, radius - 0.75, stroke(colors.vialEdge, 1.5));
-    });
-  }
 
-  void _turned(Canvas canvas, Offset center, double turn, VoidCallback draw) {
+    final sunk = press * 6 * unit;
     canvas
+      ..drawPath(
+        shape(steps[0], side * 5 * unit, 17 * unit),
+        Paint()
+          ..color = colors.shadow.withValues(alpha: 0.55)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * unit),
+      )
+      ..drawPath(
+        shape(steps[0], 0, 9 * unit * (1 - press * 0.75)),
+        Paint()..color = colors.coldWall,
+      )
       ..save()
-      ..translate(center.dx, center.dy)
-      ..rotate(turn * 2 * pi);
-    draw();
+      ..translate(0, sunk);
+    for (final (index, step) in steps.indexed) {
+      final t = index / (StoneShape.steps - 1);
+      final StoneRelief(:lift, :warmth) = StoneShape.relief(
+        index,
+        fullnessMilli: fullnessMilli,
+      );
+      final face = _mix(
+        _mix(colors.coldRim, colors.coldCore, t),
+        _mix(colors.warmRim, colors.warmCore, t),
+        warmth,
+      );
+      final wall = _mix(colors.coldWall, colors.warmWall, warmth);
+      final height = StoneShape.rise * whole * lift.abs() * (1 - press * 0.7);
+      final path = shape(step);
+      if (index > 0 && lift > 0) {
+        canvas
+          ..save()
+          ..clipPath(shape(steps[index - 1]))
+          ..drawPath(
+            shape(step, side * 4.5 * unit * lift, height + 6.5 * unit * lift),
+            Paint()
+              ..color = _mix(
+                colors.shadow,
+                colors.warmShade,
+                warmth,
+              ).withValues(alpha: 0.62 * lift)
+              ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3 * unit),
+          )
+          ..drawPath(
+            shape(step, 0, height),
+            lit(step, _mix(wall, face, 0.35), _mix(wall, face, 0.175), wall),
+          )
+          ..restore();
+      }
+      canvas.drawPath(
+        path,
+        lift > 0
+            ? lit(
+                step,
+                _mix(face, colors.light, 0.24),
+                face,
+                _mix(face, wall, 0.26),
+              )
+            : lit(
+                step,
+                _mix(face, colors.shadow, 0.2),
+                face,
+                _mix(face, colors.light, 0.07),
+              ),
+      );
+      if (index > 0 && lift <= 0) {
+        // The step around it throws a shadow into the well.
+        canvas
+          ..save()
+          ..clipPath(path)
+          ..drawPath(
+            Path.combine(
+              PathOperation.difference,
+              Path()..addRect((Offset.zero & size).inflate(whole)),
+              shape(step, side * 3.2 * unit * -lift, 7 * unit * -lift),
+            ),
+            Paint()
+              ..color = colors.shadow.withValues(alpha: 0.8 * -lift)
+              ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.6 * unit),
+          )
+          ..restore();
+      }
+      // A step that stands out catches the light on its near edge, a sunk one
+      // on its far edge.
+      final glow = _mix(face, colors.light, 0.85);
+      final strength = 0.3 + 0.7 * lift.abs();
+      Color edge(double alpha) => glow.withValues(alpha: alpha * strength);
+      canvas.drawPath(
+        path,
+        (lift > 0
+              ? lit(step, edge(0.95), edge(0.18), edge(0))
+              : lit(step, edge(0), edge(0.1), edge(0.75)))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5 * unit,
+      );
+    }
     canvas.restore();
   }
 
-  /// Where each part ends, as a share of one turn.
-  List<double> _ends() {
-    var clock = 0;
-    return [
-      for (final ms in [
-        pattern.inhaleMs,
-        pattern.topUpInhaleMs,
-        pattern.exhaleMs,
-        pattern.pauseMs,
-      ])
-        if (ms > 0) (clock += ms) / pattern.cycleMs,
-    ];
-  }
-
   @override
-  bool shouldRepaint(_RingPen oldDelegate) =>
-      oldDelegate.turnMilli != turnMilli ||
-      oldDelegate.isStill != isStill ||
+  bool shouldRepaint(StonePen oldDelegate) =>
       oldDelegate.colors != colors ||
-      oldDelegate.unit != unit;
+      oldDelegate.thumbSide != thumbSide ||
+      oldDelegate.fullnessMilli != fullnessMilli ||
+      oldDelegate.press != press;
 }
 
-/// A machined block with a dish for a thumb. The dish warms up where the thumb
-/// is, and with each breath in.
-final class _StonePen extends CustomPainter {
-  const _StonePen({
-    required this.colors,
-    required this.thumb,
-    required this.glow,
-    required this.unit,
-  });
+/// Lays a gradient, which runs from left to right through a box, between two
+/// points instead.
+final class _Along extends GradientTransform {
+  const _Along(this.from, this.to);
 
-  final PaletteColors colors;
-  final Offset? thumb;
-  final double glow;
-  final double unit;
+  final Offset from;
+  final Offset to;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rim = 9 * unit;
-    final block = RRect.fromRectAndRadius(
-      rect,
-      Radius.circular(Radii.stone * unit),
-    );
-    final dish = block.deflate(rim);
-    Paint slope(List<Color> stops, Rect area) => Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: stops,
-      ).createShader(area);
-    final isUp = thumb == null;
-    canvas
-      ..drawRRect(
-        block.shift(Offset(0, (isUp ? 9 : 3) * unit)),
-        Paint()
-          ..color = colors.stoneLow.withValues(alpha: isUp ? 0.45 : 0.25)
-          ..maskFilter = MaskFilter.blur(
-            BlurStyle.normal,
-            (isUp ? 14 : 5) * unit / 2,
-          ),
-      )
-      ..drawRRect(block, slope([colors.stoneHigh, colors.stoneLow], rect))
-      ..drawRRect(
-        dish,
-        slope([colors.stoneLow, colors.stoneHigh], dish.outerRect),
-      );
-    if (glow > 0) {
-      final spot = Rect.fromCircle(
-        center: thumb ?? rect.center,
-        radius: 120 * unit,
-      );
-      canvas.drawRRect(
-        dish,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              colors.vial.withValues(alpha: 0.55 * glow),
-              colors.vial.withValues(alpha: 0),
-            ],
-          ).createShader(spot),
-      );
-    }
-    canvas.drawRRect(
-      block.deflate(0.5),
-      Paint()
-        ..color = colors.controlBorder
-        ..style = PaintingStyle.stroke,
-    );
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    final way = to - from;
+    final scale = way.distance / bounds.width;
+    return Matrix4.identity()
+      ..translateByDouble(from.dx, from.dy, 0, 1)
+      ..rotateZ(math.atan2(way.dy, way.dx))
+      ..scaleByDouble(scale, scale, 1, 1)
+      ..translateByDouble(-bounds.left, -bounds.center.dy, 0, 1);
   }
-
-  @override
-  bool shouldRepaint(_StonePen oldDelegate) =>
-      oldDelegate.thumb != thumb ||
-      oldDelegate.glow != glow ||
-      oldDelegate.colors != colors ||
-      oldDelegate.unit != unit;
 }
