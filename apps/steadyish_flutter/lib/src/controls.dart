@@ -362,56 +362,6 @@ final class KeyRow extends StatelessWidget {
   }
 }
 
-/// A key with a drawing instead of words.
-final class IconKey extends StatelessWidget {
-  /// Creates a key.
-  const IconKey({
-    required this.glyph,
-    required this.label,
-    required this.onTap,
-    this.isMain = false,
-    this.width = Sizes.utility,
-    this.height = Sizes.utility,
-    super.key,
-  });
-
-  /// The drawing.
-  final Glyph glyph;
-
-  /// What a screen reader says.
-  final String label;
-
-  /// What it does.
-  final VoidCallback onTap;
-
-  /// Whether it is the one thing people come for.
-  final bool isMain;
-
-  /// Width of its face.
-  final double width;
-
-  /// Height of its face.
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final ground = Ground.of(context);
-    return Tap(
-      label: label,
-      onTap: onTap,
-      builder: (context, isPressed) => KeyCap(
-        colors: isMain ? ground.mainKey : ground.zone.quiet,
-        isPressed: isPressed,
-        minWidth: width,
-        minHeight: height,
-        padding: EdgeInsets.zero,
-        builder: (context, color) =>
-            GlyphIcon(glyph, size: height / 2, color: color),
-      ),
-    );
-  }
-}
-
 /// Picks one of a few things: keys in a row that scrolls, or a list to open
 /// once the text is large.
 final class ChoiceBar<T> extends StatefulWidget {

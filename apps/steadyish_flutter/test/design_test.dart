@@ -129,6 +129,22 @@ void main() {
       expect(stage.named(_help), findsOneWidget);
     });
 
+    testWidgets('leaves the lines of the page alone while somebody types', (
+      tester,
+    ) async {
+      for (final device in [Device.phone, Device.sideways, Device.tablet]) {
+        await Stage.open(tester, device: device);
+        final before = at(tester, find.byType(PaintedTitle));
+        tester.view.viewInsets = const FakeViewPadding(bottom: 180);
+        await tester.pump();
+        expect(find.byType(Dock), findsNothing);
+        final after = at(tester, find.byType(PaintedTitle));
+        expect(after.left, before.left, reason: device.name);
+        expect(after.width, before.width, reason: device.name);
+        tester.view.resetViewInsets();
+      }
+    });
+
     testWidgets('lies exactly over the end of the page', (tester) async {
       for (final device in [Device.narrow, Device.phone]) {
         final stage = await Stage.open(tester, device: device);

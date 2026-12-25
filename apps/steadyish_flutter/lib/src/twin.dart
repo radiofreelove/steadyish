@@ -85,7 +85,9 @@ final class _MainScreen extends StatelessWidget {
     final showsDock = !isStage && !keyboardIsUp;
     // Both the dock at the side and the keys above it end here.
     final edge = math.max(margin, thumb);
-    final besidePage = isRail && showsDock ? edge + LayoutRules.railPt : thumb;
+    // The page keeps its width while somebody types, so its lines stay as they
+    // are.
+    final besidePage = isRail && !isStage ? edge + LayoutRules.railPt : thumb;
     final below = LayoutRules.dockBottomPt(
       insetPt: insets.bottom,
       marginPt: margin,
