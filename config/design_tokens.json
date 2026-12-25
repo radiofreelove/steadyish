@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "concept": "A hospital garage that somebody finally labeled properly. Each part of the app is a level with its own paint, how long a thing takes is painted bigger than anything else, and everything you press has an edge a thumb can find.",
+  "concept": "A hospital garage that somebody finally labeled properly. Each part of the app is a level with its own paint, how long a thing takes is painted bigger than anything else, and everything you press on a page has an edge a thumb can find.",
   "palettes": {
     "daylight": {
       "mood": "Painted levels with the shutters up: sodium yellow, plum and brick on raw concrete.",
@@ -43,8 +43,7 @@
         }
       },
       "dock": {"fill": "#2A1A22", "lit": "#6A4C58", "text": "#F9E6D0", "soft": "#D3B9B7", "accent": "#FFC069", "edge": "#957A87"},
-      "dock_key": {"fill": "#46303A", "text": "#F9E6D0", "lit": "#7D5E6B", "thick": "#110A0E"},
-      "help": {"fill": "#FFE9C9", "text": "#24110C", "lit": "#FFF9EE", "thick": "#93704A"},
+      "help": {"fill": "#FFE9C9", "text": "#24110C"},
       "status": {
         "open": {"fill": "#1E5130", "text": "#FFF0D2"},
         "waitlist_or_seasonal": {"fill": "#6B4100", "text": "#FFF0D2"},
@@ -98,8 +97,7 @@
         }
       },
       "dock": {"fill": "#120B10", "lit": "#4B3641", "text": "#F6E4D2", "soft": "#BFA7A8", "accent": "#FFC27A", "edge": "#8A727E"},
-      "dock_key": {"fill": "#2F212A", "text": "#F6E4D2", "lit": "#5D4652", "thick": "#050304"},
-      "help": {"fill": "#F6DCB6", "text": "#24110C", "lit": "#FFF3DF", "thick": "#7E6242"},
+      "help": {"fill": "#F6DCB6", "text": "#24110C"},
       "status": {
         "open": {"fill": "#A8D68A", "text": "#10240A"},
         "waitlist_or_seasonal": {"fill": "#FFC964", "text": "#2B1900"},
@@ -153,8 +151,7 @@
         }
       },
       "dock": {"fill": "#180C12", "lit": "#B79FAA", "text": "#FFF3E3", "soft": "#F0DCD3", "accent": "#FFD08A", "edge": "#B79FAA"},
-      "dock_key": {"fill": "#33212A", "text": "#FFF3E3", "lit": "#B79FAA", "thick": "#060204"},
-      "help": {"fill": "#FFF1DB", "text": "#12070D", "lit": "#FFFCF5", "thick": "#C39A68"},
+      "help": {"fill": "#FFF1DB", "text": "#12070D"},
       "status": {
         "open": {"fill": "#0F3A1E", "text": "#FFF8E6"},
         "waitlist_or_seasonal": {"fill": "#4C2C00", "text": "#FFF8E6"},
@@ -208,8 +205,7 @@
         }
       },
       "dock": {"fill": "#070406", "lit": "#B0979F", "text": "#FFF6EA", "soft": "#E9D7D1", "accent": "#FFD29A", "edge": "#B0979F"},
-      "dock_key": {"fill": "#1E1419", "text": "#FFF6EA", "lit": "#B0979F", "thick": "#020101"},
-      "help": {"fill": "#FFEBCF", "text": "#12070D", "lit": "#FFFAF0", "thick": "#A8875C"},
+      "help": {"fill": "#FFEBCF", "text": "#12070D"},
       "status": {
         "open": {"fill": "#C2EFA6", "text": "#0A1A05"},
         "waitlist_or_seasonal": {"fill": "#FFDB90", "text": "#1D1000"},
@@ -234,6 +230,7 @@
       "card": {"face": "display", "size_pt": 22, "weight": 850, "letter_width": 88, "line_height_percent": 104, "stops_at_pt": 56},
       "moment": {"face": "display", "size_pt": 21, "weight": 850, "letter_width": 78, "line_height_percent": 105, "stops_at_pt": 56},
       "label": {"face": "display", "size_pt": 16, "weight": 850, "letter_width": 95, "line_height_percent": 104, "stops_at_pt": 50},
+      "bar": {"face": "display", "size_pt": 17, "weight": 750, "letter_width": 88, "line_height_percent": 104, "stops_at_pt": 22},
       "dock": {"face": "display", "size_pt": 14, "weight": 700, "letter_width": 90, "line_height_percent": 104, "stops_at_pt": 20},
       "lead": {"face": "body", "size_pt": 19, "weight": 400, "letter_width": 100, "line_height_percent": 136},
       "body": {"face": "body", "size_pt": 17, "weight": 400, "letter_width": 100, "line_height_percent": 142},
@@ -259,12 +256,14 @@
     "key": 14,
     "slab": 16,
     "panel": 20,
-    "dock": 26
+    "sheet": 26,
+    "dock": 34,
+    "dock_tab": 28
   },
   "size": {
     "primary_control_pt": 52,
-    "dock_key_pt": 62,
-    "help_key_pt": 60,
+    "dock_tab_pt": 56,
+    "help_pill_pt": 64,
     "utility_pt": 48,
     "min_gap_pt": 8,
     "key_side_pt": 5,

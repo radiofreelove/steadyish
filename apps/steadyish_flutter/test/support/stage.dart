@@ -4,8 +4,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steadyish_core/steadyish_core.dart';
+import 'package:steadyish_flutter/src/chrome.dart';
 import 'package:steadyish_flutter/src/controls.dart';
-import 'package:steadyish_flutter/src/frame.dart';
 import 'package:steadyish_flutter/src/sheets.dart';
 import 'package:steadyish_flutter/steadyish_flutter.dart';
 
@@ -180,8 +180,8 @@ final class Stage {
     return Stage._(tester, model);
   }
 
-  /// Whether the handle stands at the side.
-  bool get isRail => tester.widget<Handle>(find.byType(Handle)).isRail;
+  /// Whether the dock stands at the side.
+  bool get isRail => tester.widget<Dock>(find.byType(Dock)).isRail;
 
   /// Opens a tab.
   Future<void> tab(AppTab tab) async {
@@ -253,7 +253,7 @@ List<String> layoutProblems(WidgetTester tester) {
       (
         name: _nameOf(element.widget),
         rect: rectOf(box),
-        // A page scrolls under the handle, so only neighbors can collide.
+        // A page scrolls under the dock, so only neighbors can collide.
         page: _areaOf(box, Axis.vertical),
       ),
   ];

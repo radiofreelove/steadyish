@@ -175,7 +175,7 @@ enum UiText {
   rest('Rest'),
 
   /// Progress through the pattern.
-  breathCount('Breath {} of {}'),
+  breathCount('Breath {} of\u00A0{}'),
 
   /// The pattern is over.
   pacerDone('Done. Steady-ish.'),

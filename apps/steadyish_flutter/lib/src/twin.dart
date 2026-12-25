@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import 'chrome.dart';
 import 'frame.dart';
 import 'generated/design_tokens.g.dart';
+import 'lettering.dart';
 import 'lifelines_tab.dart';
 import 'look.dart';
 import 'resets_tab.dart';
@@ -53,7 +57,8 @@ final class SteadyishTwin extends StatelessWidget {
   }
 }
 
-/// A page on its painted wall, and the handle.
+/// A page on its painted wall. Two things float over it: the dock, and the row
+/// at the top with 988, Comfort and About.
 final class _MainScreen extends StatelessWidget {
   const _MainScreen(this.model);
 
@@ -64,49 +69,114 @@ final class _MainScreen extends StatelessWidget {
     final look = Look.of(context);
     final window = MediaQuery.sizeOf(context);
     final insets = MediaQuery.paddingOf(context);
-    final keyboardIsUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final (thumb, other) = look.isRightHanded
+        ? (insets.right, insets.left)
+        : (insets.left, insets.right);
+    final margin = LayoutRules.marginPt(
+      widthPt: window.width.floor(),
+      scaleMilli: look.scaleMilli,
+    ).toDouble();
     final isRail = LayoutRules.usesRail(
       widthPt: window.width.floor(),
       heightPt: window.height.floor(),
     );
-    final page = ClipRect(
-      child: switch (model.state.tab) {
-        AppTab.lifelines => LifelinesTab(model),
-        AppTab.resets => ResetsTab(model),
-        AppTab.shield => ShieldTab(model),
-      },
+    final isStage = model.stageReset != null;
+    final keyboardIsUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final showsDock = !isStage && !keyboardIsUp;
+    // Both the dock at the side and the keys above it end here.
+    final edge = math.max(margin, thumb);
+    final besidePage = isRail && showsDock ? edge + LayoutRules.railPt : thumb;
+    final below = LayoutRules.dockBottomPt(
+      insetPt: insets.bottom,
+      marginPt: margin,
     );
-    final handle = Handle(model: model, isRail: isRail);
-    // The page goes on behind the round corners of the handle.
-    final covered = keyboardIsUp
-        ? 0.0
-        : Handle.heightAbove(insets.bottom) - Radii.dock;
+
+    final pageWidth = window.width - other - besidePage;
+    final pageMargin = LayoutRules.marginPt(
+      widthPt: pageWidth.floor(),
+      scaleMilli: look.scaleMilli,
+    ).toDouble();
+    final start =
+        other +
+        math.max(pageMargin, (pageWidth - LayoutRules.contentMaxPt) / 2);
+    final stampRoom =
+        window.width - start - edge - LayoutRules.clusterPt - Space.tight;
+    final stampIsOnTop = LayoutRules.stampIsOnTop(
+      roomPt: stampRoom,
+      scaleMilli: look.scaleMilli,
+    );
+    EdgeInsets sides(double other, double thumb) => look.isRightHanded
+        ? EdgeInsets.only(left: other, right: thumb)
+        : EdgeInsets.only(left: thumb, right: other);
+
+    final zone = zoneOf(model.state.tab, look.colors);
+    final dock = Dock(model: model, isRail: isRail);
     return Wall(
-      zone: zoneOf(model.state.tab, look.colors),
-      child: isRail
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: look.towardThumb([
-                Expanded(
+      zone: zone,
+      child: Column(
+        children: [
+          Padding(
+            padding: sides(
+              start,
+              edge,
+            ).copyWith(top: insets.top + Space.hair, bottom: Space.hair),
+            child: Ground(
+              zone: zone,
+              role: SurfaceRole.field,
+              room: stampRoom,
+              child: TopRow(
+                lead: isStage
+                    ? BackKey(
+                        title: UiText.allResets.text,
+                        onTap: model.closeReset,
+                      )
+                    : stampIsOnTop
+                    ? Words(model.stamp, style: TypeStyles.stamp, ink: Ink.soft)
+                    : null,
+                keys: PageKeys.of(model),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  // A page ends where the dock over it is widest, so nothing
+                  // looks out below.
+                  bottom: isRail || !showsDock
+                      ? 0
+                      : below + LayoutRules.dockPt / 2,
                   child: Padding(
-                    padding: EdgeInsets.only(
-                      top: insets.top,
-                      left: look.isRightHanded ? insets.left : 0,
-                      right: look.isRightHanded ? 0 : insets.right,
+                    padding: sides(other, besidePage),
+                    child: ClipRect(
+                      child: SmallPrint(
+                        words: stampIsOnTop ? null : model.stamp,
+                        child: switch (model.state.tab) {
+                          AppTab.lifelines => LifelinesTab(model),
+                          AppTab.resets => ResetsTab(model),
+                          AppTab.shield => ShieldTab(model),
+                        },
+                      ),
                     ),
-                    child: page,
                   ),
                 ),
-                if (!keyboardIsUp) handle,
-              ]),
-            )
-          : Stack(
-              children: [
-                Positioned.fill(top: insets.top, bottom: covered, child: page),
-                if (!keyboardIsUp)
-                  Positioned(left: 0, right: 0, bottom: 0, child: handle),
+                if (showsDock)
+                  Positioned.fill(
+                    child: Padding(
+                      padding: sides(margin, edge).copyWith(bottom: below),
+                      child: Align(
+                        alignment: isRail
+                            ? look.thumbEdge
+                            : Alignment.bottomCenter,
+                        child: dock,
+                      ),
+                    ),
+                  ),
               ],
             ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import 'chrome.dart';
 import 'controls.dart';
 import 'frame.dart';
 import 'generated/design_tokens.g.dart';
@@ -42,7 +43,7 @@ final class SheetFrame extends StatelessWidget {
                 ? const BoxConstraints(maxWidth: 580, maxHeight: 700)
                 : const BoxConstraints.expand(),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(Radii.dock),
+              borderRadius: BorderRadius.circular(Radii.sheet),
               child: Wall(
                 zone: zone,
                 child: Column(
@@ -313,21 +314,18 @@ final class _SheetBar extends StatelessWidget {
           child: Ground(
             zone: look.colors.house,
             role: SurfaceRole.field,
-            room: room - Sizes.helpKey - Space.tight,
-            child: Row(
-              children: look.towardThumb([
+            room: room,
+            child: TopRow(
+              keys: [
                 if (sheet != TwinSheet.crisis)
-                  HelpKey(
-                    height: Sizes.primaryControl,
-                    onTap: () => model.show(TwinSheet.crisis),
-                  ),
-                const Spacer(),
-                ActionKey(
-                  UiText.close.text,
+                  HelpPill(onTap: () => model.show(TwinSheet.crisis)),
+                TrayKey(
                   glyph: Glyph.close,
+                  label: UiText.close.text,
+                  showsLabel: true,
                   onTap: () => model.show(null),
                 ),
-              ]),
+              ],
             ),
           ),
         );

@@ -23,14 +23,7 @@ final class LifelinesTab extends StatelessWidget {
     name: 'lifelines',
     zone: Look.of(context).colors.lifelines,
     children: (context, _) => [
-      PageOpening(
-        title: AppCopy.tabLifelines,
-        lead: UiText.lifelinesLead.text,
-        stamp: model.isBundled
-            ? UiText.bundledGuide.text
-            : UiText.editionOf.fill([longDay(model.edition.publishedAt)]),
-        open: model.show,
-      ),
+      PageOpening(title: AppCopy.tabLifelines, lead: UiText.lifelinesLead.text),
       if (model.state.retiredNotice > 0) ...[
         const SizedBox(height: Space.loose),
         _Notice(model),

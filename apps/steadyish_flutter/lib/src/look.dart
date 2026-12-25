@@ -69,6 +69,9 @@ final class Look {
   /// How long an answer to a touch takes.
   Duration get answer => isStill ? Motion.reduced : Motion.answer;
 
+  /// How long something takes to move to a new place.
+  Duration get settle => isStill ? Motion.reduced : Motion.settle;
+
   /// A size that grows with the text, up to [most].
   double grown(double points, double most) =>
       (points * scaleMilli / 1000).clamp(0, most).toDouble();

@@ -44,27 +44,53 @@ abstract final class LayoutRules {
   /// Below this width everything stacks in one column.
   static const singleColumnBelowPt = 340;
 
-  /// From this width the handle stands at the side.
+  /// From this width the dock stands at the side.
   static const railFromPt = 700;
 
-  /// A window shorter than this puts the handle at the side too, if it is
-  /// wide enough to give up [railPt].
+  /// A window shorter than this puts the dock at the side too, if it is wide
+  /// enough to give up [railPt].
   static const railBelowHeightPt = 480;
 
-  /// Narrowest short window with the handle at the side.
+  /// Narrowest short window with the dock at the side.
   static const railNeedsPt = 480;
 
-  /// Width of the handle at the side.
-  static const railPt = 104;
+  /// Space between the edge of the dock and the tabs in it. The corners inside
+  /// are rounder by just this much, so both curves share a center.
+  static const dockPadPt = 6;
 
-  /// Space around the keys on the handle.
-  static const dockPadPt = 10;
-
-  /// Space between keys.
+  /// Space between two tabs, and between the keys at the top of a page.
   static const dockGapPt = 8;
 
-  /// Width of the 988 key.
-  static const helpKeyPt = 60;
+  /// Height of the dock along the bottom.
+  static const dockPt = 68;
+
+  /// Width of the dock at the side.
+  static const railPt = 84;
+
+  /// Height of a tab in the dock at the side.
+  static const railTabPt = 64;
+
+  /// Height of the dock at the side.
+  static const railHeightPt = 3 * railTabPt + 2 * dockGapPt + 2 * dockPadPt;
+
+  /// Space around the keys at the top of a page, which share a tray.
+  static const clusterPadPt = 4;
+
+  /// Width of 988, Comfort and About together.
+  static const clusterPt = 184;
+
+  /// Height of the row at the top, which stays while the page scrolls.
+  static const headerPt = 56;
+
+  /// Room for small print beside the keys at the top, at the standard text
+  /// size. There are three lines for it, and with larger text two.
+  static const stampNeedsPt = 130;
+
+  /// The same when it has two lines.
+  static const stampNeedsInTwoLinesPt = 160;
+
+  /// Largest text scale with three lines.
+  static const threeStampLinesUpToMilli = 1190;
 
   /// Space between cards that share a row.
   static const gridGapPt = 12;
@@ -104,6 +130,25 @@ abstract final class LayoutRules {
 
   /// Smallest stone a thumb can rest on without covering all of it.
   static const stoneSmallestPt = 180;
+
+  /// Above and below the stone: the marks for each breath, the control, and
+  /// the space between them.
+  static const aroundStonePt = 128;
+
+  /// The word that says what to do right now, at the standard text size.
+  static const phaseWordNormalPt = 60;
+
+  /// The same word stops growing at this size.
+  static const phaseWordCapPt = 76;
+
+  /// A page shorter than this has no room for a sentence above the stone.
+  static const subtitleAboveFromPt = 640;
+
+  /// Height of two lines of that sentence at the standard text size.
+  static const subtitlePt = 48;
+
+  /// Height of a line of painted letters as a share of their size.
+  static const paintedLine = 1.035;
 
   /// How much longer than its room a line of a painted title may be before
   /// its letters are narrowed.
@@ -284,7 +329,7 @@ abstract final class LayoutRules {
     return best;
   }
 
-  /// Whether the handle stands at the side instead of the bottom.
+  /// Whether the dock stands at the side instead of the bottom.
   static bool usesRail({required int widthPt, required int heightPt}) =>
       widthPt >= railFromPt ||
       (heightPt < railBelowHeightPt && widthPt >= railNeedsPt);
@@ -306,14 +351,36 @@ abstract final class LayoutRules {
       (roomPt >= stoneBesideFromPt ||
           (heightPt < railBelowHeightPt && roomPt >= railNeedsPt));
 
-  /// Size of the Pocket Stone. The word below it stays on the screen.
+  /// Size of the word below the stone.
+  static double phaseWordPt({required int scaleMilli}) => math.min(
+    phaseWordNormalPt * scaleMilli / 1000,
+    phaseWordCapPt.toDouble(),
+  );
+
+  /// Whether the sentence below the name of an open reset stays above the
+  /// stone. On a short page, and with large text, it goes below the control.
+  static bool subtitleIsAbove({
+    required double heightPt,
+    required int scaleMilli,
+  }) => heightPt >= subtitleAboveFromPt && scaleMilli <= singleColumnAboveMilli;
+
+  /// Size of the Pocket Stone.
+  ///
+  /// The name above it, the word below it and the control stay on the first
+  /// screen, so nobody has to look for them. With large text there is no room
+  /// for that, and the stone takes half of the page.
   static double stonePt({
     required double roomPt,
     required double heightPt,
+    required int scaleMilli,
     required bool isBeside,
   }) {
     final room = isBeside ? roomPt * 0.46 : roomPt;
-    final height = heightPt * (isBeside ? 0.76 : 0.5);
+    final height = isBeside
+        ? heightPt * 0.76
+        : scaleMilli > singleColumnAboveMilli
+        ? heightPt * 0.5
+        : heightPt - _aroundStonePt(roomPt, heightPt, scaleMilli);
     final largest = roomPt >= railNeedsPt ? stoneWidePt : stoneNormalPt;
     return math.max(
       math.min(math.min(room, height), largest.toDouble()),
@@ -321,9 +388,47 @@ abstract final class LayoutRules {
     );
   }
 
-  /// Width of each of the three equal keys on the bottom handle.
-  static double dockKeyWidthPt({required int widthPt}) =>
-      (widthPt - 2 * dockPadPt - 3 * dockGapPt - helpKeyPt) / 3;
+  static double _aroundStonePt(double roomPt, double heightPt, int scaleMilli) {
+    final name = stageTitlePt(
+      roomPt: roomPt,
+      heightPt: heightPt,
+      scaleMilli: scaleMilli,
+    );
+    final sentence = subtitleIsAbove(heightPt: heightPt, scaleMilli: scaleMilli)
+        ? subtitlePt * scaleMilli / 1000
+        : 0.0;
+    final word = phaseWordPt(scaleMilli: scaleMilli);
+    return aroundStonePt + (2 * name + word) * paintedLine + sentence;
+  }
+
+  /// Width of each of the three equal tabs in the dock along the bottom. The
+  /// dock is as wide as the cards above it.
+  static double dockTabWidthPt({
+    required int widthPt,
+    required int scaleMilli,
+  }) =>
+      (widthPt -
+          2 * marginPt(widthPt: widthPt, scaleMilli: scaleMilli) -
+          2 * dockPadPt -
+          2 * dockGapPt) /
+      3;
+
+  /// Space below the dock. It floats as far from the bottom edge as from the
+  /// sides, and never over the home indicator.
+  static double dockBottomPt({
+    required double insetPt,
+    required double marginPt,
+  }) => math.max(insetPt, marginPt);
+
+  /// Whether the small print of a page fits in the [roomPt] beside the keys at
+  /// the top. If not, it goes below the first sentence.
+  static bool stampIsOnTop({required double roomPt, required int scaleMilli}) {
+    final needsPt = scaleMilli <= threeStampLinesUpToMilli
+        ? stampNeedsPt
+        : stampNeedsInTwoLinesPt;
+    return scaleMilli <= singleColumnAboveMilli &&
+        roomPt * 1000 >= needsPt * scaleMilli;
+  }
 
   /// How many cards share a row that is [widthPt] wide, when each needs
   /// [cellPt] at the standard text size.

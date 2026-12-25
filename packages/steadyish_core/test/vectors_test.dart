@@ -297,9 +297,30 @@ void main() {
         'painted_title_centi_pt':
             (LayoutRules.paintedTitlePt(widthPt: width, heightPt: height) * 100)
                 .round(),
-        'dock_key_centi_pt': (LayoutRules.dockKeyWidthPt(widthPt: width) * 100)
-            .round(),
+        for (final scale in [1000, 3100])
+          'dock_tab_at_${scale}_centi_pt':
+              (LayoutRules.dockTabWidthPt(widthPt: width, scaleMilli: scale) *
+                      100)
+                  .round(),
       }, c);
+    }
+    for (final c in _cases(json['stamp'])) {
+      expect(
+        LayoutRules.stampIsOnTop(
+          roomPt: (c['room_pt']! as num).toDouble(),
+          scaleMilli: c['scale_milli']! as int,
+        ),
+        c['on_top'],
+      );
+    }
+    for (final c in _cases(json['dock_bottom'])) {
+      expect(
+        LayoutRules.dockBottomPt(
+          insetPt: (c['inset_pt']! as num).toDouble(),
+          marginPt: (c['margin_pt']! as num).toDouble(),
+        ),
+        c['bottom_pt'],
+      );
     }
     for (final c in _cases(json['glyphs'])) {
       final glyph = Glyph.values.byName(c['name']! as String);
@@ -330,9 +351,17 @@ void main() {
         ),
         c['beside'],
       );
+      expect(
+        LayoutRules.subtitleIsAbove(
+          heightPt: height,
+          scaleMilli: c['scale_milli']! as int,
+        ),
+        c['subtitle_above'],
+      );
       final size = LayoutRules.stonePt(
         roomPt: room,
         heightPt: height,
+        scaleMilli: c['scale_milli']! as int,
         isBeside: c['beside']! as bool,
       );
       expect((size * 100).round(), c['stone_centi_pt']);

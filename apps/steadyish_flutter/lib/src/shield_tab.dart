@@ -49,12 +49,7 @@ final class _ShieldTabState extends State<ShieldTab> {
         final room = Ground.of(context).room;
         final isWide = room >= 700 && !Look.of(context).stacks;
         return [
-          PageOpening(
-            title: AppCopy.tabShield,
-            lead: UiText.shieldLead.text,
-            stamp: UiText.staysHere.text,
-            open: model.show,
-          ),
+          PageOpening(title: AppCopy.tabShield, lead: UiText.shieldLead.text),
           const SizedBox(height: Space.loose),
           if (isWide)
             ..._all(context, room)

@@ -372,11 +372,11 @@
     },
     {
       "palette": "daylight",
-      "foreground": "house.sign.lit",
+      "foreground": "house.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFE3AE",
+      "foreground_color": "#FFC35A",
       "background_color": "#2A1A22",
-      "ratio_centi": 1327,
+      "ratio_centi": 1040,
       "minimum": 3.0
     },
     {
@@ -750,11 +750,11 @@
     },
     {
       "palette": "daylight",
-      "foreground": "lifelines.sign.lit",
+      "foreground": "lifelines.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFDD94",
+      "foreground_color": "#FFB52E",
       "background_color": "#2A1A22",
-      "ratio_centi": 1262,
+      "ratio_centi": 937,
       "minimum": 3.0
     },
     {
@@ -1128,11 +1128,11 @@
     },
     {
       "palette": "daylight",
-      "foreground": "resets.sign.lit",
+      "foreground": "resets.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFD0A6",
+      "foreground_color": "#FFA469",
       "background_color": "#2A1A22",
-      "ratio_centi": 1167,
+      "ratio_centi": 848,
       "minimum": 3.0
     },
     {
@@ -1506,11 +1506,11 @@
     },
     {
       "palette": "daylight",
-      "foreground": "shield.sign.lit",
+      "foreground": "shield.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFBFA2",
+      "foreground_color": "#FF8059",
       "background_color": "#2A1A22",
-      "ratio_centi": 1041,
+      "ratio_centi": 668,
       "minimum": 3.0
     },
     {
@@ -1551,15 +1551,6 @@
     },
     {
       "palette": "daylight",
-      "foreground": "dockKey.text",
-      "background": "dockKey.fill",
-      "foreground_color": "#F9E6D0",
-      "background_color": "#46303A",
-      "ratio_centi": 989,
-      "minimum": 7.0
-    },
-    {
-      "palette": "daylight",
       "foreground": "help.text",
       "background": "help.fill",
       "foreground_color": "#24110C",
@@ -1569,12 +1560,12 @@
     },
     {
       "palette": "daylight",
-      "foreground": "help.lit",
+      "foreground": "help.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFF9EE",
+      "foreground_color": "#FFE9C9",
       "background_color": "#2A1A22",
-      "ratio_centi": 1578,
-      "minimum": 3.0
+      "ratio_centi": 1398,
+      "minimum": 7.0
     },
     {
       "palette": "daylight",
@@ -2073,11 +2064,11 @@
     },
     {
       "palette": "evening",
-      "foreground": "house.sign.lit",
+      "foreground": "house.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFE3AE",
+      "foreground_color": "#FFC35A",
       "background_color": "#120B10",
-      "ratio_centi": 1558,
+      "ratio_centi": 1221,
       "minimum": 3.0
     },
     {
@@ -2451,11 +2442,11 @@
     },
     {
       "palette": "evening",
-      "foreground": "lifelines.sign.lit",
+      "foreground": "lifelines.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFDD94",
+      "foreground_color": "#FFB52E",
       "background_color": "#120B10",
-      "ratio_centi": 1482,
+      "ratio_centi": 1100,
       "minimum": 3.0
     },
     {
@@ -2829,11 +2820,11 @@
     },
     {
       "palette": "evening",
-      "foreground": "resets.sign.lit",
+      "foreground": "resets.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFD0A6",
+      "foreground_color": "#FFA469",
       "background_color": "#120B10",
-      "ratio_centi": 1371,
+      "ratio_centi": 995,
       "minimum": 3.0
     },
     {
@@ -3207,11 +3198,11 @@
     },
     {
       "palette": "evening",
-      "foreground": "shield.sign.lit",
+      "foreground": "shield.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFBFA2",
+      "foreground_color": "#FF8059",
       "background_color": "#120B10",
-      "ratio_centi": 1223,
+      "ratio_centi": 784,
       "minimum": 3.0
     },
     {
@@ -3252,15 +3243,6 @@
     },
     {
       "palette": "evening",
-      "foreground": "dockKey.text",
-      "background": "dockKey.fill",
-      "foreground_color": "#F6E4D2",
-      "background_color": "#2F212A",
-      "ratio_centi": 1235,
-      "minimum": 7.0
-    },
-    {
-      "palette": "evening",
       "foreground": "help.text",
       "background": "help.fill",
       "foreground_color": "#24110C",
@@ -3270,12 +3252,12 @@
     },
     {
       "palette": "evening",
-      "foreground": "help.lit",
+      "foreground": "help.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFF3DF",
+      "foreground_color": "#F6DCB6",
       "background_color": "#120B10",
-      "ratio_centi": 1770,
-      "minimum": 3.0
+      "ratio_centi": 1464,
+      "minimum": 7.0
     },
     {
       "palette": "evening",
@@ -3774,11 +3756,11 @@
     },
     {
       "palette": "daylight_high_contrast",
-      "foreground": "house.sign.lit",
+      "foreground": "house.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFEBC4",
+      "foreground_color": "#FFCB6B",
       "background_color": "#180C12",
-      "ratio_centi": 1629,
+      "ratio_centi": 1273,
       "minimum": 3.0
     },
     {
@@ -4152,11 +4134,11 @@
     },
     {
       "palette": "daylight_high_contrast",
-      "foreground": "lifelines.sign.lit",
+      "foreground": "lifelines.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFE9B8",
+      "foreground_color": "#FFC654",
       "background_color": "#180C12",
-      "ratio_centi": 1599,
+      "ratio_centi": 1223,
       "minimum": 3.0
     },
     {
@@ -4530,11 +4512,11 @@
     },
     {
       "palette": "daylight_high_contrast",
-      "foreground": "resets.sign.lit",
+      "foreground": "resets.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFE2C8",
+      "foreground_color": "#FFB887",
       "background_color": "#180C12",
-      "ratio_centi": 1542,
+      "ratio_centi": 1132,
       "minimum": 3.0
     },
     {
@@ -4908,11 +4890,11 @@
     },
     {
       "palette": "daylight_high_contrast",
-      "foreground": "shield.sign.lit",
+      "foreground": "shield.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFD8C6",
+      "foreground_color": "#FF9A78",
       "background_color": "#180C12",
-      "ratio_centi": 1444,
+      "ratio_centi": 922,
       "minimum": 3.0
     },
     {
@@ -4953,15 +4935,6 @@
     },
     {
       "palette": "daylight_high_contrast",
-      "foreground": "dockKey.text",
-      "background": "dockKey.fill",
-      "foreground_color": "#FFF3E3",
-      "background_color": "#33212A",
-      "ratio_centi": 1378,
-      "minimum": 7.0
-    },
-    {
-      "palette": "daylight_high_contrast",
       "foreground": "help.text",
       "background": "help.fill",
       "foreground_color": "#12070D",
@@ -4971,12 +4944,12 @@
     },
     {
       "palette": "daylight_high_contrast",
-      "foreground": "help.lit",
+      "foreground": "help.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFFCF5",
+      "foreground_color": "#FFF1DB",
       "background_color": "#180C12",
-      "ratio_centi": 1862,
-      "minimum": 3.0
+      "ratio_centi": 1714,
+      "minimum": 7.0
     },
     {
       "palette": "daylight_high_contrast",
@@ -5475,11 +5448,11 @@
     },
     {
       "palette": "evening_high_contrast",
-      "foreground": "house.sign.lit",
+      "foreground": "house.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFEDC8",
+      "foreground_color": "#FFD075",
       "background_color": "#070406",
-      "ratio_centi": 1768,
+      "ratio_centi": 1412,
       "minimum": 3.0
     },
     {
@@ -5853,11 +5826,11 @@
     },
     {
       "palette": "evening_high_contrast",
-      "foreground": "lifelines.sign.lit",
+      "foreground": "lifelines.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFEBBD",
+      "foreground_color": "#FFC654",
       "background_color": "#070406",
-      "ratio_centi": 1736,
+      "ratio_centi": 1307,
       "minimum": 3.0
     },
     {
@@ -6231,11 +6204,11 @@
     },
     {
       "palette": "evening_high_contrast",
-      "foreground": "resets.sign.lit",
+      "foreground": "resets.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFE4CE",
+      "foreground_color": "#FFBC8C",
       "background_color": "#070406",
-      "ratio_centi": 1675,
+      "ratio_centi": 1246,
       "minimum": 3.0
     },
     {
@@ -6609,11 +6582,11 @@
     },
     {
       "palette": "evening_high_contrast",
-      "foreground": "shield.sign.lit",
+      "foreground": "shield.sign.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFDCCD",
+      "foreground_color": "#FF9F80",
       "background_color": "#070406",
-      "ratio_centi": 1590,
+      "ratio_centi": 1022,
       "minimum": 3.0
     },
     {
@@ -6654,15 +6627,6 @@
     },
     {
       "palette": "evening_high_contrast",
-      "foreground": "dockKey.text",
-      "background": "dockKey.fill",
-      "foreground_color": "#FFF6EA",
-      "background_color": "#1E1419",
-      "ratio_centi": 1678,
-      "minimum": 7.0
-    },
-    {
-      "palette": "evening_high_contrast",
       "foreground": "help.text",
       "background": "help.fill",
       "foreground_color": "#12070D",
@@ -6672,12 +6636,12 @@
     },
     {
       "palette": "evening_high_contrast",
-      "foreground": "help.lit",
+      "foreground": "help.fill",
       "background": "dock.fill",
-      "foreground_color": "#FFFAF0",
+      "foreground_color": "#FFEBCF",
       "background_color": "#070406",
-      "ratio_centi": 1961,
-      "minimum": 3.0
+      "ratio_centi": 1752,
+      "minimum": 7.0
     },
     {
       "palette": "evening_high_contrast",
@@ -7284,31 +7248,11 @@
       "too_blue": false
     },
     {
-      "color": "#46303A",
-      "too_blue": false
-    },
-    {
-      "color": "#7D5E6B",
-      "too_blue": false
-    },
-    {
-      "color": "#110A0E",
-      "too_blue": false
-    },
-    {
       "color": "#FFE9C9",
       "too_blue": false
     },
     {
       "color": "#24110C",
-      "too_blue": false
-    },
-    {
-      "color": "#FFF9EE",
-      "too_blue": false
-    },
-    {
-      "color": "#93704A",
       "too_blue": false
     },
     {
@@ -7781,22 +7725,6 @@
     },
     {
       "color": "#BFA7A8",
-      "too_blue": false
-    },
-    {
-      "color": "#2F212A",
-      "too_blue": false
-    },
-    {
-      "color": "#5D4652",
-      "too_blue": false
-    },
-    {
-      "color": "#FFF3DF",
-      "too_blue": false
-    },
-    {
-      "color": "#7E6242",
       "too_blue": false
     },
     {
@@ -8288,19 +8216,7 @@
       "too_blue": false
     },
     {
-      "color": "#33212A",
-      "too_blue": false
-    },
-    {
       "color": "#FFF1DB",
-      "too_blue": false
-    },
-    {
-      "color": "#FFFCF5",
-      "too_blue": false
-    },
-    {
-      "color": "#C39A68",
       "too_blue": false
     },
     {
@@ -8728,10 +8644,6 @@
       "too_blue": false
     },
     {
-      "color": "#1E1419",
-      "too_blue": false
-    },
-    {
       "color": "#C2EFA6",
       "too_blue": false
     },
@@ -9044,6 +8956,36 @@
       "size_centi_pt": 4960
     },
     {
+      "base_pt": 17,
+      "stops_at_pt": 22,
+      "scale_milli": 850,
+      "size_centi_pt": 1445
+    },
+    {
+      "base_pt": 17,
+      "stops_at_pt": 22,
+      "scale_milli": 1000,
+      "size_centi_pt": 1700
+    },
+    {
+      "base_pt": 17,
+      "stops_at_pt": 22,
+      "scale_milli": 1500,
+      "size_centi_pt": 2200
+    },
+    {
+      "base_pt": 17,
+      "stops_at_pt": 22,
+      "scale_milli": 2100,
+      "size_centi_pt": 2200
+    },
+    {
+      "base_pt": 17,
+      "stops_at_pt": 22,
+      "scale_milli": 3100,
+      "size_centi_pt": 2200
+    },
+    {
       "base_pt": 14,
       "stops_at_pt": 20,
       "scale_milli": 850,
@@ -9230,84 +9172,96 @@
       "height_pt": 568,
       "rail": false,
       "painted_title_centi_pt": 7680,
-      "dock_key_centi_pt": 7200
+      "dock_tab_at_1000_centi_pt": 8667,
+      "dock_tab_at_3100_centi_pt": 8933
     },
     {
       "width_pt": 375,
       "height_pt": 667,
       "rail": false,
       "painted_title_centi_pt": 9000,
-      "dock_key_centi_pt": 9033
+      "dock_tab_at_1000_centi_pt": 10500,
+      "dock_tab_at_3100_centi_pt": 10767
     },
     {
       "width_pt": 393,
       "height_pt": 852,
       "rail": false,
       "painted_title_centi_pt": 9432,
-      "dock_key_centi_pt": 9633
+      "dock_tab_at_1000_centi_pt": 11100,
+      "dock_tab_at_3100_centi_pt": 11367
     },
     {
       "width_pt": 440,
       "height_pt": 956,
       "rail": false,
       "painted_title_centi_pt": 10560,
-      "dock_key_centi_pt": 11200
+      "dock_tab_at_1000_centi_pt": 12667,
+      "dock_tab_at_3100_centi_pt": 12933
     },
     {
       "width_pt": 479,
       "height_pt": 479,
       "rail": false,
       "painted_title_centi_pt": 9101,
-      "dock_key_centi_pt": 12500
+      "dock_tab_at_1000_centi_pt": 13967,
+      "dock_tab_at_3100_centi_pt": 14233
     },
     {
       "width_pt": 480,
       "height_pt": 479,
       "rail": true,
       "painted_title_centi_pt": 9101,
-      "dock_key_centi_pt": 12533
+      "dock_tab_at_1000_centi_pt": 14000,
+      "dock_tab_at_3100_centi_pt": 14267
     },
     {
       "width_pt": 480,
       "height_pt": 480,
       "rail": false,
       "painted_title_centi_pt": 9120,
-      "dock_key_centi_pt": 12533
+      "dock_tab_at_1000_centi_pt": 14000,
+      "dock_tab_at_3100_centi_pt": 14267
     },
     {
       "width_pt": 699,
       "height_pt": 900,
       "rail": false,
       "painted_title_centi_pt": 16776,
-      "dock_key_centi_pt": 19833
+      "dock_tab_at_1000_centi_pt": 21300,
+      "dock_tab_at_3100_centi_pt": 21567
     },
     {
       "width_pt": 700,
       "height_pt": 900,
       "rail": true,
       "painted_title_centi_pt": 16800,
-      "dock_key_centi_pt": 19867
+      "dock_tab_at_1000_centi_pt": 20533,
+      "dock_tab_at_3100_centi_pt": 20533
     },
     {
       "width_pt": 852,
       "height_pt": 393,
       "rail": true,
       "painted_title_centi_pt": 7467,
-      "dock_key_centi_pt": 24933
+      "dock_tab_at_1000_centi_pt": 25600,
+      "dock_tab_at_3100_centi_pt": 25600
     },
     {
       "width_pt": 1032,
       "height_pt": 1376,
       "rail": true,
       "painted_title_centi_pt": 20000,
-      "dock_key_centi_pt": 30933
+      "dock_tab_at_1000_centi_pt": 31600,
+      "dock_tab_at_3100_centi_pt": 31600
     },
     {
       "width_pt": 1376,
       "height_pt": 1032,
       "rail": true,
       "painted_title_centi_pt": 19608,
-      "dock_key_centi_pt": 42400
+      "dock_tab_at_1000_centi_pt": 43067,
+      "dock_tab_at_3100_centi_pt": 43067
     }
   ],
   "glyphs": [
@@ -9630,47 +9584,396 @@
       "margin_pt": 28
     }
   ],
+  "stamp": [
+    {
+      "room_pt": 96.0,
+      "scale_milli": 1000,
+      "on_top": false
+    },
+    {
+      "room_pt": 96.0,
+      "scale_milli": 1190,
+      "on_top": false
+    },
+    {
+      "room_pt": 96.0,
+      "scale_milli": 1191,
+      "on_top": false
+    },
+    {
+      "room_pt": 96.0,
+      "scale_milli": 1400,
+      "on_top": false
+    },
+    {
+      "room_pt": 96.0,
+      "scale_milli": 1500,
+      "on_top": false
+    },
+    {
+      "room_pt": 96.0,
+      "scale_milli": 1501,
+      "on_top": false
+    },
+    {
+      "room_pt": 151.0,
+      "scale_milli": 1000,
+      "on_top": true
+    },
+    {
+      "room_pt": 151.0,
+      "scale_milli": 1190,
+      "on_top": false
+    },
+    {
+      "room_pt": 151.0,
+      "scale_milli": 1191,
+      "on_top": false
+    },
+    {
+      "room_pt": 151.0,
+      "scale_milli": 1400,
+      "on_top": false
+    },
+    {
+      "room_pt": 151.0,
+      "scale_milli": 1500,
+      "on_top": false
+    },
+    {
+      "room_pt": 151.0,
+      "scale_milli": 1501,
+      "on_top": false
+    },
+    {
+      "room_pt": 169.0,
+      "scale_milli": 1000,
+      "on_top": true
+    },
+    {
+      "room_pt": 169.0,
+      "scale_milli": 1190,
+      "on_top": true
+    },
+    {
+      "room_pt": 169.0,
+      "scale_milli": 1191,
+      "on_top": false
+    },
+    {
+      "room_pt": 169.0,
+      "scale_milli": 1400,
+      "on_top": false
+    },
+    {
+      "room_pt": 169.0,
+      "scale_milli": 1500,
+      "on_top": false
+    },
+    {
+      "room_pt": 169.0,
+      "scale_milli": 1501,
+      "on_top": false
+    },
+    {
+      "room_pt": 224.0,
+      "scale_milli": 1000,
+      "on_top": true
+    },
+    {
+      "room_pt": 224.0,
+      "scale_milli": 1190,
+      "on_top": true
+    },
+    {
+      "room_pt": 224.0,
+      "scale_milli": 1191,
+      "on_top": true
+    },
+    {
+      "room_pt": 224.0,
+      "scale_milli": 1400,
+      "on_top": true
+    },
+    {
+      "room_pt": 224.0,
+      "scale_milli": 1500,
+      "on_top": false
+    },
+    {
+      "room_pt": 224.0,
+      "scale_milli": 1501,
+      "on_top": false
+    },
+    {
+      "room_pt": 900.0,
+      "scale_milli": 1000,
+      "on_top": true
+    },
+    {
+      "room_pt": 900.0,
+      "scale_milli": 1190,
+      "on_top": true
+    },
+    {
+      "room_pt": 900.0,
+      "scale_milli": 1191,
+      "on_top": true
+    },
+    {
+      "room_pt": 900.0,
+      "scale_milli": 1400,
+      "on_top": true
+    },
+    {
+      "room_pt": 900.0,
+      "scale_milli": 1500,
+      "on_top": true
+    },
+    {
+      "room_pt": 900.0,
+      "scale_milli": 1501,
+      "on_top": false
+    }
+  ],
+  "dock_bottom": [
+    {
+      "inset_pt": 0.0,
+      "margin_pt": 12.0,
+      "bottom_pt": 12.0
+    },
+    {
+      "inset_pt": 0.0,
+      "margin_pt": 16.0,
+      "bottom_pt": 16.0
+    },
+    {
+      "inset_pt": 0.0,
+      "margin_pt": 28.0,
+      "bottom_pt": 28.0
+    },
+    {
+      "inset_pt": 21.0,
+      "margin_pt": 12.0,
+      "bottom_pt": 21.0
+    },
+    {
+      "inset_pt": 21.0,
+      "margin_pt": 16.0,
+      "bottom_pt": 21.0
+    },
+    {
+      "inset_pt": 21.0,
+      "margin_pt": 28.0,
+      "bottom_pt": 28.0
+    },
+    {
+      "inset_pt": 34.0,
+      "margin_pt": 12.0,
+      "bottom_pt": 34.0
+    },
+    {
+      "inset_pt": 34.0,
+      "margin_pt": 16.0,
+      "bottom_pt": 34.0
+    },
+    {
+      "inset_pt": 34.0,
+      "margin_pt": 28.0,
+      "bottom_pt": 34.0
+    }
+  ],
   "stone_size": [
     {
-      "room_pt": 296,
-      "height_pt": 466,
+      "room_pt": 288,
+      "height_pt": 484,
       "scale_milli": 1000,
       "beside": false,
-      "stone_centi_pt": 23300
+      "subtitle_above": false,
+      "stone_centi_pt": 23428
     },
     {
-      "room_pt": 296,
-      "height_pt": 466,
+      "room_pt": 288,
+      "height_pt": 484,
+      "scale_milli": 1200,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 20994
+    },
+    {
+      "room_pt": 288,
+      "height_pt": 484,
+      "scale_milli": 1500,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 18792
+    },
+    {
+      "room_pt": 288,
+      "height_pt": 484,
       "scale_milli": 1501,
       "beside": false,
-      "stone_centi_pt": 23300
+      "subtitle_above": false,
+      "stone_centi_pt": 24200
     },
     {
-      "room_pt": 296,
+      "room_pt": 288,
       "height_pt": 300,
       "scale_milli": 1000,
       "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 18000
     },
     {
-      "room_pt": 296,
+      "room_pt": 288,
+      "height_pt": 300,
+      "scale_milli": 1200,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 18000
+    },
+    {
+      "room_pt": 288,
+      "height_pt": 300,
+      "scale_milli": 1500,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 18000
+    },
+    {
+      "room_pt": 288,
       "height_pt": 300,
       "scale_milli": 1501,
       "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 18000
+    },
+    {
+      "room_pt": 343,
+      "height_pt": 583,
+      "scale_milli": 1000,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 31800
+    },
+    {
+      "room_pt": 343,
+      "height_pt": 583,
+      "scale_milli": 1200,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 29528
+    },
+    {
+      "room_pt": 343,
+      "height_pt": 583,
+      "scale_milli": 1500,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 27698
+    },
+    {
+      "room_pt": 343,
+      "height_pt": 583,
+      "scale_milli": 1501,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 29150
     },
     {
       "room_pt": 361,
-      "height_pt": 677,
+      "height_pt": 639,
       "scale_milli": 1000,
       "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 31800
     },
     {
       "room_pt": 361,
-      "height_pt": 677,
+      "height_pt": 639,
+      "scale_milli": 1200,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 31800
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 639,
+      "scale_milli": 1500,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 31800
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 639,
       "scale_milli": 1501,
       "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 31800
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 640,
+      "scale_milli": 1000,
+      "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 31800
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 640,
+      "scale_milli": 1200,
+      "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 29021
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 640,
+      "scale_milli": 1500,
+      "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 26198
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 640,
+      "scale_milli": 1501,
+      "beside": false,
+      "subtitle_above": false,
+      "stone_centi_pt": 31800
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 695,
+      "scale_milli": 1000,
+      "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 31800
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 695,
+      "scale_milli": 1200,
+      "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 31800
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 695,
+      "scale_milli": 1500,
+      "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 31698
+    },
+    {
+      "room_pt": 361,
+      "height_pt": 695,
+      "scale_milli": 1501,
+      "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 31800
     },
     {
@@ -9678,6 +9981,23 @@
       "height_pt": 372,
       "scale_milli": 1000,
       "beside": true,
+      "subtitle_above": false,
+      "stone_centi_pt": 27508
+    },
+    {
+      "room_pt": 598,
+      "height_pt": 372,
+      "scale_milli": 1200,
+      "beside": true,
+      "subtitle_above": false,
+      "stone_centi_pt": 27508
+    },
+    {
+      "room_pt": 598,
+      "height_pt": 372,
+      "scale_milli": 1500,
+      "beside": true,
+      "subtitle_above": false,
       "stone_centi_pt": 27508
     },
     {
@@ -9685,6 +10005,7 @@
       "height_pt": 372,
       "scale_milli": 1501,
       "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 18600
     },
     {
@@ -9692,6 +10013,23 @@
       "height_pt": 980,
       "scale_milli": 1000,
       "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 46000
+    },
+    {
+      "room_pt": 608,
+      "height_pt": 980,
+      "scale_milli": 1200,
+      "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 46000
+    },
+    {
+      "room_pt": 608,
+      "height_pt": 980,
+      "scale_milli": 1500,
+      "beside": false,
+      "subtitle_above": true,
       "stone_centi_pt": 46000
     },
     {
@@ -9699,6 +10037,7 @@
       "height_pt": 980,
       "scale_milli": 1501,
       "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 46000
     },
     {
@@ -9706,6 +10045,23 @@
       "height_pt": 1322,
       "scale_milli": 1000,
       "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 46000
+    },
+    {
+      "room_pt": 759,
+      "height_pt": 1322,
+      "scale_milli": 1200,
+      "beside": false,
+      "subtitle_above": true,
+      "stone_centi_pt": 46000
+    },
+    {
+      "room_pt": 759,
+      "height_pt": 1322,
+      "scale_milli": 1500,
+      "beside": false,
+      "subtitle_above": true,
       "stone_centi_pt": 46000
     },
     {
@@ -9713,6 +10069,7 @@
       "height_pt": 1322,
       "scale_milli": 1501,
       "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 46000
     },
     {
@@ -9720,6 +10077,23 @@
       "height_pt": 1322,
       "scale_milli": 1000,
       "beside": true,
+      "subtitle_above": true,
+      "stone_centi_pt": 34960
+    },
+    {
+      "room_pt": 760,
+      "height_pt": 1322,
+      "scale_milli": 1200,
+      "beside": true,
+      "subtitle_above": true,
+      "stone_centi_pt": 34960
+    },
+    {
+      "room_pt": 760,
+      "height_pt": 1322,
+      "scale_milli": 1500,
+      "beside": true,
+      "subtitle_above": true,
       "stone_centi_pt": 34960
     },
     {
@@ -9727,6 +10101,7 @@
       "height_pt": 1322,
       "scale_milli": 1501,
       "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 46000
     },
     {
@@ -9734,6 +10109,23 @@
       "height_pt": 940,
       "scale_milli": 1000,
       "beside": true,
+      "subtitle_above": true,
+      "stone_centi_pt": 46000
+    },
+    {
+      "room_pt": 1180,
+      "height_pt": 940,
+      "scale_milli": 1200,
+      "beside": true,
+      "subtitle_above": true,
+      "stone_centi_pt": 46000
+    },
+    {
+      "room_pt": 1180,
+      "height_pt": 940,
+      "scale_milli": 1500,
+      "beside": true,
+      "subtitle_above": true,
       "stone_centi_pt": 46000
     },
     {
@@ -9741,6 +10133,7 @@
       "height_pt": 940,
       "scale_milli": 1501,
       "beside": false,
+      "subtitle_above": false,
       "stone_centi_pt": 46000
     }
   ],

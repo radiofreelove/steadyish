@@ -108,11 +108,11 @@ final class TwinPacer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Goes back to the first breath.
+  /// Starts again with the first breath, without a thumb.
   void startOver() {
-    _stage = PacerStage.ready;
     _elapsedMs = 0;
-    notifyListeners();
+    _stage = PacerStage.ready;
+    _run(isHeld: false);
   }
 
   /// Moves on by [ms].
@@ -202,6 +202,20 @@ final class TwinModel extends ChangeNotifier {
     spoken = stage;
     notifyListeners();
   }
+
+  /// The small print of the open tab: where its content comes from, or where
+  /// it stays.
+  String get stamp => switch (state.tab) {
+    AppTab.lifelines =>
+      isBundled
+          ? UiText.bundledGuide.text
+          : UiText.editionOf.fill([longDay(edition.publishedAt)]),
+    AppTab.resets => UiText.noScore.text,
+    AppTab.shield => UiText.staysHere.text,
+  };
+
+  /// The open reset, unless another tab hides it.
+  ResetItem? get stageReset => state.tab == AppTab.resets ? openReset : null;
 
   /// Whether every card of the week is read.
   bool get isCaughtUp => edition.weeklyDrop.every(

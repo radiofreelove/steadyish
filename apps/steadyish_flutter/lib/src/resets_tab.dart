@@ -27,12 +27,7 @@ final class ResetsTab extends StatelessWidget {
       name: 'resets',
       zone: Look.of(context).colors.resets,
       children: (context, _) => [
-        PageOpening(
-          title: AppCopy.tabResets,
-          lead: UiText.resetsLead.text,
-          stamp: UiText.noScore.text,
-          open: model.show,
-        ),
+        PageOpening(title: AppCopy.tabResets, lead: UiText.resetsLead.text),
         const SizedBox(height: Space.loose),
         _Moments(model),
         const SizedBox(height: Space.loose),

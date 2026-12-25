@@ -378,10 +378,17 @@ void _design(StringBuffer out, DesignTokens tokens) {
     'rail_from': LayoutRules.railFromPt,
     'rail_below_height': LayoutRules.railBelowHeightPt,
     'rail_needs': LayoutRules.railNeedsPt,
-    'rail': LayoutRules.railPt,
+    'dock': LayoutRules.dockPt,
     'dock_pad': LayoutRules.dockPadPt,
     'dock_gap': LayoutRules.dockGapPt,
-    'help_key': LayoutRules.helpKeyPt,
+    'rail': LayoutRules.railPt,
+    'rail_tab': LayoutRules.railTabPt,
+    'rail_height': LayoutRules.railHeightPt,
+    'header': LayoutRules.headerPt,
+    'cluster': LayoutRules.clusterPt,
+    'cluster_pad': LayoutRules.clusterPadPt,
+    'stamp_needs': LayoutRules.stampNeedsPt,
+    'stamp_needs_in_two_lines': LayoutRules.stampNeedsInTwoLinesPt,
     'grid_gap': LayoutRules.gridGapPt,
     'reset_cell': LayoutRules.resetCellPt,
     'card_cell': LayoutRules.cardCellPt,
@@ -398,6 +405,12 @@ void _design(StringBuffer out, DesignTokens tokens) {
     'stone_normal': LayoutRules.stoneNormalPt,
     'stone_wide': LayoutRules.stoneWidePt,
     'stone_smallest': LayoutRules.stoneSmallestPt,
+    'around_stone': LayoutRules.aroundStonePt,
+    'phase_word': LayoutRules.phaseWordNormalPt,
+    'phase_word_cap': LayoutRules.phaseWordCapPt,
+    'subtitle_above_from': LayoutRules.subtitleAboveFromPt,
+    'subtitle': LayoutRules.subtitlePt,
+    'painted_line': LayoutRules.paintedLine,
   });
   out
     ..writeln('/// Small drawings on a grid of 24.')
@@ -520,8 +533,7 @@ void _paints(StringBuffer out, DesignTokens tokens) {
   struct('PaletteColors', 'Every color of one palette.', {
     for (final zone in PaintZone.values) zone.name: 'ZonePaint',
     'dock': 'SurfacePaint',
-    'dockKey': 'KeyPaint',
-    'help': 'KeyPaint',
+    'help': 'PlatePaint',
     'status': 'StatusPaint',
     'stone': 'StonePaint',
   });
@@ -570,8 +582,7 @@ void _paints(StringBuffer out, DesignTokens tokens) {
     ];
     out
       ..writeln('        dock: ${surface(palette.dock)},')
-      ..writeln('        dockKey: ${key(palette.dockKey)},')
-      ..writeln('        help: ${key(palette.help)},')
+      ..writeln('        help: ${paint('PlatePaint', palette.help.colors)},')
       ..writeln('        status: StatusPaint(')
       ..writeln('            ${signs.join(',\n            ')}')
       ..writeln('        ),')
