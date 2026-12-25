@@ -28,7 +28,7 @@ The branch was built without a single live request to Google or Cloudflare, beca
 - A look at the 24 programs. Their texts were written from search results on their own domains, because the build machine could not open the pages.
 - A sound from a real iPhone, or a pulse
 
-Start with "Bootstrap audio", task "Test every service once". It makes one tiny request to each service and costs less than a cent. If the auditors answer with status 403, the Cloudflare token `steadyish-engine` needs the permission Workers AI Edit in addition to Read. Only the owner can add it.
+Start with "Bootstrap audio", task "Test every service once". It makes one tiny request to each service and costs less than a cent. If the auditors answer with status 403, the Cloudflare token `steadyish-shared-engine` needs the permission Workers AI Edit in addition to Read. Only the owner can add it.
 
 ## Things that look wrong and are not
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:steadyish_engine/steadyish_engine.dart';
 import 'package:test/test.dart';
@@ -100,5 +101,50 @@ void main() {
     );
     expect(await deploy(), 1);
     expect(printed(), contains('x-robots-tag'));
+  });
+
+  test('read-back retries transient connection errors', () async {
+    var calls = 0;
+    final url = Uri.parse('https://readsteadyish.com/');
+    final body = Uint8List.fromList([1, 2, 3]);
+    world.cloud.on('readsteadyish.com', (call) {
+      calls++;
+      if (calls == 1) {
+        throw const HttpProblem(
+          HttpProblemKind.connection,
+          'readsteadyish.com',
+        );
+      }
+      if (calls == 2) {
+        throw const HttpProblem(HttpProblemKind.timeout, 'readsteadyish.com');
+      }
+      return HttpReply(200, url: call.url, body: body, headers: good(url));
+    });
+    final check = LiveCheck(world.cloud, sleep: (_) async {});
+    await check.expect(
+      url,
+      body,
+      headers: HeadersFile.parse(repo.text('edge/site_headers')),
+    );
+    expect(calls, 3);
+  });
+
+  test('read-back fails after repeated connection errors', () async {
+    var calls = 0;
+    final url = Uri.parse('https://readsteadyish.com/');
+    world.cloud.on('readsteadyish.com', (_) {
+      calls++;
+      throw const HttpProblem(HttpProblemKind.connection, 'readsteadyish.com');
+    });
+    final check = LiveCheck(world.cloud, sleep: (_) async {});
+    await expectLater(
+      check.expect(
+        url,
+        Uint8List.fromList([1, 2, 3]),
+        headers: HeadersFile.parse(repo.text('edge/site_headers')),
+      ),
+      throwsA(isA<DeployProblem>()),
+    );
+    expect(calls, 12);
   });
 }

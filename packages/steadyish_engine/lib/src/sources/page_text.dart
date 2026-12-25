@@ -32,24 +32,30 @@ String articleText(String markup) {
 
 String _textOf(Node root, {Set<String> skip = const {}}) {
   final out = StringBuffer();
-  void visit(Node node) {
-    if (node is Text) {
-      out.write(node.text);
-    } else if (node is Element) {
-      final name = node.localName;
-      if (_unseen.contains(name) || skip.contains(name) || _hidden(node)) {
-        return;
+  final stack = <Object>[for (final node in root.nodes.reversed) node];
+  while (stack.isNotEmpty) {
+    final item = stack.removeLast();
+    if (item is String) {
+      out.write(item);
+    } else if (item is Text) {
+      out.write(item.text);
+    } else if (item is Element) {
+      final name = item.localName;
+      if (_unseen.contains(name) || skip.contains(name) || _hidden(item)) {
+        continue;
       }
       final block = _blocks.contains(name);
+      if (block) stack.add(' ');
+      for (var i = item.nodes.length - 1; i >= 0; i--) {
+        stack.add(item.nodes[i]);
+      }
       if (block) out.write(' ');
-      node.nodes.forEach(visit);
-      if (block) out.write(' ');
-    } else {
-      node.nodes.forEach(visit);
+    } else if (item is Node) {
+      for (var i = item.nodes.length - 1; i >= 0; i--) {
+        stack.add(item.nodes[i]);
+      }
     }
   }
-
-  root.nodes.forEach(visit);
   return out.toString();
 }
 

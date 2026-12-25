@@ -72,4 +72,67 @@ void main() {
     );
     expect(reset.audio, isNotNull);
   });
+
+  test('refuses to record a retired reset again', () async {
+    final id = repo.seed.resets.first.id;
+    expect(
+      await world.run([
+        'override', '--action', 'retire', '--id', id, //
+        '--note', 'Retired for test.',
+      ]),
+      0,
+    );
+    final before = world.cloud.to('generativelanguage.googleapis.com').length;
+    expect(
+      await world.run([
+        'override', '--action', 'rerender-audio', '--id', id, //
+        '--note', 'Should refuse.',
+      ]),
+      1,
+    );
+    expect(printed(), contains('retired'));
+    expect(
+      world.cloud.to('generativelanguage.googleapis.com'),
+      hasLength(before),
+    );
+  });
+
+  test('rescues finished clip on database outage and recovers it next run', () async {
+    var voiceCalls = 0;
+    world.cloud.on('generativelanguage.googleapis.com', (call) {
+      if (call.url.path.startsWith('/v1beta/')) {
+        voiceCalls++;
+        if (voiceCalls == 1) {
+          // Drop D1 right after Gemini returns clip 1.
+          world.cloud.databaseDown = true;
+        }
+      }
+      return null;
+    });
+    expect(
+      await world.run(['bootstrap-resets', '--allow-bootstrap-day-cap']),
+      1,
+    );
+    expect(printed(), contains('recording_stopped reason=database'));
+    final rescued = await world.edition();
+    expect(rescued, isNotNull);
+    final rescuedId = rescued!.resets.singleWhere((r) => r.audio != null).id;
+    final rescuedSha = rescued.resets
+        .singleWhere((r) => r.id == rescuedId)
+        .audio!
+        .sha256;
+
+    // D1 comes back, still missing the rescued clip row. Next run recovers it.
+    world.cloud.databaseDown = false;
+    world.now = world.now.add(const Duration(days: 1));
+    world.output.clear();
+    expect(await world.run(['bootstrap-resets']), 0);
+    final after = (await world.edition())!;
+    expect(after.resets.where((r) => r.audio != null), hasLength(4));
+    expect(
+      after.resets.singleWhere((r) => r.id == rescuedId).audio!.sha256,
+      rescuedSha,
+    );
+    expect(voiceCalls, 4, reason: 'clip 1 was not paid for twice');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

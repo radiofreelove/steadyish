@@ -29,7 +29,7 @@ A program leaves when it closes, when it starts to charge, or when it turns into
 | Triage Cancer | Work and legal | [triagecancer.org](https://triagecancer.org/paid-leave-for-caregivers) |
 | Cancer and Careers | Work and legal | [cancerandcareers.org](https://www.cancerandcareers.org/) |
 | Corporate Angel Network | Travel and flights | [corpangelnetwork.org](https://www.corpangelnetwork.org/patient-eligibility) |
-| Lazarex Cancer Foundation | Travel and flights | [lazarex.org](https://lazarex.org/) |
+| American Cancer Society Hope Lodge | Travel and flights | [cancer.org](https://www.cancer.org/support-programs-and-services/patient-lodging/hope-lodge.html) |
 | Joe's House | Travel and flights | [joeshouse.org](https://www.joeshouse.org/) |
 | First Descents (Caregivers) | Resets and retreats | [firstdescents.org](https://firstdescents.org/caregiver-eligibility-criteria/) |
 | Epic Experience | Resets and retreats | [epicexperience.org](https://epicexperience.org/epic-adventures/) |

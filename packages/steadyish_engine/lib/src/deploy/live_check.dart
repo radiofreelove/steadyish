@@ -26,7 +26,14 @@ final class LiveCheck {
       try {
         reply = await _http.send(HttpCall.get(url));
       } on HttpProblem catch (problem) {
-        throw DeployProblem('read back', '${url.host} ${problem.kind.name}');
+        final permanent =
+            problem.kind == HttpProblemKind.refused ||
+            problem.kind == HttpProblemKind.tooLarge;
+        if (permanent || attempt == _tries) {
+          throw DeployProblem('read back', '${url.host} ${problem.kind.name}');
+        }
+        await _sleep(const Duration(seconds: 5));
+        continue;
       }
       if (reply.status == status && sameBytes(reply.body, bytes)) {
         final problems = headers.problems(reply);

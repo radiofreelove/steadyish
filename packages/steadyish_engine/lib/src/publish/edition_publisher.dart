@@ -5,6 +5,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 
 import '../alerts/run_log.dart';
 import '../config/repo_files.dart';
+import '../data/d1_client.dart';
 import '../data/records.dart';
 import '../data/state_store.dart';
 import '../deploy/cf_direct.dart';
@@ -64,14 +65,53 @@ final class EditionPublisher {
 
   Uri get _feed => Uri.parse(_repo.site.editionFeedUrl);
 
+  Future<VerifiedEdition?> _liveVerifiedEdition() async {
+    final HttpReply reply;
+    try {
+      reply = await _http.send(HttpCall.get(_feed));
+    } on HttpProblem {
+      return null;
+    }
+    if (reply.status == 404 || !reply.ok) return null;
+    try {
+      return await EditionVerifier(trustedKeys: _keyring.keys)
+          .verify(reply.body, watermark: const WatermarkGuard(), now: _now());
+    } on EditionVerificationException {
+      return null;
+    }
+  }
+
   /// Downloads every recorded clip from the live site and checks it.
   ///
   /// A deployment replaces all files at once, so each clip has to come along.
   /// Any clip that cannot be had stops the run. With [skipGone] a person says
   /// that a clip which is gone or damaged should be recorded again instead.
   Future<List<Clip>> liveClips({bool skipGone = false}) async {
+    final stored = await _store.audio();
+    final records = {...stored};
+    final fromLive = <String>{};
+    if (await _liveVerifiedEdition() case final live?) {
+      for (final reset in live.edition.resets) {
+        final asset = reset.audio;
+        if (asset == null) continue;
+        final existing = stored[reset.id];
+        if (existing == null || existing.sha256 != asset.sha256) {
+          records[reset.id] = AudioRecord(
+            resetId: reset.id,
+            sha256: asset.sha256,
+            bytes: asset.bytes,
+            durationSeconds: asset.durationSeconds,
+            voiceId: asset.voiceId,
+            transcriptSha256: AudioDigest.sha256Hex(
+              utf8.encode(reset.transcript),
+            ),
+          );
+          fromLive.add(reset.id);
+        }
+      }
+    }
     final clips = <Clip>[];
-    for (final record in (await _store.audio()).values) {
+    for (final record in records.values) {
       final HttpReply reply;
       try {
         reply = await _http.send(HttpCall.get(Uri.parse(record.toAsset().url)));
@@ -80,6 +120,9 @@ final class EditionPublisher {
       }
       final intact = reply.ok && AudioDigest.matches(reply.body, record.sha256);
       if (intact) {
+        if (fromLive.contains(record.resetId)) {
+          await _store.saveAudio(record);
+        }
         clips.add((record: record, bytes: reply.body));
         continue;
       }
@@ -104,8 +147,17 @@ final class EditionPublisher {
         'EDITION_SIGNING_KEY is not the active key in config/edition_keys.json',
       );
     }
-    final last = await _store.lastPublishedAt();
-    final edition = await _assemble(clips);
+    DateTime? last;
+    Edition edition;
+    try {
+      last = await _store.lastPublishedAt();
+      edition = await _assemble(clips);
+    } on D1Unavailable {
+      if (clips.isEmpty) rethrow;
+      final rescue = await _assembleRescue(clips);
+      last = rescue.last;
+      edition = rescue.edition;
+    }
     final findings = RuleEngine.checkEdition(edition);
     if (findings.isNotEmpty) {
       throw PublishProblem(
@@ -166,6 +218,38 @@ final class EditionPublisher {
       'files': files.length,
     });
     return edition;
+  }
+
+  Future<({DateTime? last, Edition edition})> _assembleRescue(
+    List<Clip> clips,
+  ) async {
+    final live = await _liveVerifiedEdition();
+    final base =
+        live?.edition ??
+        _repo.seed.toEdition(
+          publishedAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        );
+    final now = DateTime.parse(formatWireInstant(_now().toUtc()));
+    final last = live?.edition.publishedAt;
+    final publishedAt = last != null && !now.isAfter(last)
+        ? last.add(const Duration(seconds: 1))
+        : now;
+    final recorded = {for (final clip in clips) clip.record.resetId: clip};
+    final edition = Edition(
+      editionDate: formatWireDate(publishedAt),
+      publishedAt: publishedAt,
+      weeklyDrop: base.weeklyDrop,
+      lifelines: base.lifelines,
+      resets: [
+        for (final reset in base.resets)
+          reset.withAudio(_clipFor(reset, recorded[reset.id])),
+      ],
+      shieldScripts: base.shieldScripts,
+      stillUsPrompts: base.stillUsPrompts,
+      crisisHelplines: crisisHelplines,
+      retiredIds: base.retiredIds,
+    );
+    return (last: last, edition: Edition.fromJson(edition.toJson()));
   }
 
   Future<Edition> _assemble(List<Clip> clips) async {

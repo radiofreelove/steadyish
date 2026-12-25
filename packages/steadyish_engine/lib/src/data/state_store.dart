@@ -17,9 +17,15 @@ final class StateStore {
   final D1Client _d1;
   final DateTime Function() _now;
 
-  String get _instant => formatWireInstant(_now());
-  String get _day => formatWireDate(_now());
-  String get _month => _day.substring(0, 7);
+  ({String instant, String day, String month}) _clock() {
+    final t = _now();
+    final day = formatWireDate(t);
+    return (
+      instant: formatWireInstant(t),
+      day: day,
+      month: day.substring(0, 7),
+    );
+  }
 
   // ---------------------------------------------------------------- runs
 
@@ -27,7 +33,7 @@ final class StateStore {
   Future<void> startRun(String runId, String jobType) => _d1.query(
     'INSERT INTO pipeline_runs (run_id, job_type, started_at, status, '
     "counts_json) VALUES (?, ?, ?, 'running', '{}')",
-    [runId, jobType, _instant],
+    [runId, jobType, _clock().instant],
   );
 
   /// Notes how a run ended, and adds up what it used.
@@ -44,18 +50,19 @@ final class StateStore {
     'workers_ai_neurons = (SELECT COALESCE(SUM(neurons_used), 0) '
     'FROM neuron_ledger WHERE neuron_ledger.run_id = pipeline_runs.run_id) '
     'WHERE run_id = ?',
-    [_instant, status, jsonEncode(counts), problem, runId],
+    [_clock().instant, status, jsonEncode(counts), problem, runId],
   );
 
   // ---------------------------------------------------------- spend ledger
 
   /// What was spent today and this month, in UTC.
   Future<SpendTotals> spendTotals() async {
+    final (:day, :month, instant: _) = _clock();
     final row = (await _d1.query(
       'SELECT COALESCE(SUM(CASE WHEN utc_day = ? THEN cost_micro_usd END), 0) '
       'AS today, COALESCE(SUM(cost_micro_usd), 0) AS month '
       'FROM ai_spend_ledger WHERE utc_month = ?',
-      [_day, _month],
+      [day, month],
     )).single;
     return (today: row['today']! as int, month: row['month']! as int);
   }
@@ -72,6 +79,7 @@ final class StateStore {
     required int dayCapMicroUsd,
     required int monthCapMicroUsd,
   }) async {
+    final (:instant, :day, :month) = _clock();
     final rows = await _d1.query(
       'INSERT INTO ai_spend_ledger (utc_month, utc_day, run_id, provider, '
       'stage, model_id, store_flag, input_tokens, output_tokens, '
@@ -84,17 +92,17 @@ final class StateStore {
       'WHERE utc_month = ?) + CAST(? AS INTEGER) <= CAST(? AS INTEGER) '
       'RETURNING id',
       [
-        _month,
-        _day,
+        month,
+        day,
         runId,
         stage,
         modelId,
         '$worstCaseMicroUsd',
-        _instant,
-        _day,
+        instant,
+        day,
         '$worstCaseMicroUsd',
         '$dayCapMicroUsd',
-        _month,
+        month,
         '$worstCaseMicroUsd',
         '$monthCapMicroUsd',
       ],
@@ -129,7 +137,7 @@ final class StateStore {
   Future<int> callsToday(String stage) => _count(
     'SELECT COUNT(*) AS n FROM ai_spend_ledger '
     "WHERE utc_day = ? AND stage = ? AND status != 'refused'",
-    [_day, stage],
+    [_clock().day, stage],
   );
 
   /// Calls made in one run for [stage]. Refused calls do not count.
@@ -161,13 +169,13 @@ final class StateStore {
   Future<int> neuronsToday() => _count(
     'SELECT COALESCE(SUM(neurons_used), 0) AS n FROM neuron_ledger '
     'WHERE utc_day = ?',
-    [_day],
+    [_clock().day],
   );
 
   /// Auditor calls made today for [stage].
   Future<int> auditsToday(String stage) => _count(
     'SELECT COUNT(*) AS n FROM neuron_ledger WHERE utc_day = ? AND stage = ?',
-    [_day, stage],
+    [_clock().day, stage],
   );
 
   /// Writes the worst case before an auditor call, or returns null when that
@@ -179,6 +187,7 @@ final class StateStore {
     required int worstCase,
     required int dayCap,
   }) async {
+    final (:instant, :day, month: _) = _clock();
     final rows = await _d1.query(
       'INSERT INTO neuron_ledger (utc_day, run_id, stage, model_id, '
       'input_tokens, output_tokens, neurons_used, created_at) '
@@ -187,13 +196,13 @@ final class StateStore {
       'WHERE utc_day = ?) + CAST(? AS INTEGER) <= CAST(? AS INTEGER) '
       'RETURNING id',
       [
-        _day,
+        day,
         runId,
         stage,
         modelId,
         '$worstCase',
-        _instant,
-        _day,
+        instant,
+        day,
         '$worstCase',
         '$dayCap',
       ],
@@ -304,13 +313,18 @@ final class StateStore {
   // ---------------------------------------------------------------- intake
 
   /// Links seen in the last 180 days. Older stories are stale anyway.
-  Future<Set<String>> seenUrls() async => {
-    for (final row in await _d1.query(
-      'SELECT canonical_url FROM seen_urls WHERE first_seen_at >= ?',
-      [formatWireInstant(_now().subtract(const Duration(days: 180)))],
-    ))
-      row['canonical_url']! as String,
-  };
+  Future<Set<String>> seenUrls() async {
+    final cutoff = formatWireInstant(
+      _now().subtract(const Duration(days: 180)),
+    );
+    return {
+      for (final row in await _d1.query(
+        'SELECT canonical_url FROM seen_urls WHERE first_seen_at >= ?',
+        [cutoff],
+      ))
+        row['canonical_url']! as String,
+    };
+  }
 
   /// Every study or story that ever passed the first gate.
   Future<Set<String>> studyKeys() async => {
@@ -319,38 +333,47 @@ final class StateStore {
   };
 
   /// Puts a story that passed the first gate in line for triage.
-  Future<void> queue(SourceCandidate story) => _d1.batch([
-    _seen(story, CandidateStatus.pending.name, null),
-    (
-      'INSERT OR IGNORE INTO candidates (cluster_key, source_id, url, title, '
-          'published_on, source_text, license_tier, pipeline_status, '
-          "decision_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
-      [
-        _key(story),
-        story.sourceId,
-        story.url,
-        story.title,
-        formatWireDate(story.publishedOn),
-        // Everything a later step needs travels with the text, and goes when
-        // the text goes.
-        jsonEncode({
-          'text': story.text,
-          'publisher': story.publisher,
-          'kind': story.kind.name,
-          'types': story.publicationTypes,
-          'doi': story.doi,
-        }),
-        story.licenseTier,
-        _instant,
-      ],
-    ),
-  ]);
+  Future<void> queue(SourceCandidate story) {
+    final instant = _clock().instant;
+    return _d1.batch([
+      _seen(story, CandidateStatus.pending.name, null, instant),
+      (
+        'INSERT OR IGNORE INTO candidates (cluster_key, source_id, url, title, '
+            'published_on, source_text, license_tier, pipeline_status, '
+            "decision_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
+        [
+          _key(story),
+          story.sourceId,
+          story.url,
+          story.title,
+          formatWireDate(story.publishedOn),
+          // Everything a later step needs travels with the text, and goes when
+          // the text goes.
+          jsonEncode({
+            'text': story.text,
+            'publisher': story.publisher,
+            'kind': story.kind.name,
+            'types': story.publicationTypes,
+            'doi': story.doi,
+          }),
+          story.licenseTier,
+          instant,
+        ],
+      ),
+    ]);
+  }
 
   /// Remembers a story that a rule turned away, so it is not read again.
-  Future<void> reject(SourceCandidate story, String reason) =>
-      _d1.batch([_seen(story, CandidateStatus.rejected.name, reason)]);
+  Future<void> reject(SourceCandidate story, String reason) => _d1.batch([
+    _seen(story, CandidateStatus.rejected.name, reason, _clock().instant),
+  ]);
 
-  Statement _seen(SourceCandidate story, String status, String? reason) {
+  Statement _seen(
+    SourceCandidate story,
+    String status,
+    String? reason,
+    String instant,
+  ) {
     final url = SourceRules.canonicalUrl(story.url);
     return (
       'INSERT INTO seen_urls (url_hash, source_id, canonical_url, '
@@ -361,7 +384,7 @@ final class StateStore {
         AudioDigest.sha256Hex(utf8.encode(url)),
         story.sourceId,
         url,
-        _instant,
+        instant,
         status,
         reason,
       ],
@@ -403,25 +426,34 @@ final class StateStore {
     SourceCandidate story,
     CandidateStatus status, {
     String? reason,
-  }) => _d1.batch([
-    (
-      'UPDATE candidates SET pipeline_status = ?, decision_at = ? '
-          'WHERE cluster_key = ?',
-      [status.name, _instant, _key(story)],
-    ),
-    _seen(story, status.name, reason),
-  ]);
+  }) {
+    final instant = _clock().instant;
+    return _d1.batch([
+      (
+        'UPDATE candidates SET pipeline_status = ?, decision_at = ? '
+            'WHERE cluster_key = ?',
+        [status.name, instant, _key(story)],
+      ),
+      _seen(story, status.name, reason, instant),
+    ]);
+  }
 
   /// Deletes borrowed text 14 days after the last decision about it, and
   /// returns how many texts went. Public domain text may stay.
-  Future<int> purgeSourceText() async => (await _d1.query(
-    'UPDATE candidates SET source_text = NULL, source_text_purged_at = ?, '
-    "pipeline_status = CASE pipeline_status WHEN 'pending' THEN 'rejected' "
-    'ELSE pipeline_status END '
-    "WHERE source_text IS NOT NULL AND license_tier != 'public_domain' "
-    'AND decision_at < ? RETURNING cluster_key',
-    [_instant, formatWireInstant(_now().subtract(const Duration(days: 14)))],
-  )).length;
+  Future<int> purgeSourceText() async {
+    final t = _now();
+    return (await _d1.query(
+      'UPDATE candidates SET source_text = NULL, source_text_purged_at = ?, '
+      "pipeline_status = CASE pipeline_status WHEN 'pending' THEN 'rejected' "
+      'ELSE pipeline_status END '
+      "WHERE source_text IS NOT NULL AND license_tier != 'public_domain' "
+      'AND decision_at < ? RETURNING cluster_key',
+      [
+        formatWireInstant(t),
+        formatWireInstant(t.subtract(const Duration(days: 14))),
+      ],
+    )).length;
+  }
 
   // -------------------------------------------------------- published items
 
@@ -445,7 +477,7 @@ final class StateStore {
       jsonEncode(card),
       jsonEncode(audit),
       status.name,
-      _instant,
+      _clock().instant,
     ],
   );
 
@@ -479,25 +511,32 @@ final class StateStore {
   Future<void> replaceCard(String id, Map<String, Object?> card) => _d1.query(
     'UPDATE published_items SET item_json = ?, updated_at = ? '
     'WHERE item_id = ?',
-    [jsonEncode(card), _instant, id],
+    [jsonEncode(card), _clock().instant, id],
   );
 
   /// Puts a card from a trial run live, dated today. Returns false for any
   /// other card: a card that failed an audit has no way in.
-  Future<bool> promote(String id) async => (await _d1.query(
-    "UPDATE published_items SET status = 'active', edition_date = ?, "
-    "updated_at = ? WHERE item_id = ? AND status = 'shadow' RETURNING item_id",
-    [_day, _instant, id],
-  )).isNotEmpty;
+  Future<bool> promote(String id) async {
+    final (:instant, :day, month: _) = _clock();
+    return (await _d1.query(
+      "UPDATE published_items SET status = 'active', edition_date = ?, "
+      "updated_at = ? WHERE item_id = ? AND status = 'shadow' "
+      'RETURNING item_id',
+      [day, instant, id],
+    )).isNotEmpty;
+  }
 
   /// Takes anything with an id out of every future edition.
-  Future<void> retire(String id) => _d1.query(
-    'INSERT INTO published_items (item_id, item_kind, edition_date, item_json, '
-    "audit_json, status, updated_at) VALUES (?, 'retired', ?, '{}', '{}', "
-    "'retired', ?) ON CONFLICT(item_id) DO UPDATE SET status = 'retired', "
-    'updated_at = excluded.updated_at',
-    [id, _day, _instant],
-  );
+  Future<void> retire(String id) {
+    final (:instant, :day, month: _) = _clock();
+    return _d1.query(
+      'INSERT INTO published_items (item_id, item_kind, edition_date, '
+      "item_json, audit_json, status, updated_at) VALUES (?, 'retired', ?, "
+      "'{}', '{}', 'retired', ?) ON CONFLICT(item_id) DO UPDATE SET "
+      "status = 'retired', updated_at = excluded.updated_at",
+      [id, day, instant],
+    );
+  }
 
   /// Every retired id.
   Future<List<String>> retiredIds() async => [
@@ -536,7 +575,7 @@ final class StateStore {
       '${clip.durationSeconds}',
       clip.voiceId,
       clip.transcriptSha256,
-      _instant,
+      _clock().instant,
     ],
   );
 

@@ -506,23 +506,32 @@ struct LineField: View {
     private func field(on ground: Ground) -> some View {
         let color = ground.color(.text)
         let sample = draft.isEmpty ? hint ?? "" : draft
-        return TextField(
-            label,
-            text: $draft,
-            // Without one, SwiftUI would repeat the label here in a color of its own.
-            prompt: Text(hint ?? "").foregroundStyle(ground.color(.soft)),
-            axis: .vertical
-        )
-        .lettered(look.setting(of: sample, in: .strong, room: ground.room))
-        .foregroundStyle(color)
-        .strikethrough(isStruck, color: color)
-        .tint(color)
-        // A hint is gone once something is typed. The label stays.
-        .accessibilityLabel(label)
-        .focused($isFocused)
-        .submitLabel(.done)
-        .padding(.vertical, Space.snug)
-        .frame(minHeight: ControlSize.primaryControl)
+        return ZStack(alignment: .leading) {
+            if draft.isEmpty, let hint, !hint.isEmpty {
+                Words(hint, .strong, .soft)
+                    .padding(.vertical, Space.snug)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            TextField(
+                label,
+                text: $draft,
+                // Without one, SwiftUI would repeat the label here in a color of its own.
+                prompt: Text(""),
+                axis: .vertical
+            )
+            .lettered(look.setting(of: sample, in: .strong, room: ground.room))
+            .foregroundStyle(color)
+            .strikethrough(isStruck, color: color)
+            .tint(color)
+            // A hint is gone once something is typed. The label stays.
+            .accessibilityLabel(label)
+            .focused($isFocused)
+            .submitLabel(.done)
+            .padding(.vertical, Space.snug)
+            .frame(minHeight: ControlSize.primaryControl, maxHeight: .infinity)
+        }
+        .fixedSize(horizontal: false, vertical: true)
         .overlay(alignment: .bottom) {
             (isFocused ? color : Color(rgb: ground.paint.edge)).frame(height: isFocused ? 3 : 2)
         }

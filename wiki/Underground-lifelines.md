@@ -31,7 +31,7 @@
 | Program | What it does | The catch |
 | --- | --- | --- |
 | Corporate Angel Network | Empty seats on company jets | A plane has to be going your way |
-| Lazarex Cancer Foundation | Pays back travel to clinical trials | You spend the money first |
+| American Cancer Society Hope Lodge | A free private room near the hospital, for both of you | Only 31 cities, and the clinic has to refer you |
 | Joe's House | Cheaper places to sleep near the hospital | A list, so you book yourself |
 
 ## Resets and retreats

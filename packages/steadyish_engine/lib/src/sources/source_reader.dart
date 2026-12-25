@@ -82,11 +82,14 @@ final class SourceReader {
       String field(String name) => item.getElement(name)?.innerText ?? '';
       final title = cleanText(field('title'));
       final link = field('link').trim();
+      final url = Uri.tryParse(link);
       final published = parseFeedDate(field('pubDate'));
       var text = cleanText(
         item.getElement('content:encoded')?.innerText ?? field('description'),
       );
       if (title.isEmpty ||
+          url == null ||
+          !_sameSite(url, source.url) ||
           published == null ||
           !source.matches('$title $text') ||
           seenUrls.contains(SourceRules.canonicalUrl(link))) {
@@ -108,7 +111,7 @@ final class SourceReader {
         ),
       );
     }
-    return out.where((c) => _sameSite(Uri.parse(c.url), source.url)).toList();
+    return out;
   }
 
   /// Opens the story itself, but only on the feed's own site.
@@ -243,20 +246,21 @@ final class SourceReader {
           'firstPublicationDate': final String date,
           'journalInfo': {'journal': {'title': final String journal}},
         })
-          _study(
-            source,
-            title: cleanText(title),
-            text: cleanText(text),
-            publisher: cleanText(journal),
-            publishedOn: DateTime.parse('${date}T00:00:00Z'),
-            types: switch (result) {
-              {'pubTypeList': {'pubType': final List<Object?> types}} =>
-                types.whereType<String>().toList(),
-              _ => const [],
-            },
-            doi: result['doi'] as String?,
-            pmid: pmid,
-          ),
+          if (DateTime.tryParse('${date}T00:00:00Z') case final published?)
+            _study(
+              source,
+              title: cleanText(title),
+              text: cleanText(text),
+              publisher: cleanText(journal),
+              publishedOn: published,
+              types: switch (result) {
+                {'pubTypeList': {'pubType': final List<Object?> types}} =>
+                  types.whereType<String>().toList(),
+                _ => const [],
+              },
+              doi: result['doi'] as String?,
+              pmid: pmid,
+            ),
     ];
   }
 
