@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:crypto/crypto.dart' show sha256;
 import 'package:steadyish_core/steadyish_core.dart';
 import 'package:yaml/yaml.dart';
 
@@ -854,8 +853,10 @@ List<String> _fonts(RepoTree tree) {
       inNotices(digest);
       if (!tree.has(path)) {
         problems.add('$path is missing.');
-      } else if ('${sha256.convert(tree.repo.file(path).readAsBytesSync())}' !=
-          digest) {
+      } else if (!AudioDigest.matches(
+        tree.repo.file(path).readAsBytesSync(),
+        digest,
+      )) {
         problems.add('$path does not match its digest in fonts.json.');
       }
     }
