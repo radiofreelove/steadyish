@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:steadyish_core/steadyish_core.dart';
 import 'package:steadyish_engine/steadyish_engine.dart';
 import 'package:test/test.dart';
@@ -233,6 +235,62 @@ void main() {
       await seed();
       final state = (await store.lifelineStates())['dollar-for']!;
       expect((state.status, state.failures), (LiveStatus.verifyOnSite, 0));
+    });
+
+    test('saves multiple lifeline states in one D1 batch', () async {
+      await seed();
+      cloud.calls.clear();
+      await store.saveLifelineStates([
+        (
+          'dollar-for',
+          LifelineState(
+            status: LiveStatus.open,
+            note: 'Open now.',
+            failures: 0,
+            lastCheckedAt: _noon,
+          ),
+        ),
+        (
+          'family-reach',
+          LifelineState(
+            status: LiveStatus.paused,
+            note: 'Closed for now.',
+            failures: 1,
+            lastCheckedAt: _noon,
+          ),
+        ),
+        (
+          'pan-foundation',
+          LifelineState(
+            status: LiveStatus.verifyOnSite,
+            note: 'Many funds.',
+            failures: 2,
+            lastCheckedAt: _noon,
+          ),
+        ),
+      ]);
+      expect(cloud.calls, hasLength(1));
+      final body = jsonDecode(
+        utf8.decode(cloud.calls.single.body!),
+      ) as Map<String, Object?>;
+      expect(body['batch'], hasLength(3));
+      final states = await store.lifelineStates();
+      expect(
+        (states['dollar-for']!.status, states['dollar-for']!.note),
+        (LiveStatus.open, 'Open now.'),
+      );
+      expect(
+        (states['family-reach']!.status, states['family-reach']!.failures),
+        (LiveStatus.paused, 1),
+      );
+      expect(
+        (states['pan-foundation']!.status, states['pan-foundation']!.failures),
+        (LiveStatus.verifyOnSite, 2),
+      );
+
+      cloud.calls.clear();
+      await store.saveLifelineStates(const []);
+      expect(cloud.calls, isEmpty);
     });
   });
 

@@ -38,6 +38,8 @@ final class GitHubIssues {
   /// Repository that gets the issues.
   final String repository;
 
+  final Map<IssueLabel, Set<String>> _openTitles = {};
+
   /// Opens an issue unless an open one with the same title exists.
   ///
   /// It never throws: a missing issue must not stop a run.
@@ -59,18 +61,23 @@ final class GitHubIssues {
     Uri issues([Map<String, String>? query]) =>
         Uri.https('api.github.com', '/repos/$repository/issues', query);
     try {
-      final existing = await _http.send(
-        HttpCall(
-          'GET',
-          issues({'state': 'open', 'labels': label.wire, 'per_page': '100'}),
-          headers: headers,
-        ),
-      );
-      if (!existing.ok) throw const FormatException();
-      final titles = [
-        for (final issue in existing.json! as List<Object?>)
-          (issue! as Map<String, Object?>)['title'],
-      ];
+      var titles = _openTitles[label];
+      if (titles == null) {
+        final existing = await _http.send(
+          HttpCall(
+            'GET',
+            issues({'state': 'open', 'labels': label.wire, 'per_page': '100'}),
+            headers: headers,
+          ),
+        );
+        if (!existing.ok) throw const FormatException();
+        titles = {
+          for (final issue in existing.json! as List<Object?>)
+            if ((issue! as Map<String, Object?>)['title'] case final String t)
+              t,
+        };
+        _openTitles[label] = titles;
+      }
       if (titles.contains(title)) return;
       final created = await _http.send(
         HttpCall(
@@ -87,6 +94,7 @@ final class GitHubIssues {
         ),
       );
       if (!created.ok) throw const FormatException();
+      titles.add(title);
       _log.event('issue_opened', {'label': label.wire});
     } on HttpProblem {
       _log.event('issue_failed', {'label': label.wire});

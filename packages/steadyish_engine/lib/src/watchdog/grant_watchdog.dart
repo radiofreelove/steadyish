@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:steadyish_core/steadyish_core.dart';
 
 import '../alerts/github_issues.dart';
@@ -51,6 +53,8 @@ enum WatchNote {
 /// bad day never wipes out the last good answer.
 final class GrantWatchdog {
   /// Creates a watchdog.
+  ///
+  /// [maxConcurrentHosts] bounds how many distinct hosts are checked at once.
   GrantWatchdog({
     required this._http,
     required this._store,
@@ -59,7 +63,17 @@ final class GrantWatchdog {
     required this._plans,
     required this._now,
     Future<void> Function(Duration)? sleep,
-  }) : _sleep = sleep ?? Future<void>.delayed;
+    int maxConcurrentHosts = defaultMaxConcurrentHosts,
+  }) : _sleep = sleep ?? Future<void>.delayed,
+       _maxConcurrentHosts = maxConcurrentHosts {
+    if (maxConcurrentHosts < 1) {
+      throw ArgumentError.value(
+        maxConcurrentHosts,
+        'maxConcurrentHosts',
+        'must be at least 1',
+      );
+    }
+  }
 
   final HttpSender _http;
   final StateStore _store;
@@ -68,8 +82,13 @@ final class GrantWatchdog {
   final Map<String, WatchPlan> _plans;
   final DateTime Function() _now;
   final Future<void> Function(Duration) _sleep;
+  final int _maxConcurrentHosts;
 
   final Map<String, RobotsRules> _robots = {};
+  final Set<String> _contactedHosts = {};
+
+  /// Default cap on distinct hosts checked concurrently.
+  static const defaultMaxConcurrentHosts = 6;
 
   /// How long an old answer may stand without a fresh look.
   static const staleAfter = Duration(days: 21);
@@ -77,11 +96,45 @@ final class GrantWatchdog {
   /// Name of the source that reopened programs come from.
   static const sourceId = 'lifelines_intake_probe';
 
-  /// Checks [lifelines] one by one and returns how many had each verdict.
+  /// Checks [lifelines] grouped by host and returns how many had each verdict.
   Future<Map<String, int>> sweep(List<Lifeline> lifelines) async {
+    if (lifelines.isEmpty) return {};
     final states = await _store.lifelineStates();
-    final counts = <String, int>{};
-    for (final lifeline in lifelines) {
+    final groups = <String, List<({int index, Lifeline lifeline, Uri url})>>{};
+    for (var i = 0; i < lifelines.length; i++) {
+      final lifeline = lifelines[i];
+      final url = Uri.parse(lifeline.url);
+      (groups[url.host] ??= []).add((index: i, lifeline: lifeline, url: url));
+    }
+
+    final looks = List<PageLook?>.filled(lifelines.length, null);
+    final hostGroups = groups.values.toList(growable: false);
+    var nextGroup = 0;
+    final workerCount = min(_maxConcurrentHosts, hostGroups.length);
+
+    Future<void> worker() async {
+      while (nextGroup < hostGroups.length) {
+        final group = hostGroups[nextGroup++];
+        for (final item in group) {
+          final plan = _plans[item.lifeline.id] ?? const WatchPlan();
+          looks[item.index] = await _look(item.url, plan);
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < workerCount; i++) worker()]);
+
+    final outcomes =
+        <
+          ({
+            Lifeline lifeline,
+            LifelineState before,
+            LifelineState after,
+            PageLook look,
+          })
+        >[];
+    for (var i = 0; i < lifelines.length; i++) {
+      final lifeline = lifelines[i];
       final before =
           states[lifeline.id] ??
           LifelineState(
@@ -90,20 +143,43 @@ final class GrantWatchdog {
             failures: 0,
             lastCheckedAt: lifeline.lastCheckedAt,
           );
-      final plan = _plans[lifeline.id] ?? const WatchPlan();
-      final look = await _look(Uri.parse(lifeline.url), plan);
+      final look = looks[i]!;
       final after = _next(before, look.verdict);
-      await _store.saveLifelineState(lifeline.id, after);
-      counts.update(look.verdict.name, (n) => n + 1, ifAbsent: () => 1);
+      outcomes.add((
+        lifeline: lifeline,
+        before: before,
+        after: after,
+        look: look,
+      ));
+    }
+
+    await _store.saveLifelineStates([
+      for (final outcome in outcomes) (outcome.lifeline.id, outcome.after),
+    ]);
+
+    final counts = <String, int>{};
+    for (final outcome in outcomes) {
+      counts.update(outcome.look.verdict.name, (n) => n + 1, ifAbsent: () => 1);
       _log.event('checked', {
-        'id': lifeline.id,
-        'verdict': look.verdict,
-        'status': after.status,
-        'failures': after.failures,
+        'id': outcome.lifeline.id,
+        'verdict': outcome.look.verdict,
+        'status': outcome.after.status,
+        'failures': outcome.after.failures,
       });
-      await _report(lifeline, before, after, look);
+      await _report(
+        outcome.lifeline,
+        outcome.before,
+        outcome.after,
+        outcome.look,
+      );
     }
     return counts;
+  }
+
+  Future<void> _paceHost(String host) async {
+    if (!_contactedHosts.add(host)) {
+      await _sleep(const Duration(seconds: 1));
+    }
   }
 
   Future<PageLook> _look(Uri url, WatchPlan plan) async {
@@ -115,7 +191,7 @@ final class GrantWatchdog {
     try {
       final rules = _robots[url.host] ??= await _readRobots(url);
       if (!rules.allows(url.path.isEmpty ? '/' : url.path)) return blocked;
-      await _sleep(const Duration(seconds: 1));
+      await _paceHost(url.host);
       final reply = await _http.send(HttpCall.get(url));
       return judgePage(asked: url, reply: reply, plan: plan);
     } on HttpProblem catch (problem) {
@@ -130,7 +206,7 @@ final class GrantWatchdog {
   }
 
   Future<RobotsRules> _readRobots(Uri url) async {
-    await _sleep(const Duration(seconds: 1));
+    await _paceHost(url.host);
     final reply = await _http.send(
       HttpCall.get(url.replace(path: '/robots.txt', query: null)),
     );

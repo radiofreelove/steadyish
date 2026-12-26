@@ -296,11 +296,13 @@ final class StateStore {
       ),
   };
 
-  /// Saves what a live check learned.
-  Future<void> saveLifelineState(String id, LifelineState state) => _d1.query(
-    'UPDATE lifelines SET live_status = ?, status_note = ?, '
-    'consecutive_fetch_failures = CAST(? AS INTEGER), last_checked_at = ? '
-    'WHERE id = ?',
+  static const _updateLifelineSql =
+      'UPDATE lifelines SET live_status = ?, status_note = ?, '
+      'consecutive_fetch_failures = CAST(? AS INTEGER), last_checked_at = ? '
+      'WHERE id = ?';
+
+  static Statement _lifelineStateUpdate(String id, LifelineState state) => (
+    _updateLifelineSql,
     [
       state.status.wire,
       state.note,
@@ -309,6 +311,19 @@ final class StateStore {
       id,
     ],
   );
+
+  /// Saves what a live check learned.
+  Future<void> saveLifelineState(String id, LifelineState state) {
+    final (sql, params) = _lifelineStateUpdate(id, state);
+    return _d1.query(sql, params);
+  }
+
+  /// Saves what a sweep learned for every program in one batch.
+  Future<void> saveLifelineStates(
+    List<(String id, LifelineState state)> updates,
+  ) => _d1.batch([
+    for (final (id, state) in updates) _lifelineStateUpdate(id, state),
+  ]);
 
   // ---------------------------------------------------------------- intake
 
