@@ -76,4 +76,20 @@ abstract final class ToneRules {
     flag(RuleId.formEmojiBanned, TonePatterns.emoji.firstMatch(text));
     return out;
   }
+
+  /// Checks only the three typography rules (36, 37 and 39): long dashes,
+  /// curly quotes and emoji.
+  static List<Finding> checkTypography(String text, {String field = 'text'}) {
+    final out = <Finding>[];
+    void flag(RuleId rule, Match? match) {
+      if (match != null) {
+        out.add(Finding(rule, field: field, detail: '"${match[0]!.trim()}"'));
+      }
+    }
+
+    flag(RuleId.formLongDash, TonePatterns.longDash.firstMatch(text));
+    flag(RuleId.formCurlyQuote, TonePatterns.curlyQuote.firstMatch(text));
+    flag(RuleId.formEmojiBanned, TonePatterns.emoji.firstMatch(text));
+    return out;
+  }
 }
