@@ -469,12 +469,7 @@ void main() {
           rectOf(bar.renderObject! as RenderBox),
       ];
       final pattern = reset.hapticPattern;
-      final parts = [
-        pattern.inhaleMs,
-        pattern.topUpInhaleMs,
-        pattern.exhaleMs,
-        pattern.pauseMs,
-      ];
+      final parts = [for (final (_, ms) in pattern.phases) ms];
       final before = bars();
       expect(before, hasLength(4));
       final all = before.fold<double>(0, (sum, bar) => sum + bar.width);

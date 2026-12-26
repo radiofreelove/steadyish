@@ -20,13 +20,14 @@ final class PacerFrame {
     final inTurn = clock % pattern.cycleMs;
     final first = pattern.topUpInhaleMs > 0 ? firstInhaleMilli : 1000;
     var start = 0;
-    for (final (phase, ms, from, to) in [
-      (HapticPhase.inhale, pattern.inhaleMs, 0, first),
-      (HapticPhase.topUp, pattern.topUpInhaleMs, first, 1000),
-      (HapticPhase.exhale, pattern.exhaleMs, 1000, 0),
-      (HapticPhase.pause, pattern.pauseMs, 0, 0),
-    ]) {
+    for (final (phase, ms) in pattern.phases) {
       if (inTurn < start + ms) {
+        final (from, to) = switch (phase) {
+          HapticPhase.inhale => (0, first),
+          HapticPhase.topUp => (first, 1000),
+          HapticPhase.exhale => (1000, 0),
+          HapticPhase.pause => (0, 0),
+        };
         final progress = (inTurn - start) * 1000 ~/ ms;
         return PacerFrame._(
           phase: phase,
