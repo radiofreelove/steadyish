@@ -30,30 +30,52 @@ final class LifelinesLevel extends StatelessComponent {
             paint: 'lifelines',
             level: 2,
           ),
-          fieldset([
-            legend([
-              span([
-                t(
-                  '${programs.length} programs that exist, and who they turn '
-                  'away. The number is how many minutes the form takes.',
-                ),
-              ], classes: 'lead'),
-            ]),
-            for (final minute in minutes)
-              div([
-                BigTime.toApply(minute),
-                for (final program in programs)
-                  if (program.applyMinutes == minute) ...[
-                    ...choice(
-                      'program',
-                      'program-${program.id}',
-                      words: [t(program.name)],
-                      isChosen: program == first,
-                    ),
-                    div([Dossier.brief(program)], classes: 'case'),
-                  ],
-              ], classes: 'floor'),
-          ], classes: 'index'),
+          div([
+            choiceGroup(
+              label: [
+                span([
+                  t(
+                    '${programs.length} programs that exist, and who they turn '
+                    'away. The number is how many minutes the form takes.',
+                  ),
+                ], classes: 'lead'),
+              ],
+              hideLegend: false,
+              noteId: 'lifelines-note',
+              note:
+                  'Choosing a program updates the program details beside or '
+                  'below the list.',
+              classes: 'index',
+              children: [
+                for (final minute in minutes)
+                  div([
+                    BigTime.toApply(minute),
+                    for (final program in programs)
+                      if (program.applyMinutes == minute)
+                        ...choice(
+                          'program',
+                          'program-${program.id}',
+                          words: [t(program.name)],
+                          isChosen: program == first,
+                        ),
+                  ], classes: 'floor'),
+              ],
+            ),
+            section(
+              [
+                for (final minute in minutes)
+                  for (final program in programs)
+                    if (program.applyMinutes == minute)
+                      div(
+                        [Dossier.brief(program)],
+                        id: 'case-${program.id}',
+                        classes: 'case',
+                      ),
+              ],
+              classes: 'cases',
+              attributes: const {'aria-label': 'Selected lifeline program'},
+            ),
+          ], classes: 'lifelines-grid'),
           p([
             a([t('Read the field guide')], href: '/field-guide'),
             t(' for the long version of each one, sorted by kind of help.'),
@@ -65,3 +87,16 @@ final class LifelinesLevel extends StatelessComponent {
     );
   }
 }
+
+/// The part of the stylesheet that matches each program radio button to its
+/// sibling dossier panel.
+String lifelineCss(List<Lifeline> programs) => [
+  '/* Written from the programs in the edition. */',
+  '@supports selector(:has(a)) {',
+  [
+    for (final program in programs)
+      '  .lifelines-grid:has(#program-${program.id}:checked) #case-${program.id}',
+  ].join(',\n'),
+  '  { display: block; }',
+  '}\n',
+].join('\n');

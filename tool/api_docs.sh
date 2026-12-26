@@ -7,6 +7,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:-$root/build/api}"
 logs="$(mktemp -d)"
+trap 'rm -rf "${logs:?}"' EXIT
 members=(
   packages/steadyish_core
   packages/steadyish_engine

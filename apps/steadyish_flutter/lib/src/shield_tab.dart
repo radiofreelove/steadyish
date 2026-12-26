@@ -273,10 +273,10 @@ final class _BayKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final zone = Ground.of(context).zone;
     final number = this.number;
-    return CheckBox(
+    return Tap(
       label: label,
-      isOn: isDone,
-      onChange: onTap,
+      isToggled: isDone,
+      onTap: onTap,
       builder: (context, isPressed) => KeyCap(
         colors: zone.quiet,
         isPressed: isPressed,

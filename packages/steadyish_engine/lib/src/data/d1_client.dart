@@ -47,12 +47,25 @@ final class D1Client {
 
   /// Runs statements together. If one fails, none of them count.
   Future<void> batch(List<Statement> statements) async {
-    if (statements.isEmpty) return;
-    await _send({
+    await batchQuery(statements);
+  }
+
+  /// Runs statements together and returns the rows for each statement.
+  ///
+  /// If one fails, none of them count.
+  Future<List<List<Map<String, Object?>>>> batchQuery(
+    List<Statement> statements,
+  ) async {
+    if (statements.isEmpty) return const [];
+    final results = await _send({
       'batch': [
         for (final (sql, params) in statements) {'sql': sql, 'params': params},
       ],
     });
+    if (results.length != statements.length) {
+      throw const D1Unavailable('unreadable reply');
+    }
+    return results;
   }
 
   /// Applies a migration file.

@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:steadyish_core/steadyish_core.dart';
 import 'package:steadyish_engine/steadyish_engine.dart';
 import 'package:test/test.dart';
@@ -148,6 +152,90 @@ Allow: /
       expect(allowed(robots, '/help'), isFalse);
       expect(allowed('User-agent: OtherBot\nDisallow: /', '/help'), isTrue);
     });
+
+    test(
+      'handles anchor, wildcard, metacharacter, and tie-break edge cases',
+      () {
+        expect(allowed('User-agent: *\nDisallow: *\$', '/anything'), isFalse);
+        expect(allowed('User-agent: *\nDisallow: /\$', '/'), isFalse);
+        expect(allowed('User-agent: *\nDisallow: /\$', '/help'), isTrue);
+        expect(allowed('User-agent: *\nDisallow: \$', ''), isFalse);
+        expect(allowed('User-agent: *\nDisallow: \$', '/'), isTrue);
+        expect(
+          allowed(
+            r'User-agent: *'
+                '\n'
+                r'Disallow: /a.b+c?d(e)[f]$',
+            '/a.b+c?d(e)[f]',
+          ),
+          isFalse,
+        );
+        expect(
+          allowed(
+            r'User-agent: *'
+                '\n'
+                r'Disallow: /a.b+c?d(e)[f]$',
+            '/axb+c?d(e)[f]',
+          ),
+          isTrue,
+        );
+        expect(
+          allowed('User-agent: *\nDisallow: /same\nAllow: /same', '/same/page'),
+          isTrue,
+        );
+        expect(
+          allowed('User-agent: *\nAllow: /same\nDisallow: /same', '/same/page'),
+          isTrue,
+        );
+        expect(allowed('User-agent: *\nDisallow: /a*a\$', '/a'), isTrue);
+        expect(allowed('User-agent: *\nDisallow: /a*a\$', '/aa'), isFalse);
+      },
+    );
+
+    test('evaluates consecutive and alternating wildcards in linear time', () {
+      const path = '/get-help/financial-assistance/';
+      for (final n in [4, 6, 8, 20]) {
+        final robots = 'User-agent: *\nDisallow: /${'*' * n}z\$\n';
+        final sw = Stopwatch()..start();
+        final result = RobotsRules.parse(robots).allows(path);
+        sw.stop();
+        expect(result, isTrue);
+        expect(sw.elapsedMilliseconds, lessThan(50));
+      }
+
+      const consecutive = 'User-agent: *\nDisallow: /****************z\$\n';
+      final consecutiveSw = Stopwatch()..start();
+      expect(allowed(consecutive, path), isTrue);
+      expect(allowed(consecutive, '/get-help/z'), isFalse);
+      consecutiveSw.stop();
+      expect(consecutiveSw.elapsedMilliseconds, lessThan(50));
+
+      const alternating =
+          'User-agent: *\nDisallow: /*a*a*a*a*a*a*a*a*a*a*z\$\n';
+      final repeatedPath = '/${'a' * 100}';
+      final alternatingSw = Stopwatch()..start();
+      expect(allowed(alternating, repeatedPath), isTrue);
+      expect(allowed(alternating, '${repeatedPath}z'), isFalse);
+      alternatingSw.stop();
+      expect(alternatingSw.elapsedMilliseconds, lessThan(50));
+    });
+
+    test('bounds stored rule count and ignores oversized rules', () {
+      final manyRules = StringBuffer('User-agent: *\n');
+      for (var i = 0; i < RobotsRules.maxRules + 50; i++) {
+        manyRules.writeln('Disallow: /blocked-$i\$');
+      }
+      final sw = Stopwatch()..start();
+      final parsed = RobotsRules.parse(manyRules.toString());
+      expect(parsed.allows('/blocked-0'), isFalse);
+      expect(parsed.allows('/blocked-${RobotsRules.maxRules - 1}'), isFalse);
+      expect(parsed.allows('/blocked-${RobotsRules.maxRules}'), isTrue);
+      sw.stop();
+      expect(sw.elapsedMilliseconds, lessThan(100));
+
+      final oversized = '/${'a' * RobotsRules.maxRuleLength}';
+      expect(allowed('User-agent: *\nDisallow: $oversized', oversized), isTrue);
+    });
   });
 
   group('the Monday sweep', () {
@@ -266,13 +354,16 @@ Allow: /
     });
 
     test('robots.txt is respected without opening the page', () async {
-      cloud.on(
-        host,
-        (call) => call.url.path == '/robots.txt'
-            ? textReply('User-agent: *\nDisallow: /')
-            : fail('the page must not be opened'),
-      );
+      int? robotsMaxBytes;
+      cloud.on(host, (call) {
+        if (call.url.path == '/robots.txt') {
+          robotsMaxBytes = call.maxBytes;
+          return textReply('User-agent: *\nDisallow: /');
+        }
+        fail('the page must not be opened');
+      });
       expect((await sweep()).status, LiveStatus.verifyOnSite);
+      expect(robotsMaxBytes, 500 * 1024);
       expect(github.issues, isEmpty);
     });
 
@@ -327,6 +418,291 @@ Allow: /
       await sweep();
       expect(lines.join('\n'), contains('cleaning-for-a-reason'));
       expect(lines.join('\n'), isNot(contains('quotable')));
+    });
+
+    test('sweeps 24 distinct hosts concurrently up to the cap in one D1 batch', () async {
+      final lifelines = repo.seed.lifelines;
+      expect(lifelines, hasLength(24));
+      var inFlight = 0;
+      var peakConcurrent = 0;
+      final inFlightPerHost = <String, int>{};
+      var peakPerHost = 0;
+      final sleeps = <Duration>[];
+
+      for (final lifeline in lifelines) {
+        final targetHost = Uri.parse(lifeline.url).host;
+        cloud.on(targetHost, (call) async {
+          inFlight++;
+          peakConcurrent = max(peakConcurrent, inFlight);
+          final hostCount = (inFlightPerHost[targetHost] ?? 0) + 1;
+          inFlightPerHost[targetHost] = hostCount;
+          peakPerHost = max(peakPerHost, hostCount);
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          inFlight--;
+          inFlightPerHost[targetHost] = inFlightPerHost[targetHost]! - 1;
+          return call.url.path == '/robots.txt'
+              ? textReply('', status: 404)
+              : textReply(
+                  '<p>Apply now.</p><p>${'More about the program. ' * 20}</p>',
+                  url: call.url,
+                );
+        });
+      }
+
+      cloud.calls.clear();
+      final log = RunLog(lines.add);
+      final counts = await GrantWatchdog(
+        http: cloud,
+        store: store,
+        issues: GitHubIssues(
+          cloud,
+          log,
+          repository: 'radiofreelove/steadyish',
+          token: 'gh-secret',
+        ),
+        log: log,
+        plans: repo.watchPlans,
+        now: () => now,
+        sleep: (duration) async => sleeps.add(duration),
+        maxConcurrentHosts: 6,
+      ).sweep(lifelines);
+
+      expect(peakConcurrent, 6);
+      expect(
+        peakPerHost,
+        1,
+        reason: 'never send concurrent requests to the same host',
+      );
+      expect(
+        sleeps,
+        hasLength(24),
+        reason: 'one 1-second gap per host between robots.txt and page fetch',
+      );
+      expect(sleeps.every((d) => d == const Duration(seconds: 1)), isTrue);
+
+      final d1Calls = cloud.calls
+          .where((c) => c.url.path.contains('/d1/database/'))
+          .toList();
+      expect(
+        d1Calls,
+        hasLength(2),
+        reason: 'one SELECT for existing states and one batched UPDATE',
+      );
+      final batchBody =
+          jsonDecode(utf8.decode(d1Calls.last.body!)) as Map<String, Object?>;
+      expect(batchBody['batch'], hasLength(24));
+
+      final checkedIds = [
+        for (final line in lines)
+          if (line.startsWith('checked '))
+            RegExp(r'id=(\S+)').firstMatch(line)!.group(1)!,
+      ];
+      expect(checkedIds, lifelines.map((l) => l.id).toList());
+      expect(counts.values.reduce((a, b) => a + b), 24);
+    });
+
+    test('paces multiple lifelines on the same host sequentially with one robots.txt', () async {
+      Lifeline onShared(String id, String path) => Lifeline(
+        id: id,
+        name: 'Program $id',
+        category: LifelineCategory.moneyAndBills,
+        kidsOnly: false,
+        tagline: 'Help with bills.',
+        whatItActuallyIs: 'Pays bills directly.',
+        whoReallyQualifies: 'Adults in treatment.',
+        theCatch: 'Requires clinic letter.',
+        applyMinutes: 10,
+        url: 'https://shared.example.org$path',
+        liveStatus: LiveStatus.verifyOnSite,
+        statusNote: 'Open the link to see.',
+        lastCheckedAt: _monday,
+      );
+
+      final shared = [
+        onShared('shared-a', '/a'),
+        onShared('shared-b', '/b'),
+        onShared('shared-c', '/c'),
+      ];
+      await store.seedLifelines(shared, const {});
+      cloud.calls.clear();
+
+      final events = <String>[];
+      var inFlight = 0;
+      var peakInFlight = 0;
+      cloud.on('shared.example.org', (call) async {
+        inFlight++;
+        peakInFlight = max(peakInFlight, inFlight);
+        events.add('GET ${call.url.path}');
+        await Future<void>.delayed(Duration.zero);
+        inFlight--;
+        return call.url.path == '/robots.txt'
+            ? textReply('', status: 404)
+            : textReply(
+                '<p>Apply now.</p><p>${'More about the program. ' * 20}</p>',
+                url: call.url,
+              );
+      });
+
+      final log = RunLog(lines.add);
+      await GrantWatchdog(
+        http: cloud,
+        store: store,
+        issues: GitHubIssues(
+          cloud,
+          log,
+          repository: 'radiofreelove/steadyish',
+          token: 'gh-secret',
+        ),
+        log: log,
+        plans: const {},
+        now: () => now,
+        sleep: (duration) async {
+          expect(duration, const Duration(seconds: 1));
+          events.add('sleep');
+        },
+        maxConcurrentHosts: 6,
+      ).sweep(shared);
+
+      expect(peakInFlight, 1);
+      expect(events, [
+        'GET /robots.txt',
+        'sleep',
+        'GET /a',
+        'sleep',
+        'GET /b',
+        'sleep',
+        'GET /c',
+      ]);
+    });
+
+    test(
+      'a host blocked by robots.txt incurs zero page fetches and zero sleeps',
+      () async {
+        final sleeps = <Duration>[];
+        cloud.on(
+          host,
+          (call) => call.url.path == '/robots.txt'
+              ? textReply('User-agent: *\nDisallow: /')
+              : fail('the page must not be opened'),
+        );
+        cloud.calls.clear();
+        final log = RunLog(lines.add);
+        await GrantWatchdog(
+          http: cloud,
+          store: store,
+          issues: GitHubIssues(
+            cloud,
+            log,
+            repository: 'radiofreelove/steadyish',
+            token: 'gh-secret',
+          ),
+          log: log,
+          plans: repo.watchPlans,
+          now: () => now,
+          sleep: (d) async => sleeps.add(d),
+        ).sweep([cleaning]);
+
+        expect(sleeps, isEmpty);
+        expect(cloud.to(host), hasLength(1));
+        expect(cloud.to(host).single.url.path, '/robots.txt');
+      },
+    );
+
+    test(
+      'preserves original order and fetches GitHub issues once per label',
+      () async {
+        final trio = repo.seed.lifelines
+            .where((l) => !(repo.watchPlans[l.id]?.manyOffers ?? false))
+            .take(3)
+            .toList();
+        for (final lifeline in trio) {
+          page('Apply now.', on: Uri.parse(lifeline.url).host);
+        }
+        await sweep(only: trio);
+
+        // Now flip all three to closed, forcing host 0 to finish last.
+        final slowHost = Uri.parse(trio[0].url).host;
+        final fastHost1 = Uri.parse(trio[1].url).host;
+        final fastHost2 = Uri.parse(trio[2].url).host;
+        final releaseSlow = Completer<void>();
+        var fastDone = 0;
+
+        cloud.on(slowHost, (call) async {
+          if (call.url.path != '/robots.txt') {
+            await releaseSlow.future;
+          }
+          return call.url.path == '/robots.txt'
+              ? textReply('', status: 404)
+              : textReply(
+                  '<p>Applications are closed.</p>'
+                  '<p>${'More about the program. ' * 20}</p>',
+                  url: call.url,
+                );
+        });
+        for (final fastHost in [fastHost1, fastHost2]) {
+          cloud.on(fastHost, (call) {
+            if (call.url.path != '/robots.txt') {
+              fastDone++;
+              if (fastDone == 2 && !releaseSlow.isCompleted) {
+                releaseSlow.complete();
+              }
+            }
+            return call.url.path == '/robots.txt'
+                ? textReply('', status: 404)
+                : textReply(
+                    '<p>Applications are closed.</p>'
+                    '<p>${'More about the program. ' * 20}</p>',
+                    url: call.url,
+                  );
+          });
+        }
+
+        lines.clear();
+        cloud.calls.clear();
+        now = now.add(const Duration(days: 7));
+        await sweep(only: trio);
+
+        final checkedIds = [
+          for (final line in lines)
+            if (line.startsWith('checked '))
+              RegExp(r'id=(\S+)').firstMatch(line)!.group(1)!,
+        ];
+        expect(checkedIds, trio.map((l) => l.id).toList());
+        expect(github.titled('grant-status-change'), [
+          for (final lifeline in trio)
+            '${lifeline.name} went from Open to Paused',
+        ]);
+        expect(
+          cloud.to('api.github.com').where((c) => c.method == 'GET'),
+          hasLength(1),
+          reason: 'open issues for a label are fetched once per sweep',
+        );
+        expect(
+          cloud.to('api.github.com').where((c) => c.method == 'POST'),
+          hasLength(3),
+        );
+      },
+    );
+
+    test('rejects non-positive maxConcurrentHosts', () {
+      final log = RunLog(lines.add);
+      expect(
+        () => GrantWatchdog(
+          http: cloud,
+          store: store,
+          issues: GitHubIssues(
+            cloud,
+            log,
+            repository: 'radiofreelove/steadyish',
+            token: 'gh-secret',
+          ),
+          log: log,
+          plans: const {},
+          now: () => now,
+          maxConcurrentHosts: 0,
+        ),
+        throwsArgumentError,
+      );
     });
   });
 

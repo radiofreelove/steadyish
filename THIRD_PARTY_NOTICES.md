@@ -58,7 +58,6 @@ These run on a developer's computer or a build server. None of them ships in the
 | `html` | MIT | Reading web pages |
 | `jaspr` | MIT | Building the website |
 | `lints` | BSD-3-Clause | Code style |
-| `path` | BSD-3-Clause | File paths |
 | `test` | BSD-3-Clause | Tests |
 | `xml` | MIT | Reading feeds |
 | `yaml` | MIT | Reading workflow files |

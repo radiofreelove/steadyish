@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs fast offline checks before committing.
+# Bypass in an emergency with: git commit --no-verify
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+exec "$root/tool/check.sh" --fast

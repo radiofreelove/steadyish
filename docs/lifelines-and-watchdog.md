@@ -65,7 +65,7 @@ Closed beats waitlist, and waitlist beats open. The word "open" alone proves not
 
 A card that has gone 21 days without a clear answer says so in its note. The app always shows the day of the last look.
 
-The watchdog behaves like a guest. It signs its requests as `SteadyishWatch/1.0` with a link to our methodology page, obeys `robots.txt`, waits a second before each request, and never tries to get past a login or a test.
+The watchdog behaves like a guest. It signs its requests as `SteadyishWatch/1.0` with a link to our methodology page, obeys `robots.txt`, waits a second between requests to the same host, and never tries to get past a login or a test.
 
 ## Studies get checked too
 

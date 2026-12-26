@@ -85,8 +85,12 @@ final class Tap extends StatefulWidget {
     this.value,
     this.isSelected,
     this.isLink = false,
+    this.isToggled,
     super.key,
-  });
+  }) : assert(
+         !isLink || isToggled == null,
+         'A Tap cannot be both a link and a toggle.',
+       );
 
   /// What it is called.
   final String label;
@@ -106,6 +110,9 @@ final class Tap extends StatefulWidget {
   /// Whether it leaves the app.
   final bool isLink;
 
+  /// Whether it is switched on, if it can be.
+  final bool? isToggled;
+
   @override
   State<Tap> createState() => _TapState();
 }
@@ -116,26 +123,30 @@ final class _TapState extends State<Tap> {
   void _press(bool isPressed) => setState(() => _isPressed = isPressed);
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    excludeSemantics: true,
-    button: !widget.isLink,
-    link: widget.isLink,
-    enabled: widget.onTap != null,
-    label: widget.label,
-    value: widget.value,
-    selected: widget.isSelected,
-    onTap: widget.onTap,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
+  Widget build(BuildContext context) {
+    final isToggle = widget.isToggled != null;
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      button: isToggle ? null : !widget.isLink,
+      link: isToggle ? null : widget.isLink,
+      toggled: widget.isToggled,
+      enabled: widget.onTap != null,
+      label: widget.label,
+      value: widget.value,
+      selected: widget.isSelected,
       onTap: widget.onTap,
-      onTapDown: (_) => _press(true),
-      onTapUp: (_) => _press(false),
-      onTapCancel: () => _press(false),
-      child: widget.builder(context, _isPressed && widget.onTap != null),
-    ),
-  );
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: widget.onTap,
+        onTapDown: (_) => _press(true),
+        onTapUp: (_) => _press(false),
+        onTapCancel: () => _press(false),
+        child: widget.builder(context, _isPressed && widget.onTap != null),
+      ),
+    );
+  }
 }
 
 /// The body of a key. It goes down under a thumb. A key that is on stays down
@@ -518,58 +529,6 @@ final class SwitchKeys<T> extends StatelessWidget {
   }
 }
 
-/// Something that is on or off, with what a screen reader says about it.
-final class CheckBox extends StatefulWidget {
-  /// Creates a check box.
-  const CheckBox({
-    required this.label,
-    required this.isOn,
-    required this.onChange,
-    required this.builder,
-    super.key,
-  });
-
-  /// What it stands for.
-  final String label;
-
-  /// Whether it is checked.
-  final bool isOn;
-
-  /// Called on a tap, or null while it is off.
-  final VoidCallback? onChange;
-
-  /// How it looks, and how it looks under a thumb.
-  final Widget Function(BuildContext context, bool isPressed) builder;
-
-  @override
-  State<CheckBox> createState() => _CheckBoxState();
-}
-
-final class _CheckBoxState extends State<CheckBox> {
-  var _isPressed = false;
-
-  void _press(bool isPressed) => setState(() => _isPressed = isPressed);
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    excludeSemantics: true,
-    toggled: widget.isOn,
-    enabled: widget.onChange != null,
-    label: widget.label,
-    onTap: widget.onChange,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTap: widget.onChange,
-      onTapDown: (_) => _press(true),
-      onTapUp: (_) => _press(false),
-      onTapCancel: () => _press(false),
-      child: widget.builder(context, _isPressed && widget.onChange != null),
-    ),
-  );
-}
-
 /// A small key that stays down while something is on, and its label.
 final class LatchRow extends StatelessWidget {
   /// Creates a row.
@@ -594,10 +553,10 @@ final class LatchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ground = Ground.of(context);
-    return CheckBox(
+    return Tap(
       label: label,
-      isOn: isOn,
-      onChange: onChange,
+      isToggled: isOn,
+      onTap: onChange,
       builder: (context, isPressed) => Row(
         spacing: Space.snug,
         children: [
