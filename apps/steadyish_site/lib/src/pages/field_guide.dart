@@ -27,6 +27,8 @@ SitePage fieldGuidePage(SiteInputs inputs) {
           if (program.category == category) program,
       ],
   }..removeWhere((_, programs) => programs.isEmpty);
+  final kidsCount = groups[LifelineCategory.kidsAtHome]?.length ?? 0;
+  final defaultCount = edition.lifelines.length - kidsCount;
   var position = 0;
   return SitePage(
     route: '/field-guide',
@@ -46,9 +48,9 @@ SitePage fieldGuidePage(SiteInputs inputs) {
             'long applying takes. The minutes are our estimates.',
             classes: 'lead',
           ),
-          section(
+          details(
             [
-              h2([t('What the labels mean')]),
+              summary([t('What the labels mean'), const Mark(Glyph.down)]),
               dl([
                 for (final status in LiveStatus.values) ...[
                   dt([StatusPlate(status)]),
@@ -60,20 +62,13 @@ SitePage fieldGuidePage(SiteInputs inputs) {
             classes: 'statuses',
           ),
         ], classes: 'guide-top'),
-        if (edition.weeklyDrop.isNotEmpty)
-          section([
-            h2([t(UiText.weeklyDrop.text)]),
-            div([
-              for (final item in edition.weeklyDrop) DropCard(item),
-            ], classes: 'drop-cards'),
-            para(AppCopy.verificationFooter, classes: 'stamp'),
-          ], classes: 'drop'),
         fieldset([
           legend([t('Show')]),
           for (final (id, words) in [
-            ('all', UiText.allCategories.text),
-            for (final category in groups.keys)
-              (_slug(category), category.label),
+            ('all', '${UiText.allCategories.text} ($defaultCount)'),
+            for (final MapEntry(key: category, value: programs)
+                in groups.entries)
+              (_slug(category), '${category.label} (${programs.length})'),
           ])
             ...choice(
               'show',
@@ -82,6 +77,13 @@ SitePage fieldGuidePage(SiteInputs inputs) {
               isChosen: id == 'all',
             ),
         ], classes: 'choices filter'),
+        if (kidsCount > 0)
+          div([
+            input(id: 'include-kids', type: InputType.checkbox),
+            label([
+              t('${AppCopy.kidsToggleLabel} ($kidsCount)'),
+            ], htmlFor: 'include-kids'),
+          ], classes: 'kids-toggle'),
         div([
           property('numberOfItems', '${edition.lifelines.length}'),
           for (final MapEntry(key: category, value: programs) in groups.entries)
@@ -91,6 +93,14 @@ SitePage fieldGuidePage(SiteInputs inputs) {
                 Dossier(program, position: ++position),
             ], classes: 'group group-${_slug(category)}'),
         ], attributes: scope('ItemList', property: 'mainEntity')),
+        if (edition.weeklyDrop.isNotEmpty)
+          section([
+            h2([t(UiText.weeklyDrop.text)]),
+            div([
+              for (final item in edition.weeklyDrop) DropCard(item),
+            ], classes: 'drop-cards'),
+            para(AppCopy.verificationFooter, classes: 'stamp'),
+          ], classes: 'drop'),
         para(
           'Know one that belongs here, or one that has closed? Write to '
           '[${inputs.site.editorialContact}]'

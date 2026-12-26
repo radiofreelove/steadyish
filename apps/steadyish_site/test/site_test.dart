@@ -436,6 +436,12 @@ void main() {
     test('the guide explains every status with an icon and words', () {
       final guide = documents['/field-guide']!;
       final legend = guide.getElementById('statuses')!;
+      expect(legend.localName, 'details');
+      expect(legend.attributes.containsKey('open'), isFalse);
+      expect(
+        legend.querySelector('summary')!.text.trim(),
+        'What the labels mean',
+      );
       for (final status in LiveStatus.values) {
         expect(legend.text, contains(status.label));
       }
@@ -444,6 +450,47 @@ void main() {
         expect(pill.text.trim(), isNotEmpty);
       }
     });
+
+    test(
+      'the guide filter shows counts and gates kids programs by default',
+      () {
+        final guide = documents['/field-guide']!;
+        final css = text(files.keys.singleWhere((p) => p.endsWith('.css')));
+        final lifelines = inputs.edition.lifelines;
+        final kidsCount = lifelines
+            .where((p) => p.category == LifelineCategory.kidsAtHome)
+            .length;
+        final defaultCount = lifelines.length - kidsCount;
+
+        expect(
+          guide.querySelector('label[for="show-all"]')!.text,
+          '${UiText.allCategories.text} ($defaultCount)',
+        );
+        for (final category in LifelineCategory.values) {
+          final count = lifelines.where((p) => p.category == category).length;
+          final slug = category.wire.replaceAll('_', '-');
+          expect(
+            guide.querySelector('label[for="show-$slug"]')!.text,
+            '${category.label} ($count)',
+          );
+        }
+
+        final kidsCheckbox = guide.getElementById('include-kids')!;
+        expect(kidsCheckbox.attributes['type'], 'checkbox');
+        expect(kidsCheckbox.attributes.containsKey('checked'), isFalse);
+        expect(
+          guide.querySelector('label[for="include-kids"]')!.text,
+          '${AppCopy.kidsToggleLabel} ($kidsCount)',
+        );
+        expect(
+          css,
+          contains(
+            '.guide:has(#show-all:checked):has(#include-kids:not(:checked)) '
+            '.group-kids-at-home',
+          ),
+        );
+      },
+    );
 
     test('a live edition changes the statuses, and must be signed', () async {
       final signer = await Ed25519Signer.fromSeed(
@@ -498,6 +545,11 @@ void main() {
     test('news cards show up with their source and their limit', () {
       expect(documents['/field-guide']!.querySelector('.drop'), isNull);
       final drop = guideWithNews.querySelector('.drop')!;
+      final children = guideWithNews.querySelector('.guide')!.children;
+      final listIndex = children.indexWhere(
+        (e) => e.attributes['itemtype'] == 'https://schema.org/ItemList',
+      );
+      expect(children.indexOf(drop), greaterThan(listIndex));
       for (final words in [
         news.headline,
         'Six calls over twelve weeks.',

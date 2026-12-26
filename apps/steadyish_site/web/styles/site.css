@@ -1838,22 +1838,68 @@ tbody td {
 /* Field guide */
 
 .guide {
-  padding-block: 1.5rem clamp(4rem, 9vw, 8rem);
+  padding-block: 0.5rem clamp(3.5rem, 8vw, 7rem);
+}
+
+.guide > .painted-guide {
+  font-size: clamp(2.75rem, 4.8vw, 4.25rem);
+  line-height: 0.94;
 }
 
 .guide-top {
   display: grid;
-  gap: var(--gap);
-  margin-top: clamp(1.5rem, 3.4cqi, 2.75rem);
+  gap: 0.625rem var(--gap);
+  margin-top: 0.625rem;
 }
 
-.statuses {
-  display: grid;
-  gap: 1rem;
+.guide-top > .lead {
+  max-width: 44em;
+  font-size: var(--type-body-size);
+  line-height: 1.35;
+}
+
+.statuses > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.9rem;
+  border: 1.5px solid var(--field-edge);
+  border-radius: var(--radius-dock-tab);
+  background: color-mix(in srgb, var(--field-text) 8%, transparent);
+  color: var(--field-text);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-control-weight);
+  cursor: pointer;
+  list-style: none;
+}
+
+.statuses > summary::-webkit-details-marker {
+  display: none;
+}
+
+.statuses > summary:hover {
+  background: color-mix(in srgb, var(--field-text) 14%, transparent);
+}
+
+.statuses[open] > summary > .mark {
+  rotate: 180deg;
+}
+
+.statuses > dl {
+  margin-top: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-slab);
+  background: var(--slab);
+  color: var(--slab-text);
 }
 
 .statuses dd {
-  margin: 0.375rem 0 1rem;
+  margin: 0.375rem 0 0.875rem;
+}
+
+.statuses dd:last-child {
+  margin-bottom: 0;
 }
 
 @media (min-width: 620px) {
@@ -1877,7 +1923,7 @@ tbody td {
 
 .drop > h2,
 .group > h2 {
-  font-size: clamp(2rem, 1.2rem + 3cqi, 3.5rem);
+  font-size: clamp(1.5rem, 1.1rem + 1.2cqi, 1.875rem);
   font-weight: 900;
 }
 
@@ -1908,23 +1954,55 @@ tbody td {
 }
 
 .filter {
-  margin-top: 3rem;
+  --room: 0.25rem;
+  margin-top: 0.75rem;
 }
 
 .filter > legend {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.25rem;
   font-family: var(--display);
-  font-size: var(--type-card-size);
-  font-weight: var(--type-card-weight);
+  font-size: var(--type-note-size);
+  font-weight: var(--type-label-weight);
+}
+
+.filter > label {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.575rem;
+  font-size: var(--type-dock-size);
+}
+
+.kids-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--field-edge) 45%, transparent);
+}
+
+.kids-toggle > input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--key);
+  cursor: pointer;
+}
+
+.kids-toggle > label {
+  font-size: var(--type-note-size);
+  font-weight: 650;
+  cursor: pointer;
 }
 
 .group {
   display: grid;
-  gap: 1.5rem;
-  margin-top: clamp(2.5rem, 6cqi, 4.5rem);
+  gap: 0.75rem;
+  margin-top: 1rem;
 }
 
 @supports selector(:has(a)) {
+  .guide:has(#show-all:checked):has(#include-kids:not(:checked)) .group-kids-at-home,
   .guide:has(#show-money-and-bills:checked) .group:not(.group-money-and-bills),
   .guide:has(#show-house-and-meals:checked) .group:not(.group-house-and-meals),
   .guide:has(#show-work-and-legal:checked) .group:not(.group-work-and-legal),
@@ -1942,7 +2020,17 @@ tbody td {
 
 @media (min-width: 1000px) {
   .guide-top {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .statuses {
+    justify-self: end;
+  }
+
+  .statuses[open] {
+    grid-column: 1 / -1;
+    justify-self: stretch;
   }
 
   /* Number, what it is, and the catch, from left to right. */
