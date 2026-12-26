@@ -11,7 +11,7 @@ final class Stone extends StatelessComponent {
   const Stone();
 
   /// Points around each outline.
-  static const _points = 96;
+  static const _points = 64;
 
   /// One lamp, up and to the left. A step that stands out catches it on its
   /// near side, and one that lies low on its far side.
@@ -31,7 +31,7 @@ final class Stone extends StatelessComponent {
       final step = StoneShape.step(i, thumbSide: ThumbSide.right);
       final edge = [
         for (final (x, y) in step.outline(_points))
-          '${(x * 1000).toStringAsFixed(1)} ${(y * 1000).toStringAsFixed(1)}',
+          '${(x * 1000).round()} ${(y * 1000).round()}',
       ];
       out.write('<path id="stone-$i" d="M${edge.join(' ')}Z"/>');
     }
