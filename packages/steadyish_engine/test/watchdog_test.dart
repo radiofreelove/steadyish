@@ -257,6 +257,21 @@ Allow: /
       );
     });
 
+    test('a reopening story uses the UTC calendar month and day', () async {
+      page('Applications are closed.');
+      await sweep();
+      page('Good news. We are now accepting applications.');
+      now = DateTime.utc(2027, 2, 1, 0, 15).toLocal();
+      expect(now.isUtc, isFalse);
+      expect((await sweep()).status, LiveStatus.open);
+      final story = (await store.stories(CandidateStatus.pending)).single;
+      expect(
+        story.title,
+        'Cleaning for a Reason is taking requests again, February 2027',
+      );
+      expect(story.publishedOn, DateTime.utc(2027, 2, 1));
+    });
+
     test('a guarded site is quietly left to the reader', () async {
       page('', status: 403);
       final state = await sweep();

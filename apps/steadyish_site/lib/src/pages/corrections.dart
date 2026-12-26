@@ -1,4 +1,5 @@
 import 'package:jaspr/dom.dart';
+import 'package:steadyish_core/steadyish_core.dart';
 
 import '../components/marks.dart';
 import '../markup.dart';
@@ -28,7 +29,7 @@ SitePage correctionsPage(SiteInputs inputs) {
         article([
           h2([t(fix.title)]),
           div([
-            p([timeOf(DateTime.parse('${fix.on}T00:00:00Z'))], classes: 'day'),
+            p([timeOf(parseWireDate(fix.on))], classes: 'day'),
             para(fix.detail),
           ], classes: 'part-body'),
         ], classes: 'part'),

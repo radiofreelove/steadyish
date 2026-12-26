@@ -1,5 +1,6 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
+import 'package:steadyish_core/steadyish_core.dart';
 
 /// Plain text.
 Component t(String text) => Component.text(text);
@@ -83,16 +84,8 @@ Map<String, String> scope(String type, {String? property}) => {
   'itemprop': ?property,
 };
 
-const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', //
-  'August', 'September', 'October', 'November', 'December',
-];
-
 /// `January 20, 2027`.
-String longDate(DateTime day) {
-  final utc = day.toUtc();
-  return '${_months[utc.month - 1]} ${utc.day}, ${utc.year}';
-}
+String longDate(DateTime day) => formatUtcLongDate(day);
 
 /// A `time` element for [day].
 Component timeOf(DateTime day) => Component.element(
