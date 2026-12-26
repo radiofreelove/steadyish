@@ -61,6 +61,24 @@ void main() {
         'seen_urls',
       ]);
     });
+
+    test(
+      'batchQuery returns per-statement rows and handles empty batch',
+      () async {
+        final d1 = D1Client(cloud, _site.cloudflare, token: 'cf-token');
+        expect(await d1.batchQuery(const []), isEmpty);
+        expect(cloud.calls, isEmpty);
+
+        final rows = await d1.batchQuery([
+          ('SELECT CAST(? AS INTEGER) AS a', ['1']),
+          ('SELECT CAST(? AS INTEGER) AS b', ['2']),
+        ]);
+        expect(rows, hasLength(2));
+        expect(rows[0].single['a'], 1);
+        expect(rows[1].single['b'], 2);
+        expect(cloud.calls, hasLength(1));
+      },
+    );
   });
 
   group('spend ledger', () {
@@ -175,6 +193,87 @@ void main() {
       expect(report.single.calls, 2);
       expect(await store.spendByStage('2026-12'), isEmpty);
     });
+
+    test('checkAndReserveSpend snapshots clock once across midnight and '
+        'counts clipsInRun across month boundary', () async {
+      final decStore = StateStore(
+        D1Client(cloud, _site.cloudflare, token: 't'),
+        now: () => DateTime.utc(2026, 12, 31, 23, 59, 59),
+      );
+      final first = await decStore.checkAndReserveSpend(
+        runId: 'cross-month',
+        stage: 'tts_render',
+        modelId: 'gemini-3.8-flash-tts',
+        worstCaseMicroUsd: 50000,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+        dailyCallCap: 10,
+        maxClipsInRun: 3,
+      );
+      expect(first.id, isNotNull);
+      expect(
+        (first.today, first.month, first.callsToday, first.clipsInRun),
+        (0, 0, 0, 0),
+      );
+
+      final refused = await decStore.checkAndReserveSpend(
+        runId: 'cross-month',
+        stage: 'tts_render',
+        modelId: 'gemini-3.8-flash-tts',
+        worstCaseMicroUsd: 50000,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+        dailyCallCap: 10,
+        maxClipsInRun: 3,
+      );
+      await decStore.settleSpend(
+        refused.id!,
+        costMicroUsd: 0,
+        status: 'refused',
+      );
+
+      // Now in January: previous month spend must not count in January's
+      // month total, but the Dec clip in the same run must count in clipsInRun.
+      final ticks = [
+        DateTime.utc(2027, 1, 1, 0, 0, 1),
+        DateTime.utc(2027, 1, 2, 0, 0, 1),
+      ];
+      var idx = 0;
+      final janStore = StateStore(
+        D1Client(cloud, _site.cloudflare, token: 't'),
+        now: () => ticks[idx < ticks.length ? idx++ : ticks.length - 1],
+      );
+      final second = await janStore.checkAndReserveSpend(
+        runId: 'cross-month',
+        stage: 'tts_render',
+        modelId: 'gemini-3.8-flash-tts',
+        worstCaseMicroUsd: 50000,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+        dailyCallCap: 10,
+        maxClipsInRun: 3,
+      );
+      expect(second.id, isNotNull);
+      expect(
+        (second.today, second.month, second.callsToday, second.clipsInRun),
+        (0, 0, 0, 1),
+      );
+      expect(idx, 1, reason: 'clock snapshotted once');
+
+      // Refuses when maxClipsInRun is reached.
+      final blocked = await janStore.checkAndReserveSpend(
+        runId: 'cross-month',
+        stage: 'tts_render',
+        modelId: 'gemini-3.8-flash-tts',
+        worstCaseMicroUsd: 50000,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+        dailyCallCap: 10,
+        maxClipsInRun: 2,
+      );
+      expect(blocked.id, isNull);
+      expect(blocked.clipsInRun, 2);
+    });
   });
 
   group('neuron ledger', () {
@@ -196,6 +295,55 @@ void main() {
         neurons: 300,
       );
       expect(await store.neuronsToday(), 1300);
+    });
+
+    test('checkAndReserveNeurons enforces soft stop and daily call cap in one batch', () async {
+      final first = await store.checkAndReserveNeurons(
+        runId: 'run-1',
+        stage: 'audit_quotes',
+        modelId: '@cf/meta/x',
+        worstCase: 3000,
+        dayCap: 8000,
+        dailyCallCap: 2,
+      );
+      expect(first.id, isNotNull);
+      expect((first.usedToday, first.auditsToday), (0, 0));
+
+      // Different stage contributes to usedToday but not audit_quotes auditsToday.
+      final other = await store.checkAndReserveNeurons(
+        runId: 'run-1',
+        stage: 'audit_skeptic_safety',
+        modelId: '@cf/meta/y',
+        worstCase: 4000,
+        dayCap: 8000,
+        dailyCallCap: 2,
+      );
+      expect(other.id, isNotNull);
+      expect((other.usedToday, other.auditsToday), (3000, 0));
+
+      // Over neuron cap: rejected with no insert.
+      final overNeurons = await store.checkAndReserveNeurons(
+        runId: 'run-1',
+        stage: 'audit_quotes',
+        modelId: '@cf/meta/x',
+        worstCase: 1001,
+        dayCap: 8000,
+        dailyCallCap: 2,
+      );
+      expect(overNeurons.id, isNull);
+      expect((overNeurons.usedToday, overNeurons.auditsToday), (7000, 1));
+
+      // Over dailyCallCap: rejected with no insert.
+      final overCalls = await store.checkAndReserveNeurons(
+        runId: 'run-1',
+        stage: 'audit_quotes',
+        modelId: '@cf/meta/x',
+        worstCase: 100,
+        dayCap: 8000,
+        dailyCallCap: 1,
+      );
+      expect(overCalls.id, isNull);
+      expect((overCalls.usedToday, overCalls.auditsToday), (7000, 1));
     });
   });
 
