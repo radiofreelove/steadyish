@@ -17,6 +17,7 @@ abstract final class SteadyishStateMachine {
         category == LifelineCategory.kidsAtHome && !personal.includeKids
             ? state
             : state.withCategory(category),
+      SelectResetOrder(:final order) => state.copyWith(resetOrder: order),
       SetIncludeKids(:final include) =>
         state
             .withCategory(
@@ -182,15 +183,41 @@ abstract final class AppView {
     return [for (final id in state.personal.savedLifelines) ?byId[id]];
   }
 
-  /// Resets with favorites first.
+  /// Resets with favorites first, ordered or filtered by duration.
   static List<ResetItem> resets(Edition edition, AppState state) {
     final favorites = state.personal.favoriteResets.toSet();
-    return [
+    final pinned = [
       for (final r in edition.resets)
         if (favorites.contains(r.id)) r,
+    ];
+    final rest = [
       for (final r in edition.resets)
         if (!favorites.contains(r.id)) r,
     ];
+    return switch (state.resetOrder) {
+      ResetOrder.all => [...pinned, ...rest],
+      ResetOrder.shortestFirst => [...pinned, ..._sortedByDuration(rest)],
+      ResetOrder.twoMinutesOrLess => () {
+        final quick = [
+          for (final r in pinned)
+            if (r.durationSeconds <= 120) r,
+          ..._sortedByDuration([
+            for (final r in rest)
+              if (r.durationSeconds <= 120) r,
+          ]),
+        ];
+        return quick.isEmpty ? [...pinned, ..._sortedByDuration(rest)] : quick;
+      }(),
+    };
+  }
+
+  static List<ResetItem> _sortedByDuration(List<ResetItem> items) {
+    final indexed = items.indexed.toList()
+      ..sort((a, b) {
+        final byDuration = a.$2.durationSeconds.compareTo(b.$2.durationSeconds);
+        return byDuration != 0 ? byDuration : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, item) in indexed) item];
   }
 
   /// True when no Weekly Drop card is left to read.

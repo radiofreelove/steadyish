@@ -49,22 +49,35 @@ final class _Moments extends StatelessWidget {
   final TwinModel model;
 
   @override
-  Widget build(BuildContext context) => CardGrid(
-    columns: LayoutRules.columns(
-      widthPt: Ground.of(context).room.floor(),
-      scaleMilli: Look.of(context).scaleMilli,
-      cellPt: LayoutRules.resetCellPt,
-      atLeast: 2,
-      atMost: 4,
-    ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: Space.base,
     children: [
-      for (final reset in AppView.resets(model.edition, model.state))
-        _MomentKey(
-          key: ValueKey('reset.${reset.id}'),
-          reset: reset,
-          isPinned: model.state.personal.favoriteResets.contains(reset.id),
-          onTap: () => model.open(reset),
+      ChoiceBar<ResetOrder>(
+        name: UiText.resetOrder.text,
+        choices: ResetOrder.values,
+        selection: model.state.resetOrder,
+        title: (order) => order.label,
+        onSelect: (order) => model.send(SelectResetOrder(order)),
+      ),
+      CardGrid(
+        columns: LayoutRules.columns(
+          widthPt: Ground.of(context).room.floor(),
+          scaleMilli: Look.of(context).scaleMilli,
+          cellPt: LayoutRules.resetCellPt,
+          atLeast: 2,
+          atMost: 4,
         ),
+        children: [
+          for (final reset in AppView.resets(model.edition, model.state))
+            _MomentKey(
+              key: ValueKey('reset.${reset.id}'),
+              reset: reset,
+              isPinned: model.state.personal.favoriteResets.contains(reset.id),
+              onTap: () => model.open(reset),
+            ),
+        ],
+      ),
     ],
   );
 }
@@ -121,8 +134,7 @@ final class _MomentKey extends StatelessWidget {
       spacing: Space.tight,
       children: [
         Words(reset.title, style: TypeStyles.moment),
-        if (look.stacks || isRow)
-          Words(reset.subtitle, style: TypeStyles.note, ink: Ink.soft),
+        Words(reset.subtitle, style: TypeStyles.note, ink: Ink.soft),
       ],
     );
     final idea = Row(

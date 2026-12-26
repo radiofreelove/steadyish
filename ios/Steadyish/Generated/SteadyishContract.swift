@@ -119,6 +119,21 @@ enum AppTab: String, CaseIterable, Sendable {
     }
 }
 
+/// How resets are ordered or filtered in the grid.
+enum ResetOrder: String, CaseIterable, Sendable {
+    case all = "all"
+    case shortestFirst = "shortest_first"
+    case twoMinutesOrLess = "two_minutes_or_less"
+
+    var label: String {
+        switch self {
+        case .all: UIText.resetOrderAll
+        case .shortestFirst: UIText.resetOrderShortest
+        case .twoMinutesOrLess: UIText.resetOrderTwoMinutes
+        }
+    }
+}
+
 /// Which side the one-handed controls sit on.
 enum ThumbSide: String, Codable, CaseIterable, Sendable {
     case right = "right"
@@ -659,6 +674,10 @@ enum UIText {
     static let savedEmpty = "Nothing here yet. Tap Save on a program and it will wait here."
     static let noScore = "Nothing here keeps score."
     static let resetsLead = "Pick the moment you are in. Each one takes one to three minutes."
+    static let resetOrder = "Order"
+    static let resetOrderAll = "All"
+    static let resetOrderShortest = "Shortest first"
+    static let resetOrderTwoMinutes = "2 min or less"
     static let seconds = "{} seconds"
     static let minutes = "{} min"
     static let allResets = "All resets"

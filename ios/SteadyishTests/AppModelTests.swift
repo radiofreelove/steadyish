@@ -278,7 +278,7 @@ struct AppModelTests {
         )
     }
 
-    @Test("resets(in:order:) keeps favorites first, breaks ties by edition order, and filters to two minutes")
+    @Test("resets(in:) keeps favorites first, breaks ties by edition order, and filters to two minutes")
     func resetOrdering() {
         let guide = edition(resets: [
             reset(id: "first-120", durationSeconds: 120),
@@ -293,15 +293,17 @@ struct AppModelTests {
         state.apply(.toggleFavoriteReset("short-pinned"))
 
         #expect(
-            state.resets(in: guide, order: .all).map(\.id)
+            state.resets(in: guide).map(\.id)
                 == ["long-pinned", "short-pinned", "first-120", "short-90-a", "short-90-b", "quick-65"]
         )
+        state.apply(.selectResetOrder(.shortestFirst))
         #expect(
-            state.resets(in: guide, order: .shortestFirst).map(\.id)
+            state.resets(in: guide).map(\.id)
                 == ["long-pinned", "short-pinned", "quick-65", "short-90-a", "short-90-b", "first-120"]
         )
+        state.apply(.selectResetOrder(.twoMinutesOrLess))
         #expect(
-            state.resets(in: guide, order: .twoMinutesOrLess).map(\.id)
+            state.resets(in: guide).map(\.id)
                 == ["short-pinned", "quick-65", "short-90-a", "short-90-b", "first-120"]
         )
     }
@@ -316,9 +318,10 @@ struct AppModelTests {
         ])
         var state = AppState()
         state.apply(.toggleFavoriteReset("pinned-150"))
+        state.apply(.selectResetOrder(.twoMinutesOrLess))
 
         #expect(
-            state.resets(in: guide, order: .twoMinutesOrLess).map(\.id)
+            state.resets(in: guide).map(\.id)
                 == ["pinned-150", "mid-130-a", "mid-130-b", "long-180"]
         )
     }

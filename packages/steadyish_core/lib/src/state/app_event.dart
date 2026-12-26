@@ -24,6 +24,8 @@ sealed class AppEvent {
     'select_category': (r) => SelectCategory(
       _maybe(r, 'category', LifelineCategory.values, (v) => v.wire),
     ),
+    'select_reset_order': (r) =>
+        SelectResetOrder(_one(r, 'order', ResetOrder.values, (v) => v.wire)),
     'set_include_kids': (r) => SetIncludeKids(include: r.boolean('include')),
     'toggle_saved_lifeline': (r) => ToggleSavedLifeline(r.slug('id')),
     'toggle_favorite_reset': (r) => ToggleFavoriteReset(r.slug('id')),
@@ -116,6 +118,21 @@ final class SelectCategory extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'category': category?.wire};
+}
+
+/// Orders or filters the reset grid.
+final class SelectResetOrder extends AppEvent {
+  /// Creates the event.
+  const SelectResetOrder(this.order);
+
+  /// Order to show.
+  final ResetOrder order;
+
+  @override
+  String get type => 'select_reset_order';
+
+  @override
+  Map<String, Object?> get _details => {'order': order.wire};
 }
 
 /// Shows or hides programs for children.

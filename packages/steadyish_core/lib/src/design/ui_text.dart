@@ -129,6 +129,18 @@ enum UiText {
     'Pick the moment you are in. Each one takes one to three minutes.',
   ),
 
+  /// Name of the control where the reset order is a menu.
+  resetOrder('Order'),
+
+  /// Shows all resets in guide order.
+  resetOrderAll('All'),
+
+  /// Sorts resets shortest first.
+  resetOrderShortest('Shortest first'),
+
+  /// Filters resets to two minutes or less.
+  resetOrderTwoMinutes('2 min or less'),
+
   /// Length of a reset.
   seconds('{} seconds'),
 

@@ -4,6 +4,7 @@ import Foundation
 enum AppEvent: Equatable, Sendable {
     case selectTab(AppTab)
     case selectCategory(LifelineCategory?)
+    case selectResetOrder(ResetOrder)
     case setIncludeKids(Bool)
     case toggleSavedLifeline(String)
     case toggleFavoriteReset(String)
@@ -34,6 +35,8 @@ extension AppState {
             self.tab = tab
         case .selectCategory(let category):
             if category != .kidsAtHome || personal.includeKids { self.category = category }
+        case .selectResetOrder(let order):
+            resetOrder = order
         case .setIncludeKids(let include):
             personal.includeKids = include
             if !include, category == .kidsAtHome { category = nil }
@@ -102,21 +105,6 @@ extension AppState {
     }
 }
 
-/// How resets are ordered or filtered in the grid.
-enum ResetOrder: CaseIterable, Equatable, Hashable, Sendable {
-    case all
-    case shortestFirst
-    case twoMinutesOrLess
-
-    var label: String {
-        switch self {
-        case .all: "All"
-        case .shortestFirst: "Shortest first"
-        case .twoMinutesOrLess: "2 min or less"
-        }
-    }
-}
-
 // MARK: - What the state shows from an edition
 
 extension AppState {
@@ -138,19 +126,12 @@ extension AppState {
         personal.savedLifelines.compactMap { id in edition.lifelines.first { $0.id == id } }
     }
 
-    /// Resets with favorites first.
-    func resets(in edition: Edition) -> [ResetItem] {
-        let favorites = Set(personal.favoriteResets)
-        return edition.resets.filter { favorites.contains($0.id) }
-            + edition.resets.filter { !favorites.contains($0.id) }
-    }
-
     /// Resets with favorites first, ordered or filtered by duration.
-    func resets(in edition: Edition, order: ResetOrder) -> [ResetItem] {
+    func resets(in edition: Edition) -> [ResetItem] {
         let favorites = Set(personal.favoriteResets)
         let pinned = edition.resets.filter { favorites.contains($0.id) }
         let rest = edition.resets.filter { !favorites.contains($0.id) }
-        switch order {
+        switch resetOrder {
         case .all:
             return pinned + rest
         case .shortestFirst:

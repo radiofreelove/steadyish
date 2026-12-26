@@ -67,6 +67,7 @@ struct PersonalState: Equatable, Sendable {
 struct AppState: Equatable, Sendable {
     var tab = AppTab.lifelines
     var category: LifelineCategory?
+    var resetOrder = ResetOrder.all
     var personal = PersonalState()
     var comfort = ComfortSettings()
     /// Yesterday's card, kept in memory so one tap can bring it back.

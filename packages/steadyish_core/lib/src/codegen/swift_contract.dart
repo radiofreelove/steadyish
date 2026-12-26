@@ -140,6 +140,19 @@ void _wireEnums(StringBuffer out) {
   );
   _enum(
     out,
+    name: 'ResetOrder',
+    doc: 'How resets are ordered or filtered in the grid.',
+    cases: [for (final v in ResetOrder.values) (v.name, v.wire)],
+    properties: const {
+      'label: String': [
+        ('all', 'UIText.resetOrderAll'),
+        ('shortestFirst', 'UIText.resetOrderShortest'),
+        ('twoMinutesOrLess', 'UIText.resetOrderTwoMinutes'),
+      ],
+    },
+  );
+  _enum(
+    out,
     name: 'ThumbSide',
     doc: 'Which side the one-handed controls sit on.',
     codable: true,

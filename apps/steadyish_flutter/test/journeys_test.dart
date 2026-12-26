@@ -59,6 +59,28 @@ void main() {
     expect(shown(), all);
   });
 
+  testWidgets('orders resets by duration and shows full subtitles', (
+    tester,
+  ) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.tab(AppTab.resets);
+    for (final reset in guide.resets) {
+      expect(find.text(reset.subtitle), findsOneWidget);
+    }
+    await stage.press(UiText.resetOrderTwoMinutes.text);
+    expect(stage.model.state.resetOrder, ResetOrder.twoMinutesOrLess);
+    for (final reset in guide.resets) {
+      expect(
+        find.byKey(ValueKey('reset.${reset.id}')),
+        reset.durationSeconds <= 120 ? findsOneWidget : findsNothing,
+      );
+    }
+    await stage.press(UiText.resetOrderShortest.text);
+    expect(stage.model.state.resetOrder, ResetOrder.shortestFirst);
+    await stage.press(UiText.resetOrderAll.text);
+    expect(stage.model.state.resetOrder, ResetOrder.all);
+  });
+
   testWidgets('the weekly cards end', (tester) async {
     final stage = await Stage.open(tester, state: const AppState());
     final headline = guide.weeklyDrop.single.headline;

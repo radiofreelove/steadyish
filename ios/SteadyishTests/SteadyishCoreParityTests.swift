@@ -240,6 +240,7 @@ private extension AppState {
             .object([
                 "tab": .string(tab.rawValue),
                 "category": category.map { .string($0.rawValue) } ?? .null,
+                "reset_order": .string(resetOrder.rawValue),
                 "personal": try JSONValue(encoding: personal),
                 "comfort": try JSONValue(encoding: comfort),
                 "cleared_triage": try clearedTriage.map { try JSONValue(encoding: $0) } ?? .null,
@@ -258,6 +259,7 @@ private extension AppEvent {
         self = switch try json["type"].text {
         case "select_tab": .selectTab(try json["tab"].named())
         case "select_category": .selectCategory(try optional("category"))
+        case "select_reset_order": .selectResetOrder(try json["order"].named())
         case "set_include_kids": .setIncludeKids(try json["include"].flag)
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
         case "toggle_favorite_reset": .toggleFavoriteReset(try json["id"].text)
