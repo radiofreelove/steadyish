@@ -33,6 +33,40 @@ struct LocalStore: Sendable {
     }
 }
 
+/// Keeps the newest verified edition watermark so cache eviction cannot roll it back.
+///
+/// Holds only a public timestamp and SHA-256 digest, left out of backups and
+/// readable after the first unlock.
+struct WatermarkStore: Sendable {
+    var folder = URL.applicationSupportDirectory.appending(path: "Steadyish")
+
+    var file: URL { folder.appending(path: "edition_watermark_v1.json") }
+
+    func load() -> Watermark? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(Watermark.self, from: data)
+    }
+
+    func save(_ watermark: Watermark) throws {
+        if let existing = load() {
+            if existing.publishedAt > watermark.publishedAt { return }
+            if existing.publishedAt == watermark.publishedAt,
+               existing == watermark || !existing.payloadSHA256.isEmpty {
+                return
+            }
+        }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var folder = folder
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+        try JSONEncoder().encode(watermark)
+            .write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        var file = file
+        try file.setResourceValues(values)
+    }
+}
+
 /// Keeps palette, text size and thumb side. None of it is personal.
 struct ComfortStore {
     private static let key = "comfort_settings_v1"

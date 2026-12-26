@@ -26,11 +26,12 @@ struct AppModelTests {
     }
 
     /// A fresh start of the app over the same files.
-    private func launch() -> AppModel {
+    private func launch(bundled: Edition? = nil) -> AppModel {
         let clock = clock
         let time = clock.now
+        let appFolder = folder.url.appending(path: "Steadyish")
         return AppModel(
-            bundled: bundled,
+            bundled: bundled ?? self.bundled,
             fetcher: EditionFetcher(
                 loader: site,
                 verifier: EditionVerifier(
@@ -39,12 +40,22 @@ struct AppModelTests {
                 folder: folder.url,
                 now: { time }
             ),
-            store: LocalStore(folder: folder.url.appending(path: "Steadyish")),
+            store: LocalStore(folder: appFolder),
+            watermarkStore: WatermarkStore(folder: appFolder),
             comfortStore: ComfortStore(defaults: defaults),
             motor: motor,
             speaker: speaker,
             now: { clock.now }
         )
+    }
+
+    private func edition(publishedAt: Date) throws -> Edition {
+        var object = try SignedFeed.object(in: "ios/Steadyish/Resources/seed_edition.json")
+        let instant = SignedFeed.instant(publishedAt)
+        object["published_at"] = instant
+        object["edition_date"] = String(instant.prefix(10))
+        let data = try JSONSerialization.data(withJSONObject: object)
+        return try JSONDecoder().decode(Edition.self, from: data)
     }
 
     private func publish(hoursAgo: Double = 1, change: (inout [String: Any]) throws -> Void = { _ in }) async throws {
@@ -128,6 +139,56 @@ struct AppModelTests {
         #expect(model.state.retiredNotice == 1)
         await launch().resume()
         #expect(launch().state.retiredNotice == 0)
+    }
+
+    @Test("refuses an older guide even after the cache file is cleared")
+    func refusesRollbackAfterCacheEviction() async throws {
+        let edition2 = try SignedFeed(publishedAt: clock.now.addingTimeInterval(-3600), key: key)
+        await site.serve(.success(edition2.envelope))
+        let model = launch()
+        await model.resume()
+        #expect(model.origin == .downloaded)
+        #expect(model.problem == nil)
+
+        try FileManager.default.removeItem(at: folder.url.appending(path: "edition_cache_v1.json"))
+
+        let edition1 = try SignedFeed(publishedAt: clock.now.addingTimeInterval(-3600 * 24), key: key)
+        await site.serve(.success(edition1.envelope))
+
+        let relaunched = launch()
+        await relaunched.resume()
+        #expect(relaunched.problem == .refused)
+        #expect(relaunched.edition == bundled)
+        #expect(relaunched.origin == .bundled)
+        #expect(relaunched.smallPrint(of: .lifelines) == SmallPrint(words: AppCopy.verifyFailed, isNews: true))
+
+        await site.serve(.success(edition2.envelope))
+        await relaunched.resume()
+        #expect(relaunched.problem == nil)
+        #expect(relaunched.origin == .downloaded)
+        #expect(relaunched.edition == model.edition)
+    }
+
+    @Test("a newer bundled guide advances the floor past the saved watermark")
+    func upgradedBundleAdvancesWatermarkFloor() async throws {
+        try await publish(hoursAgo: 48)
+        let model = launch()
+        await model.resume()
+        #expect(model.origin == .downloaded)
+
+        let upgradedBundled = try edition(publishedAt: clock.now.addingTimeInterval(-3600 * 24))
+        try await publish(hoursAgo: 36)
+        let upgraded = launch(bundled: upgradedBundled)
+        await upgraded.resume()
+        #expect(upgraded.edition == upgradedBundled)
+        #expect(upgraded.origin == .bundled)
+        #expect(upgraded.problem == .refused)
+
+        try await publish(hoursAgo: 1)
+        await upgraded.resume()
+        #expect(upgraded.problem == nil)
+        #expect(upgraded.origin == .downloaded)
+        #expect(upgraded.edition.publishedAt == SignedFeed.instant(clock.now.addingTimeInterval(-3600)))
     }
 
     // MARK: What the reader saves

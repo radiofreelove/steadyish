@@ -43,6 +43,7 @@ final class AppModel {
     @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private let fetcher: EditionFetcher
     @ObservationIgnored private let store: LocalStore
+    @ObservationIgnored private let watermarkStore: WatermarkStore
     @ObservationIgnored private let comfortStore: ComfortStore
     @ObservationIgnored private let now: @MainActor () -> Date
 
@@ -52,6 +53,7 @@ final class AppModel {
         bundled: Edition,
         fetcher: EditionFetcher,
         store: LocalStore,
+        watermarkStore: WatermarkStore,
         comfortStore: ComfortStore,
         motor: any HapticMotor,
         speaker: any SoundSystem,
@@ -61,12 +63,19 @@ final class AppModel {
         edition = bundled
         self.fetcher = fetcher
         self.store = store
+        self.watermarkStore = watermarkStore
         self.comfortStore = comfortStore
         self.now = now
-        watermark = Watermark(
+        let bundledWatermark = Watermark(
             publishedAt: WireRules.date(fromInstant: bundled.publishedAt) ?? .distantPast,
             payloadSHA256: ""
         )
+        if let savedWatermark = watermarkStore.load(),
+           savedWatermark.publishedAt >= bundledWatermark.publishedAt {
+            watermark = savedWatermark
+        } else {
+            watermark = bundledWatermark
+        }
         let start = ContinuousClock.now
         let elapsed: @MainActor () -> Duration = { ContinuousClock.now - start }
         stone = PocketStoneEngine(
@@ -181,6 +190,7 @@ final class AppModel {
 
     private func adopt(_ guide: VerifiedEdition) async {
         watermark = guide.watermark
+        try? watermarkStore.save(guide.watermark)
         edition = guide.edition
         origin = .downloaded
         send(.applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds))

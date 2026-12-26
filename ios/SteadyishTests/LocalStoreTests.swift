@@ -7,10 +7,13 @@ import Testing
 struct LocalStoreTests {
     let folder: ScratchFolder
     let store: LocalStore
+    let watermarkStore: WatermarkStore
 
     init() throws {
         folder = try ScratchFolder()
-        store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        let appFolder = folder.url.appending(path: "Steadyish")
+        store = LocalStore(folder: appFolder)
+        watermarkStore = WatermarkStore(folder: appFolder)
     }
 
     private var sample: PersonalState {
@@ -47,6 +50,69 @@ struct LocalStoreTests {
         try store.save(sample)
         let values = try store.folder.resourceValues(forKeys: [.isExcludedFromBackupKey])
         #expect(values.isExcludedFromBackup == true)
+    }
+
+    @Test("watermark comes back the way it was saved")
+    func watermarkRoundTrip() throws {
+        #expect(watermarkStore.load() == nil)
+        let mark = Watermark(
+            publishedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            payloadSHA256: String(repeating: "a", count: 64)
+        )
+        try watermarkStore.save(mark)
+        #expect(watermarkStore.load() == mark)
+    }
+
+    @Test("watermark never moves backward or swaps digests at the same timestamp")
+    func watermarkMonotonicity() throws {
+        let older = Watermark(
+            publishedAt: Date(timeIntervalSince1970: 1_799_000_000),
+            payloadSHA256: String(repeating: "1", count: 64)
+        )
+        let current = Watermark(
+            publishedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            payloadSHA256: String(repeating: "2", count: 64)
+        )
+        let sameTimeDifferentDigest = Watermark(
+            publishedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            payloadSHA256: String(repeating: "3", count: 64)
+        )
+        let newer = Watermark(
+            publishedAt: Date(timeIntervalSince1970: 1_801_000_000),
+            payloadSHA256: String(repeating: "4", count: 64)
+        )
+
+        try watermarkStore.save(current)
+        try watermarkStore.save(older)
+        #expect(watermarkStore.load() == current)
+        try watermarkStore.save(sameTimeDifferentDigest)
+        #expect(watermarkStore.load() == current)
+        try watermarkStore.save(newer)
+        #expect(watermarkStore.load() == newer)
+    }
+
+    @Test("a damaged watermark file is ignored")
+    func watermarkDamagedFile() throws {
+        let mark = Watermark(
+            publishedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            payloadSHA256: String(repeating: "a", count: 64)
+        )
+        try watermarkStore.save(mark)
+        try Data("{ nonsense".utf8).write(to: watermarkStore.file)
+        #expect(watermarkStore.load() == nil)
+    }
+
+    @Test("watermark file is left out of backups")
+    func watermarkBackup() throws {
+        let mark = Watermark(
+            publishedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            payloadSHA256: String(repeating: "a", count: 64)
+        )
+        try watermarkStore.save(mark)
+        let folderValues = try watermarkStore.folder.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        let fileValues = try watermarkStore.file.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(folderValues.isExcludedFromBackup == true)
+        #expect(fileValues.isExcludedFromBackup == true)
     }
 
     @Test("comfort settings survive a restart")
