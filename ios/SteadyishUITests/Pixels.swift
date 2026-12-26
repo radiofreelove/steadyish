@@ -43,7 +43,7 @@ struct Pixels {
         }
         guard let ground = counts.max(by: { $0.value < $1.value })?.key else { return 0 }
         let enough = max(columns.count * rows.count / 400, 4)
-        return counts.filter { $0.value >= enough }.map { Self.contrast(ground, $0.key) }.max() ?? 0
+        return counts.filter { $0.value >= enough }.map { Contrast.ratio(ground, $0.key) }.max() ?? 0
     }
 
     // MARK: Pieces
@@ -60,19 +60,5 @@ struct Pixels {
     private func color(_ x: Int, _ y: Int) -> UInt32 {
         let i = (min(max(y, 0), height - 1) * width + min(max(x, 0), width - 1)) * 4
         return UInt32(bytes[i]) << 16 | UInt32(bytes[i + 1]) << 8 | UInt32(bytes[i + 2])
-    }
-
-    /// The WCAG 2.2 formula.
-    static func contrast(_ a: UInt32, _ b: UInt32) -> Double {
-        let (x, y) = (luminance(a), luminance(b))
-        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
-    }
-
-    private static func luminance(_ color: UInt32) -> Double {
-        func linear(_ shift: UInt32) -> Double {
-            let value = Double(color >> shift & 0xFF) / 255
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
     }
 }

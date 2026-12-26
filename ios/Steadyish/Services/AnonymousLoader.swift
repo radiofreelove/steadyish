@@ -23,10 +23,29 @@ final class AnonymousLoader: NSObject, ByteLoading, URLSessionTaskDelegate {
     }
 
     func load(_ url: URL, limit: Int) async throws -> Data {
-        let (data, response) = try await session.data(from: url, delegate: self)
+        let (bytes, response) = try await session.bytes(from: url, delegate: self)
+        var finished = false
+        defer {
+            if !finished {
+                bytes.task.cancel()
+            }
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw LoadProblem.status(status) }
-        guard data.count <= limit else { throw LoadProblem.tooLarge }
+        guard limit >= 0 else { throw LoadProblem.tooLarge }
+        let expected = response.expectedContentLength
+        guard expected <= Int64(limit) else { throw LoadProblem.tooLarge }
+        var data = Data()
+        if expected > 0 {
+            data.reserveCapacity(min(Int(expected), limit))
+        }
+        for try await byte in bytes {
+            if data.count >= limit {
+                throw LoadProblem.tooLarge
+            }
+            data.append(byte)
+        }
+        finished = true
         return data
     }
 

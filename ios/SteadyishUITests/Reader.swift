@@ -30,7 +30,7 @@ struct Reader {
         let file = FileManager.default.temporaryDirectory.appending(path: "guide.json")
         try? FileManager.default.removeItem(at: file)
         try feed?.envelope.write(to: file)
-        environment["STEADYISH_TEST_FEED"] = file.path
+        environment["STEADYISH_TEST_FEED"] = file.path(percentEncoded: false)
         environment["STEADYISH_TEST_KEY"] = (feed?.publicKey ?? Data(count: 32)).base64EncodedString()
         app.launchEnvironment = environment
         app.launch()

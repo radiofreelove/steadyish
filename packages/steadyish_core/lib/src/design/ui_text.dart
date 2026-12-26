@@ -31,6 +31,15 @@ enum UiText {
   /// Shown until the first download.
   bundledGuide('Showing the guide that came with the app.'),
 
+  /// Retries fetching the guide.
+  tryAgain('Try again'),
+
+  /// While the app checks for a newer guide.
+  checking('Checking'),
+
+  /// Opens Comfort to clear downloaded audio.
+  openComfort('Open Comfort'),
+
   /// One saved thing was retired.
   retiredOne(
     'Something you saved has closed for good, so it is off your list.',
@@ -73,11 +82,47 @@ enum UiText {
   /// Heading over the program list.
   fieldGuide('Field guide'),
 
+  /// Label for the program search field.
+  searchPrograms('Search programs'),
+
+  /// Placeholder inside the program search field.
+  searchHint('Search rent, meals, flights'),
+
+  /// Clears the program search field.
+  clearSearch('Clear search'),
+
+  /// Filters the field guide to programs currently open.
+  openOnly('Open now'),
+
+  /// Name of the apply-time filter where the choices are a menu.
+  applyTime('Time to apply'),
+
+  /// Clears the apply-time filter.
+  anyApplyTime('Any time'),
+
+  /// Filters to programs taking 10 minutes or less to apply.
+  applyTenMin('10 min or less'),
+
+  /// Filters to programs taking 20 minutes or less to apply.
+  applyTwentyMin('20 min or less'),
+
   /// Clears the category filter.
   allCategories('All'),
 
+  /// A category label with its matching program count.
+  categoryCount('{} ({})'),
+
   /// Name of the filter where the categories are a menu.
   category('Category'),
+
+  /// Heading over the status badge legend.
+  statusLegend('What the labels mean'),
+
+  /// Shown when active filters match no programs.
+  noMatchingPrograms('No programs match these filters.'),
+
+  /// Resets all active field guide filters.
+  clearFilters('Clear filters'),
 
   /// Label over what a program is.
   whatItIs('What it actually is'),
@@ -112,6 +157,12 @@ enum UiText {
   /// The program is saved.
   saved('Saved'),
 
+  /// Heading over the local status picker on a saved program.
+  lifelineStatus('Your status'),
+
+  /// Opens a prefilled mail draft to report a closed or broken program.
+  reportProgram('Report closed or broken link'),
+
   /// Title of the saved list.
   savedTitle('Saved programs'),
 
@@ -120,6 +171,9 @@ enum UiText {
 
   /// The saved list is empty.
   savedEmpty('Nothing here yet. Tap Save on a program and it will wait here.'),
+
+  /// Shown when a program is removed inside the saved list.
+  removedProgram('Removed {}.'),
 
   /// Small print above the Resets title.
   noScore('Nothing here keeps score.'),
@@ -186,6 +240,9 @@ enum UiText {
   /// While a clip downloads.
   downloading('Downloading'),
 
+  /// Cancels an active audio download.
+  cancel('Cancel'),
+
   /// Plays a clip.
   play('Play'),
 
@@ -194,6 +251,15 @@ enum UiText {
 
   /// How far a clip has played.
   playedOf('{} of {}'),
+
+  /// Accessibility label for the audio seek bar.
+  audioProgress('Audio progress'),
+
+  /// Label for built-in device speech playback.
+  deviceVoice('Device voice'),
+
+  /// Paragraph progress during device speech playback.
+  paragraphOf('Paragraph {} of {}'),
 
   /// No clip exists yet.
   noRecording('No recording yet. Your device can read this one aloud.'),
@@ -207,6 +273,14 @@ enum UiText {
   audioRejected(
     'The recording did not match its signature, so it was not played. Your device can read it aloud.',
   ),
+
+  /// Audio playback could not start on this device.
+  audioUnavailable(
+    'Audio could not start right now. Try again when the speaker is free.',
+  ),
+
+  /// Tries starting audio again.
+  retry('Retry'),
 
   /// Uses the built-in voice.
   readAloud('Read aloud on this device'),
@@ -270,6 +344,15 @@ enum UiText {
   /// Heading over the boundary texts.
   textsTitle('Texts you can copy'),
 
+  /// Heading over the blanks card.
+  blanksTitle('Blanks'),
+
+  /// Empties every blank at once.
+  clearBlanks('Clear blanks'),
+
+  /// Reminds the reader what they delegated on Today.
+  fromToday('From Today: {}'),
+
   /// Label of the recipient blank.
   theirName('Their name'),
 
@@ -279,8 +362,17 @@ enum UiText {
   /// Label of the day blank.
   whichDay('Which day'),
 
+  /// Opens the inline editor on a text card.
+  editBeforeSending('Edit before sending'),
+
+  /// Discards inline edits and restores the template.
+  resetText('Reset text'),
+
   /// Copies a text.
   copyText('Copy text'),
+
+  /// Confirms copying a text that still has blanks.
+  copyAnyway('Copy anyway'),
 
   /// The text is on the clipboard.
   copied('Copied'),
@@ -288,8 +380,14 @@ enum UiText {
   /// Opens the share sheet.
   shareText('Share'),
 
+  /// Confirms sharing a text that still has blanks.
+  shareAnyway('Share anyway'),
+
   /// A blank is still empty.
   stillBlank('Still says {}. Fill it in above, or fix it after you paste.'),
+
+  /// A blank is still empty while editing inline.
+  stillBlankEditing('Still says {}. Fill it in above or edit here.'),
 
   /// Heading over the off-topic prompts.
   stillUsTitle('Still us'),
@@ -368,6 +466,15 @@ enum UiText {
   /// Opens a mail draft.
   writeUs('Write to the editor'),
 
+  /// Shown when no mail app handles the editor address.
+  mailFailed('No mail app opened. The address is copied to this device.'),
+
+  /// Copies the editorial email address.
+  copyAddress('Copy address'),
+
+  /// Announced when the editorial email address is copied.
+  addressCopied('Address copied to this device.'),
+
   /// Opens Chairside.
   visitChairside('Visit Chairside'),
 
@@ -385,14 +492,41 @@ enum UiText {
   /// Always on the crisis card.
   emergency('If someone is in danger right now, call\u00A0911.'),
 
+  /// Calls 911.
+  call911('Call 911'),
+
+  /// Shown when the device cannot place a 911 call.
+  call911Failed('This device cannot place calls. Dial 911 from a phone.'),
+
   /// Calls 988.
   call988('Call 988'),
 
   /// Texts 988.
   text988('Text 988'),
 
+  /// Opens the 988 website.
+  open988Site('Open 988lifeline.org'),
+
+  /// Shown when the device cannot place a 988 call.
+  call988Failed(
+    'This device cannot place calls. 988 is copied, or open 988lifeline.org.',
+  ),
+
+  /// Shown when the device cannot send a 988 text.
+  text988Failed(
+    'This device cannot send texts. 988 is copied, or open 988lifeline.org.',
+  ),
+
   /// Calls the cancer helpline.
   callHelpline('Call 888-793-9355'),
+
+  /// Opens a helpline website.
+  openWebsite('Open website'),
+
+  /// Shown when the device cannot place a helpline call.
+  callHelplineFailed(
+    'This device cannot place calls. {} is copied, or open the website.',
+  ),
 
   /// Why the card is always there.
   crisisOffline('This card is built into the app, so it opens with no signal.'),

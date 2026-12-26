@@ -107,9 +107,21 @@ void _wireEnums(StringBuffer out) {
   wire('LifelineCategory', 'The seven Lifeline categories.', [
     ...LifelineCategory.values,
   ]);
-  wire('LiveStatus', "What the last check saw on a program's page.", [
-    ...LiveStatus.values,
-  ]);
+  _enum(
+    out,
+    name: 'LiveStatus',
+    doc: "What the last check saw on a program's page.",
+    codable: true,
+    cases: [for (final v in LiveStatus.values) (v.name, v.wire)],
+    properties: {
+      'label: String': [
+        for (final v in LiveStatus.values) (v.name, swiftString(v.label)),
+      ],
+      'meaning: String': [
+        for (final v in LiveStatus.values) (v.name, swiftString(v.meaning)),
+      ],
+    },
+  );
   wire('EvidenceMechanism', 'The six research mechanisms a reset may cite.', [
     ...EvidenceMechanism.values,
   ]);
@@ -144,6 +156,35 @@ void _wireEnums(StringBuffer out) {
     doc: 'Which side the one-handed controls sit on.',
     codable: true,
     cases: [for (final v in ThumbSide.values) (v.name, v.wire)],
+  );
+  _enum(
+    out,
+    name: 'ApplyTimeFilter',
+    doc: 'Quick apply-time limit for the Field Guide.',
+    cases: [for (final v in ApplyTimeFilter.values) (v.name, v.wire)],
+    properties: {
+      'maxMinutes: Int?': [
+        for (final v in ApplyTimeFilter.values)
+          (v.name, v.maxMinutes?.toString() ?? 'nil'),
+      ],
+      'label: String': const [
+        ('any', 'UIText.anyApplyTime'),
+        ('tenMinutes', 'UIText.applyTenMin'),
+        ('twentyMinutes', 'UIText.applyTwentyMin'),
+      ],
+    },
+  );
+  _enum(
+    out,
+    name: 'LifelineProgress',
+    doc: 'Where the reader is with a saved program.',
+    codable: true,
+    cases: [for (final v in LifelineProgress.values) (v.name, v.wire)],
+    properties: {
+      'label: String': [
+        for (final v in LifelineProgress.values) (v.name, swiftString(v.label)),
+      ],
+    },
   );
   _enum(
     out,

@@ -192,7 +192,7 @@ struct Dock: View {
     var body: some View {
         let gap = LayoutLimits.dockGap
         let tab = tab
-        let open = model.state.tab
+        let open = model.tab
         let place = CGFloat(AppTab.allCases.firstIndex(of: open) ?? 0)
         let layout = isRail
             ? AnyLayout(VStackLayout(spacing: gap))
@@ -235,7 +235,7 @@ private struct DockTab: View {
     let size: CGSize
     let model: AppModel
 
-    private var isOpen: Bool { tab == model.state.tab }
+    private var isOpen: Bool { tab == model.tab }
 
     var body: some View {
         let (dock, sign) = (look.colors.dock, look.colors.zone(of: tab).sign)

@@ -494,7 +494,7 @@ void main() {
       expect(fit(10), const LetterFit(letterWidth: 50, share: 0.5));
     });
 
-    test('the stone leaves room for its name, the word and the control', () {
+    test('the stone leaves room for its name, the word, the control and spoken audio', () {
       double stone(
         double room,
         double height, {
@@ -506,12 +506,12 @@ void main() {
         scaleMilli: scale,
         isBeside: isBeside,
       );
-      expect(stone(361, 695), 318, reason: 'iPhone 17');
-      expect(stone(343, 583), 318, reason: 'iPhone SE');
-      expect(stone(343, 583, scale: 1200), closeTo(295.3, 0.1));
-      expect(stone(288, 484), closeTo(234.3, 0.1), reason: 'zoomed iPhone SE');
+      expect(stone(361, 695), closeTo(262.2, 0.1), reason: 'iPhone 17');
+      expect(stone(343, 583), closeTo(201.9, 0.1), reason: 'iPhone SE');
+      expect(stone(343, 583, scale: 1200), 180);
+      expect(stone(288, 484), 180, reason: 'zoomed iPhone SE');
       expect(stone(288, 300), 180, reason: 'never too small for a thumb');
-      expect(stone(712, 916), 460, reason: 'iPad mini');
+      expect(stone(712, 916), closeTo(410.5, 0.1), reason: 'iPad mini');
       expect(stone(296, 484, scale: 3100), 242, reason: 'large text scrolls');
       expect(stone(598, 372, isBeside: true), closeTo(275.1, 0.1));
       expect(stone(808, 1322, isBeside: true), closeTo(371.7, 0.1));

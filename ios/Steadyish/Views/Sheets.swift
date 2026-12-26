@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 /// The frame around each of the five sheets.
 struct SheetContent: View {
@@ -87,7 +89,7 @@ private struct ComfortSheet: View {
     let model: AppModel
 
     var body: some View {
-        let comfort = model.state.comfort
+        let comfort = model.comfort
         VStack(alignment: .leading, spacing: Space.section) {
             PageSection(title: UIText.light) {
                 ChoiceKey(title: UIText.matchDevice, isChosen: comfort.palette == nil) {
@@ -156,6 +158,9 @@ private struct Swatch: View {
 // MARK: - About
 
 private struct AboutSheet: View {
+    @State private var showMailFallback = false
+    @State private var addressCopied = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.loose) {
             Words(UIText.aboutWhy, .lead)
@@ -166,8 +171,29 @@ private struct AboutSheet: View {
                 .init(title: UIText.howWeCheck, address: SiteConfig.methodology),
                 .init(title: UIText.visitSite, address: SiteConfig.website),
                 .init(title: UIText.readTheCode, address: SiteConfig.repository),
-                .init(title: UIText.writeUs, address: "mailto:\(SiteConfig.editorialContact)"),
+                .init(
+                    title: UIText.writeUs,
+                    address: "mailto:\(SiteConfig.editorialContact)",
+                    onFailure: mailFailed
+                ),
             ])
+            if showMailFallback {
+                Board(radius: Radius.panel) {
+                    VStack(alignment: .leading, spacing: Space.snug) {
+                        Words(UIText.mailFailed, .note)
+                        Words(SiteConfig.editorialContact, .strong)
+                            .textSelection(.enabled)
+                        KeyRow(
+                            main: ActionKey(
+                                title: addressCopied ? UIText.copied : UIText.copyAddress,
+                                glyph: addressCopied ? .check : nil,
+                                isOn: addressCopied ? true : nil,
+                                action: .tap(copyAddress)
+                            )
+                        )
+                    }
+                }
+            }
             Words(AppCopy.companionNod)
             KeyRow(main: ActionKey(title: UIText.visitChairside, action: .open(SiteConfig.companion)))
             Words(AppCopy.disclaimer, .note, .soft)
@@ -180,6 +206,19 @@ private struct AboutSheet: View {
         }
     }
 
+    private func mailFailed() {
+        copyLocally(SiteConfig.editorialContact)
+        showMailFallback = true
+        addressCopied = false
+        AccessibilityNotification.Announcement(UIText.mailFailed).post()
+    }
+
+    private func copyAddress() {
+        copyLocally(SiteConfig.editorialContact)
+        addressCopied = true
+        AccessibilityNotification.Announcement(UIText.addressCopied).post()
+    }
+
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
@@ -190,6 +229,7 @@ private struct LinkPad: View {
     struct Link: Identifiable {
         let title: String
         let address: String
+        var onFailure: (@MainActor () -> Void)?
 
         var id: String { address }
     }
@@ -200,7 +240,12 @@ private struct LinkPad: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             CardGrid(items: links, columns: look.stacks ? 1 : 2, gap: Space.tight) { link in
-                ActionKey(title: link.title, isWide: true, isTall: true, action: .open(link.address))
+                ActionKey(
+                    title: link.title,
+                    isWide: true,
+                    isTall: true,
+                    action: .open(link.address, onFailure: link.onFailure)
+                )
             }
         }
     }
@@ -218,7 +263,7 @@ private struct CrisisSheet: View {
             // The number comes first. On the smallest screen with the largest
             // text, the key that calls it is still on the first page.
             cards(helplines.prefix(1))
-            Words(UIText.emergency, .lead)
+            EmergencyCard()
             cards(helplines.dropFirst())
             Words(UIText.crisisOffline, .note, .soft)
         }
@@ -229,10 +274,45 @@ private struct CrisisSheet: View {
     }
 }
 
+/// Emergency 911 warning paired with a working call key and an inline fallback.
+private struct EmergencyCard: View {
+    @State private var callFailed = false
+
+    var body: some View {
+        Board(radius: Radius.panel) {
+            VStack(alignment: .leading, spacing: Space.base) {
+                Words(UIText.emergency, .lead)
+                ActionKey(
+                    title: UIText.call911,
+                    glyph: .phone,
+                    isWide: true,
+                    action: .open("tel:911", onFailure: failed)
+                )
+                if callFailed {
+                    Patch(
+                        role: .well,
+                        corners: RectangleCornerRadii(Radius.key),
+                        padding: EdgeInsets(horizontal: Space.snug, vertical: Space.tight)
+                    ) {
+                        Words(UIText.call911Failed, .note)
+                    }
+                }
+            }
+        }
+    }
+
+    private func failed() {
+        callFailed = true
+        AccessibilityNotification.Announcement(UIText.call911Failed).post()
+    }
+}
+
 /// A number to call, painted across its card. An iPad cannot make the call, so
-/// the number has to be easy to copy by eye.
+/// the number can be selected and copied, and the helpline website sits below.
 private struct HelplineCard: View {
     @Environment(\.look) private var look
+    @State private var fallbackNote: String?
+
     let line: CrisisHelpline
     let height: CGFloat
 
@@ -242,10 +322,12 @@ private struct HelplineCard: View {
                 number
                 if look.stacks {
                     keys
+                    fallback
                     name
                 } else {
                     name
                     keys
+                    fallback
                 }
             }
         }
@@ -256,6 +338,7 @@ private struct HelplineCard: View {
         // On its side a phone is so low that a full-size number would push the
         // key below it off the screen.
         return FittedLine(text: line.phoneOrSms, size: min(isShort ? 104 : 52, height * 0.2), ink: .accent)
+            .textSelection(.enabled)
             .accessibilityIdentifier("painted")
     }
 
@@ -268,30 +351,117 @@ private struct HelplineCard: View {
 
     private var keys: some View {
         let isCrisisLine = line.phoneOrSms == WireLimits.crisisNumber
-        return KeyRow(
-            main: ActionKey(
-                title: isCrisisLine ? UIText.call988 : line.actionLabel,
-                glyph: .phone,
-                isMain: true,
-                action: .open("tel:\(line.phoneOrSms)")
-            ),
-            other: isCrisisLine
-                ? ActionKey(title: UIText.text988, action: .open("sms:\(line.phoneOrSms)"))
-                : nil
-        )
+        let callFailureMessage = isCrisisLine
+            ? UIText.call988Failed
+            : UIText.callHelplineFailed.filling(line.phoneOrSms)
+        return VStack(alignment: .leading, spacing: Space.tight) {
+            KeyRow(
+                main: ActionKey(
+                    title: isCrisisLine ? UIText.call988 : line.actionLabel,
+                    glyph: .phone,
+                    isMain: true,
+                    action: .open("tel:\(line.phoneOrSms)", onFailure: { showFallback(callFailureMessage) })
+                ),
+                other: isCrisisLine
+                    ? ActionKey(
+                        title: UIText.text988,
+                        action: .open("sms:\(line.phoneOrSms)", onFailure: { showFallback(UIText.text988Failed) })
+                    )
+                    : nil
+            )
+            ActionKey(
+                title: isCrisisLine ? UIText.open988Site : UIText.openWebsite,
+                label: isCrisisLine ? nil : "\(UIText.openWebsite), \(line.name)",
+                isWide: true,
+                action: .open(line.url)
+            )
+        }
     }
+
+    @ViewBuilder private var fallback: some View {
+        if let fallbackNote {
+            WithGround { ground in
+                Words(fallbackNote, .note)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .inset(EdgeInsets(horizontal: Space.snug, vertical: Space.tight))
+                    .background(
+                        Color(rgb: ground.paint.thick),
+                        in: RoundedRectangle(cornerRadius: Radius.key, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.key, style: .continuous)
+                            .strokeBorder(Color(rgb: ground.paint.edge).opacity(0.45), lineWidth: 1)
+                    }
+            }
+        }
+    }
+
+    private func showFallback(_ message: String) {
+        copyLocally(line.phoneOrSms)
+        fallbackNote = message
+        AccessibilityNotification.Announcement(message).post()
+    }
+}
+
+/// Keeps copied contact details off the shared clipboard of the reader's other devices.
+private func copyLocally(_ text: String) {
+    UIPasteboard.general.setItems(
+        [[UTType.utf8PlainText.identifier: text]],
+        options: [.localOnly: true]
+    )
 }
 
 // MARK: - Saved
 
 private struct SavedSheet: View {
+    @Environment(\.look) private var look
+    @State private var removed: Lifeline?
     let model: AppModel
 
     var body: some View {
-        let programs = model.state.savedLifelines(in: model.edition)
+        let programs = model.savedLifelineItems
         VStack(alignment: .leading, spacing: Space.base) {
+            if let removed {
+                Board {
+                    VStack(alignment: .leading, spacing: Space.snug) {
+                        Words(removedNotice(removed), .strong)
+                        KeyRow(
+                            main: ActionKey(
+                                title: UIText.undo,
+                                glyph: .restart,
+                                action: .tap { undo(removed) }
+                            )
+                        )
+                    }
+                }
+            }
             if programs.isEmpty { Words(UIText.savedEmpty) }
-            ForEach(programs) { ProgramCard(model: model, program: $0) }
+            ForEach(programs) { program in
+                ProgramCard(model: model, program: program) { remove(program) }
+            }
+        }
+        .onDisappear { removed = nil }
+    }
+
+    private func removedNotice(_ program: Lifeline) -> String {
+        UIText.removedProgram.filling(program.name)
+    }
+
+    private func remove(_ program: Lifeline) {
+        let notice = removedNotice(program)
+        withAnimation(look.settle) {
+            model.send(.toggleSavedLifeline(program.id))
+            removed = program
+        }
+        AccessibilityNotification.Announcement(notice).post()
+    }
+
+    private func undo(_ program: Lifeline) {
+        withAnimation(look.settle) {
+            if !model.savedLifelineIDs.contains(program.id) {
+                model.send(.toggleSavedLifeline(program.id))
+            }
+            removed = nil
         }
     }
 }

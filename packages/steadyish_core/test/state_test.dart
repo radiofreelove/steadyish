@@ -113,6 +113,123 @@ void main() {
       expect(ids.first, base[2].id);
       expect(ids.sublist(ids.length - 2), [base[0].id, base[1].id]);
     });
+
+    test(
+      'keyword search matches case-insensitively across all five fields',
+      () {
+        final edition = _seedEdition();
+        // Matches across name, tagline, whatItActuallyIs, whoReallyQualifies, theCatch
+        for (final query in ['rent', 'MEALS', 'Chicago', '  cleaning  ']) {
+          final state = _run([SetSearchQuery(query)]);
+          final needle = query.trim().toLowerCase();
+          final expected = edition.lifelines
+              .where(
+                (l) =>
+                    !l.kidsOnly &&
+                    (l.name.toLowerCase().contains(needle) ||
+                        l.tagline.toLowerCase().contains(needle) ||
+                        l.whatItActuallyIs.toLowerCase().contains(needle) ||
+                        l.whoReallyQualifies.toLowerCase().contains(needle) ||
+                        l.theCatch.toLowerCase().contains(needle)),
+              )
+              .map((l) => l.id)
+              .toSet();
+          final shown = AppView.lifelines(edition, state);
+          expect(shown, isNotEmpty, reason: query);
+          expect(shown.map((l) => l.id).toSet(), expected, reason: query);
+        }
+      },
+    );
+
+    test('open only hides non-open programs and restores order when off', () {
+      final base = _seedEdition().lifelines;
+      final statuses = LiveStatus.values;
+      final edition = _seedEdition(
+        lifelines: [
+          for (var i = 0; i < base.length; i++)
+            base[i].withStatus(
+              status: statuses[i % statuses.length],
+              note: 'Checked.',
+              checkedAt: DateTime.utc(2027),
+            ),
+        ],
+      );
+      final openState = _run([const SetOpenOnly(openOnly: true)]);
+      final openShown = AppView.lifelines(edition, openState);
+      expect(openShown, isNotEmpty);
+      expect(openShown.every((l) => l.liveStatus == LiveStatus.open), isTrue);
+
+      final restored = AppView.lifelines(
+        edition,
+        _run([const SetOpenOnly(openOnly: false)], openState),
+      );
+      expect(restored.length, greaterThan(openShown.length));
+      final firstPaused = restored.indexWhere(
+        (l) => l.liveStatus == LiveStatus.paused,
+      );
+      expect(firstPaused, greaterThan(0));
+      expect(
+        restored
+            .sublist(firstPaused)
+            .every((l) => l.liveStatus == LiveStatus.paused),
+        isTrue,
+      );
+    });
+
+    test('apply-time filter restricts by applyMinutes', () {
+      final edition = _seedEdition();
+      final ten = AppView.lifelines(
+        edition,
+        _run([const SetMaxApplyTime(ApplyTimeFilter.tenMinutes)]),
+      );
+      final twenty = AppView.lifelines(
+        edition,
+        _run([const SetMaxApplyTime(ApplyTimeFilter.twentyMinutes)]),
+      );
+      final any = AppView.lifelines(edition, const AppState());
+      expect(ten, isNotEmpty);
+      expect(ten.every((l) => l.applyMinutes <= 10), isTrue);
+      expect(twenty.every((l) => l.applyMinutes <= 20), isTrue);
+      expect(ten.length, lessThanOrEqualTo(twenty.length));
+      expect(twenty.length, lessThanOrEqualTo(any.length));
+    });
+
+    test('category counts reflect search, status, apply-time, and kids', () {
+      final edition = _seedEdition();
+      final state = _run([
+        const SetIncludeKids(include: true),
+        const SetOpenOnly(openOnly: true),
+        const SetMaxApplyTime(ApplyTimeFilter.twentyMinutes),
+        const SetSearchQuery('cancer'),
+        const SelectCategory(LifelineCategory.moneyAndBills),
+      ]);
+      final allCount = AppView.lifelineCount(edition, state, null);
+      final sum = AppView.categories(state).fold<int>(
+        0,
+        (total, c) => total + AppView.lifelineCount(edition, state, c),
+      );
+      expect(allCount, sum);
+      expect(
+        AppView.lifelineCount(edition, state, LifelineCategory.moneyAndBills),
+        AppView.lifelines(edition, state).length,
+      );
+    });
+
+    test('clear field guide filters resets transient filters only', () {
+      final state = _run([
+        const SetIncludeKids(include: true),
+        const SetSearchQuery('rent'),
+        const SetOpenOnly(openOnly: true),
+        const SetMaxApplyTime(ApplyTimeFilter.tenMinutes),
+        const SelectCategory(LifelineCategory.moneyAndBills),
+        const ClearFieldGuideFilters(),
+      ]);
+      expect(state.searchQuery, isEmpty);
+      expect(state.openOnly, isFalse);
+      expect(state.maxApplyTime, ApplyTimeFilter.any);
+      expect(state.category, isNull);
+      expect(state.personal.includeKids, isTrue);
+    });
   });
 
   group('saving', () {
@@ -138,6 +255,27 @@ void main() {
         ['cleaning-for-a-reason', 'not-in-this-edition'],
       );
     });
+
+    test(
+      'saving defaults progress to To check, updates, and clears on unsave',
+      () {
+        final saved = _run([const ToggleSavedLifeline('dollar-for')]);
+        expect(saved.personal.lifelineProgress, {
+          'dollar-for': LifelineProgress.toCheck,
+        });
+        final applied = _run([
+          const SetLifelineProgress('dollar-for', LifelineProgress.applied),
+          const SetLifelineProgress('not-saved', LifelineProgress.waiting),
+        ], saved);
+        expect(applied.personal.lifelineProgress, {
+          'dollar-for': LifelineProgress.applied,
+        });
+        final unsaved = _run([
+          const ToggleSavedLifeline('dollar-for'),
+        ], applied);
+        expect(unsaved.personal.lifelineProgress, isEmpty);
+      },
+    );
 
     test(
       'a saved kids program stays in the saved list with the toggle off',
@@ -193,11 +331,16 @@ void main() {
     test('leave the saved lists, and the reader is told how many', () {
       final state = _run([
         const ToggleSavedLifeline('old-fund'),
+        const SetLifelineProgress('old-fund', LifelineProgress.waiting),
         const ToggleSavedLifeline('dollar-for'),
+        const SetLifelineProgress('dollar-for', LifelineProgress.applied),
         const ToggleFavoriteReset('old-reset'),
         const ApplyEdition(dropIds: [], retiredIds: ['old-fund', 'old-reset']),
       ]);
       expect(state.personal.savedLifelines, ['dollar-for']);
+      expect(state.personal.lifelineProgress, {
+        'dollar-for': LifelineProgress.applied,
+      });
       expect(state.personal.favoriteResets, isEmpty);
       expect(state.retiredNotice, 2);
       expect(_run([const DismissRetiredNotice()], state).retiredNotice, 0);
@@ -368,6 +511,7 @@ void main() {
       const SetIncludeKids(include: true),
       const SelectCategory(LifelineCategory.kidsAtHome),
       const ToggleSavedLifeline('dollar-for'),
+      const SetLifelineProgress('dollar-for', LifelineProgress.applied),
       const ToggleFavoriteReset('sunday-dread'),
       const ToggleDropRead('one'),
       const EditUrgent(0, 'Refill'),
@@ -403,6 +547,37 @@ void main() {
       expect(restored.fillValues, {ScriptToken.partner: 'Sam'});
     });
 
+    test(
+      'legacy saved list without lifeline_progress defaults to To check',
+      () {
+        final restored = PersonalState.fromJson({
+          'saved_lifelines': ['dollar-for', 'family-reach'],
+        });
+        expect(restored.lifelineProgress, {
+          'dollar-for': LifelineProgress.toCheck,
+          'family-reach': LifelineProgress.toCheck,
+        });
+      },
+    );
+
+    test(
+      'invalid progress strings fall back to To check and unsaved entries drop',
+      () {
+        final restored = PersonalState.fromJson({
+          'saved_lifelines': ['dollar-for', 'family-reach'],
+          'lifeline_progress': {
+            'dollar-for': 'waiting',
+            'family-reach': 'bogus',
+            'not-saved': 'applied',
+          },
+        });
+        expect(restored.lifelineProgress, {
+          'dollar-for': LifelineProgress.waiting,
+          'family-reach': LifelineProgress.toCheck,
+        });
+      },
+    );
+
     test('nonsense restores a fresh start instead of crashing', () {
       for (final junk in [null, 7, 'x', <Object?>[], <String, Object?>{}]) {
         expect(PersonalState.fromJson(junk), const PersonalState());
@@ -425,8 +600,13 @@ void main() {
         SelectTab(AppTab.resets),
         SelectCategory(LifelineCategory.workAndLegal),
         SelectCategory(null),
+        SetSearchQuery('rent'),
+        SetOpenOnly(openOnly: true),
+        SetMaxApplyTime(ApplyTimeFilter.tenMinutes),
+        ClearFieldGuideFilters(),
         SetIncludeKids(include: true),
         ToggleSavedLifeline('a'),
+        SetLifelineProgress('a', LifelineProgress.applied),
         ToggleFavoriteReset('b'),
         ToggleDropRead('c'),
         EditUrgent(1, 'x'),
@@ -437,6 +617,7 @@ void main() {
         ResetForTomorrow(),
         UndoReset(),
         SetFillValue(ScriptToken.day, 'Tuesday'),
+        ClearFillValues(),
         SetPalette(PaletteId.evening),
         SetPalette(null),
         SetScale(1200),
@@ -454,6 +635,18 @@ void main() {
         () => AppEvent.fromJson({'type': 'launch_confetti'}),
         throwsA(isA<WireFormatException>()),
       );
+    });
+
+    test('clear fill values empties all blanks in one step', () {
+      final filled = _run(const [
+        SetFillValue(ScriptToken.name, 'Dana'),
+        SetFillValue(ScriptToken.partner, 'Sam'),
+        SetFillValue(ScriptToken.day, 'Thursday'),
+      ]);
+      expect(filled.personal.fillValues, hasLength(3));
+      final cleared = _run(const [ClearFillValues()], filled);
+      expect(cleared.personal.fillValues, isEmpty);
+      expect(_run(const [ClearFillValues()], cleared), cleared);
     });
   });
 
@@ -608,6 +801,13 @@ void main() {
           reason: item.name,
         );
         expect(item.text.trim(), item.text);
+      }
+      for (final status in LiveStatus.values) {
+        expect(
+          ToneRules.check(status.meaning, field: status.wire),
+          isEmpty,
+          reason: status.wire,
+        );
       }
     });
 

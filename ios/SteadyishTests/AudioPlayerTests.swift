@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 
 @testable import Steadyish
@@ -8,9 +9,12 @@ import Testing
 final class FakeSpeaker: SoundSystem {
     var onEvent: (@MainActor (SoundEvent) -> Void)?
     var refuses = false
+    var openFails = false
+    var playSucceeds = true
     private(set) var opened: [Track] = []
     private(set) var panel: NowPlaying?
     private(set) var isActive = false
+    private(set) var log: [String] = []
 
     enum Kind: Equatable { case recording(Data), voice([String]) }
 
@@ -18,17 +22,36 @@ final class FakeSpeaker: SoundSystem {
         let kind: Kind
         var position: TimeInterval = 0
         var isPlaying = false
+        var completedParagraphs = 0
+        private let onPlay: @MainActor () -> Bool
         var duration: TimeInterval? { if case .recording = kind { 90 } else { nil } }
+        var speechProgress: (current: Int, total: Int)? {
+            guard case .voice(let paragraphs) = kind, !paragraphs.isEmpty else { return nil }
+            return (current: min(completedParagraphs + 1, paragraphs.count), total: paragraphs.count)
+        }
 
-        init(_ kind: Kind) { self.kind = kind }
+        init(_ kind: Kind, onPlay: @escaping @MainActor () -> Bool) {
+            self.kind = kind
+            self.onPlay = onPlay
+        }
 
-        func play() { isPlaying = true }
+        func play() -> Bool {
+            let started = onPlay()
+            isPlaying = started
+            return started
+        }
+
         func pause() { isPlaying = false }
-        func rewind() { position = 0 }
+        func rewind() {
+            position = 0
+            completedParagraphs = 0
+        }
+        func seek(to time: TimeInterval) { position = time }
         func stop() { isPlaying = false }
     }
 
     func activate() throws {
+        log.append("activate")
         if refuses { throw CocoaError(.featureUnsupported) }
         isActive = true
     }
@@ -36,13 +59,22 @@ final class FakeSpeaker: SoundSystem {
     func deactivate() { isActive = false }
 
     func open(recording: Data) throws -> any Playback {
-        opened.append(Track(.recording(recording)))
-        return opened[opened.count - 1]
+        if openFails { throw CocoaError(.fileReadCorruptFile) }
+        let track = Track(.recording(recording)) { [weak self] in
+            self?.log.append("play")
+            return self?.playSucceeds ?? false
+        }
+        opened.append(track)
+        return track
     }
 
     func open(paragraphs: [String]) -> any Playback {
-        opened.append(Track(.voice(paragraphs)))
-        return opened[opened.count - 1]
+        let track = Track(.voice(paragraphs)) { [weak self] in
+            self?.log.append("play")
+            return self?.playSucceeds ?? false
+        }
+        opened.append(track)
+        return track
     }
 
     func show(_ nowPlaying: NowPlaying?) { panel = nowPlaying }
@@ -235,11 +267,107 @@ struct AudioPlayerTests {
         #expect(folder.files.count == 1)
     }
 
-    @Test("a device that refuses to play says so")
+    @Test("a device that refuses to play enters local playback failure, not signature refused")
     func speakerFails() async {
         speaker.refuses = true
         await playing()
-        #expect(player.stage(for: reset) == .failed(.refused))
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(!player.usesDeviceVoice)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+
+        // Retrying succeeds once the audio session is free.
+        speaker.refuses = false
+        await player.play(reset)
+        #expect(player.stage(for: reset) == .playing)
+        #expect(speaker.panel?.isPlaying == true)
+    }
+
+    @Test("read-aloud activation failure enters local playback failure and recovers on retry")
+    func readAloudSpeakerFails() async throws {
+        let silent = try Self.reset(1, clip: nil)
+        speaker.refuses = true
+        player.readAloud(silent)
+        #expect(player.stage(for: silent) == .playbackFailed)
+        #expect(player.usesDeviceVoice)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+
+        speaker.refuses = false
+        player.readAloud(silent)
+        #expect(player.stage(for: silent) == .playing)
+        #expect(speaker.panel?.isPlaying == true)
+    }
+
+    @Test("a decoder open failure enters local playback failure, not signature refused")
+    func openFails() async {
+        speaker.openFails = true
+        await playing()
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+    }
+
+    @Test("when playback.play() returns false on start, does not enter playing or publish NowPlaying")
+    func playReturnsFalseOnStart() async {
+        var starts = 0
+        player.onStart = { starts += 1 }
+        speaker.playSucceeds = false
+        await playing()
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+        #expect(starts == 0)
+    }
+
+    @Test("when read-aloud playback.play() returns false, cleans up session and does not enter playing")
+    func readAloudPlayReturnsFalse() async throws {
+        let silent = try Self.reset(1, clip: nil)
+        speaker.playSucceeds = false
+        player.readAloud(silent)
+        #expect(player.stage(for: silent) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+    }
+
+    @Test("manual resume after interruption reactivates the audio session before calling play()")
+    func resumeReactivatesSession() async {
+        await playing()
+        speaker.onEvent?(.interrupted)
+        #expect(player.stage(for: reset) == .paused)
+
+        let countBeforeResume = speaker.log.count
+        player.resume()
+        #expect(player.stage(for: reset) == .playing)
+        #expect(Array(speaker.log.dropFirst(countBeforeResume)) == ["activate", "play"])
+        #expect(speaker.isActive)
+        #expect(speaker.panel?.isPlaying == true)
+    }
+
+    @Test("resume fails cleanly when speaker activation throws")
+    func resumeActivationFails() async {
+        await playing()
+        speaker.onEvent?(.interrupted)
+        #expect(player.stage(for: reset) == .paused)
+
+        speaker.refuses = true
+        player.resume()
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+    }
+
+    @Test("resume fails cleanly when playback.play() returns false")
+    func resumePlayReturnsFalse() async {
+        await playing()
+        speaker.onEvent?(.interrupted)
+        #expect(player.stage(for: reset) == .paused)
+
+        speaker.playSucceeds = false
+        player.resume()
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
     }
 
     @Test("tells the app when it starts, so the pacer can stop")
@@ -250,5 +378,130 @@ struct AudioPlayerTests {
         player.toggle()
         player.toggle()
         #expect(starts == 2)
+    }
+
+    @Test("playing a cached clip goes straight to playing without flashing downloading")
+    func cachedPlayDoesNotFlashFetching() async {
+        await playing()
+        player.stop()
+        #expect(player.stage(for: reset) == .idle)
+
+        @MainActor
+        final class StageWatcher {
+            let player: AudioPlayerService
+            let reset: ResetItem
+            var sawFetching = false
+
+            init(player: AudioPlayerService, reset: ResetItem) {
+                self.player = player
+                self.reset = reset
+            }
+
+            func watch() {
+                withObservationTracking {
+                    if player.stage(for: reset) == .fetching { sawFetching = true }
+                } onChange: { [weak self] in
+                    MainActor.assumeIsolated { self?.watch() }
+                }
+            }
+        }
+
+        let watcher = StageWatcher(player: player, reset: reset)
+        watcher.watch()
+
+        await player.play(reset)
+        #expect(!watcher.sawFetching)
+        #expect(player.stage(for: reset) == .playing)
+        #expect(await site.requests.count == 1)
+    }
+
+    @Test("cancelFetch cancels the active download task and returns to idle immediately")
+    func cancelFetchStopsDownload() async {
+        await site.serve(.success(clip), at: reset.audio?.url ?? "")
+        await site.hold(throwsOnCancel: true)
+        async let playing: Void = player.play(reset)
+        while await site.requests.isEmpty { await Task.yield() }
+        #expect(player.stage(for: reset) == .fetching)
+
+        player.cancelFetch()
+        #expect(player.stage(for: reset) == .idle)
+        await playing
+        while await site.cancelledCount == 0 { await Task.yield() }
+        #expect(await site.cancelledCount == 1)
+        #expect(player.stage(for: reset) == .idle)
+        #expect(speaker.opened.isEmpty)
+    }
+
+    @Test("switching to readAloud during a download cancels the fetch immediately")
+    func readAloudCancelsFetch() async {
+        await site.serve(.success(clip), at: reset.audio?.url ?? "")
+        await site.hold(throwsOnCancel: true)
+        async let playing: Void = player.play(reset)
+        while await site.requests.isEmpty { await Task.yield() }
+        #expect(player.stage(for: reset) == .fetching)
+
+        player.readAloud(reset)
+        #expect(player.stage(for: reset) == .playing)
+        #expect(player.usesDeviceVoice)
+        await playing
+        while await site.cancelledCount == 0 { await Task.yield() }
+        #expect(await site.cancelledCount == 1)
+        #expect(player.stage(for: reset) == .playing)
+        #expect(speaker.opened.map(\.kind) == [.voice(reset.paragraphs)])
+    }
+
+    @Test("startOver while paused rewinds to the beginning and resumes playback")
+    func startOverFromPausedResumes() async {
+        await playing()
+        speaker.opened.first?.position = 42
+        player.pause()
+        #expect(player.stage(for: reset) == .paused)
+        #expect(speaker.opened.first?.isPlaying == false)
+
+        player.startOver()
+        #expect(player.position == 0)
+        #expect(player.stage(for: reset) == .playing)
+        #expect(speaker.opened.first?.isPlaying == true)
+        #expect(speaker.panel?.position == 0)
+        #expect(speaker.panel?.isPlaying == true)
+    }
+
+    @Test("seek clamps timestamps within recording duration and answers lock screen scrubbing")
+    func seekClampsAndUpdatesNowPlaying() async {
+        await playing()
+        player.seek(to: 45)
+        #expect(player.position == 45)
+        #expect(speaker.panel?.position == 45)
+
+        player.seek(to: -15)
+        #expect(player.position == 0)
+        #expect(speaker.panel?.position == 0)
+
+        player.seek(to: 500)
+        #expect(player.position == 90)
+        #expect(speaker.panel?.position == 90)
+
+        speaker.onEvent?(.command(.seek(24)))
+        #expect(player.position == 24)
+        #expect(speaker.panel?.position == 24)
+    }
+
+    @Test("device voice reports paragraph progress and ignores time seeking")
+    func deviceVoiceReportsParagraphProgress() async throws {
+        let silent = try Self.reset(1, clip: nil)
+        player.readAloud(silent)
+        #expect(player.speechProgress?.current == 1)
+        #expect(player.speechProgress?.total == silent.paragraphs.count)
+
+        speaker.opened.first?.completedParagraphs = 1
+        #expect(player.speechProgress?.current == min(2, silent.paragraphs.count))
+
+        player.seek(to: 30)
+        #expect(player.position == 0)
+
+        player.pause()
+        player.startOver()
+        #expect(player.stage(for: silent) == .playing)
+        #expect(player.speechProgress?.current == 1)
     }
 }

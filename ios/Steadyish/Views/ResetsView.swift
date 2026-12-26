@@ -36,7 +36,9 @@ struct ResetsView: View {
                 lead: UIText.resetsLead,
                 smallPrint: smallPrint,
                 height: height
-            )
+            ) { recovery in
+                if recovery == .openComfort { model.sheet = .comfort }
+            }
             Moments(model: model, focus: $focusedMoment).padding(.top, Space.loose)
             Reading { Words(AppCopy.disclaimer, .note, .soft) }.padding(.top, Space.loose)
         }
@@ -51,10 +53,10 @@ private struct Moments: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardGrid(items: model.state.resets(in: model.edition), columns: columns) { reset in
+            CardGrid(items: model.orderedResets, columns: columns) { reset in
                 MomentKey(
                     reset: reset,
-                    isPinned: model.state.personal.favoriteResets.contains(reset.id)
+                    isPinned: model.favoriteResetIDs.contains(reset.id)
                 ) { model.open(reset) }
                     .accessibilityFocused(focus, equals: reset.id)
                     .accessibilityIdentifier("reset.\(reset.id)")

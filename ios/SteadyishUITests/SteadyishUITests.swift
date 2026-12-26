@@ -16,6 +16,9 @@ final class ReaderJourneyTests: XCTestCase {
             for words in ["988", "888-793-9355", UIText.emergency] {
                 XCTAssertTrue(reader.sheet.staticTexts[words].exists, "\(words), from \(stop.rawValue)")
             }
+            for link in [UIText.call988, UIText.text988, UIText.open988Site, UIText.call911] {
+                XCTAssertTrue(reader.sheet.links[link].exists, "\(link), from \(stop.rawValue)")
+            }
             reader.closeSheet()
             // From inside another sheet, closing the card leads back to the page.
             if stop != .comfort { stop.leave(reader) }
@@ -41,23 +44,35 @@ final class ReaderJourneyTests: XCTestCase {
     func testASavedProgramIsStillThereAfterARestart() throws {
         let reader = try Reader()
         let program = try Stop.guide().lifelines[0]
+        reader.reveal(reader.button("\(UIText.shareText), \(program.name)"))
         reader.tap(reader.button("\(UIText.save), \(program.name)"))
         reader.reveal(reader.button("\(UIText.saved), \(program.name)"))
+        let applied = reader.button("\(UIText.lifelineStatus), \(LifelineProgress.applied.label), \(program.name)")
+        reader.tap(applied)
+        XCTAssertTrue(applied.isSelected)
         reader.comeBack()
         reader.openSheet(UIText.openSaved.filling(1))
         XCTAssertTrue(reader.sheet.staticTexts[program.name].waitForExistence(timeout: 10))
+        let savedApplied = reader.sheet.buttons["\(UIText.lifelineStatus), \(LifelineProgress.applied.label), \(program.name)"].firstMatch
+        XCTAssertTrue(savedApplied.waitForExistence(timeout: 10))
+        XCTAssertTrue(savedApplied.isSelected)
+        reader.tap(reader.sheet.buttons[UIText.programDetails].firstMatch)
+        XCTAssertTrue(reader.sheet.links["\(UIText.reportProgram), \(program.name)"].waitForExistence(timeout: 10))
     }
 
     func testFiltersAndKidsPrograms() throws {
         let reader = try Reader()
         let guide = try Stop.guide()
         let kids = try XCTUnwrap(guide.lifelines.first { $0.kidsOnly })
-        let category = LifelineCategory.kidsAtHome
-        XCTAssertFalse(reader.button(category.label).exists)
+        let kidsCount = guide.lifelines.filter { $0.category == .kidsAtHome }.count
+        let kidsChip = UIText.categoryCount.filling(LifelineCategory.kidsAtHome.label, kidsCount)
+        XCTAssertFalse(reader.button(kidsChip).exists)
         reader.tap(reader.app.switches[AppCopy.kidsToggleLabel].firstMatch)
-        XCTAssertTrue(reader.button(category.label).waitForExistence(timeout: 5))
+        XCTAssertTrue(reader.button(kidsChip).waitForExistence(timeout: 5))
         let meals = try XCTUnwrap(guide.lifelines.first { $0.category == .houseAndMeals })
-        reader.tap(reader.button(LifelineCategory.houseAndMeals.label))
+        let mealsCount = guide.lifelines.filter { $0.category == .houseAndMeals }.count
+        let mealsChip = UIText.categoryCount.filling(LifelineCategory.houseAndMeals.label, mealsCount)
+        reader.tap(reader.button(mealsChip))
         reader.reveal(reader.text(meals.name))
         XCTAssertFalse(reader.text(kids.name).exists)
     }
@@ -135,6 +150,35 @@ final class ReaderJourneyTests: XCTestCase {
         XCTAssertTrue(reader.button("\(UIText.shareText), \(script.title)").exists)
     }
 
+    func testShieldErrandsClearBlanksAndInlineEdit() throws {
+        let reader = try Reader()
+        let task = "Pick up prescriptions at Walgreens"
+        reader.open(.shield)
+        reader.type(task, into: UIText.delegateHint)
+        reader.tap(reader.button(UIText.findText))
+
+        reader.reveal(reader.text(UIText.fromToday.filling(task)))
+        let errandsTab = reader.button(ScriptCategory.concreteErrandDelegation.label)
+        if errandsTab.exists { XCTAssertTrue(errandsTab.isSelected) }
+
+        reader.type("Sam", into: UIText.theirName)
+        let clear = reader.button(UIText.clearBlanks)
+        XCTAssertTrue(clear.waitForExistence(timeout: 5))
+        reader.tap(clear)
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
+
+        let errand = try XCTUnwrap(Stop.guide().shieldScripts.first { $0.id == "errands-tuesday" })
+        reader.tap(reader.button("\(UIText.editBeforeSending), \(errand.title)"))
+        XCTAssertTrue(reader.button("\(UIText.resetText), \(errand.title)").waitForExistence(timeout: 5))
+        reader.tap(reader.button("\(UIText.copyText), \(errand.title)"))
+        let copyAnyway = reader.button("\(UIText.copyAnyway), \(errand.title)")
+        XCTAssertTrue(copyAnyway.waitForExistence(timeout: 5))
+        reader.tap(copyAnyway)
+        reader.reveal(reader.text(AppCopy.scriptCopied))
+        reader.tap(reader.button("\(UIText.resetText), \(errand.title)"))
+        XCTAssertTrue(reader.button("\(UIText.editBeforeSending), \(errand.title)").waitForExistence(timeout: 5))
+    }
+
     func testAnotherQuestionForTheTwoOfYou() throws {
         let reader = try Reader()
         try Stop.stillUs.visit(reader)
@@ -162,7 +206,7 @@ final class ReaderJourneyTests: XCTestCase {
             let page = reader.look().area
             let paint = try Pixels().color(at: CGPoint(x: page.minX + 4, y: page.midY))
             // The wall gets a little darker toward the floor.
-            let distance = min(Pixels.contrast(paint, wall.fill), Pixels.contrast(paint, wall.low))
+            let distance = min(Contrast.ratio(paint, wall.fill), Contrast.ratio(paint, wall.low))
             XCTAssertLessThan(distance, 1.15)
         }
     }

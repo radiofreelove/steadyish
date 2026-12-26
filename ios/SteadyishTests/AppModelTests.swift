@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import Observation
+import os
 import Testing
 
 @testable import Steadyish
@@ -17,7 +19,10 @@ struct AppModelTests {
     let defaults: UserDefaults
 
     @MainActor
-    final class Clock { var now = Date(timeIntervalSince1970: 1_800_000_000) }
+    final class Clock {
+        var now = Date(timeIntervalSince1970: 1_800_000_000)
+        var awake = false
+    }
 
     init() throws {
         folder = try ScratchFolder()
@@ -26,11 +31,16 @@ struct AppModelTests {
     }
 
     /// A fresh start of the app over the same files.
-    private func launch() -> AppModel {
+    private func launch(
+        bundled: Edition? = nil,
+        store: LocalStore? = nil,
+        saveDelay: Duration = .milliseconds(350)
+    ) -> AppModel {
         let clock = clock
         let time = clock.now
+        let appFolder = folder.url.appending(path: "Steadyish")
         return AppModel(
-            bundled: bundled,
+            bundled: bundled ?? self.bundled,
             fetcher: EditionFetcher(
                 loader: site,
                 verifier: EditionVerifier(
@@ -39,11 +49,14 @@ struct AppModelTests {
                 folder: folder.url,
                 now: { time }
             ),
-            store: LocalStore(folder: folder.url.appending(path: "Steadyish")),
+            store: store ?? LocalStore(folder: appFolder),
+            watermarkStore: WatermarkStore(folder: appFolder),
             comfortStore: ComfortStore(defaults: defaults),
             motor: motor,
             speaker: speaker,
-            now: { clock.now }
+            saveDelay: saveDelay,
+            now: { clock.now },
+            keepAwake: { clock.awake = $0 }
         )
     }
 
@@ -101,14 +114,58 @@ struct AppModelTests {
         clock.now += 86400
         await site.serve(.failure(URLError(.notConnectedToInternet)))
         await model.resume()
-        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: AppCopy.offlineCached, isNews: true))
+        #expect(
+            model.smallPrint(of: .lifelines)
+                == SmallPrint(words: AppCopy.offlineCached, isNews: true, recovery: .retryGuide)
+        )
         await site.serve(.success(Data("<html>".utf8)))
         await model.resume()
-        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: AppCopy.verifyFailed, isNews: true))
+        #expect(
+            model.smallPrint(of: .lifelines)
+                == SmallPrint(words: AppCopy.verifyFailed, isNews: true, recovery: .retryGuide)
+        )
         #expect(model.edition == good)
 
         try await publish()
         await model.resume()
+        let line = UIText.editionOf.filling(longDay(model.edition.editionDate))
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: line))
+    }
+
+    @Test("manual refresh retries before six hours, prevents overlap, and clears problems")
+    func manualRefresh() async throws {
+        try await publish()
+        let model = launch()
+        await model.resume()
+        #expect(await site.requests.count == 1)
+
+        // Within the six-hour window, resume() skips the network, but refresh() retries.
+        clock.now += 3600
+        await site.serve(.failure(URLError(.notConnectedToInternet)))
+        await model.resume()
+        #expect(await site.requests.count == 1)
+
+        await model.refresh()
+        #expect(await site.requests.count == 2)
+        #expect(model.problem == .offline)
+        #expect(
+            model.smallPrint(of: .lifelines)
+                == SmallPrint(words: AppCopy.offlineCached, isNews: true, recovery: .retryGuide)
+        )
+
+        // Overlapping manual refresh calls are ignored while a fetch is in flight.
+        try await publish()
+        await site.hold()
+        let inFlight = Task { await model.refresh() }
+        for _ in 0..<20 where !model.isRefreshing { await Task.yield() }
+        #expect(model.isRefreshing)
+        await model.refresh()
+        await site.release()
+        await inFlight.value
+
+        #expect(!model.isRefreshing)
+        #expect(await site.requests.count == 3)
+        #expect(model.problem == nil)
         let line = UIText.editionOf.filling(longDay(model.edition.editionDate))
         #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: line))
     }
@@ -139,6 +196,7 @@ struct AppModelTests {
         model.send(.toggleSavedLifeline("dollar-for"))
         model.send(.editUrgent(slot: 0, text: "Call the school"))
         model.send(.setPalette(.evening))
+        await model.flushPersonal()
         #expect(model.isKeeping)
         #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
 
@@ -148,23 +206,46 @@ struct AppModelTests {
         #expect(later.state.personal == model.state.personal)
     }
 
+    @Test("clearing blanks empties all three fields and saves the cleared state")
+    func clearsBlanks() async {
+        let model = launch()
+        await model.resume()
+        model.send(.setFillValue(.name, "Sam"))
+        model.send(.setFillValue(.partner, "Alex"))
+        model.send(.setFillValue(.day, "Thursday"))
+        await model.flushPersonal()
+        #expect(model.state.personal.fillValues.count == 3)
+
+        model.send(.clearFillValues)
+        #expect(model.state.personal.fillValues.isEmpty)
+        await model.flushPersonal()
+
+        let later = launch()
+        await later.resume()
+        #expect(later.state.personal.fillValues.isEmpty)
+    }
+
     @Test("never writes over a file it could not read")
     func leavesLockedFileAlone() async throws {
         let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
         try FileManager.default.createDirectory(at: store.file, withIntermediateDirectories: true)
-        let model = launch()
+        let model = launch(store: store)
         await model.resume()
-        #expect(store.load() == .locked)
+        #expect(await store.load() == .locked)
+
+        model.send(.editUrgent(slot: 0, text: "Should not overwrite"))
+        await model.flushPersonal()
+        #expect(await store.saveCount == 0)
 
         try FileManager.default.removeItem(at: store.file)
         var personal = PersonalState()
         personal.savedLifelines = ["kesem"]
-        try store.save(personal)
+        try await store.save(personal)
         await model.resume()
         #expect(model.state.personal.savedLifelines == ["kesem"])
     }
 
-    @Test("admits it when nothing can be saved")
+    @Test("admits it when nothing can be saved, across every tab, and recovers after clearing clips")
     func fullDevice() async throws {
         let model = launch()
         await model.resume()
@@ -173,14 +254,139 @@ struct AppModelTests {
         try? FileManager.default.removeItem(at: path)
         try Data().write(to: path)
         model.send(.editDelegate("Dog walk"))
+        await model.flushPersonal()
         #expect(!model.isKeeping)
-        #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.notKept, isNews: true))
+        let notice = SmallPrint(words: UIText.notKept, isNews: true, recovery: .openComfort)
+        for tab in AppTab.allCases {
+            #expect(model.smallPrint(of: tab) == notice)
+        }
         #expect(model.state.personal.triage.delegate.text == "Dog walk")
+
+        // Freeing space and clearing downloaded audio retries saving and clears the warning.
+        try FileManager.default.removeItem(at: path)
+        await model.clearClips()
+        #expect(model.isKeeping)
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: UIText.bundledGuide))
+        #expect(model.smallPrint(of: .resets) == SmallPrint(words: UIText.noScore))
+        #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
+
+        let later = launch()
+        await later.resume()
+        #expect(later.state.personal.triage.delegate.text == "Dog walk")
+    }
+
+    @Test("coalesces rapid edits into a single background write after typing pauses")
+    func coalescesRapidEdits() async throws {
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        let model = launch(store: store, saveDelay: .milliseconds(80))
+        await model.resume()
+
+        let typed = "Call the pharmacy"
+        for length in 1...typed.count {
+            model.send(.editUrgent(slot: 0, text: String(typed.prefix(length))))
+        }
+        model.send(.setFillValue(.name, "Dana"))
+
+        // State updates stay immediate in memory, with zero synchronous disk writes.
+        #expect(model.state.personal.triage.first.text == typed)
+        #expect(model.state.personal.fillValues[.name] == "Dana")
+        #expect(!FileManager.default.fileExists(atPath: store.file.path(percentEncoded: false)))
+        #expect(await store.saveCount == 0)
+
+        for _ in 0..<40 {
+            if await store.saveCount > 0 { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(await store.saveCount == 1)
+        #expect(await store.load() == .found(model.state.personal))
+    }
+
+    @Test("flushPersonal persists pending edits immediately without waiting for debounce")
+    func flushPersonalWritesImmediately() async {
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        let model = launch(store: store, saveDelay: .seconds(10))
+        await model.resume()
+
+        model.send(.editUrgent(slot: 0, text: "Pick up prescriptions"))
+        #expect(!FileManager.default.fileExists(atPath: store.file.path(percentEncoded: false)))
+
+        await model.flushPersonal()
+        #expect(await store.saveCount == 1)
+        #expect(await store.load() == .found(model.state.personal))
+
+        // Flushing again when nothing is dirty does not write redundantly.
+        await model.flushPersonal()
+        #expect(await store.saveCount == 1)
+    }
+
+    @Test("overlapping resume calls load personal state only once")
+    func overlappingResumeLoadsOnce() async throws {
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        var saved = PersonalState()
+        saved.savedLifelines = ["dollar-for"]
+        try await store.save(saved)
+
+        let model = launch(store: store)
+        async let first: Void = model.resume()
+        async let second: Void = model.resume()
+        _ = await (first, second)
+
+        #expect(await store.loadCount == 1)
+        #expect(model.state.personal == saved)
+    }
+
+    @Test("benchmark: 50 rapid keystrokes drop from 50 direct writes to 0 synchronous main-thread writes and 1 coalesced write")
+    func benchmarkFiftyKeystrokes() async throws {
+        // Baseline: writing once per keystroke performs 50 disk writes.
+        let baselineStore = LocalStore(folder: folder.url.appending(path: "Baseline"))
+        var baselineState = AppState()
+        for step in 1...50 {
+            baselineState.apply(.editUrgent(slot: 0, text: String(repeating: "a", count: step)))
+            try await baselineStore.save(baselineState.personal)
+        }
+        #expect(await baselineStore.saveCount == 50)
+
+        // After: 50 rapid keystrokes on @MainActor trigger 0 synchronous writes and 1 coalesced background write.
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        let model = launch(store: store, saveDelay: .milliseconds(80))
+        await model.resume()
+
+        for step in 1...50 {
+            model.send(.editUrgent(slot: 0, text: String(repeating: "a", count: step)))
+        }
+        #expect(!FileManager.default.fileExists(atPath: store.file.path(percentEncoded: false)))
+        #expect(await store.saveCount == 0)
+
+        for _ in 0..<40 {
+            if await store.saveCount > 0 { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(await store.saveCount == 1)
+        #expect(await store.load() == .found(model.state.personal))
     }
 
     // MARK: One thing at a time
 
     private func voiced(_ model: AppModel) -> ResetItem { model.edition.resets[0] }
+
+    private func withClip(_ reset: ResetItem, data: Data) -> ResetItem {
+        let sha256 = Digest.hex(data)
+        let audio = AudioAsset(
+            url: AudioAsset.address(clipID: reset.id, sha256: sha256),
+            sha256: sha256,
+            durationSeconds: 90,
+            bytes: data.count,
+            voiceId: "steadyish-dry-warm-v1",
+            codec: "aac-lc-64k-mono-48k"
+        )
+        return ResetItem(
+            id: reset.id, situation: reset.situation, title: reset.title,
+            subtitle: reset.subtitle, durationSeconds: reset.durationSeconds,
+            evidenceMechanism: reset.evidenceMechanism, skepticNote: reset.skepticNote,
+            citationUrl: reset.citationUrl, hapticPattern: reset.hapticPattern,
+            audio: audio, transcript: reset.transcript
+        )
+    }
 
     @Test("the pacer and the voice take turns")
     func takeTurns() async {
@@ -224,6 +430,81 @@ struct AppModelTests {
         #expect(model.player.stage(for: reset) == .playing)
     }
 
+    @Test("leaving an active scene releases the screen-awake lock")
+    func inactiveReleasesKeepAwake() async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.open(reset)
+        model.stone.startWithoutHolding()
+        #expect(clock.awake)
+        #expect(motor.isRunning)
+        model.leaveScreen()
+        #expect(model.stone.stage == .paused)
+        #expect(!clock.awake)
+        #expect(!motor.isRunning)
+    }
+
+    @Test("opening any sheet pauses hands-free haptics and stays paused on dismiss", arguments: AppSheet.allCases)
+    func sheetPausesHaptics(sheet: AppSheet) async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.open(reset)
+        model.stone.startWithoutHolding()
+        #expect(model.stone.stage == .running)
+        #expect(motor.isRunning && clock.awake)
+        model.sheet = sheet
+        #expect(model.stone.stage == .paused)
+        #expect(!motor.isRunning && !clock.awake)
+        model.sheet = nil
+        #expect(model.stone.stage == .paused)
+        #expect(!motor.isRunning && !clock.awake)
+    }
+
+    @Test("opening any sheet pauses spoken audio and stays paused on dismiss", arguments: AppSheet.allCases)
+    func sheetPausesAudio(sheet: AppSheet) async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.open(reset)
+        model.player.readAloud(reset)
+        #expect(model.player.stage(for: reset) == .playing)
+        #expect(speaker.opened.first?.isPlaying == true)
+        model.sheet = sheet
+        #expect(model.player.stage(for: reset) == .paused)
+        #expect(speaker.opened.first?.isPlaying == false)
+        model.sheet = nil
+        #expect(model.player.stage(for: reset) == .paused)
+        #expect(speaker.opened.first?.isPlaying == false)
+    }
+
+    @Test("opening a sheet stops an in-flight audio download so playback never starts behind it", arguments: [
+        AppSheet.crisis, .comfort, .glossary, .about, .saved,
+    ])
+    func sheetStopsFetchingAudio(sheet: AppSheet) async throws {
+        let model = launch()
+        await model.resume()
+        let clip = Data("a recording, as far as anybody here can tell".utf8)
+        let reset = withClip(voiced(model), data: clip)
+        let url = try #require(reset.audio?.url)
+        model.open(reset)
+        await site.serve(.success(clip), at: url)
+        await site.hold()
+        let before = await site.requests.count
+        async let playing: Void = model.player.play(reset)
+        while await site.requests.count == before { await Task.yield() }
+        #expect(model.player.stage(for: reset) == .fetching)
+        model.sheet = sheet
+        #expect(model.player.stage(for: reset) == .idle)
+        await site.release()
+        await playing
+        #expect(model.player.stage(for: reset) == .idle)
+        #expect(speaker.opened.isEmpty)
+        model.sheet = nil
+        #expect(model.player.stage(for: reset) == .idle)
+    }
+
     @Test("an open reset follows the new guide, and closes if the guide dropped it")
     func openResetFollowsGuide() async throws {
         let model = launch()
@@ -241,5 +522,328 @@ struct AppModelTests {
         #expect(longDay("2027-01-19", locale: Locale(identifier: "en_US")) == "January 19, 2027")
         #expect(longDay("2027-01-19T03:00:00Z", locale: Locale(identifier: "en_US")) == "January 19, 2027")
         #expect(longDay("soon") == "soon")
+    }
+
+    // MARK: Observable slices
+
+    private func notifiedSlices(of model: AppModel, during change: () -> Void) -> Set<String> {
+        let hit = OSAllocatedUnfairLock(initialState: Set<String>())
+        func watch(_ name: String, _ read: () -> Void) {
+            withObservationTracking {
+                read()
+            } onChange: {
+                hit.withLock { _ = $0.insert(name) }
+            }
+        }
+        watch("state") { _ = model.state }
+        watch("tab") { _ = model.tab }
+        watch("comfort") { _ = model.comfort }
+        watch("retiredNotice") { _ = model.retiredNotice }
+        watch("category") { _ = model.category }
+        watch("searchQuery") { _ = model.searchQuery }
+        watch("openOnly") { _ = model.openOnly }
+        watch("maxApplyTime") { _ = model.maxApplyTime }
+        watch("includeKids") { _ = model.includeKids }
+        watch("savedLifelines") { _ = model.savedLifelines }
+        watch("savedLifelineIDs") { _ = model.savedLifelineIDs }
+        watch("lifelineProgress") { _ = model.lifelineProgress }
+        watch("readDrops") { _ = model.readDrops }
+        watch("isCaughtUp") { _ = model.isCaughtUp }
+        watch("favoriteResets") { _ = model.favoriteResets }
+        watch("favoriteResetIDs") { _ = model.favoriteResetIDs }
+        watch("triage") { _ = model.triage }
+        watch("clearedTriage") { _ = model.clearedTriage }
+        watch("fillValues") { _ = model.fillValues }
+        watch("categories") { _ = model.categories }
+        watch("categoryCounts") { _ = model.categoryCounts }
+        watch("visibleLifelines") { _ = model.visibleLifelines }
+        watch("savedLifelineItems") { _ = model.savedLifelineItems }
+        watch("orderedResets") { _ = model.orderedResets }
+        change()
+        return hit.withLock { $0 }
+    }
+
+    private func assertSlicesMatchState(_ model: AppModel) {
+        #expect(model.tab == model.state.tab)
+        #expect(model.comfort == model.state.comfort)
+        #expect(model.retiredNotice == model.state.retiredNotice)
+        #expect(model.category == model.state.category)
+        #expect(model.searchQuery == model.state.searchQuery)
+        #expect(model.openOnly == model.state.openOnly)
+        #expect(model.maxApplyTime == model.state.maxApplyTime)
+        #expect(model.includeKids == model.state.personal.includeKids)
+        #expect(model.savedLifelines == model.state.personal.savedLifelines)
+        #expect(model.savedLifelineIDs == Set(model.state.personal.savedLifelines))
+        #expect(model.lifelineProgress == model.state.personal.lifelineProgress)
+        #expect(model.readDrops == model.state.personal.readDrops)
+        #expect(model.isCaughtUp == model.state.isCaughtUp(with: model.edition))
+        #expect(model.favoriteResets == model.state.personal.favoriteResets)
+        #expect(model.favoriteResetIDs == Set(model.state.personal.favoriteResets))
+        #expect(model.triage == model.state.personal.triage)
+        #expect(model.clearedTriage == model.state.clearedTriage)
+        #expect(model.fillValues == model.state.personal.fillValues)
+        #expect(model.categories == model.state.categories)
+        #expect(model.lifelineCount(for: nil) == model.state.lifelineCount(for: nil, in: model.edition))
+        for cat in LifelineCategory.allCases {
+            #expect(model.lifelineCount(for: cat) == model.state.lifelineCount(for: cat, in: model.edition))
+        }
+        #expect(model.visibleLifelines == model.state.lifelines(in: model.edition))
+        #expect(model.savedLifelineItems == model.state.savedLifelines(in: model.edition))
+        #expect(model.orderedResets == model.state.resets(in: model.edition))
+    }
+
+    @Test("editing triage, fill values, saved lifelines, and favorite resets notifies only owning slices")
+    func sliceObservationIsolation() async {
+        let model = launch()
+        await model.resume()
+
+        let urgentHit = notifiedSlices(of: model) {
+            model.send(.editUrgent(slot: 0, text: "Call the school"))
+        }
+        #expect(urgentHit == ["triage"])
+
+        let delegateHit = notifiedSlices(of: model) {
+            model.send(.editDelegate("Pick up groceries"))
+        }
+        #expect(delegateHit == ["triage"])
+
+        let leaveHit = notifiedSlices(of: model) {
+            model.send(.editLeaveUndone("Fold laundry"))
+        }
+        #expect(leaveHit == ["triage"])
+
+        let noOpHit = notifiedSlices(of: model) {
+            model.send(.editLeaveUndone("Fold laundry"))
+        }
+        #expect(noOpHit.isEmpty)
+
+        let fillHit = notifiedSlices(of: model) {
+            model.send(.setFillValue(.name, "Sam"))
+        }
+        #expect(fillHit == ["fillValues"])
+
+        let saveHit = notifiedSlices(of: model) {
+            model.send(.toggleSavedLifeline("dollar-for"))
+        }
+        #expect(saveHit == ["savedLifelines", "savedLifelineIDs", "lifelineProgress", "savedLifelineItems"])
+
+        let resetID = model.edition.resets[1].id
+        let pinHit = notifiedSlices(of: model) {
+            model.send(.toggleFavoriteReset(resetID))
+        }
+        #expect(pinHit == ["favoriteResets", "favoriteResetIDs", "orderedResets"])
+    }
+
+    @Test("slices stay equal to AppState across init, events, file restore, and new editions")
+    func slicesStayInSync() async throws {
+        let model = launch()
+        assertSlicesMatchState(model)
+
+        await model.resume()
+        assertSlicesMatchState(model)
+
+        let events: [AppEvent] = [
+            .selectTab(.shield),
+            .setIncludeKids(true),
+            .selectCategory(.kidsAtHome),
+            .setSearchQuery("rent"),
+            .setOpenOnly(true),
+            .setMaxApplyTime(.tenMinutes),
+            .clearFieldGuideFilters,
+            .setIncludeKids(false),
+            .toggleSavedLifeline("dollar-for"),
+            .setLifelineProgress("dollar-for", .applied),
+            .toggleFavoriteReset(model.edition.resets[1].id),
+            .editUrgent(slot: 0, text: "Call clinic"),
+            .toggleUrgent(slot: 0),
+            .editUrgent(slot: 1, text: "Email work"),
+            .editDelegate("Pick up meds"),
+            .toggleDelegate,
+            .editLeaveUndone("Dishes"),
+            .resetForTomorrow,
+            .undoReset,
+            .setFillValue(.name, "Jordan"),
+            .setPalette(.evening),
+            .setScale(WireLimits.comfortScales.last ?? 1000),
+            .setThumbSide(.left),
+        ]
+        for event in events {
+            model.send(event)
+            assertSlicesMatchState(model)
+        }
+        await model.flushPersonal()
+
+        // Restoring saved comfort and personal state on a fresh launch keeps every slice in sync.
+        let restored = launch()
+        assertSlicesMatchState(restored)
+        await restored.resume()
+        assertSlicesMatchState(restored)
+
+        // Adopting a new edition with a weekly drop and a retired saved program updates every slice.
+        try await publish { edition in
+            edition["weekly_drop"] = try SignedFeed.weeklyDrop()
+            let programs = edition["lifelines"] as? [[String: Any]] ?? []
+            edition["lifelines"] = programs.filter { $0["id"] as? String != "dollar-for" }
+            edition["retired_ids"] = ["dollar-for"]
+        }
+        clock.now += 86400
+        await restored.resume()
+        assertSlicesMatchState(restored)
+        #expect(restored.retiredNotice == 1)
+        #expect(!restored.isCaughtUp)
+
+        for drop in restored.edition.weeklyDrop {
+            restored.send(.toggleDropRead(drop.id))
+            assertSlicesMatchState(restored)
+        }
+        #expect(restored.isCaughtUp)
+
+        restored.send(.dismissRetiredNotice)
+        assertSlicesMatchState(restored)
+        #expect(restored.retiredNotice == 0)
+    }
+
+    // MARK: Field guide search and filters
+
+    @Test("filters lifelines by keyword across all five fields, status, apply time, and kids")
+    func fieldGuideFiltersAndCounts() {
+        var state = AppState()
+        let allWithoutKids = state.lifelines(in: bundled)
+        #expect(state.lifelineCount(for: nil, in: bundled) == allWithoutKids.count)
+
+        state.apply(.setSearchQuery("  RENT  "))
+        let rentMatches = state.lifelines(in: bundled)
+        #expect(!rentMatches.isEmpty)
+        for program in rentMatches {
+            let haystack = [
+                program.name,
+                program.tagline,
+                program.whatItActuallyIs,
+                program.whoReallyQualifies,
+                program.theCatch,
+            ].joined(separator: " ").lowercased()
+            #expect(haystack.contains("rent"))
+        }
+
+        state.apply(.setOpenOnly(true))
+        #expect(state.lifelines(in: bundled).allSatisfy { $0.liveStatus == .open })
+
+        state.apply(.setMaxApplyTime(.tenMinutes))
+        #expect(state.lifelines(in: bundled).allSatisfy { $0.applyMinutes <= 10 })
+
+        let sum = state.categories.reduce(0) { $0 + state.lifelineCount(for: $1, in: bundled) }
+        #expect(sum == state.lifelineCount(for: nil, in: bundled))
+
+        state.apply(.setIncludeKids(true))
+        state.apply(.selectCategory(.moneyAndBills))
+        #expect(
+            state.lifelineCount(for: .moneyAndBills, in: bundled)
+                == state.lifelines(in: bundled).count
+        )
+
+        state.apply(.clearFieldGuideFilters)
+        #expect(state.searchQuery.isEmpty)
+        #expect(!state.openOnly)
+        #expect(state.maxApplyTime == .any)
+        #expect(state.category == nil)
+        #expect(state.personal.includeKids)
+    }
+
+    @Test("field guide search and filters stay transient and are never saved to disk")
+    func fieldGuideFiltersDoNotPersist() async {
+        let model = launch()
+        await model.resume()
+        model.send(.setSearchQuery("rent"))
+        model.send(.setOpenOnly(true))
+        model.send(.setMaxApplyTime(.tenMinutes))
+        await model.flushPersonal()
+
+        let later = launch()
+        await later.resume()
+        #expect(later.state.searchQuery.isEmpty)
+        #expect(!later.state.openOnly)
+        #expect(later.state.maxApplyTime == .any)
+    }
+
+    // MARK: Share and report
+
+    @Test("a lifeline builds plain share text and a percent-encoded report link")
+    func lifelineShareAndReport() throws {
+        let program = try #require(bundled.lifelines.first)
+        #expect(program.shareText == "\(program.name)\n\(program.tagline)\n\(program.url)")
+
+        let mailto = program.reportMailto
+        #expect(mailto.hasPrefix("mailto:\(SiteConfig.editorialContact)?subject="))
+        let url = try #require(URL(string: mailto))
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        let items = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        #expect(items["subject"]?.contains(program.name) == true)
+        let body = try #require(items["body"])
+        #expect(body.contains(program.name))
+        #expect(body.contains(program.id))
+        #expect(body.contains(program.url))
+        #expect(body.contains(program.liveStatus.rawValue))
+        #expect(body.contains(program.lastCheckedAt))
+    }
+
+    // MARK: Anti-rollback watermark
+
+    private func edition(publishedAt: Date) throws -> Edition {
+        var object = try SignedFeed.object(in: "ios/Steadyish/Resources/seed_edition.json")
+        let instant = SignedFeed.instant(publishedAt)
+        object["published_at"] = instant
+        object["edition_date"] = String(instant.prefix(10))
+        let data = try JSONSerialization.data(withJSONObject: object)
+        return try JSONDecoder().decode(Edition.self, from: data)
+    }
+
+    @Test("refuses an older guide even after the cache file is cleared")
+    func refusesRollbackAfterCacheEviction() async throws {
+        let edition2 = try SignedFeed(publishedAt: clock.now.addingTimeInterval(-3600), key: key)
+        await site.serve(.success(edition2.envelope))
+        let model = launch()
+        await model.resume()
+        #expect(model.origin == .downloaded)
+        #expect(model.problem == nil)
+
+        try FileManager.default.removeItem(at: folder.url.appending(path: "edition_cache_v1.json"))
+
+        let edition1 = try SignedFeed(publishedAt: clock.now.addingTimeInterval(-3600 * 24), key: key)
+        await site.serve(.success(edition1.envelope))
+
+        let relaunched = launch()
+        await relaunched.resume()
+        #expect(relaunched.problem == .refused)
+        #expect(relaunched.edition == bundled)
+        #expect(relaunched.origin == .bundled)
+        #expect(relaunched.smallPrint(of: .lifelines) == SmallPrint(words: AppCopy.verifyFailed, isNews: true, recovery: .retryGuide))
+
+        await site.serve(.success(edition2.envelope))
+        await relaunched.resume()
+        #expect(relaunched.problem == nil)
+        #expect(relaunched.origin == .downloaded)
+        #expect(relaunched.edition == model.edition)
+    }
+
+    @Test("a newer bundled guide advances the floor past the saved watermark")
+    func upgradedBundleAdvancesWatermarkFloor() async throws {
+        try await publish(hoursAgo: 48)
+        let model = launch()
+        await model.resume()
+        #expect(model.origin == .downloaded)
+
+        let upgradedBundled = try edition(publishedAt: clock.now.addingTimeInterval(-3600 * 24))
+        try await publish(hoursAgo: 36)
+        let upgraded = launch(bundled: upgradedBundled)
+        await upgraded.resume()
+        #expect(upgraded.edition == upgradedBundled)
+        #expect(upgraded.origin == .bundled)
+        #expect(upgraded.problem == .refused)
+
+        try await publish(hoursAgo: 1)
+        await upgraded.resume()
+        #expect(upgraded.problem == nil)
+        #expect(upgraded.origin == .downloaded)
+        #expect(upgraded.edition.publishedAt == SignedFeed.instant(clock.now.addingTimeInterval(-3600)))
     }
 }

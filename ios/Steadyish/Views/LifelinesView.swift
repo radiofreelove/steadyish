@@ -7,14 +7,20 @@ struct LifelinesView: View {
     let smallPrint: SmallPrint?
 
     var body: some View {
-        ZonePage(zone: look.colors.lifelines) { height in
+        ZonePage(zone: look.colors.lifelines, onRefresh: { [model] in await Self.refreshGuide(model) }) { height in
             PageOpening(
                 title: AppCopy.tabLifelines,
                 lead: UIText.lifelinesLead,
                 smallPrint: smallPrint,
-                height: height
-            )
-            if model.state.retiredNotice > 0 {
+                height: height,
+                isBusy: model.isRefreshing
+            ) { recovery in
+                switch recovery {
+                case .retryGuide: Task { await Self.refreshGuide(model) }
+                case .openComfort: model.sheet = .comfort
+                }
+            }
+            if model.retiredNotice > 0 {
                 RetiredNotice(model: model).padding(.top, Space.loose)
             }
             if !model.edition.weeklyDrop.isEmpty {
@@ -23,6 +29,13 @@ struct LifelinesView: View {
             FieldGuide(model: model).padding(.top, Space.section)
         }
     }
+
+    @MainActor
+    private static func refreshGuide(_ model: AppModel) async {
+        guard !model.isRefreshing else { return }
+        await model.refresh()
+        AccessibilityNotification.Announcement(model.smallPrint(of: .lifelines).words).post()
+    }
 }
 
 /// Says that something the reader saved is gone.
@@ -30,7 +43,7 @@ private struct RetiredNotice: View {
     let model: AppModel
 
     var body: some View {
-        let count = model.state.retiredNotice
+        let count = model.retiredNotice
         Board {
             VStack(alignment: .leading, spacing: Space.snug) {
                 Words(count == 1 ? UIText.retiredOne : UIText.retiredMany.filling(count), .strong)
@@ -60,7 +73,7 @@ private struct WeeklyDeck: View {
 
     var body: some View {
         PageSection(title: UIText.weeklyDrop) {
-            if model.state.isCaughtUp(with: model.edition), !showsRead { theEnd } else { deck }
+            if model.isCaughtUp, !showsRead { theEnd } else { deck }
             Reading { Words(AppCopy.verificationFooter, .note, .soft) }
         }
     }
@@ -99,7 +112,7 @@ private struct WeeklyDeck: View {
     }
 
     private func isRead(_ card: WeeklyDropItem) -> Bool {
-        model.state.personal.readDrops.contains(card.id)
+        model.readDrops.contains(card.id)
     }
 
     /// Turns to the next unread card, which may lie before this one.
@@ -219,12 +232,13 @@ private struct FieldGuide: View {
 
     var body: some View {
         let saved = ActionKey(
-            title: UIText.openSaved.filling(model.state.personal.savedLifelines.count),
+            title: UIText.openSaved.filling(model.savedLifelineItems.count),
             glyph: .bookmark,
             action: .tap { model.sheet = .saved }
         )
         let title = Words(UIText.fieldGuide, .section, isHeading: true)
-        let includesKids = model.state.personal.includeKids
+        let includesKids = model.includeKids
+        let programs = model.visibleLifelines
         VStack(alignment: .leading, spacing: Space.base) {
             if look.stacks {
                 title
@@ -238,21 +252,91 @@ private struct FieldGuide: View {
                     saved.fixedSize(horizontal: true, vertical: false)
                 }
             }
+            FieldGuideSearchBar(
+                query: model.searchQuery,
+                onChange: { model.send(.setSearchQuery($0)) },
+                onClear: { model.send(.setSearchQuery("")) }
+            )
+            quickFilters
             ChoiceBar(
                 name: UIText.category,
-                choices: [nil] + model.state.categories.map(Optional.some),
-                selection: model.state.category,
-                title: { $0?.label ?? UIText.allCategories },
+                choices: [nil] + model.categories.map(Optional.some),
+                selection: model.category,
+                title: { category in
+                    let label = category?.label ?? UIText.allCategories
+                    let count = model.lifelineCount(for: category)
+                    return UIText.categoryCount.filling(label, count)
+                },
                 select: { model.send(.selectCategory($0)) }
             )
-            LatchRow(label: AppCopy.kidsToggleLabel, isOn: includesKids) {
-                model.send(.setIncludeKids(!includesKids))
-            }
-            LazyVStack(alignment: .leading, spacing: 0) {
-                CardGrid(items: model.state.lifelines(in: model.edition), columns: columns, gap: Space.base) {
-                    ProgramCard(model: model, program: $0)
+            Board {
+                VStack(alignment: .leading, spacing: Space.snug) {
+                    Fold(title: UIText.statusLegend) {
+                        StatusLegend()
+                    }
+                    LatchRow(label: AppCopy.kidsToggleLabel, isOn: includesKids) {
+                        model.send(.setIncludeKids(!includesKids))
+                    }
                 }
             }
+            if programs.isEmpty {
+                Board {
+                    VStack(alignment: .leading, spacing: Space.base) {
+                        Words(UIText.noMatchingPrograms, .strong)
+                        KeyRow(
+                            main: ActionKey(
+                                title: UIText.clearFilters,
+                                isMain: true,
+                                action: .tap { model.send(.clearFieldGuideFilters) }
+                            )
+                        )
+                    }
+                }
+            } else {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    CardGrid(items: programs, columns: columns, gap: Space.base) {
+                        ProgramCard(model: model, program: $0)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var quickFilters: some View {
+        let openOnly = model.openOnly
+        let openKey = ActionKey(
+            title: UIText.openOnly,
+            glyph: openOnly ? .check : nil,
+            isOn: openOnly,
+            action: .tap { model.send(.setOpenOnly(!openOnly)) }
+        )
+        if look.stacks {
+            openKey.wide()
+            ChoiceBar(
+                name: UIText.applyTime,
+                choices: ApplyTimeFilter.allCases,
+                selection: model.maxApplyTime,
+                title: \.label,
+                select: { model.send(.setMaxApplyTime($0)) }
+            )
+        } else {
+            ScrollView(.horizontal) {
+                HStack(spacing: Space.tight) {
+                    openKey
+                    ForEach(ApplyTimeFilter.allCases, id: \.self) { choice in
+                        let isSelected = model.maxApplyTime == choice
+                        ActionKey(
+                            title: choice.label,
+                            glyph: isSelected ? .check : nil,
+                            isOn: isSelected,
+                            action: .tap { model.send(.setMaxApplyTime(choice)) }
+                        )
+                    }
+                }
+                .padding(.horizontal, Space.base)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.horizontal, -Space.base)
         }
     }
 
@@ -263,15 +347,75 @@ private struct FieldGuide: View {
     }
 }
 
+/// Inline keyword search field for the Field Guide, with a clear button when text is entered.
+private struct FieldGuideSearchBar: View {
+    @Environment(\.look) private var look
+    let query: String
+    let onChange: (String) -> Void
+    let onClear: @MainActor () -> Void
+
+    var body: some View {
+        let mark = look.grown(20, upTo: 36)
+        Patch(
+            corners: RectangleCornerRadii(Radius.key),
+            padding: EdgeInsets(horizontal: Space.snug, vertical: 0)
+        ) {
+            WithGround { ground in
+                let trailing: CGFloat = query.isEmpty ? 0 : ControlSize.utility + Space.tight
+                let leading: CGFloat = look.stacks ? 0 : mark + Space.tight
+                HStack(spacing: Space.tight) {
+                    if !look.stacks {
+                        GlyphIcon(.search, size: mark, .soft)
+                    }
+                    LineField(
+                        label: UIText.searchPrograms,
+                        hint: UIText.searchHint,
+                        value: query,
+                        onChange: onChange
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .room(ground.room - leading - trailing)
+                    if !query.isEmpty {
+                        Button(action: onClear) {
+                            GlyphIcon(.close, size: mark)
+                                .frame(minWidth: ControlSize.utility, minHeight: ControlSize.utility)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(UIText.clearSearch)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Plain-language meanings for all four live status badges.
+private struct StatusLegend: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.snug) {
+            ForEach(LiveStatus.allCases, id: \.self) { status in
+                VStack(alignment: .leading, spacing: Space.hair) {
+                    StatusPlate(status: status)
+                    Words(status.meaning, .note)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
 /// One program. Three things can be read from across the room: how long it takes
 /// to apply, whether it is open, and the catch.
 struct ProgramCard: View {
     let model: AppModel
     let program: Lifeline
+    var onUnsave: (@MainActor () -> Void)?
 
     private static let side: CGFloat = 14
 
     var body: some View {
+        let isSaved = model.savedLifelineIDs.contains(program.id)
         Board(padding: EdgeInsets(0)) {
             VStack(alignment: .leading, spacing: 0) {
                 ProgramHead(program: program)
@@ -282,7 +426,21 @@ struct ProgramCard: View {
                 // In a row of cards, the keys of all of them are in one line.
                 Spacer(minLength: 0)
                 Fold(title: UIText.programDetails) { details }.inset(sides(top: Space.hair, bottom: 0))
-                keys.inset(sides(top: Space.hair, bottom: Self.side))
+                if isSaved {
+                    ProgramStatusPicker(
+                        programName: program.name,
+                        selection: model.lifelineProgress[program.id] ?? .toCheck
+                    ) { model.send(.setLifelineProgress(program.id, $0)) }
+                    .inset(sides(top: Space.snug, bottom: Space.snug))
+                }
+                ProgramKeys(program: program, isSaved: isSaved) {
+                    if isSaved, let onUnsave {
+                        onUnsave()
+                    } else {
+                        model.send(.toggleSavedLifeline(program.id))
+                    }
+                }
+                .inset(sides(top: Space.hair, bottom: Self.side))
             }
         }
         .accessibilityElement(children: .contain)
@@ -302,27 +460,166 @@ struct ProgramCard: View {
                 .note,
                 .soft
             )
+            KeyRow(
+                main: ActionKey(
+                    title: UIText.reportProgram,
+                    label: "\(UIText.reportProgram), \(program.name)",
+                    action: .open(program.reportMailto)
+                )
+            )
+        }
+    }
+}
+
+extension Lifeline {
+    /// Plain text handed to the system share sheet.
+    var shareText: String {
+        "\(name)\n\(tagline)\n\(url)"
+    }
+
+    /// Prefilled mail draft for reporting a closed grant or broken link.
+    var reportMailto: String {
+        let subject = "\(UIText.reportProgram): \(name)"
+        let body = """
+        Program: \(name)
+        ID: \(id)
+        Link: \(url)
+        Current status: \(liveStatus.label) (\(liveStatus.rawValue))
+        Last checked: \(lastCheckedAt)
+        """
+        let allowed = CharacterSet(
+            charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+        )
+        let encodedSubject = subject.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        let encodedBody = body.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        return "mailto:\(SiteConfig.editorialContact)?subject=\(encodedSubject)&body=\(encodedBody)"
+    }
+}
+
+/// Local application progress on a saved program. Switches to a menu at large
+/// text sizes or narrow cards so touch targets stay at least 48 points wide.
+private struct ProgramStatusPicker: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    let programName: String
+    let selection: LifelineProgress
+    let select: @MainActor (LifelineProgress) -> Void
+
+    private var cell: CGFloat {
+        let choices = LifelineProgress.allCases
+        let gaps = Space.tight * CGFloat(choices.count - 1)
+        return (ground.room - gaps) / CGFloat(choices.count)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            Words(UIText.lifelineStatus, .label, .soft)
+            if look.stacks || cell < ControlSize.utility {
+                menu
+            } else {
+                keys
+            }
         }
     }
 
     private var keys: some View {
-        let isSaved = model.state.personal.savedLifelines.contains(program.id)
-        let save = isSaved ? UIText.saved : UIText.save
-        return KeyRow(
-            main: ActionKey(
-                title: UIText.openSite,
-                label: "\(UIText.openSite), \(program.name)",
-                isMain: true,
-                action: .open(program.url)
-            ),
-            other: ActionKey(
-                title: save,
-                label: "\(save), \(program.name)",
-                glyph: isSaved ? .bookmarkFilled : .bookmark,
-                isOn: isSaved,
-                action: .tap { model.send(.toggleSavedLifeline(program.id)) }
-            )
+        let choices = LifelineProgress.allCases
+        let cellWidth = cell
+        return HStack(spacing: Space.tight) {
+            ForEach(choices, id: \.self) { choice in
+                Button { select(choice) } label: {
+                    Words(choice.label, .label, isCentered: true)
+                        .room(cellWidth - 2 * Space.hair)
+                }
+                .buttonStyle(
+                    KeyStyle(
+                        paint: ground.zone.quiet,
+                        isOn: choice == selection,
+                        padding: EdgeInsets(horizontal: Space.hair, vertical: Space.tight),
+                        maxWidth: .infinity,
+                        maxHeight: .infinity
+                    )
+                )
+                .accessibilityLabel("\(UIText.lifelineStatus), \(choice.label), \(programName)")
+                .accessibilityAddTraits(choice == selection ? .isSelected : [])
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var menu: some View {
+        Menu {
+            ForEach(LifelineProgress.allCases, id: \.self) { choice in
+                Button { select(choice) } label: {
+                    if choice == selection {
+                        Label(choice.label, systemImage: "checkmark")
+                    } else {
+                        Text(choice.label)
+                    }
+                }
+            }
+        } label: {
+            let mark = look.grown(22, upTo: 48)
+            HStack(spacing: Space.tight) {
+                GlyphIcon(.choose, size: mark)
+                Words(selection.label, .control, isCentered: true)
+            }
+            .room(ground.room - 2 * Space.base - mark - Space.tight)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KeyStyle(paint: ground.zone.quiet, maxWidth: .infinity))
+        .accessibilityLabel("\(UIText.lifelineStatus), \(programName), \(selection.label)")
+    }
+}
+
+/// Primary visit action, plus Save/Saved and Share below it.
+private struct ProgramKeys: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    let program: Lifeline
+    let isSaved: Bool
+    let toggleSave: @MainActor () -> Void
+
+    var body: some View {
+        let saveTitle = isSaved ? UIText.saved : UIText.save
+        let visitKey = ActionKey(
+            title: UIText.openSite,
+            label: "\(UIText.openSite), \(program.name)",
+            isMain: true,
+            isWide: true,
+            action: .open(program.url)
         )
+        let saveKey = ActionKey(
+            title: saveTitle,
+            label: "\(saveTitle), \(program.name)",
+            glyph: isSaved ? .bookmarkFilled : .bookmark,
+            isOn: isSaved,
+            action: .tap(toggleSave)
+        )
+        let shareKey = ActionKey(
+            title: UIText.shareText,
+            label: "\(UIText.shareText), \(program.name)",
+            glyph: .share,
+            action: .share(program.shareText)
+        )
+        let half = (ground.room - Space.tight) / 2
+        VStack(spacing: Space.tight) {
+            visitKey
+            if !look.stacks,
+               saveKey.width(look, room: half) <= half,
+               shareKey.width(look, room: half) <= half {
+                ThumbRow {
+                    shareKey.wide().room(half)
+                } thumb: {
+                    saveKey.wide().room(half)
+                }
+            } else {
+                saveKey.wide()
+                shareKey.wide()
+            }
+        }
     }
 }
 

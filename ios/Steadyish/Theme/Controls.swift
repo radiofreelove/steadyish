@@ -67,6 +67,7 @@ struct KeyStyle: ButtonStyle {
 private struct KeyCap<Label: View>: View {
     @Environment(\.look) private var look
     @Environment(\.ground) private var ground
+    @Environment(\.isEnabled) private var isEnabled
 
     let style: KeyStyle
     let isPressed: Bool
@@ -74,7 +75,8 @@ private struct KeyCap<Label: View>: View {
 
     var body: some View {
         let paint = style.isOn ? style.sign ?? ground.onKey : style.paint
-        let sink = isPressed || style.isOn ? ControlSize.keyTravel : 0
+        let isFlat = !isEnabled && !style.isOn
+        let sink = isFlat ? 0 : (isPressed || style.isOn ? ControlSize.keyTravel : 0)
         label
             .padding(style.padding)
             .frame(
@@ -86,14 +88,22 @@ private struct KeyCap<Label: View>: View {
             .offset(y: sink)
             .padding(.bottom, ControlSize.keySide)
             .background {
-                ThickBody(
-                    fill: paint.fill,
-                    lit: paint.lit,
-                    thick: paint.thick,
-                    radius: style.radius,
-                    sink: sink,
-                    isIn: style.isOn
-                )
+                if isFlat {
+                    let shape = RoundedRectangle(cornerRadius: style.radius, style: .continuous)
+                    shape
+                        .fill(Color(rgb: paint.fill))
+                        .overlay { shape.strokeBorder(Color(rgb: ground.paint.edge), lineWidth: 1.5) }
+                        .padding(.bottom, ControlSize.keySide)
+                } else {
+                    ThickBody(
+                        fill: paint.fill,
+                        lit: paint.lit,
+                        thick: paint.thick,
+                        radius: style.radius,
+                        sink: sink,
+                        isIn: style.isOn
+                    )
+                }
             }
             .contentShape(.rect)
             .printed(paint.text)
@@ -106,7 +116,7 @@ struct ActionKey: View {
     enum Action {
         case tap(@MainActor () -> Void)
         /// Opens a web page, a phone call, a text or a mail draft.
-        case open(String)
+        case open(String, onFailure: (@MainActor () -> Void)? = nil)
         case share(String)
     }
 
@@ -149,8 +159,18 @@ struct ActionKey: View {
         switch action {
         case .tap(let act):
             Button(action: act) { words }
-        case .open(let address):
-            Button { if let url = URL(string: address) { openURL(url) } } label: { words }
+        case .open(let address, let onFailure):
+            Button {
+                guard let url = URL(string: address) else {
+                    onFailure?()
+                    return
+                }
+                openURL(url) { accepted in
+                    if !accepted {
+                        Task { @MainActor in onFailure?() }
+                    }
+                }
+            } label: { words }
                 .accessibilityRemoveTraits(.isButton)
                 .accessibilityAddTraits(.isLink)
         case .share(let text):
@@ -260,16 +280,26 @@ struct ChoiceBar<Value: Hashable>: View {
     /// The row reaches the edges of the screen, so nobody mistakes it for a
     /// complete one.
     private var keys: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Space.tight) {
-                ForEach(choices, id: \.self) { choice in
-                    ActionKey(title: title(choice), isOn: choice == selection, action: .tap { select(choice) })
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal) {
+                HStack(spacing: Space.tight) {
+                    ForEach(choices, id: \.self) { choice in
+                        ActionKey(title: title(choice), isOn: choice == selection, action: .tap { select(choice) })
+                            .id(choice)
+                    }
+                }
+                .padding(.horizontal, Space.base)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.horizontal, -Space.base)
+            .onChange(of: choices) { oldChoices, newChoices in
+                if let added = newChoices.last(where: { !oldChoices.contains($0) }) {
+                    withAnimation(look.settle) {
+                        scroll.scrollTo(added, anchor: .trailing)
+                    }
                 }
             }
-            .padding(.horizontal, Space.base)
         }
-        .scrollIndicators(.hidden)
-        .padding(.horizontal, -Space.base)
     }
 
     private var menu: some View {

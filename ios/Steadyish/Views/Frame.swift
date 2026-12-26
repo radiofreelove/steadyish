@@ -8,6 +8,8 @@ struct ZonePage<Content: View>: View {
     var name = "page"
     /// Whether it holds still under a thumb that rests on it.
     var isLocked = false
+    /// Pulls down to ask for fresh content, when a page supports it.
+    var onRefresh: (@MainActor @Sendable () async -> Void)?
     /// Everything on it, for a page that shows this many points of its height.
     @ViewBuilder let content: (CGFloat) -> Content
 
@@ -15,24 +17,34 @@ struct ZonePage<Content: View>: View {
         GeometryReader { proxy in
             let margin = LayoutRules.margin(width: proxy.size.width, scaleMilli: look.scaleMilli)
             let room = max(0, min(proxy.size.width - 2 * margin, LayoutLimits.contentMax))
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) { content(proxy.size.height) }
-                    .frame(width: room, alignment: .leading)
-                    .padding(.top, Space.tight)
-                    // The page ends behind the dock, and its last line above it.
-                    .padding(.bottom, Space.section + LayoutLimits.dock / 2)
-                    .frame(maxWidth: .infinity)
-            }
-            .scrollDisabled(isLocked)
-            .scrollDismissesKeyboard(.interactively)
-            .accessibilityIdentifier(name)
-            .environment(\.ground, Ground(zone: zone, room: room))
+            scroll(height: proxy.size.height, room: room)
+                .scrollDisabled(isLocked)
+                .scrollDismissesKeyboard(.interactively)
+                .accessibilityIdentifier(name)
+                .environment(\.ground, Ground(zone: zone, room: room))
+        }
+    }
+
+    @ViewBuilder private func scroll(height: CGFloat, room: CGFloat) -> some View {
+        let view = ScrollView {
+            VStack(alignment: .leading, spacing: 0) { content(height) }
+                .frame(width: room, alignment: .leading)
+                .padding(.top, Space.tight)
+                // The page ends behind the dock, and its last line above it.
+                .padding(.bottom, Space.section + LayoutLimits.dock / 2)
+                .frame(maxWidth: .infinity)
+        }
+        if let onRefresh {
+            view.refreshable { await onRefresh() }
+        } else {
+            view
         }
     }
 }
 
 /// The start of each tab: its name from wall to wall, and what it is for.
 struct PageOpening: View {
+    @Environment(\.look) private var look
     @Environment(\.ground) private var ground
 
     let title: String
@@ -40,6 +52,8 @@ struct PageOpening: View {
     /// The line that goes with this tab, unless it is at the top already.
     let smallPrint: SmallPrint?
     let height: CGFloat
+    var isBusy = false
+    var onRecovery: (@MainActor (SmallPrint.Recovery) -> Void)?
 
     var body: some View {
         PaintedTitle(text: title, size: LayoutRules.paintedTitle(width: ground.room, height: height))
@@ -52,10 +66,36 @@ struct PageOpening: View {
                         smallPrint.isNews ? .note : .stamp,
                         smallPrint.isNews ? .text : .soft
                     )
+                    if smallPrint.isNews, let recovery = smallPrint.recovery, let onRecovery {
+                        recoveryKey(recovery, act: onRecovery)
+                    }
                 }
             }
         }
         .padding(.top, Space.base)
+    }
+
+    @ViewBuilder private func recoveryKey(
+        _ recovery: SmallPrint.Recovery,
+        act: @escaping @MainActor (SmallPrint.Recovery) -> Void
+    ) -> some View {
+        switch recovery {
+        case .retryGuide:
+            ActionKey(
+                title: isBusy ? UIText.checking : UIText.tryAgain,
+                glyph: .restart,
+                isWide: look.stacks,
+                action: .tap { act(.retryGuide) }
+            )
+            .disabled(isBusy)
+        case .openComfort:
+            ActionKey(
+                title: UIText.openComfort,
+                glyph: .comfort,
+                isWide: look.stacks,
+                action: .tap { act(.openComfort) }
+            )
+        }
     }
 }
 

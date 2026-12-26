@@ -41,6 +41,15 @@ enum LiveStatus: String, Codable, CaseIterable, Sendable {
         case .verifyOnSite: "Verify on Site"
         }
     }
+
+    var meaning: String {
+        switch self {
+        case .open: "Their own page says they are taking people."
+        case .waitlistOrSeasonal: "It exists, but there is a line, or it opens at certain times of year."
+        case .paused: "Closed for now, or out of money for now."
+        case .verifyOnSite: "We could not tell from the outside. Look before you plan around it."
+        }
+    }
 }
 
 /// The six research mechanisms a reset may cite.
@@ -123,6 +132,46 @@ enum AppTab: String, CaseIterable, Sendable {
 enum ThumbSide: String, Codable, CaseIterable, Sendable {
     case right = "right"
     case left = "left"
+}
+
+/// Quick apply-time limit for the Field Guide.
+enum ApplyTimeFilter: String, CaseIterable, Sendable {
+    case any = "any"
+    case tenMinutes = "ten_minutes"
+    case twentyMinutes = "twenty_minutes"
+
+    var maxMinutes: Int? {
+        switch self {
+        case .any: nil
+        case .tenMinutes: 10
+        case .twentyMinutes: 20
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .any: UIText.anyApplyTime
+        case .tenMinutes: UIText.applyTenMin
+        case .twentyMinutes: UIText.applyTwentyMin
+        }
+    }
+}
+
+/// Where the reader is with a saved program.
+enum LifelineProgress: String, Codable, CaseIterable, Sendable {
+    case toCheck = "to_check"
+    case applied = "applied"
+    case waiting = "waiting"
+    case notAFit = "not_a_fit"
+
+    var label: String {
+        switch self {
+        case .toCheck: "To check"
+        case .applied: "Applied"
+        case .waiting: "Waiting"
+        case .notAFit: "Not a fit"
+        }
+    }
 }
 
 /// A blank the reader can fill in a boundary text.
@@ -629,6 +678,9 @@ enum UIText {
     static let undo = "Undo"
     static let editionOf = "Checked guide from {}"
     static let bundledGuide = "Showing the guide that came with the app."
+    static let tryAgain = "Try again"
+    static let checking = "Checking"
+    static let openComfort = "Open Comfort"
     static let retiredOne = "Something you saved has closed for good, so it is off your list."
     static let retiredMany = "{} things you saved have closed for good, so they are off your list."
     static let gotIt = "Got it"
@@ -641,8 +693,20 @@ enum UIText {
     static let readSource = "Read the source"
     static let skepticNote = "Skeptic's note"
     static let fieldGuide = "Field guide"
+    static let searchPrograms = "Search programs"
+    static let searchHint = "Search rent, meals, flights"
+    static let clearSearch = "Clear search"
+    static let openOnly = "Open now"
+    static let applyTime = "Time to apply"
+    static let anyApplyTime = "Any time"
+    static let applyTenMin = "10 min or less"
+    static let applyTwentyMin = "20 min or less"
     static let allCategories = "All"
+    static let categoryCount = "{} ({})"
     static let category = "Category"
+    static let statusLegend = "What the labels mean"
+    static let noMatchingPrograms = "No programs match these filters."
+    static let clearFilters = "Clear filters"
     static let whatItIs = "What it actually is"
     static let whoQualifies = "Who really qualifies"
     static let theCatch = "The catch"
@@ -654,9 +718,12 @@ enum UIText {
     static let openSite = "Visit their site"
     static let save = "Save"
     static let saved = "Saved"
+    static let lifelineStatus = "Your status"
+    static let reportProgram = "Report closed or broken link"
     static let savedTitle = "Saved programs"
     static let openSaved = "Saved ({})"
     static let savedEmpty = "Nothing here yet. Tap Save on a program and it will wait here."
+    static let removedProgram = "Removed {}."
     static let noScore = "Nothing here keeps score."
     static let resetsLead = "Pick the moment you are in. Each one takes one to three minutes."
     static let seconds = "{} seconds"
@@ -678,12 +745,18 @@ enum UIText {
     static let pacerDone = "Done. Steady-ish."
     static let downloadAndPlay = "Download and play"
     static let downloading = "Downloading"
+    static let cancel = "Cancel"
     static let play = "Play"
     static let pause = "Pause"
     static let playedOf = "{} of {}"
+    static let audioProgress = "Audio progress"
+    static let deviceVoice = "Device voice"
+    static let paragraphOf = "Paragraph {} of {}"
     static let noRecording = "No recording yet. Your device can read this one aloud."
     static let audioOffline = "The recording did not download. Your device can read it aloud."
     static let audioRejected = "The recording did not match its signature, so it was not played. Your device can read it aloud."
+    static let audioUnavailable = "Audio could not start right now. Try again when the speaker is free."
+    static let retry = "Retry"
     static let readAloud = "Read aloud on this device"
     static let transcript = "Every word of it"
     static let keepOnTop = "Keep on top"
@@ -704,13 +777,21 @@ enum UIText {
     static let resetTomorrow = "Reset for tomorrow"
     static let cardCleared = "Cleared for tomorrow."
     static let textsTitle = "Texts you can copy"
+    static let blanksTitle = "Blanks"
+    static let clearBlanks = "Clear blanks"
+    static let fromToday = "From Today: {}"
     static let theirName = "Their name"
     static let partnerName = "Your partner's name"
     static let whichDay = "Which day"
+    static let editBeforeSending = "Edit before sending"
+    static let resetText = "Reset text"
     static let copyText = "Copy text"
+    static let copyAnyway = "Copy anyway"
     static let copied = "Copied"
     static let shareText = "Share"
+    static let shareAnyway = "Share anyway"
     static let stillBlank = "Still says {}. Fill it in above, or fix it after you paste."
+    static let stillBlankEditing = "Still says {}. Fill it in above or edit here."
     static let stillUsTitle = "Still us"
     static let stillUsLead = "Five minutes off-topic. Medical words are banned."
     static let anotherPrompt = "Another one"
@@ -734,14 +815,24 @@ enum UIText {
     static let howWeCheck = "How things get checked"
     static let visitSite = "Visit the website"
     static let writeUs = "Write to the editor"
+    static let mailFailed = "No mail app opened. The address is copied to this device."
+    static let copyAddress = "Copy address"
+    static let addressCopied = "Address copied to this device."
     static let visitChairside = "Visit Chairside"
     static let version = "Version {}"
     static let fontCredit = "Set in Anybody, Radio Canada and Martian Mono, all under the SIL Open Font License 1.1."
     static let readTheCode = "Read the source code"
     static let emergency = "If someone is in danger right now, call\u{00A0}911."
+    static let call911 = "Call 911"
+    static let call911Failed = "This device cannot place calls. Dial 911 from a phone."
     static let call988 = "Call 988"
     static let text988 = "Text 988"
+    static let open988Site = "Open 988lifeline.org"
+    static let call988Failed = "This device cannot place calls. 988 is copied, or open 988lifeline.org."
+    static let text988Failed = "This device cannot send texts. 988 is copied, or open 988lifeline.org."
     static let callHelpline = "Call 888-793-9355"
+    static let openWebsite = "Open website"
+    static let callHelplineFailed = "This device cannot place calls. {} is copied, or open the website."
     static let crisisOffline = "This card is built into the app, so it opens with no signal."
     static let glossaryTitle = "Why these might help"
     static let glossaryLead = "Six ideas with studies behind them, and what those studies cannot tell you."
@@ -1280,7 +1371,7 @@ enum LayoutLimits {
     static let stoneNormal: CGFloat = 318
     static let stoneWide: CGFloat = 460
     static let stoneSmallest: CGFloat = 180
-    static let aroundStone: CGFloat = 128
+    static let aroundStone: CGFloat = 248
     static let phaseWord: CGFloat = 60
     static let phaseWordCap: CGFloat = 76
     static let subtitleAboveFrom: CGFloat = 640
@@ -1317,6 +1408,8 @@ enum Glyph: String, CaseIterable, Sendable {
     case texts
     case stillUs
     case phone
+    case search
+    case share
 
     static let stroke: CGFloat = 2.4
 
@@ -1382,6 +1475,10 @@ enum Glyph: String, CaseIterable, Sendable {
             "M14.2 12C14.2 15.09 11.69 17.6 8.6 17.6C5.51 17.6 3 15.09 3 12C3 8.91 5.51 6.4 8.6 6.4C11.69 6.4 14.2 8.91 14.2 12ZM21 12C21 15.09 18.49 17.6 15.4 17.6C12.31 17.6 9.8 15.09 9.8 12C9.8 8.91 12.31 6.4 15.4 6.4C18.49 6.4 21 8.91 21 12Z"
         case .phone:
             "M6 4L9.5 4L11 8.5L8.8 10.2C9.8 12.4 11.6 14.2 13.8 15.2L15.5 13L20 14.5L20 18C20 19.1 19.1 20 18 20C10.8 19.6 4.4 13.2 4 6C4 4.9 4.9 4 6 4Z"
+        case .search:
+            "M17 10.5C17 14.09 14.09 17 10.5 17C6.91 17 4 14.09 4 10.5C4 6.91 6.91 4 10.5 4C14.09 4 17 6.91 17 10.5ZM15.2 15.2L20 20"
+        case .share:
+            "M12 3.5L12 14.5M8 7.5L12 3.5L16 7.5M5.5 12.5L5.5 19.5L18.5 19.5L18.5 12.5"
         }
     }
 

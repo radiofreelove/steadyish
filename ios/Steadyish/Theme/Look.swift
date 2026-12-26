@@ -131,10 +131,17 @@ extension Color {
 
     /// `share` of the way from `a` to `b`.
     static func mix(_ a: UInt32, _ b: UInt32, _ share: CGFloat) -> UInt32 {
-        [16, 8, 0].reduce(0) { mixed, shift in
-            let (from, to) = (CGFloat(a >> shift & 0xFF), CGFloat(b >> shift & 0xFF))
-            return mixed | UInt32((from + (to - from) * min(max(share, 0), 1)).rounded()) << shift
-        }
+        let clamped = min(max(share, 0), 1)
+        let r0 = CGFloat((a >> 16) & 0xFF)
+        let g0 = CGFloat((a >> 8) & 0xFF)
+        let b0 = CGFloat(a & 0xFF)
+        let r1 = CGFloat((b >> 16) & 0xFF)
+        let g1 = CGFloat((b >> 8) & 0xFF)
+        let b1 = CGFloat(b & 0xFF)
+        let red = UInt32((r0 + (r1 - r0) * clamped).rounded())
+        let green = UInt32((g0 + (g1 - g0) * clamped).rounded())
+        let blue = UInt32((b0 + (b1 - b0) * clamped).rounded())
+        return (red << 16) | (green << 8) | blue
     }
 }
 

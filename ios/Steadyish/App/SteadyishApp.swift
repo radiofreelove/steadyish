@@ -24,8 +24,10 @@ extension AppModel {
             )
         }
         let store = LocalStore()
+        let watermarkStore = WatermarkStore()
         if TestSwitches.isFresh {
             try? FileManager.default.removeItem(at: store.folder)
+            try? FileManager.default.removeItem(at: watermarkStore.file)
             try? FileManager.default.removeItem(at: .cachesDirectory.appending(path: "edition_cache_v1.json"))
             UserDefaults.standard.removePersistentDomain(forName: SiteConfig.bundleID)
         }
@@ -34,6 +36,7 @@ extension AppModel {
             bundled: .bundled,
             fetcher: fetcher,
             store: LocalStore(),
+            watermarkStore: WatermarkStore(),
             comfortStore: ComfortStore(),
             motor: TapticMotor(),
             speaker: DeviceSpeaker(),
