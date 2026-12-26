@@ -12,10 +12,10 @@ struct RootView: View {
         MainScreen(model: model, deviceIsDark: $deviceIsDark)
             .sheet(item: $model.sheet) { sheet in
                 SheetContent(sheet: sheet, model: model)
-                    .drawn(for: model.state.comfort, deviceIsDark: deviceIsDark)
+                    .drawn(for: model.comfort, deviceIsDark: deviceIsDark)
                     .frame(width: TestSwitches.window?.width)
             }
-            .drawn(for: model.state.comfort, deviceIsDark: deviceIsDark)
+            .drawn(for: model.comfort, deviceIsDark: deviceIsDark)
             .frame(width: TestSwitches.window?.width, height: TestSwitches.window?.height)
             .onChange(of: scenePhase, initial: true) {
                 switch scenePhase {
@@ -66,12 +66,12 @@ private struct MainScreen: View {
         }
     }
 
-    private var wall: ZonePaint { look.colors.zone(of: model.state.tab) }
+    private var wall: ZonePaint { look.colors.zone(of: model.tab) }
     private var thumb: Edge.Set { look.isRightHanded ? .trailing : .leading }
-    private var smallPrint: SmallPrint { model.smallPrint(of: model.state.tab) }
+    private var smallPrint: SmallPrint { model.smallPrint(of: model.tab) }
 
     /// While a reset is open, it has the screen to itself.
-    private var isOnStage: Bool { model.state.tab == .resets && model.openReset != nil }
+    private var isOnStage: Bool { model.tab == .resets && model.openReset != nil }
     private var showsDock: Bool { !isOnStage && !keyboardIsUp }
 
     // MARK: Where things go
@@ -167,9 +167,9 @@ private struct MainScreen: View {
     /// All three pages stay alive, so each one keeps its place.
     private func pages(smallPrint: SmallPrint?) -> some View {
         ZStack {
-            LifelinesView(model: model, smallPrint: smallPrint).shown(model.state.tab == .lifelines)
-            ResetsView(isShown: model.state.tab == .resets, model: model, smallPrint: smallPrint)
-            ShieldView(model: model, smallPrint: smallPrint).shown(model.state.tab == .shield)
+            LifelinesView(model: model, smallPrint: smallPrint).shown(model.tab == .lifelines)
+            ResetsView(isShown: model.tab == .resets, model: model, smallPrint: smallPrint)
+            ShieldView(model: model, smallPrint: smallPrint).shown(model.tab == .shield)
         }
     }
 

@@ -14,7 +14,7 @@ struct LifelinesView: View {
                 smallPrint: smallPrint,
                 height: height
             )
-            if model.state.retiredNotice > 0 {
+            if model.retiredNotice > 0 {
                 RetiredNotice(model: model).padding(.top, Space.loose)
             }
             if !model.edition.weeklyDrop.isEmpty {
@@ -30,7 +30,7 @@ private struct RetiredNotice: View {
     let model: AppModel
 
     var body: some View {
-        let count = model.state.retiredNotice
+        let count = model.retiredNotice
         Board {
             VStack(alignment: .leading, spacing: Space.snug) {
                 Words(count == 1 ? UIText.retiredOne : UIText.retiredMany.filling(count), .strong)
@@ -60,7 +60,7 @@ private struct WeeklyDeck: View {
 
     var body: some View {
         PageSection(title: UIText.weeklyDrop) {
-            if model.state.isCaughtUp(with: model.edition), !showsRead { theEnd } else { deck }
+            if model.isCaughtUp, !showsRead { theEnd } else { deck }
             Reading { Words(AppCopy.verificationFooter, .note, .soft) }
         }
     }
@@ -99,7 +99,7 @@ private struct WeeklyDeck: View {
     }
 
     private func isRead(_ card: WeeklyDropItem) -> Bool {
-        model.state.personal.readDrops.contains(card.id)
+        model.readDrops.contains(card.id)
     }
 
     /// Turns to the next unread card, which may lie before this one.
@@ -219,12 +219,12 @@ private struct FieldGuide: View {
 
     var body: some View {
         let saved = ActionKey(
-            title: UIText.openSaved.filling(model.state.personal.savedLifelines.count),
+            title: UIText.openSaved.filling(model.savedLifelines.count),
             glyph: .bookmark,
             action: .tap { model.sheet = .saved }
         )
         let title = Words(UIText.fieldGuide, .section, isHeading: true)
-        let includesKids = model.state.personal.includeKids
+        let includesKids = model.includeKids
         VStack(alignment: .leading, spacing: Space.base) {
             if look.stacks {
                 title
@@ -240,8 +240,8 @@ private struct FieldGuide: View {
             }
             ChoiceBar(
                 name: UIText.category,
-                choices: [nil] + model.state.categories.map(Optional.some),
-                selection: model.state.category,
+                choices: [nil] + model.categories.map(Optional.some),
+                selection: model.category,
                 title: { $0?.label ?? UIText.allCategories },
                 select: { model.send(.selectCategory($0)) }
             )
@@ -249,7 +249,7 @@ private struct FieldGuide: View {
                 model.send(.setIncludeKids(!includesKids))
             }
             LazyVStack(alignment: .leading, spacing: 0) {
-                CardGrid(items: model.state.lifelines(in: model.edition), columns: columns, gap: Space.base) {
+                CardGrid(items: model.visibleLifelines, columns: columns, gap: Space.base) {
                     ProgramCard(model: model, program: $0)
                 }
             }
@@ -306,7 +306,7 @@ struct ProgramCard: View {
     }
 
     private var keys: some View {
-        let isSaved = model.state.personal.savedLifelines.contains(program.id)
+        let isSaved = model.savedLifelineIDs.contains(program.id)
         let save = isSaved ? UIText.saved : UIText.save
         return KeyRow(
             main: ActionKey(

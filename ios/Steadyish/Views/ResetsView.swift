@@ -51,10 +51,10 @@ private struct Moments: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardGrid(items: model.state.resets(in: model.edition), columns: columns) { reset in
+            CardGrid(items: model.orderedResets, columns: columns) { reset in
                 MomentKey(
                     reset: reset,
-                    isPinned: model.state.personal.favoriteResets.contains(reset.id)
+                    isPinned: model.favoriteResetIDs.contains(reset.id)
                 ) { model.open(reset) }
                     .accessibilityFocused(focus, equals: reset.id)
                     .accessibilityIdentifier("reset.\(reset.id)")

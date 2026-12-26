@@ -87,7 +87,7 @@ private struct ComfortSheet: View {
     let model: AppModel
 
     var body: some View {
-        let comfort = model.state.comfort
+        let comfort = model.comfort
         VStack(alignment: .leading, spacing: Space.section) {
             PageSection(title: UIText.light) {
                 ChoiceKey(title: UIText.matchDevice, isChosen: comfort.palette == nil) {
@@ -288,7 +288,7 @@ private struct SavedSheet: View {
     let model: AppModel
 
     var body: some View {
-        let programs = model.state.savedLifelines(in: model.edition)
+        let programs = model.savedLifelineItems
         VStack(alignment: .leading, spacing: Space.base) {
             if programs.isEmpty { Words(UIText.savedEmpty) }
             ForEach(programs) { ProgramCard(model: model, program: $0) }

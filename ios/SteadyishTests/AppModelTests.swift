@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import Observation
+import os
 import Testing
 
 @testable import Steadyish
@@ -241,5 +243,165 @@ struct AppModelTests {
         #expect(longDay("2027-01-19", locale: Locale(identifier: "en_US")) == "January 19, 2027")
         #expect(longDay("2027-01-19T03:00:00Z", locale: Locale(identifier: "en_US")) == "January 19, 2027")
         #expect(longDay("soon") == "soon")
+    }
+
+    // MARK: Observable slices
+
+    private func notifiedSlices(of model: AppModel, during change: () -> Void) -> Set<String> {
+        let hit = OSAllocatedUnfairLock(initialState: Set<String>())
+        func watch(_ name: String, _ read: () -> Void) {
+            withObservationTracking {
+                read()
+            } onChange: {
+                hit.withLock { _ = $0.insert(name) }
+            }
+        }
+        watch("state") { _ = model.state }
+        watch("tab") { _ = model.tab }
+        watch("comfort") { _ = model.comfort }
+        watch("retiredNotice") { _ = model.retiredNotice }
+        watch("category") { _ = model.category }
+        watch("includeKids") { _ = model.includeKids }
+        watch("savedLifelines") { _ = model.savedLifelines }
+        watch("savedLifelineIDs") { _ = model.savedLifelineIDs }
+        watch("readDrops") { _ = model.readDrops }
+        watch("isCaughtUp") { _ = model.isCaughtUp }
+        watch("favoriteResets") { _ = model.favoriteResets }
+        watch("favoriteResetIDs") { _ = model.favoriteResetIDs }
+        watch("triage") { _ = model.triage }
+        watch("clearedTriage") { _ = model.clearedTriage }
+        watch("fillValues") { _ = model.fillValues }
+        watch("categories") { _ = model.categories }
+        watch("visibleLifelines") { _ = model.visibleLifelines }
+        watch("savedLifelineItems") { _ = model.savedLifelineItems }
+        watch("orderedResets") { _ = model.orderedResets }
+        change()
+        return hit.withLock { $0 }
+    }
+
+    private func assertSlicesMatchState(_ model: AppModel) {
+        #expect(model.tab == model.state.tab)
+        #expect(model.comfort == model.state.comfort)
+        #expect(model.retiredNotice == model.state.retiredNotice)
+        #expect(model.category == model.state.category)
+        #expect(model.includeKids == model.state.personal.includeKids)
+        #expect(model.savedLifelines == model.state.personal.savedLifelines)
+        #expect(model.savedLifelineIDs == Set(model.state.personal.savedLifelines))
+        #expect(model.readDrops == model.state.personal.readDrops)
+        #expect(model.isCaughtUp == model.state.isCaughtUp(with: model.edition))
+        #expect(model.favoriteResets == model.state.personal.favoriteResets)
+        #expect(model.favoriteResetIDs == Set(model.state.personal.favoriteResets))
+        #expect(model.triage == model.state.personal.triage)
+        #expect(model.clearedTriage == model.state.clearedTriage)
+        #expect(model.fillValues == model.state.personal.fillValues)
+        #expect(model.categories == model.state.categories)
+        #expect(model.visibleLifelines == model.state.lifelines(in: model.edition))
+        #expect(model.savedLifelineItems == model.state.savedLifelines(in: model.edition))
+        #expect(model.orderedResets == model.state.resets(in: model.edition))
+    }
+
+    @Test("editing triage, fill values, saved lifelines, and favorite resets notifies only owning slices")
+    func sliceObservationIsolation() async {
+        let model = launch()
+        await model.resume()
+
+        let urgentHit = notifiedSlices(of: model) {
+            model.send(.editUrgent(slot: 0, text: "Call the school"))
+        }
+        #expect(urgentHit == ["triage"])
+
+        let delegateHit = notifiedSlices(of: model) {
+            model.send(.editDelegate("Pick up groceries"))
+        }
+        #expect(delegateHit == ["triage"])
+
+        let leaveHit = notifiedSlices(of: model) {
+            model.send(.editLeaveUndone("Fold laundry"))
+        }
+        #expect(leaveHit == ["triage"])
+
+        let noOpHit = notifiedSlices(of: model) {
+            model.send(.editLeaveUndone("Fold laundry"))
+        }
+        #expect(noOpHit.isEmpty)
+
+        let fillHit = notifiedSlices(of: model) {
+            model.send(.setFillValue(.name, "Sam"))
+        }
+        #expect(fillHit == ["fillValues"])
+
+        let saveHit = notifiedSlices(of: model) {
+            model.send(.toggleSavedLifeline("dollar-for"))
+        }
+        #expect(saveHit == ["savedLifelines", "savedLifelineIDs", "savedLifelineItems"])
+
+        let resetID = model.edition.resets[1].id
+        let pinHit = notifiedSlices(of: model) {
+            model.send(.toggleFavoriteReset(resetID))
+        }
+        #expect(pinHit == ["favoriteResets", "favoriteResetIDs", "orderedResets"])
+    }
+
+    @Test("slices stay equal to AppState across init, events, file restore, and new editions")
+    func slicesStayInSync() async throws {
+        let model = launch()
+        assertSlicesMatchState(model)
+
+        await model.resume()
+        assertSlicesMatchState(model)
+
+        let events: [AppEvent] = [
+            .selectTab(.shield),
+            .setIncludeKids(true),
+            .selectCategory(.kidsAtHome),
+            .setIncludeKids(false),
+            .toggleSavedLifeline("dollar-for"),
+            .toggleFavoriteReset(model.edition.resets[1].id),
+            .editUrgent(slot: 0, text: "Call clinic"),
+            .toggleUrgent(slot: 0),
+            .editUrgent(slot: 1, text: "Email work"),
+            .editDelegate("Pick up meds"),
+            .toggleDelegate,
+            .editLeaveUndone("Dishes"),
+            .resetForTomorrow,
+            .undoReset,
+            .setFillValue(.name, "Jordan"),
+            .setPalette(.evening),
+            .setScale(WireLimits.comfortScales.last ?? 1000),
+            .setThumbSide(.left),
+        ]
+        for event in events {
+            model.send(event)
+            assertSlicesMatchState(model)
+        }
+
+        // Restoring saved comfort and personal state on a fresh launch keeps every slice in sync.
+        let restored = launch()
+        assertSlicesMatchState(restored)
+        await restored.resume()
+        assertSlicesMatchState(restored)
+
+        // Adopting a new edition with a weekly drop and a retired saved program updates every slice.
+        try await publish { edition in
+            edition["weekly_drop"] = try SignedFeed.weeklyDrop()
+            let programs = edition["lifelines"] as? [[String: Any]] ?? []
+            edition["lifelines"] = programs.filter { $0["id"] as? String != "dollar-for" }
+            edition["retired_ids"] = ["dollar-for"]
+        }
+        clock.now += 86400
+        await restored.resume()
+        assertSlicesMatchState(restored)
+        #expect(restored.retiredNotice == 1)
+        #expect(!restored.isCaughtUp)
+
+        for drop in restored.edition.weeklyDrop {
+            restored.send(.toggleDropRead(drop.id))
+            assertSlicesMatchState(restored)
+        }
+        #expect(restored.isCaughtUp)
+
+        restored.send(.dismissRetiredNotice)
+        assertSlicesMatchState(restored)
+        #expect(restored.retiredNotice == 0)
     }
 }

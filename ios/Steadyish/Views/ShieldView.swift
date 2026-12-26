@@ -108,7 +108,7 @@ private struct Today: View {
     let model: AppModel
     let findText: @MainActor () -> Void
 
-    private var card: TriageCard { model.state.personal.triage }
+    private var card: TriageCard { model.triage }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.loose) {
@@ -153,7 +153,7 @@ private struct Today: View {
 
     /// A clean slate for tomorrow, and yesterday's if that was a mistake.
     @ViewBuilder private var afterToday: some View {
-        if model.state.clearedTriage != nil {
+        if model.clearedTriage != nil {
             VStack(alignment: .leading, spacing: Space.snug) {
                 Words(UIText.cardCleared, .strong)
                 KeyRow(main: ActionKey(title: UIText.undo, glyph: .restart, action: .tap { model.send(.undoReset) }))
@@ -270,7 +270,7 @@ private struct Texts: View {
     let model: AppModel
     let titleIsFocused: AccessibilityFocusState<Bool>.Binding
 
-    private var values: [ScriptToken: String] { model.state.personal.fillValues }
+    private var values: [ScriptToken: String] { model.fillValues }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.section) {

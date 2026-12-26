@@ -24,7 +24,26 @@ struct SmallPrint: Equatable, Sendable {
 final class AppModel {
     enum Origin: Sendable { case bundled, downloaded }
 
-    private(set) var state = AppState()
+    @ObservationIgnored private(set) var state = AppState()
+    private(set) var tab = AppTab.lifelines
+    private(set) var comfort = ComfortSettings()
+    private(set) var retiredNotice = 0
+    private(set) var category: LifelineCategory?
+    private(set) var includeKids = false
+    private(set) var savedLifelines: [String] = []
+    private(set) var savedLifelineIDs: Set<String> = []
+    private(set) var readDrops: [String] = []
+    private(set) var isCaughtUp = false
+    private(set) var favoriteResets: [String] = []
+    private(set) var favoriteResetIDs: Set<String> = []
+    private(set) var triage = TriageCard()
+    private(set) var clearedTriage: TriageCard?
+    private(set) var fillValues: [ScriptToken: String] = [:]
+    private(set) var categories: [LifelineCategory] = []
+    private(set) var visibleLifelines: [Lifeline] = []
+    private(set) var savedLifelineItems: [Lifeline] = []
+    private(set) var orderedResets: [ResetItem] = []
+
     private(set) var edition: Edition
     private(set) var origin = Origin.bundled
     private(set) var problem: FetchProblem?
@@ -77,6 +96,7 @@ final class AppModel {
         )
         player = AudioPlayerService(clips: fetcher, speaker: speaker, now: elapsed)
         state.comfort = comfortStore.load()
+        syncSlices(from: state, editionChanged: true)
         stone.onStart = { [weak self] in self?.player.pause() }
         player.onStart = { [weak self] in self?.stone.pause() }
     }
@@ -84,8 +104,13 @@ final class AppModel {
     // MARK: Events
 
     func send(_ event: AppEvent) {
+        apply(event, editionChanged: false)
+    }
+
+    private func apply(_ event: AppEvent, editionChanged: Bool) {
         let before = state
         state.apply(event)
+        syncSlices(from: state, editionChanged: editionChanged)
         if state.comfort != before.comfort { comfortStore.save(state.comfort) }
         if state.personal != before.personal { savePersonal() }
     }
@@ -183,7 +208,10 @@ final class AppModel {
         watermark = guide.watermark
         edition = guide.edition
         origin = .downloaded
-        send(.applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds))
+        apply(
+            .applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds),
+            editionChanged: true
+        )
         if let open = openReset {
             if let same = edition.resets.first(where: { $0.id == open.id }) {
                 openReset = same
@@ -201,9 +229,67 @@ final class AppModel {
         switch store.load() {
         case .locked: return
         case .empty: break
-        case .found(let personal): state.personal = personal
+        case .found(let personal):
+            state.personal = personal
+            syncSlices(from: state, editionChanged: false)
         }
         hasReadFiles = true
+    }
+
+    // MARK: Slices
+
+    private func syncSlices(from next: AppState, editionChanged: Bool = false) {
+        if tab != next.tab { tab = next.tab }
+        if comfort != next.comfort { comfort = next.comfort }
+        if retiredNotice != next.retiredNotice { retiredNotice = next.retiredNotice }
+
+        let categoryChanged = category != next.category
+        if categoryChanged { category = next.category }
+
+        let includeKidsChanged = includeKids != next.personal.includeKids
+        if includeKidsChanged { includeKids = next.personal.includeKids }
+
+        let savedLifelinesChanged = savedLifelines != next.personal.savedLifelines
+        if savedLifelinesChanged {
+            savedLifelines = next.personal.savedLifelines
+            let nextSavedIDs = Set(next.personal.savedLifelines)
+            if savedLifelineIDs != nextSavedIDs { savedLifelineIDs = nextSavedIDs }
+        }
+
+        let readDropsChanged = readDrops != next.personal.readDrops
+        if readDropsChanged { readDrops = next.personal.readDrops }
+
+        let favoriteResetsChanged = favoriteResets != next.personal.favoriteResets
+        if favoriteResetsChanged {
+            favoriteResets = next.personal.favoriteResets
+            let nextFavoriteIDs = Set(next.personal.favoriteResets)
+            if favoriteResetIDs != nextFavoriteIDs { favoriteResetIDs = nextFavoriteIDs }
+        }
+
+        if triage != next.personal.triage { triage = next.personal.triage }
+        if clearedTriage != next.clearedTriage { clearedTriage = next.clearedTriage }
+        if fillValues != next.personal.fillValues { fillValues = next.personal.fillValues }
+
+        if includeKidsChanged || editionChanged {
+            let nextCategories = next.categories
+            if categories != nextCategories { categories = nextCategories }
+        }
+        if includeKidsChanged || categoryChanged || editionChanged {
+            let nextVisibleLifelines = next.lifelines(in: edition)
+            if visibleLifelines != nextVisibleLifelines { visibleLifelines = nextVisibleLifelines }
+        }
+        if savedLifelinesChanged || editionChanged {
+            let nextSavedLifelineItems = next.savedLifelines(in: edition)
+            if savedLifelineItems != nextSavedLifelineItems { savedLifelineItems = nextSavedLifelineItems }
+        }
+        if favoriteResetsChanged || editionChanged {
+            let nextOrderedResets = next.resets(in: edition)
+            if orderedResets != nextOrderedResets { orderedResets = nextOrderedResets }
+        }
+        if readDropsChanged || editionChanged {
+            let nextCaughtUp = next.isCaughtUp(with: edition)
+            if isCaughtUp != nextCaughtUp { isCaughtUp = nextCaughtUp }
+        }
     }
 
     private func savePersonal() {
