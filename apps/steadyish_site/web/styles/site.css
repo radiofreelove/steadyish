@@ -410,8 +410,7 @@ a:hover {
 }
 
 .choices > .unseen,
-.floor > .unseen,
-#breathe {
+.floor > .unseen {
   position: relative;
   flex: none;
   margin: 0 -1px -1px 0;
@@ -1041,10 +1040,6 @@ a:hover {
   cursor: pointer;
 }
 
-#breathe:focus-visible ~ .stage-stone {
-  outline: 3px solid var(--field-text);
-}
-
 .breaths {
   position: relative;
   height: 0.75rem;
@@ -1072,22 +1067,18 @@ a:hover {
 }
 
 .stage-key {
-  display: grid;
-  place-items: center;
   min-width: 13rem;
+  border: 0;
+  font-family: inherit;
 }
 
-.stage-key > span {
-  display: inline-flex;
-  grid-area: 1 / 1;
-  gap: 0.6rem;
-  align-items: center;
+.stage-key:focus-visible {
+  outline: 3px solid var(--field-text);
+  outline-offset: 5px;
 }
 
-.when-done,
-#breathe:not(:checked) ~ .stage-key > .when-on,
-#breathe:checked ~ .stage-key > .when-off {
-  visibility: hidden;
+.stage-key:not([data-state="off"]) > .mark {
+  display: none;
 }
 
 .script {
@@ -1333,10 +1324,6 @@ a:hover {
     margin-top: 1rem;
   }
 
-  #breathe {
-    order: 1;
-  }
-
   .stage-key {
     align-self: center;
     order: 1;
@@ -1390,8 +1377,7 @@ a:hover {
     width: min(100%, var(--size-stone-wide));
   }
 
-  .stage-stone,
-  #breathe {
+  .stage-stone {
     grid-area: 1 / 1;
     align-self: center;
   }
@@ -2088,20 +2074,20 @@ tbody td {
     finish 1ms linear var(--end) forwards;
 }
 
-.bench:has(#breathe:checked) :is(.sign, .words) {
+.bench:has(.stage-key[data-state="on"]) :is(.sign, .words) {
   animation: var(--pace);
 }
 
-.bench:has(#breathe:checked) .breaths::after {
+.bench:has(.stage-key[data-state="on"]) .breaths::after {
   animation: count calc(var(--breath) * var(--breaths)) steps(var(--breaths), jump-start) 1100ms forwards;
 }
 
-.bench:has(#breathe:checked) .when-on {
-  animation: leave 1ms linear var(--end) forwards;
+.bench:has(.stage-key[data-state="done"]) :is(.sign, .words) {
+  --word: 4;
 }
 
-.bench:has(#breathe:checked) .when-done {
-  animation: arrive 1ms linear var(--end) forwards;
+.bench:has(.stage-key[data-state="done"]) .breaths::after {
+  clip-path: inset(0);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2118,8 +2104,12 @@ tbody td {
       box-shadow var(--motion-answer);
   }
 
-  .bench:has(#breathe:checked) .stone {
+  .bench:has(.stage-key[data-state="on"]) .stone {
     animation: var(--pace);
+  }
+
+  .bench:has(.stage-key[data-state="done"]) .stone {
+    --full: 0;
   }
 }
 
@@ -2140,17 +2130,5 @@ tbody td {
 @keyframes count {
   to {
     clip-path: inset(0);
-  }
-}
-
-@keyframes leave {
-  to {
-    visibility: hidden;
-  }
-}
-
-@keyframes arrive {
-  to {
-    visibility: visible;
   }
 }

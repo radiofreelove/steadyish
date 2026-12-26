@@ -27,7 +27,9 @@ SitePage accessibilityPage(SiteInputs inputs) {
           'Every recording has a full transcript, and your device can read it aloud.',
           'If your device asks for less motion, the stone holds still and the '
               'words keep time.',
-          'This website works with a keyboard alone, and none of it needs JavaScript.',
+          'This website works with a keyboard alone. Timed screen-reader cues '
+              'for the breathing pacer use one small local script, and the '
+              'written cadence stays readable without JavaScript.',
         ]),
       ]),
       part('What we have not done', [

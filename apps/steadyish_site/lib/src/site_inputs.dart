@@ -31,6 +31,7 @@ final class SiteInputs {
     required this.corrections,
     required this.tokenCss,
     required this.css,
+    required this.pacerScript,
     required this.assets,
   });
 
@@ -65,6 +66,7 @@ final class SiteInputs {
       ],
       tokenCss: file('$web/styles/tokens.g.css').readAsStringSync(),
       css: file('$web/styles/site.css').readAsStringSync(),
+      pacerScript: file('$web/scripts/pacer.js').readAsStringSync(),
       assets: {
         for (final name in const [
           'display/Anybody',
@@ -114,6 +116,9 @@ final class SiteInputs {
   /// The hand-written stylesheet.
   final String css;
 
+  /// The local script for the home-page breathing pacer.
+  final String pacerScript;
+
   /// Fonts and pictures, by the path they are served at.
   final Map<String, Uint8List> assets;
 
@@ -129,6 +134,7 @@ final class SiteInputs {
         corrections: corrections ?? this.corrections,
         tokenCss: tokenCss,
         css: css,
+        pacerScript: pacerScript,
         assets: assets,
       );
 

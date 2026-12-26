@@ -24,6 +24,9 @@ Future<Map<String, Uint8List>> buildSite(SiteInputs inputs) async {
   final css = utf8.encode(_stylesheet(inputs));
   final cssPath =
       'assets/site.${AudioDigest.sha256Hex(css).substring(0, 12)}.css';
+  final pacerJs = utf8.encode(inputs.pacerScript);
+  final pacerJsPath =
+      'assets/pacer.${AudioDigest.sha256Hex(pacerJs).substring(0, 12)}.js';
   final pages = [
     homePage(inputs),
     fieldGuidePage(inputs),
@@ -36,8 +39,15 @@ Future<Map<String, Uint8List>> buildSite(SiteInputs inputs) async {
     notFoundPage(inputs),
   ];
   return {
-    for (final page in pages) page.file: await _render(page, inputs, cssPath),
+    for (final page in pages)
+      page.file: await _render(
+        page,
+        inputs,
+        cssPath,
+        scriptPath: page.route == '/' ? pacerJsPath : null,
+      ),
     cssPath: css,
+    pacerJsPath: pacerJs,
     ...inputs.assets,
     'sitemap.xml': utf8.encode(_sitemap(pages, inputs)),
     'robots.txt': utf8.encode(
@@ -52,11 +62,17 @@ Future<Map<String, Uint8List>> buildSite(SiteInputs inputs) async {
 Future<Uint8List> _render(
   SitePage page,
   SiteInputs inputs,
-  String cssPath,
-) async {
+  String cssPath, {
+  String? scriptPath,
+}) async {
   final reply = await IOOverrides.runZoned(
     () => renderComponent(
-      PageShell(page, inputs, stylesheet: '/$cssPath'),
+      PageShell(
+        page,
+        inputs,
+        stylesheet: '/$cssPath',
+        script: scriptPath == null ? null : '/$scriptPath',
+      ),
       standalone: true,
     ),
     stdout: _NoOutput.new,

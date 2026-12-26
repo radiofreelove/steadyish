@@ -59,29 +59,46 @@ final class ResetsLevel extends StatelessComponent {
               ),
           ], classes: 'choices moments'),
           div([
-            const Component.element(
-              tag: 'input',
-              id: 'breathe',
-              classes: 'unseen',
-              attributes: {'type': 'checkbox'},
+            const div(
+              [Stone()],
+              classes: 'stage-stone',
+              attributes: {'aria-hidden': 'true'},
             ),
-            const label([Stone()], htmlFor: 'breathe', classes: 'stage-stone'),
             const div(
               [],
               classes: 'breaths',
               attributes: {'aria-hidden': 'true'},
             ),
-            label(
+            button(
               [
-                span([
-                  const Mark(Glyph.play),
-                  t(UiText.startPacer.text),
-                ], classes: 'when-off'),
-                span([t('Stop')], classes: 'when-on'),
-                span([t('Back to the start')], classes: 'when-done'),
+                const Mark(Glyph.play),
+                span([t(UiText.startPacer.text)]),
               ],
-              htmlFor: 'breathe',
+              type: ButtonType.button,
               classes: 'key stage-key',
+              attributes: {
+                'aria-pressed': 'false',
+                'aria-describedby': 'pacer-cadence',
+                'data-state': 'off',
+                'data-label-off': UiText.startPacer.text,
+                'data-label-on': 'Stop',
+                'data-label-done': 'Back to the start',
+              },
+            ),
+            const div(
+              [],
+              id: 'pacer-status',
+              classes: 'unseen',
+              attributes: {
+                'role': 'status',
+                'aria-live': 'polite',
+                'aria-atomic': 'true',
+              },
+            ),
+            p(
+              [t(breathInWords(resets.first.hapticPattern))],
+              id: 'pacer-cadence',
+              classes: 'unseen',
             ),
           ], classes: 'stage'),
           div([for (final reset in resets) _script(reset)], classes: 'scripts'),

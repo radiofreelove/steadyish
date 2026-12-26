@@ -100,11 +100,14 @@ void main() {
     test('nine pages and what they need, nothing else', () {
       final css = files.keys.singleWhere((p) => p.endsWith('.css'));
       expect(css, matches(RegExp(r'^assets/site\.[0-9a-f]{12}\.css$')));
+      final js = files.keys.singleWhere((p) => p.endsWith('.js'));
+      expect(js, matches(RegExp(r'^assets/pacer\.[0-9a-f]{12}\.js$')));
       expect(
         files.keys,
         unorderedEquals([
           ...pages.values,
           css,
+          js,
           'fonts/Anybody.woff2',
           'fonts/RadioCanada.woff2',
           'fonts/MartianMono.woff2',
@@ -186,8 +189,25 @@ void main() {
   });
 
   group('every page', () {
-    onEveryPage('has no script, inline style or event handler', (route, page) {
-      expect(page.querySelectorAll('script, style, iframe, form'), isEmpty);
+    onEveryPage('has no unvetted script, inline style or event handler', (
+      route,
+      page,
+    ) {
+      expect(page.querySelectorAll('style, iframe, form'), isEmpty);
+      final scripts = page.querySelectorAll('script');
+      if (route == '/') {
+        expect(scripts, hasLength(1), reason: route);
+        final pacer = scripts.single;
+        expect(
+          pacer.attributes['src'],
+          matches(RegExp(r'^/assets/pacer\.[0-9a-f]{12}\.js$')),
+          reason: route,
+        );
+        expect(pacer.attributes.containsKey('defer'), isTrue, reason: route);
+        expect(pacer.text.trim(), isEmpty, reason: route);
+      } else {
+        expect(scripts, isEmpty, reason: route);
+      }
       for (final element in page.querySelectorAll('*')) {
         for (final name in element.attributes.keys) {
           final label = '$route <${element.localName} $name>';
@@ -746,14 +766,34 @@ void main() {
       expect(css, contains('cubic-bezier(0.3333, 0, 0.6667, 1)'));
     });
 
-    test('the key under the stone has a word for each state', () {
-      final key = front.querySelector('label.stage-key')!;
-      expect(key.attributes['for'], 'breathe');
-      String words(String name) => key.querySelector('.when-$name')!.text;
-      expect(words('off').trim(), UiText.startPacer.text);
-      expect(words('on'), 'Stop');
-      expect(words('done'), 'Back to the start');
-    });
+    test(
+      'the key under the stone is a button with a live region and fallback',
+      () {
+        expect(front.querySelector('#breathe'), isNull);
+        final stone = front.querySelector('.stage-stone')!;
+        expect(stone.localName, 'div');
+        expect(stone.attributes['aria-hidden'], 'true');
+
+        final key = front.querySelector('button.stage-key')!;
+        expect(key.attributes['type'], 'button');
+        expect(key.attributes['aria-pressed'], 'false');
+        expect(key.attributes['aria-describedby'], 'pacer-cadence');
+        expect(key.attributes['data-state'], 'off');
+        expect(key.text.trim(), UiText.startPacer.text);
+        expect(key.attributes['data-label-off'], UiText.startPacer.text);
+        expect(key.attributes['data-label-on'], 'Stop');
+        expect(key.attributes['data-label-done'], 'Back to the start');
+
+        final status = front.querySelector('#pacer-status')!;
+        expect(status.attributes['role'], 'status');
+        expect(status.attributes['aria-live'], 'polite');
+        expect(status.attributes['aria-atomic'], 'true');
+
+        final cadence = front.querySelector('#pacer-cadence')!;
+        expect(cadence.attributes.containsKey('aria-hidden'), isFalse);
+        expect(cadence.text.trim(), isNotEmpty);
+      },
+    );
 
     test('writes out what a moment says, and how to breathe', () {
       for (final reset in inputs.edition.resets) {
@@ -915,12 +955,13 @@ void main() {
             rule[1]!.trim(),
       ];
       expect(moving, [
-        '.bench:has(#breathe:checked) :is(.sign, .words)',
-        '.bench:has(#breathe:checked) .breaths::after',
-        '.bench:has(#breathe:checked) .when-on',
-        '.bench:has(#breathe:checked) .when-done',
+        '.bench:has(.stage-key[data-state="on"]) :is(.sign, .words)',
+        '.bench:has(.stage-key[data-state="on"]) .breaths::after',
       ]);
-      expect(authored, contains('.bench:has(#breathe:checked) .stone {'));
+      expect(
+        authored,
+        contains('.bench:has(.stage-key[data-state="on"]) .stone {'),
+      );
     });
   });
 }

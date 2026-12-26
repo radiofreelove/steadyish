@@ -24,7 +24,7 @@ void main() {
     File(out('site/assets/site.old.css')).writeAsStringSync('old');
     expect(await run(['--out', out('site')]), 0);
     expect(File(out('site/assets/site.old.css')).existsSync(), isFalse);
-    expect(output.last, contains('Wrote 19 files'));
+    expect(output.last, contains('Wrote 20 files'));
   });
 
   test('never clears a folder that holds something else', () async {

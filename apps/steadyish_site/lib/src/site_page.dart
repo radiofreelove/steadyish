@@ -70,7 +70,12 @@ const _cardAlt =
 /// Head, header and footer around a [page].
 final class PageShell extends StatelessComponent {
   /// Wraps [page].
-  const PageShell(this.page, this.inputs, {required this.stylesheet});
+  const PageShell(
+    this.page,
+    this.inputs, {
+    required this.stylesheet,
+    this.script,
+  });
 
   /// The page.
   final SitePage page;
@@ -80,6 +85,9 @@ final class PageShell extends StatelessComponent {
 
   /// Address of the stylesheet.
   final String stylesheet;
+
+  /// Address of the page's local script, if any.
+  final String? script;
 
   @override
   Component build(BuildContext context) => Component.element(
@@ -160,6 +168,7 @@ final class PageShell extends StatelessComponent {
           'crossorigin': '',
         }),
       tag('link', {'rel': 'stylesheet', 'href': stylesheet}),
+      if (script case final src?) tag('script', {'src': src, 'defer': ''}),
     ];
   }
 

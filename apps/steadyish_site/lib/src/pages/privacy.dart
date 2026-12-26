@@ -6,7 +6,7 @@ import '../site_inputs.dart';
 import '../site_page.dart';
 
 /// Last time the promises on this page changed.
-final _changed = DateTime.utc(2026, 12, 24);
+final _changed = DateTime.utc(2026, 12, 26);
 
 /// What is kept, and where.
 SitePage privacyPage(SiteInputs inputs) {
@@ -43,8 +43,10 @@ SitePage privacyPage(SiteInputs inputs) {
       ]),
       part('This website', [
         para(
-          'It sets no cookies, runs no scripts, and loads nothing from another '
-          'company: no analytics, no fonts, no pictures.',
+          'It sets no cookies and loads nothing from another company: no '
+          'analytics, no fonts, no pictures. The home page runs one small '
+          'local script for the breathing pacer, and it sends no data off '
+          'your device.',
         ),
       ]),
       part('Delivery', [
