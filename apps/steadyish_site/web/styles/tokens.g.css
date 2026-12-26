@@ -129,6 +129,8 @@
     --dock-edge: #957A87;
     --help: #FFE9C9;
     --help-text: #24110C;
+    --focus-ring: #22121B;
+    --focus-halo: #FFF6EA;
     --status-open: #1E5130;
     --status-open-text: #FFF0D2;
     --status-waitlist-or-seasonal: #6B4100;
@@ -346,6 +348,8 @@
     --dock-edge: light-dark(#957A87, #8A727E);
     --help: light-dark(#FFE9C9, #F6DCB6);
     --help-text: #24110C;
+    --focus-ring: light-dark(#22121B, #FFF6EA);
+    --focus-halo: light-dark(#FFF6EA, #120A0E);
     --status-open: light-dark(#1E5130, #A8D68A);
     --status-open-text: light-dark(#FFF0D2, #10240A);
     --status-waitlist-or-seasonal: light-dark(#6B4100, #FFC964);
@@ -564,6 +568,8 @@
       --dock-edge: light-dark(#B79FAA, #B0979F);
       --help: light-dark(#FFF1DB, #FFEBCF);
       --help-text: #12070D;
+      --focus-ring: light-dark(#12070D, #FFFBF5);
+      --focus-halo: light-dark(#FFFBF5, #0C0609);
       --status-open: light-dark(#0F3A1E, #C2EFA6);
       --status-open-text: light-dark(#FFF8E6, #0A1A05);
       --status-waitlist-or-seasonal: light-dark(#4C2C00, #FFDB90);

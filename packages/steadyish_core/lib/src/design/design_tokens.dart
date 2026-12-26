@@ -210,6 +210,27 @@ final class PlatePaint {
   Map<String, SrgbColor> get colors => {'fill': fill, 'text': text};
 }
 
+/// A two-color keyboard focus indicator that stays readable on any paint.
+final class FocusPaint {
+  FocusPaint._(JsonReader r)
+    : ring = _color(r, 'ring'),
+      halo = _color(r, 'halo') {
+    _refuseStrays(r, names.toSet());
+  }
+
+  /// The colors in order.
+  static const names = ['ring', 'halo'];
+
+  /// The primary focus outline.
+  final SrgbColor ring;
+
+  /// The contrasting halo beside the outline.
+  final SrgbColor halo;
+
+  /// The colors by name.
+  Map<String, SrgbColor> get colors => {'ring': ring, 'halo': halo};
+}
+
 /// The colors of one zone.
 final class ZonePaint {
   ZonePaint._(JsonReader r)
@@ -360,6 +381,7 @@ final class SteadyishPalette {
       },
       dock = SurfacePaint._(r.object('dock')),
       help = PlatePaint._(r.object('help')),
+      focus = FocusPaint._(r.object('focus')),
       status = {
         for (final status in LiveStatus.values)
           status: PlatePaint._(r.object('status').object(status.wire)),
@@ -370,6 +392,7 @@ final class SteadyishPalette {
       'zones',
       'dock',
       'help',
+      'focus',
       'status',
       'stone',
     });
@@ -397,6 +420,9 @@ final class SteadyishPalette {
   /// The 988 pill. It looks the same everywhere.
   final PlatePaint help;
 
+  /// The two-color keyboard focus indicator.
+  final FocusPaint focus;
+
   /// The four status signs.
   final Map<LiveStatus, PlatePaint> status;
 
@@ -418,6 +444,8 @@ final class SteadyishPalette {
       'dock.$key': value,
     for (final MapEntry(:key, :value) in help.colors.entries)
       'help.$key': value,
+    for (final MapEntry(:key, :value) in focus.colors.entries)
+      'focus.$key': value,
     for (final MapEntry(key: sign, value: plate) in status.entries)
       for (final MapEntry(:key, :value) in plate.colors.entries)
         'status.${sign.name}.$key': value,
@@ -490,6 +518,8 @@ final class SteadyishPalette {
     // Whoever looks for 988 finds it before anything else.
     yield const ContrastPair('help.text', 'help.fill', 7);
     yield const ContrastPair('help.fill', 'dock.fill', 7);
+    // Two contrasting focus rings stay visible over every painted surface.
+    yield const ContrastPair('focus.ring', 'focus.halo', 7);
     for (final sign in status.keys) {
       final at = 'status.${sign.name}';
       yield ContrastPair('$at.text', '$at.fill', 7);

@@ -110,6 +110,8 @@ void main() {
       expect(css, contains('@media (prefers-contrast: more)'));
       expect(css, contains('    --field-text: light-dark('));
       expect(css, contains('    --stone-warm-core: '));
+      expect(css, contains('  --focus-ring: '));
+      expect(css, contains('  --focus-halo: '));
     });
 
     test('a chosen radio button can paint the whole page', () {

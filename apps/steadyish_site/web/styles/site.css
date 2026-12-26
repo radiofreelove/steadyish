@@ -117,8 +117,9 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 3px;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-halo);
 }
 
 .wall {
@@ -395,8 +396,11 @@ a:hover {
 }
 
 .help:focus-visible {
-  outline-color: var(--field-text);
-  outline-offset: 0.5rem;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: calc(0.25rem + 2px);
+  box-shadow:
+    0 0 0 0.25rem var(--dock),
+    0 0 0 calc(0.25rem + 2px) var(--focus-halo);
 }
 
 @media (min-width: 620px) {
@@ -498,9 +502,21 @@ a:hover {
   color: var(--key-text);
 }
 
+.key:focus-visible,
 .choices > :focus-visible + label {
-  outline: 3px solid var(--field-text);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 5px;
+  box-shadow:
+    inset 0 1.5px 0 var(--lit),
+    0 var(--size-key-side) 0 var(--thick),
+    0 0 0 5px var(--focus-halo);
+}
+
+.choices > :checked:focus-visible + label {
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--thick) 55%, transparent),
+    0 1px 0 var(--thick),
+    0 0 0 5px var(--focus-halo);
 }
 
 .block .key,
@@ -898,8 +914,9 @@ a:hover {
 }
 
 .floor > :focus-visible + label {
-  outline: 3px solid var(--slab-text);
+  outline: 3px solid var(--focus-ring);
   outline-offset: -5px;
+  box-shadow: inset 0 0 0 7px var(--focus-halo);
 }
 
 .floor > label:last-of-type {
@@ -1111,7 +1128,9 @@ a:hover {
 }
 
 .bench:has(.run:focus-visible) .stage-stone {
-  outline: 3px solid var(--field-text);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-halo);
 }
 
 .stage-hint {
@@ -1625,8 +1644,12 @@ a:hover {
 }
 
 .prompt > .key:focus-visible {
-  outline: 3px solid var(--slab-text);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 5px;
+  box-shadow:
+    inset 0 1.5px 0 var(--lit),
+    0 var(--size-key-side) 0 var(--thick),
+    0 0 0 5px var(--focus-halo);
 }
 
 @supports not selector(:has(*)) {
@@ -2151,8 +2174,31 @@ tbody td {
     border: 2px solid;
   }
 
-  :checked + label {
-    outline: 3px solid Highlight;
+  :checked + label,
+  .choices > :checked + label,
+  .floor > :checked + label {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  :focus-visible,
+  .help:focus-visible,
+  .key:focus-visible,
+  .choices > :focus-visible + label,
+  .bench:has(.run:focus-visible) .stage-stone {
+    outline: 3px solid CanvasText;
+    outline-offset: 3px;
+  }
+
+  .floor > :focus-visible + label {
+    outline: 3px solid CanvasText;
+    outline-offset: -5px;
+  }
+
+  .floor > :checked:focus-visible + label {
+    outline-color: HighlightText;
   }
 }
 
