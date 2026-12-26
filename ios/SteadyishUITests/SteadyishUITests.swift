@@ -48,6 +48,36 @@ final class ReaderJourneyTests: XCTestCase {
         XCTAssertTrue(reader.sheet.staticTexts[program.name].waitForExistence(timeout: 10))
     }
 
+    func testSavedSheetUnsaveAndUndo() throws {
+        let reader = try Reader()
+        let program = try Stop.guide().lifelines[0]
+        reader.tap(reader.button("\(UIText.save), \(program.name)"))
+        reader.openSheet(UIText.openSaved.filling(1))
+        XCTAssertTrue(reader.sheet.staticTexts[program.name].waitForExistence(timeout: 10))
+        reader.tap(reader.sheet.buttons["\(UIText.saved), \(program.name)"].firstMatch)
+        let notice = "Removed \(program.name)."
+        XCTAssertTrue(reader.sheet.staticTexts[notice].waitForExistence(timeout: 5))
+        XCTAssertFalse(reader.sheet.staticTexts[program.name].exists)
+        reader.tap(reader.sheet.buttons[UIText.undo].firstMatch)
+        XCTAssertTrue(reader.sheet.staticTexts[program.name].waitForExistence(timeout: 5))
+        XCTAssertFalse(reader.sheet.staticTexts[notice].exists)
+    }
+
+    func testChoiceBarScrollsToKidsCategory() throws {
+        let reader = try Reader()
+        let category = LifelineCategory.kidsAtHome
+        XCTAssertFalse(reader.button(category.label).exists)
+        reader.tap(reader.app.switches[AppCopy.kidsToggleLabel].firstMatch)
+        let kidsCategory = reader.button(category.label)
+        XCTAssertTrue(kidsCategory.waitForExistence(timeout: 5))
+        let sight = reader.lookAtRest()
+        let frame = try kidsCategory.snapshot().frame
+        XCTAssertGreaterThanOrEqual(frame.minX, sight.area.minX - 1)
+        XCTAssertLessThanOrEqual(frame.maxX, sight.area.maxX + 1)
+        reader.tap(kidsCategory)
+        XCTAssertTrue(kidsCategory.isSelected)
+    }
+
     func testFiltersAndKidsPrograms() throws {
         let reader = try Reader()
         let guide = try Stop.guide()
@@ -121,6 +151,20 @@ final class ReaderJourneyTests: XCTestCase {
         reader.open(.shield)
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         XCTAssertEqual(done.value as? String, "1")
+    }
+
+    func testShieldHandoffRowToggles() throws {
+        let reader = try Reader()
+        let handoff = "Pick up prescriptions"
+        reader.open(.shield)
+        reader.type(handoff, into: UIText.delegateHint)
+        let done = reader.app.switches[handoff].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertEqual(done.value as? String, "0")
+        reader.tap(done)
+        XCTAssertEqual(done.value as? String, "1")
+        reader.tap(done)
+        XCTAssertEqual(done.value as? String, "0")
     }
 
     func testATextIsFilledInAndCopied() throws {

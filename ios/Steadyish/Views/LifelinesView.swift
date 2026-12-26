@@ -219,7 +219,7 @@ private struct FieldGuide: View {
 
     var body: some View {
         let saved = ActionKey(
-            title: UIText.openSaved.filling(model.state.personal.savedLifelines.count),
+            title: UIText.openSaved.filling(model.state.savedLifelines(in: model.edition).count),
             glyph: .bookmark,
             action: .tap { model.sheet = .saved }
         )
@@ -248,9 +248,31 @@ private struct FieldGuide: View {
             LatchRow(label: AppCopy.kidsToggleLabel, isOn: includesKids) {
                 model.send(.setIncludeKids(!includesKids))
             }
-            LazyVStack(alignment: .leading, spacing: 0) {
-                CardGrid(items: model.state.lifelines(in: model.edition), columns: columns, gap: Space.base) {
-                    ProgramCard(model: model, program: $0)
+            let programs = model.state.lifelines(in: model.edition)
+            if programs.isEmpty {
+                Board {
+                    VStack(alignment: .leading, spacing: Space.snug) {
+                        Words(
+                            model.state.category == nil
+                                ? "No programs in this guide right now."
+                                : "No programs in this category right now.",
+                            .strong
+                        )
+                        if model.state.category != nil {
+                            KeyRow(
+                                main: ActionKey(
+                                    title: "Show all programs",
+                                    action: .tap { model.send(.selectCategory(nil)) }
+                                )
+                            )
+                        }
+                    }
+                }
+            } else {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    CardGrid(items: programs, columns: columns, gap: Space.base) {
+                        ProgramCard(model: model, program: $0)
+                    }
                 }
             }
         }
@@ -268,6 +290,7 @@ private struct FieldGuide: View {
 struct ProgramCard: View {
     let model: AppModel
     let program: Lifeline
+    var onUnsave: (@MainActor () -> Void)?
 
     private static let side: CGFloat = 14
 
@@ -320,7 +343,13 @@ struct ProgramCard: View {
                 label: "\(save), \(program.name)",
                 glyph: isSaved ? .bookmarkFilled : .bookmark,
                 isOn: isSaved,
-                action: .tap { model.send(.toggleSavedLifeline(program.id)) }
+                action: .tap {
+                    if isSaved, let onUnsave {
+                        onUnsave()
+                    } else {
+                        model.send(.toggleSavedLifeline(program.id))
+                    }
+                }
             )
         )
     }

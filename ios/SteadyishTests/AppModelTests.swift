@@ -164,6 +164,31 @@ struct AppModelTests {
         #expect(model.state.personal.savedLifelines == ["kesem"])
     }
 
+    @Test("saved count ignores programs missing from the current edition")
+    func savedCountMatchesEdition() async {
+        let model = launch()
+        await model.resume()
+        let first = model.edition.lifelines[0].id
+        model.send(.toggleSavedLifeline(first))
+        model.send(.toggleSavedLifeline("missing-from-edition"))
+        #expect(model.state.personal.savedLifelines.count == 2)
+        #expect(model.state.savedLifelines(in: model.edition).map(\.id) == [first])
+    }
+
+    @Test("handoff row toggles done state once filled")
+    func handoffToggling() async {
+        let model = launch()
+        await model.resume()
+        #expect(model.state.personal.triage.delegate.isBlank)
+        model.send(.editDelegate("Pick up prescriptions"))
+        #expect(!model.state.personal.triage.delegate.isBlank)
+        #expect(!model.state.personal.triage.delegate.done)
+        model.send(.toggleDelegate)
+        #expect(model.state.personal.triage.delegate.done)
+        model.send(.toggleDelegate)
+        #expect(!model.state.personal.triage.delegate.done)
+    }
+
     @Test("admits it when nothing can be saved")
     func fullDevice() async throws {
         let model = launch()

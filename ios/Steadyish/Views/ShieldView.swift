@@ -142,6 +142,7 @@ private struct Today: View {
                     .inset(EdgeInsets(top: 6, leading: 6, bottom: 0, trailing: 6))
                 Bay(
                     item: card.delegate,
+                    glyph: .texts,
                     label: UIText.delegateHint,
                     edit: { model.send(.editDelegate($0)) },
                     toggle: { model.send(.toggleDelegate) }
@@ -179,6 +180,7 @@ private struct Bay: View {
     @Environment(\.ground) private var ground
     let item: TriageItem
     var number: Int?
+    var glyph: Glyph?
     let label: String
     let edit: (String) -> Void
     let toggle: @MainActor () -> Void
@@ -208,8 +210,8 @@ private struct Bay: View {
         .animation(look.answer, value: item.done)
     }
 
-    /// The key at the start, with its number until it is done. An empty line has
-    /// nothing to check off, so VoiceOver skips it.
+    /// The key at the start, with its number or glyph until it is done. An empty
+    /// line has nothing to check off, so VoiceOver skips it.
     private var key: some View {
         let sign = ground.zone.sign
         return Button(action: toggle) {
@@ -218,6 +220,8 @@ private struct Bay: View {
                     GlyphIcon(.check, size: 34)
                 } else if let number {
                     FittedLine(text: "\(number)", size: 32).room(34)
+                } else if let glyph {
+                    GlyphIcon(glyph, size: 28)
                 } else {
                     Color.clear
                 }
