@@ -670,28 +670,38 @@ final _bannedFiles = RegExp(
 
 const _selfPath = 'packages/steadyish_engine/lib/src/check/repo_checks.dart';
 
-List<String> _bannedThings(RepoTree tree) => [
-  for (final path in tree.paths) ...[
-    if (_bannedFiles.hasMatch(path)) '$path does not belong in git.',
-    if (tree.repo.file(path).lengthSync() > 1500000)
-      '$path is larger than 1.5 MB.',
-  ],
-  for (final path in tree.textFiles)
-    if (path != _selfPath)
-      for (final MapEntry(key: what, value: pattern) in {
-        ..._secrets,
-        if (!path.endsWith('.md') && !_isTest(path)) ...{
-          ..._bannedCode,
-          'a vendor we do not use': _bannedVendors,
-        },
-      }.entries)
-        for (final match in pattern.allMatches(tree.text(path)))
-          '$path:${'\n'.allMatches(tree.text(path).substring(0, match.start)).length + 1} '
-              'holds $what.',
+List<String> _bannedThings(RepoTree tree) {
+  final problems = <String>[
+    for (final path in tree.paths) ...[
+      if (_bannedFiles.hasMatch(path)) '$path does not belong in git.',
+      if (tree.repo.file(path).lengthSync() > 1500000)
+        '$path is larger than 1.5 MB.',
+    ],
+  ];
+  for (final path in tree.textFiles) {
+    if (path == _selfPath) continue;
+    final content = tree.text(path);
+    final patterns = {
+      ..._secrets,
+      if (!path.endsWith('.md') && !_isTest(path)) ...{
+        ..._bannedCode,
+        'a vendor we do not use': _bannedVendors,
+      },
+    };
+    for (final MapEntry(key: what, value: pattern) in patterns.entries) {
+      for (final match in pattern.allMatches(content)) {
+        final line =
+            '\n'.allMatches(content.substring(0, match.start)).length + 1;
+        problems.add('$path:$line holds $what.');
+      }
+    }
+  }
   if (tree.has('ios/project.yml') &&
-      _yaml(tree, 'ios/project.yml')?['packages'] != null)
-    'ios/project.yml adds a Swift package.',
-];
+      _yaml(tree, 'ios/project.yml')?['packages'] != null) {
+    problems.add('ios/project.yml adds a Swift package.');
+  }
+  return problems;
+}
 
 // 9. Workflows.
 
