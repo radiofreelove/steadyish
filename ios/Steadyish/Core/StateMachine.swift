@@ -8,6 +8,7 @@ enum AppEvent: Equatable, Sendable {
     case setOpenOnly(Bool)
     case setMaxApplyTime(ApplyTimeFilter)
     case clearFieldGuideFilters
+    case selectResetOrder(ResetOrder)
     case setIncludeKids(Bool)
     case toggleSavedLifeline(String)
     case setLifelineProgress(String, LifelineProgress)
@@ -51,6 +52,8 @@ extension AppState {
             searchQuery = ""
             openOnly = false
             maxApplyTime = .any
+        case .selectResetOrder(let order):
+            resetOrder = order
         case .setIncludeKids(let include):
             personal.includeKids = include
             if !include, category == .kidsAtHome { category = nil }
@@ -180,16 +183,38 @@ extension AppState {
         personal.savedLifelines.compactMap { id in edition.lifelines.first { $0.id == id } }
     }
 
-    /// Resets with favorites first.
+    /// Resets with favorites first, ordered or filtered by duration.
     func resets(in edition: Edition) -> [ResetItem] {
         let favorites = Set(personal.favoriteResets)
-        return edition.resets.filter { favorites.contains($0.id) }
-            + edition.resets.filter { !favorites.contains($0.id) }
+        let pinned = edition.resets.filter { favorites.contains($0.id) }
+        let rest = edition.resets.filter { !favorites.contains($0.id) }
+        switch resetOrder {
+        case .all:
+            return pinned + rest
+        case .shortestFirst:
+            return pinned + sortedByDuration(rest)
+        case .twoMinutesOrLess:
+            let quickPinned = pinned.filter { $0.durationSeconds <= 120 }
+            let quickRest = sortedByDuration(rest.filter { $0.durationSeconds <= 120 })
+            let quick = quickPinned + quickRest
+            return quick.isEmpty ? pinned + sortedByDuration(rest) : quick
+        }
     }
 
     /// True when no Weekly Drop card is left to read.
     func isCaughtUp(with edition: Edition) -> Bool {
         edition.weeklyDrop.allSatisfy { personal.readDrops.contains($0.id) }
+    }
+
+    private func sortedByDuration(_ items: [ResetItem]) -> [ResetItem] {
+        items.enumerated()
+            .sorted { lhs, rhs in
+                if lhs.element.durationSeconds != rhs.element.durationSeconds {
+                    return lhs.element.durationSeconds < rhs.element.durationSeconds
+                }
+                return lhs.offset < rhs.offset
+            }
+            .map(\.element)
     }
 }
 

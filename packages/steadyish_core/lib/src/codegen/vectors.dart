@@ -1132,6 +1132,11 @@ Object? _state(Edition seed) {
         SelectCategory(LifelineCategory.houseAndMeals),
         ClearFieldGuideFilters(),
       ]),
+      one('order resets', const [
+        SelectResetOrder(ResetOrder.shortestFirst),
+        SelectResetOrder(ResetOrder.twoMinutesOrLess),
+        SelectResetOrder(ResetOrder.all),
+      ]),
       one('kids filter while hidden', const [SelectCategory(kids)]),
       one('kids filter while shown', const [
         SetIncludeKids(include: true),
@@ -1315,6 +1320,15 @@ Object? _state(Edition seed) {
         ToggleSavedLifeline('gone'),
         ToggleFavoriteReset('sunday-dread'),
         ToggleFavoriteReset('before-sleep'),
+      ]),
+      view('resets shortest first', const [
+        ToggleFavoriteReset('waiting-on-scan-results'),
+        SelectResetOrder(ResetOrder.shortestFirst),
+      ]),
+      view('resets two minutes or less', const [
+        ToggleFavoriteReset('waiting-on-scan-results'),
+        ToggleFavoriteReset('snapped-over-dishes'),
+        SelectResetOrder(ResetOrder.twoMinutesOrLess),
       ]),
     ],
   };

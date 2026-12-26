@@ -256,6 +256,7 @@ private extension AppState {
                 "search_query": .string(searchQuery),
                 "open_only": .bool(openOnly),
                 "max_apply_time": .string(maxApplyTime.rawValue),
+                "reset_order": .string(resetOrder.rawValue),
                 "personal": try JSONValue(encoding: personal),
                 "comfort": try JSONValue(encoding: comfort),
                 "cleared_triage": try clearedTriage.map { try JSONValue(encoding: $0) } ?? .null,
@@ -278,6 +279,7 @@ private extension AppEvent {
         case "set_open_only": .setOpenOnly(try json["open_only"].flag)
         case "set_max_apply_time": .setMaxApplyTime(try json["max_apply_time"].named())
         case "clear_field_guide_filters": .clearFieldGuideFilters
+        case "select_reset_order": .selectResetOrder(try json["order"].named())
         case "set_include_kids": .setIncludeKids(try json["include"].flag)
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
         case "set_lifeline_progress":

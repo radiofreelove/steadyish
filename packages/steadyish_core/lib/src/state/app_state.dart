@@ -1,4 +1,5 @@
 import '../design/design_tokens.dart';
+import '../design/ui_text.dart';
 import '../enums/wire_enums.dart';
 import 'script_fill.dart';
 
@@ -17,6 +18,30 @@ enum AppTab {
 
   /// Name used in storage and test vectors.
   final String wire;
+}
+
+/// How resets are ordered or filtered in the grid.
+enum ResetOrder {
+  /// All resets in guide order, favorites first.
+  all('all'),
+
+  /// Favorites first, then remaining resets shortest first.
+  shortestFirst('shortest_first'),
+
+  /// Resets of two minutes or less, falling back to shortest first.
+  twoMinutesOrLess('two_minutes_or_less');
+
+  const ResetOrder(this.wire);
+
+  /// Name used in test vectors.
+  final String wire;
+
+  /// The words a reader sees.
+  String get label => switch (this) {
+    all => UiText.resetOrderAll.text,
+    shortestFirst => UiText.resetOrderShortest.text,
+    twoMinutesOrLess => UiText.resetOrderTwoMinutes.text,
+  };
 }
 
 /// Which side the one-handed controls sit on.
@@ -438,6 +463,7 @@ final class AppState {
     this.searchQuery = '',
     this.openOnly = false,
     this.maxApplyTime = ApplyTimeFilter.any,
+    this.resetOrder = ResetOrder.all,
     this.personal = const PersonalState(),
     this.comfort = const ComfortSettings(),
     this.clearedTriage,
@@ -459,6 +485,9 @@ final class AppState {
   /// Quick apply-time filter for the Field Guide. Never persisted.
   final ApplyTimeFilter maxApplyTime;
 
+  /// How resets are ordered or filtered.
+  final ResetOrder resetOrder;
+
   /// Saved and typed things.
   final PersonalState personal;
 
@@ -477,6 +506,7 @@ final class AppState {
     String? searchQuery,
     bool? openOnly,
     ApplyTimeFilter? maxApplyTime,
+    ResetOrder? resetOrder,
     PersonalState? personal,
     ComfortSettings? comfort,
     int? retiredNotice,
@@ -486,6 +516,7 @@ final class AppState {
     searchQuery: searchQuery ?? this.searchQuery,
     openOnly: openOnly ?? this.openOnly,
     maxApplyTime: maxApplyTime ?? this.maxApplyTime,
+    resetOrder: resetOrder ?? this.resetOrder,
     personal: personal ?? this.personal,
     comfort: comfort ?? this.comfort,
     clearedTriage: clearedTriage,
@@ -499,6 +530,7 @@ final class AppState {
     searchQuery: searchQuery,
     openOnly: openOnly,
     maxApplyTime: maxApplyTime,
+    resetOrder: resetOrder,
     personal: personal,
     comfort: comfort,
     clearedTriage: clearedTriage,
@@ -512,6 +544,7 @@ final class AppState {
     searchQuery: searchQuery,
     openOnly: openOnly,
     maxApplyTime: maxApplyTime,
+    resetOrder: resetOrder,
     personal: personal.copyWith(triage: triage),
     comfort: comfort,
     clearedTriage: cleared,
@@ -525,6 +558,7 @@ final class AppState {
     'search_query': searchQuery,
     'open_only': openOnly,
     'max_apply_time': maxApplyTime.wire,
+    'reset_order': resetOrder.wire,
     'personal': personal.toJson(),
     'comfort': comfort.toJson(),
     'cleared_triage': clearedTriage?.toJson(),

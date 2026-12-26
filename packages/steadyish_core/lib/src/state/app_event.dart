@@ -30,6 +30,8 @@ sealed class AppEvent {
       _one(r, 'max_apply_time', ApplyTimeFilter.values, (v) => v.wire),
     ),
     'clear_field_guide_filters': (_) => const ClearFieldGuideFilters(),
+    'select_reset_order': (r) =>
+        SelectResetOrder(_one(r, 'order', ResetOrder.values, (v) => v.wire)),
     'set_include_kids': (r) => SetIncludeKids(include: r.boolean('include')),
     'toggle_saved_lifeline': (r) => ToggleSavedLifeline(r.slug('id')),
     'set_lifeline_progress': (r) => SetLifelineProgress(
@@ -181,6 +183,21 @@ final class ClearFieldGuideFilters extends AppEvent {
 
   @override
   String get type => 'clear_field_guide_filters';
+}
+
+/// Orders or filters the reset grid.
+final class SelectResetOrder extends AppEvent {
+  /// Creates the event.
+  const SelectResetOrder(this.order);
+
+  /// Order to show.
+  final ResetOrder order;
+
+  @override
+  String get type => 'select_reset_order';
+
+  @override
+  Map<String, Object?> get _details => {'order': order.wire};
 }
 
 /// Shows or hides programs for children.

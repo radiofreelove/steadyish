@@ -75,6 +75,7 @@ struct AppState: Equatable, Sendable {
     var openOnly = false
     /// Quick apply-time filter for the Field Guide. Never persisted.
     var maxApplyTime = ApplyTimeFilter.any
+    var resetOrder = ResetOrder.all
     var personal = PersonalState()
     var comfort = ComfortSettings()
     /// Yesterday's card, kept in memory so one tap can bring it back.

@@ -299,6 +299,102 @@ void main() {
       expect(shown.toSet(), ids.toSet());
       expect(shown[2], ids[0]);
     });
+
+    test('reset order sorts shortest first, breaks ties by edition order, and filters to two minutes', () {
+      final base = _seedEdition();
+      final sample = base.resets.first;
+      ResetItem makeReset(String id, int durationSeconds) => ResetItem(
+        id: id,
+        situation: sample.situation,
+        title: sample.title,
+        subtitle: sample.subtitle,
+        durationSeconds: durationSeconds,
+        evidenceMechanism: sample.evidenceMechanism,
+        skepticNote: sample.skepticNote,
+        citationUrl: sample.citationUrl,
+        hapticPattern: sample.hapticPattern,
+        audio: sample.audio,
+        transcript: sample.transcript,
+      );
+      final edition = Edition(
+        editionDate: base.editionDate,
+        publishedAt: base.publishedAt,
+        weeklyDrop: base.weeklyDrop,
+        lifelines: base.lifelines,
+        resets: [
+          makeReset('first-120', 120),
+          makeReset('long-pinned', 180),
+          makeReset('short-90-a', 90),
+          makeReset('short-pinned', 100),
+          makeReset('short-90-b', 90),
+          makeReset('quick-65', 65),
+        ],
+        shieldScripts: base.shieldScripts,
+        stillUsPrompts: base.stillUsPrompts,
+        crisisHelplines: base.crisisHelplines,
+        retiredIds: base.retiredIds,
+      );
+      final pinned = _run(const [
+        ToggleFavoriteReset('long-pinned'),
+        ToggleFavoriteReset('short-pinned'),
+      ]);
+      expect(AppView.resets(edition, pinned).map((r) => r.id), [
+        'long-pinned',
+        'short-pinned',
+        'first-120',
+        'short-90-a',
+        'short-90-b',
+        'quick-65',
+      ]);
+      final shortest = _run(const [
+        SelectResetOrder(ResetOrder.shortestFirst),
+      ], pinned);
+      expect(AppView.resets(edition, shortest).map((r) => r.id), [
+        'long-pinned',
+        'short-pinned',
+        'quick-65',
+        'short-90-a',
+        'short-90-b',
+        'first-120',
+      ]);
+      final quick = _run(const [
+        SelectResetOrder(ResetOrder.twoMinutesOrLess),
+      ], pinned);
+      expect(AppView.resets(edition, quick).map((r) => r.id), [
+        'short-pinned',
+        'quick-65',
+        'short-90-a',
+        'short-90-b',
+        'first-120',
+      ]);
+
+      final longOnly = Edition(
+        editionDate: base.editionDate,
+        publishedAt: base.publishedAt,
+        weeklyDrop: base.weeklyDrop,
+        lifelines: base.lifelines,
+        resets: [
+          makeReset('long-180', 180),
+          makeReset('pinned-150', 150),
+          makeReset('mid-130-a', 130),
+          makeReset('mid-130-b', 130),
+        ],
+        shieldScripts: base.shieldScripts,
+        stillUsPrompts: base.stillUsPrompts,
+        crisisHelplines: base.crisisHelplines,
+        retiredIds: base.retiredIds,
+      );
+      final fallback = _run(const [
+        ToggleFavoriteReset('pinned-150'),
+        SelectResetOrder(ResetOrder.twoMinutesOrLess),
+      ]);
+      expect(AppView.resets(longOnly, fallback).map((r) => r.id), [
+        'pinned-150',
+        'mid-130-a',
+        'mid-130-b',
+        'long-180',
+      ]);
+    });
   });
 
   group('weekly drop', () {
@@ -604,6 +700,7 @@ void main() {
         SetOpenOnly(openOnly: true),
         SetMaxApplyTime(ApplyTimeFilter.tenMinutes),
         ClearFieldGuideFilters(),
+        SelectResetOrder(ResetOrder.shortestFirst),
         SetIncludeKids(include: true),
         ToggleSavedLifeline('a'),
         SetLifelineProgress('a', LifelineProgress.applied),

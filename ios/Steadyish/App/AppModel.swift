@@ -36,6 +36,7 @@ final class AppModel {
     private(set) var comfort = ComfortSettings()
     private(set) var retiredNotice = 0
     private(set) var category: LifelineCategory?
+    private(set) var resetOrder = ResetOrder.all
     private(set) var searchQuery = ""
     private(set) var openOnly = false
     private(set) var maxApplyTime = ApplyTimeFilter.any
@@ -342,6 +343,9 @@ final class AppModel {
         let categoryChanged = category != next.category
         if categoryChanged { category = next.category }
 
+        let resetOrderChanged = resetOrder != next.resetOrder
+        if resetOrderChanged { resetOrder = next.resetOrder }
+
         let searchChanged = searchQuery != next.searchQuery
         if searchChanged { searchQuery = next.searchQuery }
 
@@ -401,7 +405,7 @@ final class AppModel {
             let nextSavedLifelineItems = next.savedLifelines(in: edition)
             if savedLifelineItems != nextSavedLifelineItems { savedLifelineItems = nextSavedLifelineItems }
         }
-        if favoriteResetsChanged || editionChanged {
+        if favoriteResetsChanged || resetOrderChanged || editionChanged {
             let nextOrderedResets = next.resets(in: edition)
             if orderedResets != nextOrderedResets { orderedResets = nextOrderedResets }
         }
