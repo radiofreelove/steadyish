@@ -49,6 +49,59 @@ struct LocalStoreTests {
         #expect(values.isExcludedFromBackup == true)
     }
 
+    @Test("exports and decodes a versioned backup")
+    func backupRoundTrip() throws {
+        let data = try store.exportData(sample)
+        let raw = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(raw["schema_version"] as? Int == PersonalStateBackup.currentSchemaVersion)
+        #expect(try store.decodeBackup(data) == sample)
+    }
+
+    @Test(
+        "rejects malformed or unrelated backup files",
+        arguments: [
+            "{ nonsense",
+            "[]",
+            "{\"hello\":\"world\"}",
+            "{\"schema_version\":1}",
+            "{\"personal\":{}}",
+            "{\"schema_version\":1,\"personal\":{},\"extra\":true}",
+            "{\"schema_version\":\"1\",\"personal\":{}}",
+            "{\"schema_version\":true,\"personal\":{}}",
+            "{\"schema_version\":1,\"personal\":[]}",
+            "{\"schema_version\":1,\"personal\":{\"unrelated\":true}}",
+        ]
+    )
+    func rejectsMalformedBackup(_ json: String) {
+        #expect(throws: LocalStore.BackupError.invalidFormat) {
+            try store.decodeBackup(Data(json.utf8))
+        }
+    }
+
+    @Test("rejects unsupported backup schema versions", arguments: [0, 2, 99])
+    func rejectsUnsupportedVersion(_ version: Int) {
+        let json = "{\"schema_version\":\(version),\"personal\":{}}"
+        #expect(throws: LocalStore.BackupError.unsupportedSchemaVersion(version)) {
+            try store.decodeBackup(Data(json.utf8))
+        }
+    }
+
+    @Test("clears the saved file cleanly without failing when already missing")
+    func clearsFile() throws {
+        // Clearing when nothing exists yet should not throw.
+        try store.clear()
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+
+        try store.save(sample)
+        #expect(FileManager.default.fileExists(atPath: store.file.path))
+        try store.clear()
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+        #expect(store.load() == .empty)
+
+        let values = try store.folder.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(values.isExcludedFromBackup == true)
+    }
+
     @Test("comfort settings survive a restart")
     func comfort() throws {
         let name = "steadyish-tests-\(UUID().uuidString)"

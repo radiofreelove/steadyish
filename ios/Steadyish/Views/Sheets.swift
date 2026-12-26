@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The frame around each of the five sheets.
 struct SheetContent: View {
@@ -85,6 +86,11 @@ struct SheetContent: View {
 
 private struct ComfortSheet: View {
     let model: AppModel
+    @State private var exportDocument: PersonalStateBackupDocument?
+    @State private var isExporting = false
+    @State private var isImporting = false
+    @State private var isConfirmingClear = false
+    @State private var dataNotice: SmallPrint?
 
     var body: some View {
         let comfort = model.state.comfort
@@ -120,8 +126,54 @@ private struct ComfortSheet: View {
                 )
             }
             PageSection(title: UIText.downloadedAudio) { downloads }
+            PageSection(title: UIText.deviceData) { deviceData }
         }
         .task { await model.measureClips() }
+        .fileExporter(
+            isPresented: $isExporting,
+            document: exportDocument,
+            contentType: .json,
+            defaultFilename: "steadyish-backup.json"
+        ) { result in
+            switch result {
+            case .success:
+                dataNotice = SmallPrint(words: UIText.backupExported)
+            case .failure(let error):
+                if (error as? CocoaError)?.code != .userCancelled {
+                    dataNotice = SmallPrint(words: UIText.backupExportFailed, isNews: true)
+                }
+            }
+        }
+        .fileImporter(
+            isPresented: $isImporting,
+            allowedContentTypes: [.json]
+        ) { result in
+            switch result {
+            case .success(let url):
+                importBackup(from: url)
+            case .failure(let error):
+                if (error as? CocoaError)?.code != .userCancelled {
+                    dataNotice = SmallPrint(words: UIText.backupImportFailed, isNews: true)
+                }
+            }
+        }
+        .confirmationDialog(
+            UIText.clearDataConfirmTitle,
+            isPresented: $isConfirmingClear,
+            titleVisibility: .visible
+        ) {
+            Button(UIText.clearSavedData, role: .destructive) {
+                do {
+                    try model.clearPersonalData()
+                    dataNotice = SmallPrint(words: UIText.savedDataCleared)
+                } catch {
+                    dataNotice = SmallPrint(words: UIText.clearDataFailed, isNews: true)
+                }
+            }
+            Button(UIText.cancel, role: .cancel) {}
+        } message: {
+            Text(UIText.clearDataConfirmMessage)
+        }
     }
 
     private let sizes = [UIText.sizeStandard, UIText.sizeLarger, UIText.sizeLargest]
@@ -132,6 +184,65 @@ private struct ComfortSheet: View {
         } else {
             Words(UIText.audioStorage.filling(megabytes))
             KeyRow(main: ActionKey(title: UIText.clearAudio, action: .tap { Task { await model.clearClips() } }))
+        }
+    }
+
+    private var deviceData: some View {
+        Board {
+            VStack(alignment: .leading, spacing: Space.base) {
+                Words(UIText.deviceDataLead, .body, .soft)
+                KeyRow(
+                    main: ActionKey(
+                        title: UIText.exportBackup,
+                        isMain: true,
+                        action: .tap(startExport)
+                    ),
+                    other: ActionKey(
+                        title: UIText.importBackup,
+                        action: .tap {
+                            dataNotice = nil
+                            isImporting = true
+                        }
+                    )
+                )
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    ActionKey(
+                        title: UIText.clearSavedData,
+                        isWide: true,
+                        action: .tap {
+                            dataNotice = nil
+                            isConfirmingClear = true
+                        }
+                    )
+                    Words(UIText.clearSavedDataNote, .note, .soft, isCentered: true)
+                        .frame(maxWidth: .infinity)
+                }
+                if let dataNotice {
+                    Words(dataNotice.words, .note, dataNotice.isNews ? .text : .soft)
+                }
+            }
+        }
+    }
+
+    private func startExport() {
+        dataNotice = nil
+        do {
+            exportDocument = PersonalStateBackupDocument(data: try model.exportPersonalData())
+            isExporting = true
+        } catch {
+            dataNotice = SmallPrint(words: UIText.backupExportFailed, isNews: true)
+        }
+    }
+
+    private func importBackup(from url: URL) {
+        let granted = url.startAccessingSecurityScopedResource()
+        defer { if granted { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url)
+            try model.importPersonalData(data)
+            dataNotice = SmallPrint(words: UIText.backupImported)
+        } catch {
+            dataNotice = SmallPrint(words: UIText.backupImportFailed, isNews: true)
         }
     }
 

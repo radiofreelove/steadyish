@@ -1,4 +1,46 @@
 import Foundation
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// A versioned backup of everything the reader saved or typed on this device.
+struct PersonalStateBackup: Equatable, Sendable, Codable {
+    static let currentSchemaVersion = 1
+
+    let schemaVersion: Int
+    let personal: PersonalState
+
+    enum CodingKeys: String, CodingKey {
+        case schemaVersion = "schema_version"
+        case personal
+    }
+
+    init(schemaVersion: Int = Self.currentSchemaVersion, personal: PersonalState) {
+        self.schemaVersion = schemaVersion
+        self.personal = personal
+    }
+}
+
+/// JSON file wrapper used to export a local backup with SwiftUI `.fileExporter`.
+struct PersonalStateBackupDocument: FileDocument, Sendable {
+    static var readableContentTypes: [UTType] { [.json] }
+
+    let data: Data
+
+    init(data: Data) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        self.data = data
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
 
 /// Keeps what the reader saved or typed on this device.
 ///
@@ -11,6 +53,21 @@ struct LocalStore: Sendable {
         /// The file is there, but the device has not been unlocked yet.
         case locked
     }
+
+    enum BackupError: Error, Equatable, Sendable {
+        case invalidFormat
+        case unsupportedSchemaVersion(Int)
+    }
+
+    private static let backupKeys: Set<String> = ["schema_version", "personal"]
+    private static let personalKeys: Set<String> = [
+        "include_kids",
+        "saved_lifelines",
+        "favorite_resets",
+        "read_drops",
+        "triage",
+        "fill_values",
+    ]
 
     var folder = URL.applicationSupportDirectory.appending(path: "Steadyish")
 
@@ -30,6 +87,48 @@ struct LocalStore: Sendable {
         try folder.setResourceValues(values)
         try JSONEncoder().encode(personal)
             .write(to: file, options: [.atomic, .completeFileProtection])
+    }
+
+    func exportData(_ personal: PersonalState) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(PersonalStateBackup(personal: personal))
+    }
+
+    func decodeBackup(_ data: Data) throws -> PersonalState {
+        let raw: Any
+        do {
+            raw = try JSONSerialization.jsonObject(with: data)
+        } catch {
+            throw BackupError.invalidFormat
+        }
+        guard let object = raw as? [String: Any],
+              Set(object.keys) == Self.backupKeys,
+              let personalObject = object["personal"] as? [String: Any],
+              Set(personalObject.keys).isSubset(of: Self.personalKeys)
+        else {
+            throw BackupError.invalidFormat
+        }
+
+        let backup: PersonalStateBackup
+        do {
+            backup = try JSONDecoder().decode(PersonalStateBackup.self, from: data)
+        } catch {
+            throw BackupError.invalidFormat
+        }
+
+        guard backup.schemaVersion == PersonalStateBackup.currentSchemaVersion else {
+            throw BackupError.unsupportedSchemaVersion(backup.schemaVersion)
+        }
+        return backup.personal
+    }
+
+    func clear() throws {
+        do {
+            try FileManager.default.removeItem(at: file)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            return
+        }
     }
 }
 

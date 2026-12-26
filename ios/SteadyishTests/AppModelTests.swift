@@ -178,6 +178,111 @@ struct AppModelTests {
         #expect(model.state.personal.triage.delegate.text == "Dog walk")
     }
 
+    @Test("exports and imports personal data, resetting transient UI state and pruning retired IDs")
+    func exportAndImportBackup() async throws {
+        let source = launch()
+        await source.resume()
+        source.send(.toggleSavedLifeline("dollar-for"))
+        source.send(.toggleSavedLifeline("kesem"))
+        source.send(.editUrgent(slot: 0, text: "Pick up prescriptions"))
+        source.send(.setFillValue(.name, "Dana"))
+        let backup = try source.exportPersonalData()
+
+        let destination = launch()
+        await destination.resume()
+        destination.send(.setIncludeKids(true))
+        destination.send(.selectCategory(.kidsAtHome))
+        destination.send(.editUrgent(slot: 0, text: "Old task"))
+        destination.send(.resetForTomorrow)
+        #expect(destination.state.clearedTriage != nil)
+
+        // Publish an edition where dollar-for is retired.
+        try await publish { edition in
+            let programs = edition["lifelines"] as? [[String: Any]] ?? []
+            edition["lifelines"] = programs.filter { $0["id"] as? String != "dollar-for" }
+            edition["retired_ids"] = ["dollar-for"]
+        }
+        await destination.resume()
+
+        try destination.importPersonalData(backup)
+        #expect(destination.state.personal.savedLifelines == ["kesem"])
+        #expect(destination.state.personal.triage.first.text == "Pick up prescriptions")
+        #expect(destination.state.personal.fillValues[.name] == "Dana")
+        #expect(destination.state.clearedTriage == nil)
+        #expect(destination.state.category == nil)
+        #expect(destination.isKeeping)
+
+        // Re-launching reads the pruned imported state from disk.
+        let restarted = launch()
+        await restarted.resume()
+        #expect(restarted.state.personal == destination.state.personal)
+    }
+
+    @Test("an invalid backup never overwrites existing personal data")
+    func invalidBackupLeavesStateAlone() async throws {
+        let model = launch()
+        await model.resume()
+        model.send(.toggleSavedLifeline("dollar-for"))
+        let before = model.state.personal
+
+        #expect(throws: LocalStore.BackupError.invalidFormat) {
+            try model.importPersonalData(Data("{\"unrelated\":true}".utf8))
+        }
+        #expect(throws: LocalStore.BackupError.unsupportedSchemaVersion(99)) {
+            try model.importPersonalData(Data("{\"schema_version\":99,\"personal\":{}}".utf8))
+        }
+        #expect(model.state.personal == before)
+        #expect(model.isKeeping)
+    }
+
+    @Test("marks isKeeping false when importing cannot write to disk")
+    func importOnFullDevice() async throws {
+        let source = launch()
+        await source.resume()
+        source.send(.toggleSavedLifeline("dollar-for"))
+        let backup = try source.exportPersonalData()
+
+        let model = launch()
+        await model.resume()
+        let path = folder.url.appending(path: "Steadyish")
+        try? FileManager.default.removeItem(at: path)
+        try Data().write(to: path)
+
+        #expect(throws: (any Error).self) {
+            try model.importPersonalData(backup)
+        }
+        #expect(!model.isKeeping)
+    }
+
+    @Test("clearing saved data deletes the file without rewriting an empty one and keeps comfort settings")
+    func clearPersonalData() async throws {
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        let model = launch()
+        await model.resume()
+        model.send(.setPalette(.evening))
+        model.send(.setIncludeKids(true))
+        model.send(.selectCategory(.kidsAtHome))
+        model.send(.toggleSavedLifeline("dollar-for"))
+        model.send(.editUrgent(slot: 0, text: "Call clinic"))
+        model.send(.resetForTomorrow)
+        #expect(FileManager.default.fileExists(atPath: store.file.path))
+
+        try model.clearPersonalData()
+        #expect(model.state.personal == PersonalState())
+        #expect(model.state.clearedTriage == nil)
+        #expect(model.state.retiredNotice == 0)
+        #expect(model.state.category == nil)
+        #expect(model.state.comfort.palette == .evening)
+        #expect(model.isKeeping)
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+
+        let restarted = launch()
+        await restarted.resume()
+        #expect(restarted.state.personal == PersonalState())
+        #expect(restarted.state.comfort.palette == .evening)
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+    }
+
     // MARK: One thing at a time
 
     private func voiced(_ model: AppModel) -> ResetItem { model.edition.resets[0] }

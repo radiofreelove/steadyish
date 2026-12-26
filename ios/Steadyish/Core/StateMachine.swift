@@ -21,6 +21,8 @@ enum AppEvent: Equatable, Sendable {
     case setThumbSide(ThumbSide)
     case applyEdition(dropIDs: [String], retiredIDs: [String])
     case dismissRetiredNotice
+    case replacePersonal(PersonalState)
+    case clearPersonal
 }
 
 extension AppState {
@@ -82,6 +84,16 @@ extension AppState {
                 - personal.favoriteResets.count
         case .dismissRetiredNotice:
             retiredNotice = 0
+        case .replacePersonal(let personal):
+            self.personal = personal
+            clearedTriage = nil
+            retiredNotice = 0
+            if !personal.includeKids, category == .kidsAtHome { category = nil }
+        case .clearPersonal:
+            personal = PersonalState()
+            clearedTriage = nil
+            retiredNotice = 0
+            if category == .kidsAtHome { category = nil }
         }
     }
 

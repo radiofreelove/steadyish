@@ -87,7 +87,42 @@ final class AppModel {
         let before = state
         state.apply(event)
         if state.comfort != before.comfort { comfortStore.save(state.comfort) }
-        if state.personal != before.personal { savePersonal() }
+        if case .clearPersonal = event {
+            do {
+                try store.clear()
+                isKeeping = true
+            } catch {
+                isKeeping = false
+            }
+        } else if state.personal != before.personal {
+            savePersonal()
+        }
+    }
+
+    func exportPersonalData() throws -> Data {
+        readPersonal()
+        return try store.exportData(state.personal)
+    }
+
+    func importPersonalData(_ data: Data) throws {
+        let imported = try store.decodeBackup(data)
+        state.apply(.replacePersonal(imported))
+        state.apply(.applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds))
+        hasReadFiles = true
+        do {
+            try store.save(state.personal)
+            isKeeping = true
+        } catch {
+            isKeeping = false
+            throw error
+        }
+    }
+
+    func clearPersonalData() throws {
+        try store.clear()
+        state.apply(.clearPersonal)
+        hasReadFiles = true
+        isKeeping = true
     }
 
     func open(_ reset: ResetItem) {

@@ -339,6 +339,57 @@ enum UiText {
   /// Nothing to delete.
   noAudio('Nothing downloaded.'),
 
+  /// Heading over local backup and clear controls.
+  deviceData('Your data on this device'),
+
+  /// Explains what stays on this device and why to export before switching phones.
+  deviceDataLead(
+    'Saved programs, pinned resets, Today notes, and text names stay only on this device. Export a copy before switching phones.',
+  ),
+
+  /// Exports a local backup file.
+  exportBackup('Export backup'),
+
+  /// Imports a local backup file.
+  importBackup('Import backup'),
+
+  /// Clears saved personal data on this device.
+  clearSavedData('Clear saved data'),
+
+  /// Explains that clearing removes saved items without uninstalling.
+  clearSavedDataNote(
+    'Removes saved items on this phone without deleting the app.',
+  ),
+
+  /// Title of the clear-data confirmation dialog.
+  clearDataConfirmTitle('Clear saved data on this device?'),
+
+  /// Message of the clear-data confirmation dialog.
+  clearDataConfirmMessage(
+    'This removes your saved programs, pinned resets, Today notes, and text names from this device. Comfort settings and downloaded audio stay.',
+  ),
+
+  /// Cancels a confirmation dialog.
+  cancel('Cancel'),
+
+  /// Shown after exporting a backup file.
+  backupExported('Backup saved.'),
+
+  /// Shown after importing a backup file.
+  backupImported('Backup imported.'),
+
+  /// Shown after clearing saved data.
+  savedDataCleared('Saved data cleared.'),
+
+  /// Shown when exporting a backup fails.
+  backupExportFailed('Could not export the backup.'),
+
+  /// Shown when importing a backup fails.
+  backupImportFailed('That file is not a valid Steadyish backup.'),
+
+  /// Shown when clearing saved data fails.
+  clearDataFailed('Could not clear saved data.'),
+
   /// Why the app exists.
   aboutWhy(
     'Steadyish is for partners in their thirties and forties who got handed a second job nobody applied for. It lists programs that exist, says who they turn away, and keeps the calm-down stuff short.',
