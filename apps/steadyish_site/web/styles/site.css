@@ -176,13 +176,11 @@ a:hover {
   line-height: 0.88;
 }
 
-.painted,
-.word {
+.painted {
   font-stretch: var(--w);
 }
 
-.painted > span,
-.word {
+.painted > span {
   margin-left: calc(-1em * var(--l));
   font-stretch: var(--w);
 }
@@ -207,20 +205,9 @@ a:hover {
   .painted {
     font-size: calc(100cqi / var(--em));
   }
-
-  .word {
-    font-size: calc(100cqi / 5.95);
-  }
 }
 
 /* Fitted by tool/fit_titles.py */
-
-.word-ready { --w: 52.6%; --l: 0.006; }
-.word-in { --w: 97.1%; --l: 0.036; }
-.word-more { --w: 81%; --l: 0.019; }
-.word-out { --w: 83.4%; --l: 0.027; }
-.word-rest { --w: 150%; --l: 0.070; }
-.word-done { --w: 56.7%; --l: 0.010; }
 
 @media (max-width: 619.98px) {
   .painted-ask { --em: 3.75; }
@@ -410,8 +397,7 @@ a:hover {
 }
 
 .choices > .unseen,
-.floor > .unseen,
-#breathe {
+.floor > .unseen {
   position: relative;
   flex: none;
   margin: 0 -1px -1px 0;
@@ -787,8 +773,7 @@ a:hover {
   color: var(--field-text);
 }
 
-.level .painted + .lead,
-.sign + .lead {
+.level .painted + .lead {
   margin-top: 1.25rem;
 }
 
@@ -954,12 +939,26 @@ a:hover {
   }
 }
 
-/* Resets: twelve moments and one stone. On a wide page the word for the breath
-   takes the place of the title. On a phone it stands under the stone. */
+/* Resets: twelve moments and one stone. The cue, stone, tap hint, progress bar
+   and Start button stay together in one stage. */
+
+.resets {
+  padding-block-start: 4.75rem;
+}
+
+.bench > .painted {
+  font-size: min(calc(100cqi / var(--em)), clamp(3.25rem, 11svh, 6.75rem));
+}
+
+.bench > .painted + .lead {
+  margin-top: 0.625rem;
+}
 
 .words {
   display: grid;
+  justify-items: center;
   align-items: baseline;
+  text-align: center;
 }
 
 .words > * {
@@ -969,8 +968,10 @@ a:hover {
 .word {
   opacity: calc(1 - max(var(--n) - var(--word), var(--word) - var(--n)));
   font-family: var(--display);
+  font-size: clamp(1.375rem, 1.05rem + 1.2vw, 2rem);
+  font-stretch: 92%;
   font-weight: 900;
-  line-height: 0.88;
+  line-height: 1.08;
   white-space: nowrap;
 }
 
@@ -1044,20 +1045,50 @@ a:hover {
   line-height: 1.08;
 }
 
+.stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+.stage > .run {
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+}
+
 .stage-stone {
+  position: relative;
   display: block;
-  width: min(100%, var(--size-stone));
-  margin: 0.5rem auto 0;
+  width: min(100%, var(--size-stone), 26svh);
+  margin: 0 auto;
+  border-radius: 40%;
+}
+
+.stone-hit {
+  position: absolute;
+  inset: 0;
+  display: none;
   border-radius: 40%;
   cursor: pointer;
 }
 
-#breathe:focus-visible ~ .stage-stone {
+.bench:has(.run:focus-visible) .stage-stone {
   outline: 3px solid var(--field-text);
+}
+
+.stage-hint {
+  color: var(--field-soft);
+  font-size: var(--type-note-size);
+  line-height: var(--type-note-line);
+  text-align: center;
 }
 
 .breaths {
   position: relative;
+  width: min(100%, var(--size-stone), 26svh);
   height: 0.75rem;
   color: color-mix(in srgb, var(--field-soft) 34%, transparent);
 }
@@ -1083,21 +1114,22 @@ a:hover {
 }
 
 .stage-key {
-  display: grid;
+  display: none;
   place-items: center;
   min-width: 13rem;
+  margin-top: 0.25rem;
 }
 
-.stage-key > span {
+.when-off,
+.when-on,
+.when-done {
   display: inline-flex;
   grid-area: 1 / 1;
   gap: 0.6rem;
   align-items: center;
 }
 
-.when-done,
-#breathe:not(:checked) ~ .stage-key > .when-on,
-#breathe:checked ~ .stage-key > .when-off {
+.when-done {
   visibility: hidden;
 }
 
@@ -1333,34 +1365,26 @@ a:hover {
     flex-direction: column;
   }
 
-  .sign,
-  .stage {
-    display: contents;
+  .moments {
+    margin-top: 0.75rem;
+    padding-block: 0.25rem 0.75rem;
   }
 
-  .words,
-  .breaths {
-    order: 1;
-    margin-top: 1rem;
-  }
-
-  #breathe {
-    order: 1;
-  }
-
-  .stage-key {
-    align-self: center;
-    order: 1;
-    margin-top: 1.25rem;
+  .moments > label {
+    min-height: 6.75rem;
+    padding: 0.75rem 0.875rem 0.875rem;
   }
 
   .scripts {
-    order: 1;
     margin-top: 1.75rem;
   }
 }
 
 @media (min-width: 1000px) {
+  .resets {
+    padding-block-start: clamp(3rem, 5svh, 4rem);
+  }
+
   .bench {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -1368,43 +1392,19 @@ a:hover {
     column-gap: var(--gap);
   }
 
-  .sign,
+  .bench > .painted,
   .bench > .lead {
     grid-column: 1 / -1;
   }
 
-  .sign {
-    display: grid;
-    align-items: baseline;
-  }
-
-  .sign > * {
-    grid-area: 1 / 1;
-  }
-
-  .sign > .painted {
-    opacity: calc(1 - max(-1 - var(--word), 1 + var(--word)));
-  }
-
-  .word-ready {
-    display: none;
-  }
-
   .stage {
-    display: grid;
-    justify-items: center;
-    gap: 1rem;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
   }
 
   .stage-stone,
   .breaths {
-    width: min(100%, var(--size-stone-wide));
-  }
-
-  .stage-stone,
-  #breathe {
-    grid-area: 1 / 1;
-    align-self: center;
+    width: min(100%, var(--size-stone-wide), 34svh);
   }
 
   .moments {
@@ -1412,17 +1412,13 @@ a:hover {
     align-content: start;
     grid-area: 3 / 2 / 5;
     overflow: visible;
-    margin: 2rem calc(-1 * var(--room)) 0;
+    margin: 1.25rem calc(-1 * var(--room)) 0;
     padding: 0;
   }
 
   .moments > label {
     flex: 0 0 calc(50% - 2 * var(--room));
     margin-bottom: 0.875rem;
-  }
-
-  .stage {
-    margin-top: 1.5rem;
   }
 
   .scripts {
@@ -2111,19 +2107,19 @@ tbody td {
     finish 1ms linear var(--end) forwards;
 }
 
-.bench:has(#breathe:checked) :is(.sign, .words) {
+.bench:has(.run:checked) .words {
   animation: var(--pace);
 }
 
-.bench:has(#breathe:checked) .breaths::after {
+.bench:has(.run:checked) .breaths::after {
   animation: count calc(var(--breath) * var(--breaths)) steps(var(--breaths), jump-start) 1100ms forwards;
 }
 
-.bench:has(#breathe:checked) .when-on {
+.bench:has(.run:checked) .when-on {
   animation: leave 1ms linear var(--end) forwards;
 }
 
-.bench:has(#breathe:checked) .when-done {
+.bench:has(.run:checked) .when-done {
   animation: arrive 1ms linear var(--end) forwards;
 }
 
@@ -2141,7 +2137,7 @@ tbody td {
       box-shadow var(--motion-answer);
   }
 
-  .bench:has(#breathe:checked) .stone {
+  .bench:has(.run:checked) .stone {
     animation: var(--pace);
   }
 }

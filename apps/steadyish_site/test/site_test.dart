@@ -712,7 +712,7 @@ void main() {
 
     test('moves the stone in the rhythm of the chosen moment', () {
       final resets = inputs.edition.resets;
-      expect(choices('moment'), hasLength(resets.length));
+      expect(choices('moment'), hasLength(resets.length * 2));
       for (final reset in resets) {
         final pattern = reset.hapticPattern;
         final rhythm = [
@@ -725,6 +725,10 @@ void main() {
         expect(
           front.querySelector('#moment-${reset.id}')!.classes,
           containsAll([rhythm, 'times-${pattern.cycles}']),
+        );
+        expect(
+          front.querySelector('#moment-${reset.id}-run')!.classes,
+          containsAll(['run', rhythm, 'times-${pattern.cycles}']),
         );
         expect(css, contains('--breath:${pattern.cycleMs}ms'));
         expect(css, contains('--breaths:${pattern.cycles}'));
@@ -771,12 +775,33 @@ void main() {
     });
 
     test('the key under the stone has a word for each state', () {
-      final key = front.querySelector('label.stage-key')!;
-      expect(key.attributes['for'], 'breathe');
-      String words(String name) => key.querySelector('.when-$name')!.text;
-      expect(words('off').trim(), UiText.startPacer.text);
-      expect(words('on'), 'Stop');
-      expect(words('done'), 'Back to the start');
+      expect(front.querySelector('#breathe'), isNull);
+      expect(
+        front.querySelector('.stage-hint')!.text,
+        'Tap stone or press Start',
+      );
+      for (final reset in inputs.edition.resets) {
+        final startKey = front.querySelector(
+          'label.stage-key[for="moment-${reset.id}-run"]',
+        )!;
+        final stopKey = front.querySelector(
+          'label.stage-key[for="moment-${reset.id}"]',
+        )!;
+        expect(
+          startKey.querySelector('.when-off')!.text.trim(),
+          UiText.startPacer.text,
+        );
+        expect(stopKey.querySelector('.when-on')!.text, 'Stop');
+        expect(stopKey.querySelector('.when-done')!.text, 'Back to the start');
+        expect(
+          front.querySelector('label.stone-hit[for="moment-${reset.id}-run"]'),
+          isNotNull,
+        );
+        expect(
+          front.querySelector('label.stone-hit[for="moment-${reset.id}"]'),
+          isNotNull,
+        );
+      }
     });
 
     test('writes out what a moment says, and how to breathe', () {
@@ -1027,12 +1052,12 @@ void main() {
             rule[1]!.trim(),
       ];
       expect(moving, [
-        '.bench:has(#breathe:checked) :is(.sign, .words)',
-        '.bench:has(#breathe:checked) .breaths::after',
-        '.bench:has(#breathe:checked) .when-on',
-        '.bench:has(#breathe:checked) .when-done',
+        '.bench:has(.run:checked) .words',
+        '.bench:has(.run:checked) .breaths::after',
+        '.bench:has(.run:checked) .when-on',
+        '.bench:has(.run:checked) .when-done',
       ]);
-      expect(authored, contains('.bench:has(#breathe:checked) .stone {'));
+      expect(authored, contains('.bench:has(.run:checked) .stone {'));
     });
   });
 }
