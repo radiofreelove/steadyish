@@ -6,11 +6,8 @@ import 'package:jaspr/server.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import 'breath.dart';
-<<<<<<< HEAD
 import 'css.dart';
-=======
 import 'levels/lifelines_level.dart';
->>>>>>> d2ecdc0 (Restructure radio widgets and landmarks without JavaScript)
 import 'pages/about.dart';
 import 'pages/accessibility.dart';
 import 'pages/corrections.dart';
