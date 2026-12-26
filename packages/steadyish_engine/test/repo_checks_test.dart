@@ -678,6 +678,16 @@ void main() {
       [25, 26],
     );
   });
+
+  test('RepoTree.text caches reads per snapshot', () {
+    final tree = smallRepo({'note.txt': 'first\n'});
+    expect(tree.text('note.txt'), 'first\n');
+
+    tree.repo.file('note.txt').writeAsStringSync('second\n');
+    expect(tree.text('note.txt'), 'first\n');
+    expect(tree.repo.text('note.txt'), 'second\n');
+    expect(RepoTree.of(tree.repo).text('note.txt'), 'second\n');
+  });
 }
 
 const _pem =
