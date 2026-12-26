@@ -24,12 +24,20 @@ struct SmallPrint: Equatable, Sendable {
 final class AppModel {
     enum Origin: Sendable { case bundled, downloaded }
 
+    enum AudioPreloadState: Equatable, Sendable {
+        case idle
+        case downloading(completed: Int, total: Int)
+        case failed(downloaded: Int, total: Int)
+    }
+
     private(set) var state = AppState()
     private(set) var edition: Edition
     private(set) var origin = Origin.bundled
     private(set) var problem: FetchProblem?
     private(set) var openReset: ResetItem?
     private(set) var clipBytes = 0
+    private(set) var cachedClipCount = 0
+    private(set) var audioPreload = AudioPreloadState.idle
     /// False once a save fails, which means the device is full.
     private(set) var isKeeping = true
     var sheet: AppSheet?
@@ -41,6 +49,7 @@ final class AppModel {
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var hasReadFiles = false
     @ObservationIgnored private var isRefreshing = false
+    @ObservationIgnored private var preloadTask: Task<Void, Never>?
     @ObservationIgnored private let fetcher: EditionFetcher
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let comfortStore: ComfortStore
@@ -101,19 +110,69 @@ final class AppModel {
         openReset = nil
     }
 
+    var totalClipCount: Int {
+        edition.resets.compactMap(\.audio).count
+    }
+
     func measureClips() async {
         clipBytes = await fetcher.clipBytes()
+        cachedClipCount = await fetcher.cachedCount(of: edition.resets.compactMap(\.audio))
     }
 
     func clearClips() async {
+        cancelAudioDownload()
         player.stop()
         await fetcher.clearClips()
+        audioPreload = .idle
         await measureClips()
+    }
+
+    @discardableResult
+    func downloadAllClips() -> Task<Void, Never>? {
+        guard preloadTask == nil else { return preloadTask }
+        let clips = edition.resets.compactMap(\.audio)
+        guard !clips.isEmpty else { return nil }
+        audioPreload = .downloading(completed: cachedClipCount, total: clips.count)
+        let task = Task {
+            let result = await fetcher.downloadAll(clips) { [weak self] progress in
+                await self?.updatePreloadProgress(progress)
+            }
+            await finishPreload(result)
+        }
+        preloadTask = task
+        return task
+    }
+
+    func cancelAudioDownload() {
+        preloadTask?.cancel()
+        preloadTask = nil
+        if case .downloading = audioPreload {
+            audioPreload = .idle
+        }
     }
 
     func hasClip(of reset: ResetItem) async -> Bool {
         guard let audio = reset.audio else { return false }
         return await fetcher.hasClip(audio)
+    }
+
+    private func updatePreloadProgress(_ progress: EditionFetcher.BatchProgress) async {
+        guard preloadTask != nil else { return }
+        audioPreload = .downloading(completed: progress.completed, total: progress.total)
+        clipBytes = await fetcher.clipBytes()
+        cachedClipCount = progress.completed
+    }
+
+    private func finishPreload(_ result: EditionFetcher.BatchResult) async {
+        preloadTask = nil
+        await measureClips()
+        if result.wasCancelled {
+            audioPreload = .idle
+        } else if result.failed > 0 {
+            audioPreload = .failed(downloaded: result.downloaded, total: result.total)
+        } else {
+            audioPreload = .idle
+        }
     }
 
     // MARK: Coming and going
@@ -192,6 +251,7 @@ final class AppModel {
             }
         }
         await fetcher.keepOnly(edition.resets.compactMap(\.audio))
+        await measureClips()
     }
 
     // MARK: Files

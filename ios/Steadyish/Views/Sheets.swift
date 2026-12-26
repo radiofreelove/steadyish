@@ -84,6 +84,8 @@ struct SheetContent: View {
 // MARK: - Comfort
 
 private struct ComfortSheet: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
     let model: AppModel
 
     var body: some View {
@@ -127,11 +129,87 @@ private struct ComfortSheet: View {
     private let sizes = [UIText.sizeStandard, UIText.sizeLarger, UIText.sizeLargest]
 
     @ViewBuilder private var downloads: some View {
+        storageSummary
+        switch model.audioPreload {
+        case .downloading(let completed, let total):
+            downloadProgress(completed: completed, total: total)
+        case .failed(let downloaded, let total):
+            Words(UIText.audioDownloadPartial.filling(downloaded, total), .note, .soft)
+            downloadAction
+        case .idle:
+            downloadAction
+        }
+        if model.clipBytes > 0 {
+            KeyRow(main: ActionKey(title: UIText.clearAudio, action: .tap { Task { await model.clearClips() } }))
+        }
+    }
+
+    @ViewBuilder private var storageSummary: some View {
         if model.clipBytes == 0 {
             Words(UIText.noAudio)
+        } else if model.totalClipCount > 0 {
+            Words(UIText.audioStorageClips.filling(megabytes, model.cachedClipCount, model.totalClipCount))
         } else {
             Words(UIText.audioStorage.filling(megabytes))
-            KeyRow(main: ActionKey(title: UIText.clearAudio, action: .tap { Task { await model.clearClips() } }))
+        }
+    }
+
+    @ViewBuilder private var downloadAction: some View {
+        if model.totalClipCount > 0 {
+            if model.cachedClipCount < model.totalClipCount {
+                KeyRow(
+                    main: ActionKey(
+                        title: UIText.downloadAllAudio,
+                        glyph: .download,
+                        isMain: true,
+                        action: .tap { model.downloadAllClips() }
+                    )
+                )
+            } else {
+                Words(UIText.allAudioReady.filling(model.totalClipCount), .note, .soft)
+            }
+        }
+    }
+
+    private func downloadProgress(completed: Int, total: Int) -> some View {
+        let share = total > 0 ? min(max(Double(completed) / Double(total), 0), 1) : 0
+        let percent = Int((share * 100).rounded())
+        let layout = look.stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.tight))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Space.tight))
+        return layout {
+            Board(
+                role: .block,
+                radius: Radius.key,
+                padding: EdgeInsets(horizontal: Space.snug, vertical: Space.tight)
+            ) {
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    HStack(spacing: Space.tight) {
+                        Words(UIText.downloadingProgress.filling(completed, total), .stamp)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Words("\(percent)%", .stamp)
+                    }
+                    let bar = RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    bar
+                        .fill(Color(rgb: ground.zone.block.edge))
+                        .overlay(alignment: .leading) {
+                            GeometryReader { proxy in
+                                bar
+                                    .fill(Color(rgb: ground.zone.block.accent))
+                                    .frame(width: proxy.size.width * share)
+                            }
+                        }
+                        .frame(height: 6)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            ActionKey(
+                title: UIText.cancel,
+                isWide: look.stacks,
+                action: .tap { model.cancelAudioDownload() }
+            )
+            .fixedSize(horizontal: !look.stacks, vertical: false)
         }
     }
 

@@ -242,4 +242,95 @@ struct AppModelTests {
         #expect(longDay("2027-01-19T03:00:00Z", locale: Locale(identifier: "en_US")) == "January 19, 2027")
         #expect(longDay("soon") == "soon")
     }
+
+    // MARK: Bulk audio preload
+
+    private func audioDict(clipID: String, data: Data) -> [String: Any] {
+        let digest = Digest.hex(data)
+        return [
+            "url": AudioAsset.address(clipID: clipID, sha256: digest),
+            "sha256": digest,
+            "duration_seconds": 90,
+            "bytes": data.count,
+            "voice_id": "steadyish-dry-warm-v1",
+            "codec": "aac-lc-64k-mono-48k",
+        ]
+    }
+
+    private func publishWithAudio(_ clips: [Data]) async throws {
+        try await publish { edition in
+            var resets = edition["resets"] as? [[String: Any]] ?? []
+            for (index, data) in clips.enumerated() where index < resets.count {
+                let id = resets[index]["id"] as? String ?? "reset-\(index)"
+                resets[index]["audio"] = self.audioDict(clipID: id, data: data)
+            }
+            edition["resets"] = resets
+        }
+    }
+
+    @Test("bulk download fetches all clips, updates storage, and clears cleanly")
+    func bulkDownloadAllClips() async throws {
+        let first = Data("first spoken reset".utf8)
+        let second = Data("second spoken reset".utf8)
+        try await publishWithAudio([first, second])
+        let model = launch()
+        await model.resume()
+
+        let assets = model.edition.resets.compactMap(\.audio)
+        #expect(assets.count == 2)
+        await site.serve(.success(first), at: assets[0].url)
+        await site.serve(.success(second), at: assets[1].url)
+
+        #expect(model.totalClipCount == 2)
+        #expect(model.cachedClipCount == 0)
+
+        await model.downloadAllClips()?.value
+        #expect(model.cachedClipCount == 2)
+        #expect(model.clipBytes == first.count + second.count)
+        #expect(model.audioPreload == .idle)
+
+        await model.clearClips()
+        #expect(model.cachedClipCount == 0)
+        #expect(model.clipBytes == 0)
+    }
+
+    @Test("bulk download reports partial failure while keeping verified clips")
+    func bulkDownloadPartialFailure() async throws {
+        let first = Data("verified clip".utf8)
+        let second = Data("offline clip".utf8)
+        try await publishWithAudio([first, second])
+        let model = launch()
+        await model.resume()
+
+        let assets = model.edition.resets.compactMap(\.audio)
+        await site.serve(.success(first), at: assets[0].url)
+        await site.serve(.failure(URLError(.notConnectedToInternet)), at: assets[1].url)
+
+        await model.downloadAllClips()?.value
+        #expect(model.cachedClipCount == 1)
+        #expect(model.clipBytes == first.count)
+        #expect(model.audioPreload == .failed(downloaded: 1, total: 2))
+    }
+
+    @Test("cancelling bulk download returns cleanly to idle")
+    func bulkDownloadCancel() async throws {
+        let first = Data("clip alpha".utf8)
+        let second = Data("clip beta".utf8)
+        try await publishWithAudio([first, second])
+        let model = launch()
+        await model.resume()
+
+        let assets = model.edition.resets.compactMap(\.audio)
+        await site.serve(.success(first), at: assets[0].url)
+        await site.serve(.success(second), at: assets[1].url)
+        await site.hold()
+
+        let task = model.downloadAllClips()
+        #expect(model.audioPreload == .downloading(completed: 0, total: 2))
+        while await site.requests.count < 2 { await Task.yield() }
+        model.cancelAudioDownload()
+        await site.release()
+        await task?.value
+        #expect(model.audioPreload == .idle)
+    }
 }

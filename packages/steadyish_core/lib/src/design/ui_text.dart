@@ -192,6 +192,15 @@ enum UiText {
   /// Pauses a clip.
   pause('Pause'),
 
+  /// Skips backward 15 seconds.
+  skipBack15('Skip back 15 seconds'),
+
+  /// Skips forward 15 seconds.
+  skipForward15('Skip forward 15 seconds'),
+
+  /// Label for the audio scrub slider.
+  audioProgress('Audio progress'),
+
   /// How far a clip has played.
   playedOf('{} of {}'),
 
@@ -332,6 +341,24 @@ enum UiText {
 
   /// Space used by clips.
   audioStorage('{} MB on this device'),
+
+  /// Space used and count of cached clips.
+  audioStorageClips('{} MB on this device ({} of {} clips)'),
+
+  /// Downloads all uncached audio clips.
+  downloadAllAudio('Download all for offline'),
+
+  /// Live progress while downloading clips.
+  downloadingProgress('Downloading {} of {}'),
+
+  /// Stops an active download.
+  cancel('Cancel'),
+
+  /// Confirmation when all clips are cached.
+  allAudioReady('All {} clips ready offline.'),
+
+  /// Partial result when some clips failed to download.
+  audioDownloadPartial('Downloaded {} of {} clips. Some could not be fetched.'),
 
   /// Deletes downloaded clips.
   clearAudio('Clear downloaded audio'),

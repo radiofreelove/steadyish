@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreHaptics
 import Foundation
+import MediaPlayer
 import Testing
 
 @testable import Steadyish
@@ -73,6 +74,29 @@ struct HardwareSeamTests {
         #expect(throws: (any Error).self) {
             try DeviceSpeaker().open(recording: Data("noise".utf8))
         }
+    }
+
+    @Test("lock screen skip and scrub commands are enabled only for timed recordings")
+    func remoteSeekCommandsFollowDuration() {
+        let speaker = DeviceSpeaker()
+        let center = MPRemoteCommandCenter.shared()
+        #expect(center.skipBackwardCommand.preferredIntervals == [15])
+        #expect(center.skipForwardCommand.preferredIntervals == [15])
+
+        speaker.show(NowPlaying(title: "Reset", duration: 90, position: 15, isPlaying: true))
+        #expect(center.skipBackwardCommand.isEnabled)
+        #expect(center.skipForwardCommand.isEnabled)
+        #expect(center.changePlaybackPositionCommand.isEnabled)
+
+        speaker.show(NowPlaying(title: "Reset", duration: nil, position: 0, isPlaying: true))
+        #expect(!center.skipBackwardCommand.isEnabled)
+        #expect(!center.skipForwardCommand.isEnabled)
+        #expect(!center.changePlaybackPositionCommand.isEnabled)
+
+        speaker.show(nil)
+        #expect(!center.skipBackwardCommand.isEnabled)
+        #expect(!center.skipForwardCommand.isEnabled)
+        #expect(!center.changePlaybackPositionCommand.isEnabled)
     }
 
     // MARK: Network

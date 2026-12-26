@@ -63,6 +63,11 @@ final class DeviceSpeaker: SoundSystem {
             info?[MPMediaItemPropertyPlaybackDuration] = nowPlaying.duration
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        let canSeek = nowPlaying?.duration != nil
+        let center = MPRemoteCommandCenter.shared()
+        center.skipBackwardCommand.isEnabled = canSeek
+        center.skipForwardCommand.isEnabled = canSeek
+        center.changePlaybackPositionCommand.isEnabled = canSeek
     }
 
     private func listenToRemoteControls() {
@@ -76,6 +81,29 @@ final class DeviceSpeaker: SoundSystem {
                 Task { @MainActor in self?.onEvent?(.command(command)) }
                 return .success
             }
+        }
+        center.skipBackwardCommand.preferredIntervals = [15]
+        center.skipBackwardCommand.isEnabled = false
+        center.skipBackwardCommand.addTarget { @Sendable [weak self] event in
+            let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 15
+            Task { @MainActor in self?.onEvent?(.command(.skipBackward(interval))) }
+            return .success
+        }
+        center.skipForwardCommand.preferredIntervals = [15]
+        center.skipForwardCommand.isEnabled = false
+        center.skipForwardCommand.addTarget { @Sendable [weak self] event in
+            let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 15
+            Task { @MainActor in self?.onEvent?(.command(.skipForward(interval))) }
+            return .success
+        }
+        center.changePlaybackPositionCommand.isEnabled = false
+        center.changePlaybackPositionCommand.addTarget { @Sendable [weak self] event in
+            guard let positionEvent = event as? MPChangePlaybackPositionCommandEvent else {
+                return .commandFailed
+            }
+            let position = positionEvent.positionTime
+            Task { @MainActor in self?.onEvent?(.command(.seek(position))) }
+            return .success
         }
     }
 
@@ -139,6 +167,7 @@ private final class Recording: NSObject, Playback, AVAudioPlayerDelegate {
     func play() { player.play() }
     func pause() { player.pause() }
     func rewind() { player.currentTime = 0 }
+    func seek(to time: TimeInterval) { player.currentTime = min(max(time, 0), player.duration) }
 
     func stop() {
         isStopped = true
@@ -190,6 +219,8 @@ private final class DeviceVoice: NSObject, Playback, AVSpeechSynthesizerDelegate
         stop()
         if wasPlaying { play() }
     }
+
+    func seek(to time: TimeInterval) {}
 
     func stop() {
         isPlaying = false

@@ -197,4 +197,71 @@ struct EditionFetcherTests {
         #expect(await fetcher().clipBytes() == 0)
         #expect(folder.files.isEmpty)
     }
+
+    @Test("bulk download skips cached clips and verifies missing ones")
+    func bulkDownloadsMissingClips() async throws {
+        let firstData = Data("first clip".utf8)
+        let secondData = Data("second clip".utf8)
+        let thirdData = Data("third clip".utf8)
+        let first = asset(for: firstData)
+        let second = asset(for: secondData)
+        let third = asset(for: thirdData)
+
+        await site.serve(.success(firstData), at: first.url)
+        await site.serve(.success(secondData), at: second.url)
+        await site.serve(.success(thirdData), at: third.url)
+
+        let fetcher = fetcher()
+        _ = try await fetcher.fetchVerifiedAudio(for: first)
+        #expect(await fetcher.cachedCount(of: [first, second, third]) == 1)
+
+        let result = await fetcher.downloadAll([first, second, third])
+        #expect(result == EditionFetcher.BatchResult(downloaded: 3, total: 3, failed: 0, wasCancelled: false))
+        #expect(await fetcher.cachedCount(of: [first, second, third]) == 3)
+        #expect(await site.requests.count == 3)
+    }
+
+    @Test("bulk download keeps verified clips when another clip fails or has a bad digest")
+    func bulkDownloadPartialFailure() async throws {
+        let goodData = Data("valid audio".utf8)
+        let offlineData = Data("missing audio".utf8)
+        let tamperedData = Data("tampered audio".utf8)
+        let good = asset(for: goodData)
+        let offline = asset(for: offlineData)
+        let tampered = asset(for: tamperedData)
+
+        await site.serve(.success(goodData), at: good.url)
+        await site.serve(.failure(URLError(.notConnectedToInternet)), at: offline.url)
+        await site.serve(.success(Data("wrong bytes".utf8)), at: tampered.url)
+
+        let fetcher = fetcher()
+        let result = await fetcher.downloadAll([good, offline, tampered])
+        #expect(result == EditionFetcher.BatchResult(downloaded: 1, total: 3, failed: 2, wasCancelled: false))
+        #expect(await fetcher.hasClip(good))
+        #expect(await !fetcher.hasClip(offline))
+        #expect(await !fetcher.hasClip(tampered))
+    }
+
+    @Test("bulk download stops cleanly when cancelled")
+    func bulkDownloadCancels() async throws {
+        let firstData = Data("clip one".utf8)
+        let secondData = Data("clip two".utf8)
+        let first = asset(for: firstData)
+        let second = asset(for: secondData)
+
+        await site.serve(.success(firstData), at: first.url)
+        await site.serve(.success(secondData), at: second.url)
+        await site.hold()
+
+        let fetcher = fetcher()
+        let task = Task {
+            await fetcher.downloadAll([first, second])
+        }
+        while await site.requests.isEmpty { await Task.yield() }
+        task.cancel()
+        await site.release()
+        let result = await task.value
+        #expect(result.wasCancelled)
+        #expect(await site.requests.count == 1)
+    }
 }

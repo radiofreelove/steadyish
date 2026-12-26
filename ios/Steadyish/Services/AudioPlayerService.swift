@@ -11,6 +11,7 @@ protocol Playback: AnyObject {
     func play()
     func pause()
     func rewind()
+    func seek(to time: TimeInterval)
     func stop()
 }
 
@@ -24,7 +25,12 @@ struct NowPlaying: Equatable, Sendable {
 
 /// Something that happened outside the app's own buttons.
 enum SoundEvent: Equatable, Sendable {
-    enum Command: Equatable, Sendable { case play, pause, toggle }
+    enum Command: Equatable, Sendable {
+        case play, pause, toggle
+        case skipBackward(TimeInterval)
+        case skipForward(TimeInterval)
+        case seek(TimeInterval)
+    }
 
     case finished
     /// A phone call, an alarm or another app.
@@ -67,6 +73,7 @@ final class AudioPlayerService {
     private(set) var usesDeviceVoice = false
     private var stage = Stage.idle
     private var reset: ResetItem?
+    private var positionRevision = 0
 
     @ObservationIgnored var onStart: (@MainActor () -> Void)?
     @ObservationIgnored private var playback: (any Playback)?
@@ -91,7 +98,10 @@ final class AudioPlayerService {
         self.reset?.id == reset.id ? stage : .idle
     }
 
-    var position: TimeInterval { playback?.position ?? 0 }
+    var position: TimeInterval {
+        _ = positionRevision
+        return playback?.position ?? 0
+    }
     var duration: TimeInterval? { playback?.duration }
 
     // MARK: Controls
@@ -138,6 +148,21 @@ final class AudioPlayerService {
 
     func startOver() {
         playback?.rewind()
+        positionRevision += 1
+        updatePanel()
+    }
+
+    func seek(to time: TimeInterval) {
+        guard let playback, let duration = playback.duration else { return }
+        playback.seek(to: min(max(time, 0), duration))
+        positionRevision += 1
+        updatePanel()
+    }
+
+    func skip(by seconds: TimeInterval) {
+        guard let playback, let duration = playback.duration else { return }
+        playback.seek(to: min(max(playback.position + seconds, 0), duration))
+        positionRevision += 1
         updatePanel()
     }
 
@@ -178,6 +203,9 @@ final class AudioPlayerService {
         case .voiceOverMoved: if now() - startedAt > Self.settling { pause() }
         case .command(.play): resume()
         case .command(.toggle): toggle()
+        case .command(.skipBackward(let interval)): skip(by: -interval)
+        case .command(.skipForward(let interval)): skip(by: interval)
+        case .command(.seek(let position)): seek(to: position)
         }
     }
 

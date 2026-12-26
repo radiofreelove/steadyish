@@ -78,9 +78,28 @@ actor EditionFetcher {
 
     // MARK: Clips
 
+    /// Progress of a batch audio download.
+    struct BatchProgress: Equatable, Sendable {
+        let completed: Int
+        let total: Int
+    }
+
+    /// Outcome of a batch audio download.
+    struct BatchResult: Equatable, Sendable {
+        let downloaded: Int
+        let total: Int
+        let failed: Int
+        let wasCancelled: Bool
+    }
+
     /// Whether playing `audio` would need no connection.
     func hasClip(_ audio: AudioAsset) -> Bool {
         savedClip(audio) != nil
+    }
+
+    /// How many of `clips` are already on this device and still intact.
+    func cachedCount(of clips: [AudioAsset]) -> Int {
+        clips.filter { savedClip($0) != nil }.count
     }
 
     /// The recording, from this device if it is here and still intact.
@@ -94,6 +113,53 @@ actor EditionFetcher {
         try? FileManager.default.createDirectory(at: clipFolder, withIntermediateDirectories: true)
         try? clip.write(to: file(for: audio), options: .atomic)
         return clip
+    }
+
+    /// Fetches every missing clip one at a time, verifying each digest before
+    /// saving. Already-cached clips are skipped, and cancellation stops cleanly
+    /// while leaving verified clips on disk.
+    func downloadAll(
+        _ clips: [AudioAsset],
+        onProgress: @Sendable (BatchProgress) async -> Void = { _ in }
+    ) async -> BatchResult {
+        let total = clips.count
+        var completed = 0
+        var missing: [AudioAsset] = []
+        for clip in clips {
+            if savedClip(clip) != nil {
+                completed += 1
+            } else {
+                missing.append(clip)
+            }
+        }
+        await onProgress(BatchProgress(completed: completed, total: total))
+
+        var failed = 0
+        var wasCancelled = false
+        for clip in missing {
+            if Task.isCancelled {
+                wasCancelled = true
+                break
+            }
+            do {
+                _ = try await fetchVerifiedAudio(for: clip)
+                completed += 1
+            } catch {
+                if Task.isCancelled {
+                    wasCancelled = true
+                    break
+                }
+                failed += 1
+            }
+            await onProgress(BatchProgress(completed: completed, total: total))
+        }
+
+        return BatchResult(
+            downloaded: completed,
+            total: total,
+            failed: failed,
+            wasCancelled: wasCancelled
+        )
     }
 
     /// Space the clips take up.

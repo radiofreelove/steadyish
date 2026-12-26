@@ -25,6 +25,10 @@ final class FakeSpeaker: SoundSystem {
         func play() { isPlaying = true }
         func pause() { isPlaying = false }
         func rewind() { position = 0 }
+        func seek(to time: TimeInterval) {
+            guard let duration else { return }
+            position = min(max(time, 0), duration)
+        }
         func stop() { isPlaying = false }
     }
 
@@ -175,6 +179,50 @@ struct AudioPlayerTests {
         #expect(player.stage(for: reset) == .paused)
         speaker.onEvent?(.command(.play))
         #expect(player.stage(for: reset) == .playing)
+        speaker.onEvent?(.command(.skipForward(15)))
+        #expect(player.position == 15)
+        #expect(speaker.panel?.position == 15)
+        speaker.onEvent?(.command(.seek(60)))
+        #expect(player.position == 60)
+        #expect(speaker.panel?.position == 60)
+        speaker.onEvent?(.command(.skipBackward(15)))
+        #expect(player.position == 45)
+        #expect(speaker.panel?.position == 45)
+    }
+
+    @Test("skips and seeks within bounds while playing and while paused")
+    func skipsAndSeeks() async {
+        await playing()
+        player.skip(by: 15)
+        #expect(player.position == 15)
+        #expect(speaker.panel?.position == 15)
+        player.skip(by: -30)
+        #expect(player.position == 0)
+        player.seek(to: 120)
+        #expect(player.position == 90)
+        player.seek(to: -5)
+        #expect(player.position == 0)
+
+        player.toggle()
+        #expect(player.stage(for: reset) == .paused)
+        player.skip(by: 15)
+        #expect(player.position == 15)
+        #expect(player.stage(for: reset) == .paused)
+        #expect(speaker.panel?.position == 15)
+        #expect(speaker.panel?.isPlaying == false)
+        player.seek(to: 42)
+        #expect(player.position == 42)
+        #expect(speaker.panel?.position == 42)
+    }
+
+    @Test("device voice ignores skip and seek")
+    func deviceVoiceIgnoresSeek() throws {
+        let silent = try Self.reset(1, clip: nil)
+        player.readAloud(silent)
+        player.skip(by: 15)
+        player.seek(to: 30)
+        #expect(player.duration == nil)
+        #expect(player.position == 0)
     }
 
     @Test("gives the sound back when it is done")
