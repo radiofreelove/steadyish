@@ -1059,6 +1059,81 @@ void main() {
       ]);
       expect(authored, contains('.bench:has(.run:checked) .stone {'));
     });
+
+    test('fluid typography scales at least 2x at 200% root text size', () {
+      for (final decl in _fontSizeDeclarations(authored)) {
+        final value = decl.value;
+        final hasViewportOrContainer = RegExp(r'\b(cqi|vw)\b').hasMatch(value);
+        if (!hasViewportOrContainer) continue;
+
+        expect(
+          value,
+          startsWith('clamp('),
+          reason:
+              '${decl.selector} (${decl.media ?? "all"}) uses viewport/container '
+              'units without a root-relative clamp(): $value',
+        );
+
+        final args = _splitTopLevelArgs(
+          value.substring('clamp('.length, value.length - 1),
+        );
+        expect(args, hasLength(3), reason: '${decl.selector}: $value');
+
+        final viewports = <(int vw, double cqi100, double cqi200)>[
+          if (decl.minWidthPx <= 320) (320, 2.88, 2.56),
+          if (decl.maxWidthPx >= 1280) (1280, 11.8784, 11.8784),
+        ];
+        for (final (vw, cqi100, cqi200) in viewports) {
+          final at100 = _evalClamp(
+            args,
+            remPx: 16,
+            vwPx: vw / 100,
+            cqiPx: cqi100,
+          );
+          final at200 = _evalClamp(
+            args,
+            remPx: 32,
+            vwPx: vw / 100,
+            cqiPx: cqi200,
+          );
+          final ratio = at200 / at100;
+          expect(
+            ratio,
+            greaterThanOrEqualTo(1.999),
+            reason:
+                '${decl.selector} at ${vw}px scaled ${ratio.toStringAsFixed(2)}x '
+                '(${at100.toStringAsFixed(2)}px -> ${at200.toStringAsFixed(2)}px) '
+                'for $value',
+          );
+        }
+      }
+    });
+
+    test('fluid display containers wrap cleanly without nowrap locks', () {
+      for (final selector in [
+        '.wall',
+        '.painted',
+        '.word',
+        '.giant',
+        '.giant-long',
+        '.foot-number',
+      ]) {
+        final bodies = _ruleBodies(authored, selector);
+        expect(
+          bodies.any((b) => b.contains('overflow-wrap: break-word')),
+          isTrue,
+          reason: '$selector should declare overflow-wrap: break-word',
+        );
+      }
+      for (final selector in ['.giant-long', '.painted > span']) {
+        final bodies = _ruleBodies(authored, selector);
+        expect(
+          bodies.any((b) => b.contains('white-space: nowrap')),
+          isFalse,
+          reason: '$selector must not lock text with white-space: nowrap',
+        );
+      }
+    });
   });
 }
 
@@ -1087,4 +1162,206 @@ String _blockBody(String css, String opening) {
     if (css[end] == '}') depth--;
   }
   return css.substring(bodyStart, end - 1);
+}
+
+typedef _FontSizeDecl = ({
+  String selector,
+  String value,
+  String? media,
+  int minWidthPx,
+  int maxWidthPx,
+});
+
+/// Extracts every `font-size` declaration from [css] along with its enclosing
+/// `@media` width bounds.
+List<_FontSizeDecl> _fontSizeDeclarations(String css) {
+  final result = <_FontSizeDecl>[];
+  void walk(String block, String? media, int minW, int maxW) {
+    var i = 0;
+    while (i < block.length) {
+      final open = block.indexOf('{', i);
+      if (open < 0) break;
+      final header = block.substring(i, open).trim();
+      var depth = 1;
+      var end = open + 1;
+      while (end < block.length && depth > 0) {
+        if (block[end] == '{') depth++;
+        if (block[end] == '}') depth--;
+        end++;
+      }
+      final body = block.substring(open + 1, end - 1);
+      if (header.startsWith('@')) {
+        var nextMin = minW;
+        var nextMax = maxW;
+        final minMatch = RegExp(r'min-width:\s*([\d.]+)px').firstMatch(header);
+        if (minMatch != null) {
+          nextMin = double.parse(minMatch[1]!).ceil();
+        }
+        final maxMatch = RegExp(r'max-width:\s*([\d.]+)px').firstMatch(header);
+        if (maxMatch != null) {
+          nextMax = double.parse(maxMatch[1]!).floor();
+        }
+        walk(body, header, nextMin, nextMax);
+      } else {
+        for (final match in RegExp(
+          r'font-size\s*:\s*([^;]+);',
+        ).allMatches(body)) {
+          result.add((
+            selector: header.replaceAll(RegExp(r'\s+'), ' '),
+            value: match[1]!.replaceAll(RegExp(r'\s+'), ' ').trim(),
+            media: media,
+            minWidthPx: minW,
+            maxWidthPx: maxW,
+          ));
+        }
+      }
+      i = end;
+    }
+  }
+
+  walk(css, null, 0, 99999);
+  return result;
+}
+
+/// Returns all declaration block bodies whose selector matches [target].
+List<String> _ruleBodies(String css, String target) {
+  final bodies = <String>[];
+  void walk(String block) {
+    var i = 0;
+    while (i < block.length) {
+      final open = block.indexOf('{', i);
+      if (open < 0) break;
+      final header = block.substring(i, open).trim();
+      var depth = 1;
+      var end = open + 1;
+      while (end < block.length && depth > 0) {
+        if (block[end] == '{') depth++;
+        if (block[end] == '}') depth--;
+        end++;
+      }
+      final body = block.substring(open + 1, end - 1);
+      if (header.startsWith('@')) {
+        walk(body);
+      } else {
+        final selectors = header
+            .split(',')
+            .map((s) => s.replaceAll(RegExp(r'\s+'), ' ').trim());
+        if (selectors.contains(target)) {
+          bodies.add(body);
+        }
+      }
+      i = end;
+    }
+  }
+
+  walk(css);
+  return bodies;
+}
+
+List<String> _splitTopLevelArgs(String input) {
+  final parts = <String>[];
+  var depth = 0;
+  var start = 0;
+  for (var i = 0; i < input.length; i++) {
+    final ch = input[i];
+    if (ch == '(') depth++;
+    if (ch == ')') depth--;
+    if (ch == ',' && depth == 0) {
+      parts.add(input.substring(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.add(input.substring(start).trim());
+  return parts;
+}
+
+double _evalClamp(
+  List<String> args, {
+  required double remPx,
+  required double vwPx,
+  required double cqiPx,
+}) {
+  final minVal = _evalCssLength(
+    args[0],
+    remPx: remPx,
+    vwPx: vwPx,
+    cqiPx: cqiPx,
+  );
+  final midVal = _evalCssLength(
+    args[1],
+    remPx: remPx,
+    vwPx: vwPx,
+    cqiPx: cqiPx,
+  );
+  final maxVal = _evalCssLength(
+    args[2],
+    remPx: remPx,
+    vwPx: vwPx,
+    cqiPx: cqiPx,
+  );
+  return midVal < minVal ? minVal : (midVal > maxVal ? maxVal : midVal);
+}
+
+/// Evaluates simple CSS length arithmetic (`rem`, `vw`, `cqi`, `calc()`,
+/// `var(--em)` treated as 1.0 since it cancels in ratios).
+double _evalCssLength(
+  String expr, {
+  required double remPx,
+  required double vwPx,
+  required double cqiPx,
+}) {
+  var s = expr
+      .replaceAll('var(--em)', '1')
+      .replaceAll('calc(', '(')
+      .replaceAllMapped(
+        RegExp(r'([\d.]+)rem'),
+        (m) => '${double.parse(m[1]!) * remPx}',
+      )
+      .replaceAllMapped(
+        RegExp(r'([\d.]+)vw'),
+        (m) => '${double.parse(m[1]!) * vwPx}',
+      )
+      .replaceAllMapped(
+        RegExp(r'([\d.]+)cqi'),
+        (m) => '${double.parse(m[1]!) * cqiPx}',
+      );
+  s = s.replaceAll(' ', '');
+  var pos = 0;
+  late double Function() parseExpr;
+
+  double parseFactor() {
+    if (s[pos] == '(') {
+      pos++;
+      final value = parseExpr();
+      pos++; // ')'
+      return value;
+    }
+    final start = pos;
+    while (pos < s.length && RegExp(r'[\d.]').hasMatch(s[pos])) {
+      pos++;
+    }
+    return double.parse(s.substring(start, pos));
+  }
+
+  double parseTerm() {
+    var value = parseFactor();
+    while (pos < s.length && (s[pos] == '*' || s[pos] == '/')) {
+      final op = s[pos++];
+      final rhs = parseFactor();
+      value = op == '*' ? value * rhs : value / rhs;
+    }
+    return value;
+  }
+
+  parseExpr = () {
+    var value = parseTerm();
+    while (pos < s.length && (s[pos] == '+' || s[pos] == '-')) {
+      final op = s[pos++];
+      final rhs = parseTerm();
+      value = op == '+' ? value + rhs : value - rhs;
+    }
+    return value;
+  };
+
+  return parseExpr();
 }
