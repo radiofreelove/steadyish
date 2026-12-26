@@ -313,4 +313,238 @@ void main() {
       expect(GroundingRules.isQuoted(bad, source), isFalse, reason: bad);
     }
   });
+
+  group('prepared grounding source parity and performance', () {
+    const perFieldRules = {
+      RuleId.numberNotInSource,
+      RuleId.endpointMismatch,
+      RuleId.verbatimQuoteUnmatched,
+    };
+
+    List<(RuleId, String, String)> summarize(Iterable<Finding> findings) => [
+      for (final f in findings) (f.rule, f.field, f.detail),
+    ];
+
+    List<Finding> directGrounding(WeeklyDropItem item, SourceCandidate src) {
+      final claimFields = {
+        'headline': item.headline,
+        'why_this_helps_at_40': item.whyThisHelpsAt40,
+        for (var i = 0; i < item.keyTakeaways.length; i++) ...{
+          'key_takeaways[$i].label': item.keyTakeaways[i].label,
+          'key_takeaways[$i].text': item.keyTakeaways[i].text,
+        },
+        'skeptic_note': item.skepticNote,
+      };
+      final sourceText = '${src.title}\n${src.text}';
+      final alsoAllowed = {'${src.publishedOn.year}'};
+      return [
+        for (final MapEntry(:key, :value) in claimFields.entries) ...[
+          ...GroundingRules.checkNumbers(
+            field: key,
+            claim: value,
+            sourceText: sourceText,
+            alsoAllowed: alsoAllowed,
+          ),
+          ...GroundingRules.checkEndpoints(
+            field: key,
+            claim: value,
+            sourceText: sourceText,
+          ),
+          ...GroundingRules.checkQuotes(
+            field: key,
+            claim: value,
+            sourceText: sourceText,
+          ),
+        ],
+      ];
+    }
+
+    test('checkDrop matches direct GroundingRules calls in exact order', () {
+      final src = source();
+      final item = drop(
+        headline:
+            'Six short calls in 2027 eased depression for 99.0 caregivers.',
+        why:
+            'Distress fell from 14.0 to 9.00 points. Caregivers said it was '
+            '"short enough to take in the parking lot" and not "made up".',
+        takeaways: const [
+          Takeaway(
+            label: 'Finding 99',
+            text: 'Calls lowered depression and pain for 99 people.',
+          ),
+          Takeaway(
+            label: 'The catch',
+            text: 'Sleep did not change, and "made up" was not in the paper.',
+          ),
+        ],
+        note: 'Not "a fake quote". Calls eased anxiety across 42 weeks.',
+      );
+
+      final engineFindings = RuleEngine.checkDrop(
+        item,
+        src,
+      ).where((f) => perFieldRules.contains(f.rule)).toList();
+      final directFindings = directGrounding(item, src);
+
+      expect(engineFindings, isNotEmpty);
+      expect(summarize(engineFindings), summarize(directFindings));
+    });
+
+    test('edge cases match direct GroundingRules calls', () {
+      final emptySource = source(title: '', text: '');
+      final itemWithQuotes = drop(
+        headline: 'Six calls in 2027 eased sleep for 14.0 caregivers.',
+        why: 'A caregiver called it "short enough to take in the parking lot".',
+      );
+      expect(
+        summarize(
+          RuleEngine.checkDrop(
+            itemWithQuotes,
+            emptySource,
+          ).where((f) => perFieldRules.contains(f.rule)),
+        ),
+        summarize(directGrounding(itemWithQuotes, emptySource)),
+      );
+
+      final quoteFreeItem = drop(
+        headline: 'Six short phone calls eased distress in 2027.',
+        why: 'Distress scores fell from 14.0 to 9.0 points in 240 caregivers.',
+      );
+      final src = source();
+      expect(
+        summarize(
+          RuleEngine.checkDrop(
+            quoteFreeItem,
+            src,
+          ).where((f) => perFieldRules.contains(f.rule)),
+        ),
+        summarize(directGrounding(quoteFreeItem, src)),
+      );
+    });
+
+    test('reusing PreparedGroundingSource speeds up 5 KB and 28 KB texts', () {
+      const paragraph =
+          'We randomly assigned 240 family caregivers of adults with cancer to '
+          'six weekly phone sessions or usual care across 12 clinics in 2026. '
+          'Distress scores fell from 14 to 9 points in the phone group and '
+          'from 14 to 12 points with usual care. Sleep did not change. '
+          'Caregivers said the calls were "short enough to take in the '
+          'parking lot" during busy clinic days. ';
+
+      final item = drop(
+        headline:
+            'Six short phone calls eased distress for 240 cancer caregivers.',
+        why:
+            'You do not have to leave the house. Caregivers said the calls '
+            'were "short enough to take in the parking lot" on clinic days.',
+        takeaways: const [
+          Takeaway(
+            label: 'The finding',
+            text: 'Distress scores fell from 14 to 9 points across 12 clinics.',
+          ),
+          Takeaway(
+            label: 'Who it fit',
+            text: 'The 240 family caregivers did six phone sessions in 2027.',
+          ),
+          Takeaway(
+            label: 'The catch',
+            text: 'Sleep did not change, and it was one trial.',
+          ),
+        ],
+        note: 'Helpful, not magic. Calls eased distress, not depression.',
+      );
+
+      final claimFields = {
+        'headline': item.headline,
+        'why_this_helps_at_40': item.whyThisHelpsAt40,
+        for (var i = 0; i < item.keyTakeaways.length; i++) ...{
+          'key_takeaways[$i].label': item.keyTakeaways[i].label,
+          'key_takeaways[$i].text': item.keyTakeaways[i].text,
+        },
+        'skeptic_note': item.skepticNote,
+      };
+      const alsoAllowed = {'2027'};
+
+      List<Finding> runPrepared(String sourceText) {
+        final prepared = PreparedGroundingSource(sourceText);
+        return [
+          for (final MapEntry(:key, :value) in claimFields.entries) ...[
+            ...GroundingRules.checkNumbers(
+              field: key,
+              claim: value,
+              sourceText: sourceText,
+              alsoAllowed: alsoAllowed,
+              preparedSource: prepared,
+            ),
+            ...GroundingRules.checkEndpoints(
+              field: key,
+              claim: value,
+              sourceText: sourceText,
+              preparedSource: prepared,
+            ),
+            ...GroundingRules.checkQuotes(
+              field: key,
+              claim: value,
+              sourceText: sourceText,
+              preparedSource: prepared,
+            ),
+          ],
+        ];
+      }
+
+      List<Finding> runDirect(String sourceText) => [
+        for (final MapEntry(:key, :value) in claimFields.entries) ...[
+          ...GroundingRules.checkNumbers(
+            field: key,
+            claim: value,
+            sourceText: sourceText,
+            alsoAllowed: alsoAllowed,
+          ),
+          ...GroundingRules.checkEndpoints(
+            field: key,
+            claim: value,
+            sourceText: sourceText,
+          ),
+          ...GroundingRules.checkQuotes(
+            field: key,
+            claim: value,
+            sourceText: sourceText,
+          ),
+        ],
+      ];
+
+      for (final (label, sourceText, iterations) in [
+        ('5 KB', paragraph * 14, 25),
+        ('28 KB', paragraph * 80, 10),
+      ]) {
+        // Warm up JIT and assert exact finding parity before timing.
+        expect(
+          summarize(runPrepared(sourceText)),
+          summarize(runDirect(sourceText)),
+          reason: '$label parity',
+        );
+
+        final directWatch = Stopwatch()..start();
+        for (var i = 0; i < iterations; i++) {
+          runDirect(sourceText);
+        }
+        directWatch.stop();
+
+        final preparedWatch = Stopwatch()..start();
+        for (var i = 0; i < iterations; i++) {
+          runPrepared(sourceText);
+        }
+        preparedWatch.stop();
+
+        expect(
+          preparedWatch.elapsedMicroseconds,
+          lessThan(directWatch.elapsedMicroseconds ~/ 2),
+          reason:
+              '$label prepared (${preparedWatch.elapsedMilliseconds}ms) '
+              'should be >2x faster than direct '
+              '(${directWatch.elapsedMilliseconds}ms)',
+        );
+      }
+    });
+  });
 }

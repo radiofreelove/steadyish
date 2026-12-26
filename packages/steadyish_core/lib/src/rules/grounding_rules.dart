@@ -3,6 +3,24 @@ import 'findings.dart';
 import 'patterns.dart';
 import 'source_rules.dart';
 
+/// Pre-parsed view of source text reused across grounding checks on one card.
+final class PreparedGroundingSource {
+  /// Prepares [sourceText] for repeated grounding checks.
+  PreparedGroundingSource(this.sourceText);
+
+  /// The raw source text being checked against.
+  final String sourceText;
+
+  late final Set<String> _numbers = GroundingRules.numbersIn(sourceText);
+  String? _squashed;
+  final Map<String, bool> _outcomeMatches = {};
+
+  String get _squashedText => _squashed ??= GroundingRules._squash(sourceText);
+
+  bool _hasOutcome(String name, RegExp pattern) =>
+      _outcomeMatches.putIfAbsent(name, () => pattern.hasMatch(sourceText));
+}
+
 /// Rules 41 to 47: the text may only say what the source says.
 abstract final class GroundingRules {
   static const _numberWords = {
@@ -18,6 +36,8 @@ abstract final class GroundingRules {
   static final _digits = RegExp(
     r'(?<![\w.])\$?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(s\b)?',
   );
+  static final _trailingZeros = RegExp(r'\.0+$');
+  static final _asciiWords = RegExp(r'[a-z]+');
 
   /// Every number in [text], written one way.
   ///
@@ -28,12 +48,12 @@ abstract final class GroundingRules {
     for (final m in _digits.allMatches(text)) {
       if (m[3] != null) continue;
       final value = '${m[1]!.replaceAll(',', '')}${m[2] ?? ''}'.replaceFirst(
-        RegExp(r'\.0+$'),
+        _trailingZeros,
         '',
       );
       if (value != '1' && value != '988') out.add(value);
     }
-    for (final m in RegExp(r'[a-z]+').allMatches(text.toLowerCase())) {
+    for (final m in _asciiWords.allMatches(text.toLowerCase())) {
       final value = _numberWords[m[0]];
       if (value != null) out.add('$value');
     }
@@ -41,16 +61,21 @@ abstract final class GroundingRules {
   }
 
   /// Rule 41. [alsoAllowed] covers facts from metadata, such as the year.
+  ///
+  /// Pass [preparedSource] built from [sourceText] to reuse parsed source
+  /// numbers across fields.
   static List<Finding> checkNumbers({
     required String field,
     required String claim,
     required String sourceText,
     Set<String> alsoAllowed = const {},
+    PreparedGroundingSource? preparedSource,
   }) {
-    final known = {...numbersIn(sourceText), ...alsoAllowed};
+    final sourceNumbers = preparedSource?._numbers ?? numbersIn(sourceText);
     return [
-      for (final number in numbersIn(claim).difference(known))
-        Finding(RuleId.numberNotInSource, field: field, detail: number),
+      for (final number in numbersIn(claim))
+        if (!sourceNumbers.contains(number) && !alsoAllowed.contains(number))
+          Finding(RuleId.numberNotInSource, field: field, detail: number),
     ];
   }
 
@@ -142,24 +167,36 @@ abstract final class GroundingRules {
       key: RegExp('\\b(?:$value)\\b', caseSensitive: false),
   };
 
+  static final _sentenceBreak = RegExp(r'(?<=[.?])\s+');
+
   /// Rule 44. Looks only at sentences that claim an effect.
+  ///
+  /// Pass [preparedSource] built from [sourceText] to reuse outcome matches
+  /// across fields.
   static List<Finding> checkEndpoints({
     required String field,
     required String claim,
     required String sourceText,
+    PreparedGroundingSource? preparedSource,
   }) {
     final out = <Finding>[];
-    for (final sentence in claim.split(RegExp(r'(?<=[.?])\s+'))) {
+    var prepared = preparedSource;
+    for (final sentence in claim.split(_sentenceBreak)) {
       if (!_effect.hasMatch(sentence)) continue;
       for (final MapEntry(key: name, value: pattern) in _outcomes.entries) {
-        if (pattern.hasMatch(sentence) && !pattern.hasMatch(sourceText)) {
-          out.add(
-            Finding(
-              RuleId.endpointMismatch,
-              field: field,
-              detail: '$name is not in the source',
-            ),
-          );
+        if (pattern.hasMatch(sentence)) {
+          final sourceHasOutcome = (prepared ??= PreparedGroundingSource(
+            sourceText,
+          ))._hasOutcome(name, pattern);
+          if (!sourceHasOutcome) {
+            out.add(
+              Finding(
+                RuleId.endpointMismatch,
+                field: field,
+                detail: '$name is not in the source',
+              ),
+            );
+          }
         }
       }
     }
@@ -196,31 +233,53 @@ abstract final class GroundingRules {
     ];
   }
 
+  static final _whitespace = RegExp(r'\s+');
+  static final _trailingPunct = RegExp(r'[.,]$');
+  static final _quotedPhrase = RegExp('"([^"]+)"');
+
   static String _squash(String s) =>
-      s.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+      s.toLowerCase().replaceAll(_whitespace, ' ').trim();
 
   /// Whether [quote] stands in [sourceText] word for word.
   ///
-  /// Letter case, spacing, and a closing period or comma do not count.
-  static bool isQuoted(String quote, String sourceText) {
-    final words = _squash(quote).replaceFirst(RegExp(r'[.,]$'), '');
-    return words.isNotEmpty && _squash(sourceText).contains(words);
+  /// Letter case, spacing, and a closing period or comma do not count. Pass
+  /// [preparedSource] built from [sourceText] to reuse normalized source text.
+  static bool isQuoted(
+    String quote,
+    String sourceText, {
+    PreparedGroundingSource? preparedSource,
+  }) {
+    final words = _squash(quote).replaceFirst(_trailingPunct, '');
+    if (words.isEmpty) return false;
+    final haystack = preparedSource?._squashedText ?? _squash(sourceText);
+    return haystack.contains(words);
   }
 
   /// Rule 46.
+  ///
+  /// Pass [preparedSource] built from [sourceText] to reuse normalized source
+  /// text across quoted phrases and fields.
   static List<Finding> checkQuotes({
     required String field,
     required String claim,
     required String sourceText,
-  }) => [
-    for (final m in RegExp('"([^"]+)"').allMatches(claim))
-      if (!isQuoted(m[1]!, sourceText))
-        Finding(
-          RuleId.verbatimQuoteUnmatched,
-          field: field,
-          detail: 'quoted words are not in the source',
-        ),
-  ];
+    PreparedGroundingSource? preparedSource,
+  }) {
+    var prepared = preparedSource;
+    return [
+      for (final m in _quotedPhrase.allMatches(claim))
+        if (!isQuoted(
+          m[1]!,
+          sourceText,
+          preparedSource: prepared ??= PreparedGroundingSource(sourceText),
+        ))
+          Finding(
+            RuleId.verbatimQuoteUnmatched,
+            field: field,
+            detail: 'quoted words are not in the source',
+          ),
+    ];
+  }
 
   /// Rule 47.
   static List<Finding> checkLiveStatus({
