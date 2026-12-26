@@ -31,6 +31,15 @@ enum UiText {
   /// Shown until the first download.
   bundledGuide('Showing the guide that came with the app.'),
 
+  /// Retries fetching the guide.
+  tryAgain('Try again'),
+
+  /// While the app checks for a newer guide.
+  checking('Checking'),
+
+  /// Opens Comfort to clear downloaded audio.
+  openComfort('Open Comfort'),
+
   /// One saved thing was retired.
   retiredOne(
     'Something you saved has closed for good, so it is off your list.',

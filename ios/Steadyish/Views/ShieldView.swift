@@ -16,7 +16,9 @@ struct ShieldView: View {
                     lead: UIText.shieldLead,
                     smallPrint: smallPrint,
                     height: height
-                )
+                ) { recovery in
+                    if recovery == .openComfort { model.sheet = .comfort }
+                }
                 Console(model: model, scroll: scroll).padding(.top, Space.loose)
             }
         }
@@ -113,7 +115,6 @@ private struct Today: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.loose) {
             slate
-            if !model.isKeeping { Words(UIText.notKept, .strong) }
             LeaveSlot(text: card.leaveUndone) { model.send(.editLeaveUndone($0)) }
             afterToday
         }

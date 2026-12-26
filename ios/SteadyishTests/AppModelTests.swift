@@ -101,14 +101,58 @@ struct AppModelTests {
         clock.now += 86400
         await site.serve(.failure(URLError(.notConnectedToInternet)))
         await model.resume()
-        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: AppCopy.offlineCached, isNews: true))
+        #expect(
+            model.smallPrint(of: .lifelines)
+                == SmallPrint(words: AppCopy.offlineCached, isNews: true, recovery: .retryGuide)
+        )
         await site.serve(.success(Data("<html>".utf8)))
         await model.resume()
-        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: AppCopy.verifyFailed, isNews: true))
+        #expect(
+            model.smallPrint(of: .lifelines)
+                == SmallPrint(words: AppCopy.verifyFailed, isNews: true, recovery: .retryGuide)
+        )
         #expect(model.edition == good)
 
         try await publish()
         await model.resume()
+        let line = UIText.editionOf.filling(longDay(model.edition.editionDate))
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: line))
+    }
+
+    @Test("manual refresh retries before six hours, prevents overlap, and clears problems")
+    func manualRefresh() async throws {
+        try await publish()
+        let model = launch()
+        await model.resume()
+        #expect(await site.requests.count == 1)
+
+        // Within the six-hour window, resume() skips the network, but refresh() retries.
+        clock.now += 3600
+        await site.serve(.failure(URLError(.notConnectedToInternet)))
+        await model.resume()
+        #expect(await site.requests.count == 1)
+
+        await model.refresh()
+        #expect(await site.requests.count == 2)
+        #expect(model.problem == .offline)
+        #expect(
+            model.smallPrint(of: .lifelines)
+                == SmallPrint(words: AppCopy.offlineCached, isNews: true, recovery: .retryGuide)
+        )
+
+        // Overlapping manual refresh calls are ignored while a fetch is in flight.
+        try await publish()
+        await site.hold()
+        let inFlight = Task { await model.refresh() }
+        for _ in 0..<20 where !model.isRefreshing { await Task.yield() }
+        #expect(model.isRefreshing)
+        await model.refresh()
+        await site.release()
+        await inFlight.value
+
+        #expect(!model.isRefreshing)
+        #expect(await site.requests.count == 3)
+        #expect(model.problem == nil)
         let line = UIText.editionOf.filling(longDay(model.edition.editionDate))
         #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: line))
     }
@@ -164,7 +208,7 @@ struct AppModelTests {
         #expect(model.state.personal.savedLifelines == ["kesem"])
     }
 
-    @Test("admits it when nothing can be saved")
+    @Test("admits it when nothing can be saved, across every tab, and recovers after clearing clips")
     func fullDevice() async throws {
         let model = launch()
         await model.resume()
@@ -174,8 +218,23 @@ struct AppModelTests {
         try Data().write(to: path)
         model.send(.editDelegate("Dog walk"))
         #expect(!model.isKeeping)
-        #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.notKept, isNews: true))
+        let notice = SmallPrint(words: UIText.notKept, isNews: true, recovery: .openComfort)
+        for tab in AppTab.allCases {
+            #expect(model.smallPrint(of: tab) == notice)
+        }
         #expect(model.state.personal.triage.delegate.text == "Dog walk")
+
+        // Freeing space and clearing downloaded audio retries saving and clears the warning.
+        try FileManager.default.removeItem(at: path)
+        await model.clearClips()
+        #expect(model.isKeeping)
+        #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: UIText.bundledGuide))
+        #expect(model.smallPrint(of: .resets) == SmallPrint(words: UIText.noScore))
+        #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
+
+        let later = launch()
+        await later.resume()
+        #expect(later.state.personal.triage.delegate.text == "Dog walk")
     }
 
     // MARK: One thing at a time

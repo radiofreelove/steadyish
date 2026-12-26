@@ -10,9 +10,16 @@ enum AppSheet: String, CaseIterable, Identifiable, Sendable {
 
 /// A line about where something comes from, or where it stays.
 struct SmallPrint: Equatable, Sendable {
+    /// What the reader can do right here when something went wrong.
+    enum Recovery: Equatable, Sendable {
+        case retryGuide
+        case openComfort
+    }
+
     let words: String
     /// Whether something went wrong. Then it is no small print any more.
     var isNews = false
+    var recovery: Recovery?
 }
 
 /// Holds the app's one state and connects it to files, network, motor and sound.
@@ -32,6 +39,8 @@ final class AppModel {
     private(set) var clipBytes = 0
     /// False once a save fails, which means the device is full.
     private(set) var isKeeping = true
+    /// True while the app is checking for a newer guide.
+    private(set) var isRefreshing = false
     var sheet: AppSheet?
 
     let stone: PocketStoneEngine
@@ -40,7 +49,6 @@ final class AppModel {
     @ObservationIgnored private var watermark: Watermark
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var hasReadFiles = false
-    @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private let fetcher: EditionFetcher
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let comfortStore: ComfortStore
@@ -109,6 +117,7 @@ final class AppModel {
         player.stop()
         await fetcher.clearClips()
         await measureClips()
+        if !isKeeping { savePersonal() }
     }
 
     func hasClip(of reset: ResetItem) async -> Bool {
@@ -128,7 +137,16 @@ final class AppModel {
             fetchedAt = saved.fetchedAt
             await adopt(saved.guide)
         }
-        if isDue { await refresh() }
+        if isDue { await fetchGuide() }
+    }
+
+    /// Looks for a newer guide right away, without waiting for the six-hour window.
+    func refresh() async {
+        readPersonal()
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        await fetchGuide()
     }
 
     /// The app left the screen. The motor cannot run there, a voice can.
@@ -140,7 +158,10 @@ final class AppModel {
 
     /// The line that goes with a part of the app.
     func smallPrint(of tab: AppTab) -> SmallPrint {
-        switch tab {
+        if !isKeeping {
+            return SmallPrint(words: UIText.notKept, isNews: true, recovery: .openComfort)
+        }
+        return switch tab {
         case .lifelines: whereItComesFrom
         case .resets: SmallPrint(words: UIText.noScore)
         case .shield: whereItStays
@@ -149,8 +170,10 @@ final class AppModel {
 
     private var whereItComesFrom: SmallPrint {
         switch (problem, origin) {
-        case (.missing, _), (.refused, _): SmallPrint(words: AppCopy.verifyFailed, isNews: true)
-        case (.offline, .downloaded): SmallPrint(words: AppCopy.offlineCached, isNews: true)
+        case (.missing, _), (.refused, _):
+            SmallPrint(words: AppCopy.verifyFailed, isNews: true, recovery: .retryGuide)
+        case (.offline, .downloaded):
+            SmallPrint(words: AppCopy.offlineCached, isNews: true, recovery: .retryGuide)
         case (_, .bundled): SmallPrint(words: UIText.bundledGuide)
         case (nil, .downloaded): SmallPrint(words: UIText.editionOf.filling(longDay(edition.editionDate)))
         }
@@ -158,7 +181,9 @@ final class AppModel {
 
     /// What people type stays on the device, unless there is no room for it.
     private var whereItStays: SmallPrint {
-        isKeeping ? SmallPrint(words: UIText.staysHere) : SmallPrint(words: UIText.notKept, isNews: true)
+        isKeeping
+            ? SmallPrint(words: UIText.staysHere)
+            : SmallPrint(words: UIText.notKept, isNews: true, recovery: .openComfort)
     }
 
     // MARK: The guide
@@ -168,7 +193,7 @@ final class AppModel {
         return !(0..<Self.freshFor).contains(now().timeIntervalSince(fetchedAt))
     }
 
-    private func refresh() async {
+    private func fetchGuide() async {
         do {
             let guide = try await fetcher.refresh(after: watermark)
             fetchedAt = now()

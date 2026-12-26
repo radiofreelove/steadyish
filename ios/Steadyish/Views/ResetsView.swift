@@ -36,7 +36,9 @@ struct ResetsView: View {
                 lead: UIText.resetsLead,
                 smallPrint: smallPrint,
                 height: height
-            )
+            ) { recovery in
+                if recovery == .openComfort { model.sheet = .comfort }
+            }
             Moments(model: model, focus: $focusedMoment).padding(.top, Space.loose)
             Reading { Words(AppCopy.disclaimer, .note, .soft) }.padding(.top, Space.loose)
         }

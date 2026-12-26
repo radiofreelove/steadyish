@@ -7,13 +7,19 @@ struct LifelinesView: View {
     let smallPrint: SmallPrint?
 
     var body: some View {
-        ZonePage(zone: look.colors.lifelines) { height in
+        ZonePage(zone: look.colors.lifelines, onRefresh: { [model] in await Self.refreshGuide(model) }) { height in
             PageOpening(
                 title: AppCopy.tabLifelines,
                 lead: UIText.lifelinesLead,
                 smallPrint: smallPrint,
-                height: height
-            )
+                height: height,
+                isBusy: model.isRefreshing
+            ) { recovery in
+                switch recovery {
+                case .retryGuide: Task { await Self.refreshGuide(model) }
+                case .openComfort: model.sheet = .comfort
+                }
+            }
             if model.state.retiredNotice > 0 {
                 RetiredNotice(model: model).padding(.top, Space.loose)
             }
@@ -22,6 +28,13 @@ struct LifelinesView: View {
             }
             FieldGuide(model: model).padding(.top, Space.section)
         }
+    }
+
+    @MainActor
+    private static func refreshGuide(_ model: AppModel) async {
+        guard !model.isRefreshing else { return }
+        await model.refresh()
+        AccessibilityNotification.Announcement(model.smallPrint(of: .lifelines).words).post()
     }
 }
 
