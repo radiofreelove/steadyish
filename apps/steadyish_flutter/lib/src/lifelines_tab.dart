@@ -443,7 +443,6 @@ final class ProgramCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isSaved = model.state.personal.savedLifelines.contains(program.id);
-    final save = (isSaved ? UiText.saved : UiText.save).text;
     return Board(
       padding: EdgeInsets.zero,
       child: Builder(
@@ -481,23 +480,28 @@ final class ProgramCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   padded(_details(context), top: Space.hair),
+                  if (isSaved)
+                    padded(
+                      _ProgramStatusPicker(
+                        programName: program.name,
+                        selection:
+                            model.state.personal.lifelineProgress[program.id] ??
+                            LifelineProgress.toCheck,
+                        onSelect: (progress) => model.send(
+                          SetLifelineProgress(program.id, progress),
+                        ),
+                      ),
+                      top: Space.snug,
+                      bottom: Space.snug,
+                    ),
                   padded(
-                    KeyRow(
-                      main: ActionKey(
-                        UiText.openSite.text,
-                        label: '${UiText.openSite.text}, ${program.name}',
-                        isMain: true,
-                        isLink: true,
-                        onTap: () => model.opened.add(program.url),
-                      ),
-                      other: ActionKey(
-                        save,
-                        label: '$save, ${program.name}',
-                        glyph: isSaved ? Glyph.bookmarkFilled : Glyph.bookmark,
-                        isOn: isSaved,
-                        onTap: () =>
-                            model.send(ToggleSavedLifeline(program.id)),
-                      ),
+                    _ProgramKeys(
+                      program: program,
+                      isSaved: isSaved,
+                      onVisit: () => model.opened.add(program.url),
+                      onToggleSave: () =>
+                          model.send(ToggleSavedLifeline(program.id)),
+                      onShare: () => model.shared.add(_shareText(program)),
                     ),
                     top: Space.hair,
                     bottom: 14,
@@ -514,7 +518,7 @@ final class ProgramCard extends StatelessWidget {
   Widget _details(BuildContext context) => Fold(
     title: UiText.programDetails.text,
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.base,
       children: [
         Labeled(label: UiText.whatItIs.text, text: program.whatItActuallyIs),
@@ -528,9 +532,211 @@ final class ProgramCard extends StatelessWidget {
           style: TypeStyles.note,
           ink: Ink.soft,
         ),
+        KeyRow(
+          main: ActionKey(
+            UiText.reportProgram.text,
+            label: '${UiText.reportProgram.text}, ${program.name}',
+            isLink: true,
+            onTap: () => model.opened.add(_reportMailto(program)),
+          ),
+        ),
       ],
     ),
   );
+}
+
+String _shareText(Lifeline program) =>
+    '${program.name}\n${program.tagline}\n${program.url}';
+
+String _reportMailto(Lifeline program) {
+  final subject = '${UiText.reportProgram.text}: ${program.name}';
+  final body =
+      'Program: ${program.name}\n'
+      'ID: ${program.id}\n'
+      'Link: ${program.url}\n'
+      'Current status: ${program.liveStatus.label} (${program.liveStatus.wire})\n'
+      'Last checked: ${program.lastCheckedAt.toUtc().toIso8601String()}';
+  return 'mailto:editorial@readsteadyish.com'
+      '?subject=${Uri.encodeComponent(subject)}'
+      '&body=${Uri.encodeComponent(body)}';
+}
+
+/// Local application progress on a saved program. Switches to an expandable
+/// list at large text sizes so nothing clips.
+final class _ProgramStatusPicker extends StatefulWidget {
+  const _ProgramStatusPicker({
+    required this.programName,
+    required this.selection,
+    required this.onSelect,
+  });
+
+  final String programName;
+  final LifelineProgress selection;
+  final ValueChanged<LifelineProgress> onSelect;
+
+  @override
+  State<_ProgramStatusPicker> createState() => _ProgramStatusPickerState();
+}
+
+final class _ProgramStatusPickerState extends State<_ProgramStatusPicker> {
+  var _isOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final ground = Ground.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.tight,
+      children: [
+        Words(
+          UiText.lifelineStatus.text,
+          style: TypeStyles.label,
+          ink: Ink.soft,
+        ),
+        if (look.stacks)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.tight,
+            children: [
+              ActionKey(
+                widget.selection.label,
+                label:
+                    '${UiText.lifelineStatus.text}, ${widget.programName}, '
+                    '${widget.selection.label}',
+                glyph: Glyph.choose,
+                onTap: () => setState(() => _isOpen = !_isOpen),
+              ),
+              if (_isOpen)
+                for (final choice in LifelineProgress.values)
+                  ActionKey(
+                    choice.label,
+                    label:
+                        '${UiText.lifelineStatus.text}, ${choice.label}, '
+                        '${widget.programName}',
+                    isOn: choice == widget.selection,
+                    onTap: () {
+                      setState(() => _isOpen = false);
+                      widget.onSelect(choice);
+                    },
+                  ),
+            ],
+          )
+        else
+          _statusRow(ground),
+      ],
+    );
+  }
+
+  Widget _statusRow(Ground ground) {
+    const choices = LifelineProgress.values;
+    final cell =
+        (ground.room - Space.tight * (choices.length - 1)) / choices.length;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.tight,
+        children: [
+          for (final choice in choices)
+            Expanded(
+              child: Tap(
+                label:
+                    '${UiText.lifelineStatus.text}, ${choice.label}, '
+                    '${widget.programName}',
+                isSelected: choice == widget.selection,
+                onTap: () => widget.onSelect(choice),
+                builder: (context, isPressed) => KeyCap(
+                  colors: ground.zone.quiet,
+                  isPressed: isPressed,
+                  isOn: choice == widget.selection,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.hair,
+                    vertical: Space.tight,
+                  ),
+                  builder: (context, color) => Room(
+                    cell - 2 * Space.hair,
+                    child: Words(
+                      choice.label,
+                      style: TypeStyles.label,
+                      color: color,
+                      isCentered: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Primary visit action, plus Save/Saved and Share below it.
+final class _ProgramKeys extends StatelessWidget {
+  const _ProgramKeys({
+    required this.program,
+    required this.isSaved,
+    required this.onVisit,
+    required this.onToggleSave,
+    required this.onShare,
+  });
+
+  final Lifeline program;
+  final bool isSaved;
+  final VoidCallback onVisit;
+  final VoidCallback onToggleSave;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final room = Ground.of(context).room;
+    final saveTitle = (isSaved ? UiText.saved : UiText.save).text;
+    final visitKey = ActionKey(
+      UiText.openSite.text,
+      label: '${UiText.openSite.text}, ${program.name}',
+      isMain: true,
+      isLink: true,
+      onTap: onVisit,
+    );
+    final saveKey = ActionKey(
+      saveTitle,
+      label: '$saveTitle, ${program.name}',
+      glyph: isSaved ? Glyph.bookmarkFilled : Glyph.bookmark,
+      isOn: isSaved,
+      onTap: onToggleSave,
+    );
+    final shareKey = ActionKey(
+      UiText.shareText.text,
+      label: '${UiText.shareText.text}, ${program.name}',
+      glyph: Glyph.share,
+      onTap: onShare,
+    );
+    final half = (room - Space.tight) / 2;
+    final sideBySide =
+        !look.stacks &&
+        saveKey.width(context) <= half &&
+        shareKey.width(context) <= half;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.tight,
+      children: [
+        visitKey,
+        if (sideBySide)
+          Row(
+            spacing: Space.tight,
+            children: look.towardThumb([
+              Expanded(child: Room(half, child: shareKey)),
+              Expanded(child: Room(half, child: saveKey)),
+            ]),
+          )
+        else ...[
+          saveKey,
+          shareKey,
+        ],
+      ],
+    );
+  }
 }
 
 /// Minutes on a dark plate, and beside it the name and the status. A screen

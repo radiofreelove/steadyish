@@ -147,6 +147,18 @@ void _wireEnums(StringBuffer out) {
   );
   _enum(
     out,
+    name: 'LifelineProgress',
+    doc: 'Where the reader is with a saved program.',
+    codable: true,
+    cases: [for (final v in LifelineProgress.values) (v.name, v.wire)],
+    properties: {
+      'label: String': [
+        for (final v in LifelineProgress.values) (v.name, swiftString(v.label)),
+      ],
+    },
+  );
+  _enum(
+    out,
     name: 'ScriptToken',
     doc: 'A blank the reader can fill in a boundary text.',
     codable: true,

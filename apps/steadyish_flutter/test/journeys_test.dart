@@ -29,17 +29,53 @@ void main() {
     }
   });
 
-  testWidgets('saves a program and finds it again', (tester) async {
+  testWidgets('saves a program, tracks local status, shares, and reports', (
+    tester,
+  ) async {
     final stage = await Stage.open(tester, state: const AppState());
     await stage.press(UiText.openSaved.fill([0]));
     expect(find.text(UiText.savedEmpty.text), findsOneWidget);
     await stage.press(UiText.close.text);
 
     final program = AppView.lifelines(guide, stage.model.state).first;
+    await stage.press('${UiText.shareText.text}, ${program.name}');
+    expect(
+      stage.model.shared.single,
+      '${program.name}\n${program.tagline}\n${program.url}',
+    );
+
     await stage.press('${UiText.save.text}, ${program.name}');
+    expect(
+      stage.model.state.personal.lifelineProgress[program.id],
+      LifelineProgress.toCheck,
+    );
+    await stage.press(
+      '${UiText.lifelineStatus.text}, ${LifelineProgress.applied.label}, '
+      '${program.name}',
+    );
+    expect(
+      stage.model.state.personal.lifelineProgress[program.id],
+      LifelineProgress.applied,
+    );
+
     await stage.press(UiText.openSaved.fill([1]));
     expect(find.byType(ProgramCard).evaluate().last.widget, isA<ProgramCard>());
     expect(stage.named('${UiText.saved.text}, ${program.name}'), findsWidgets);
+    await stage.press(
+      '${UiText.lifelineStatus.text}, ${LifelineProgress.waiting.label}, '
+      '${program.name}',
+    );
+    expect(
+      stage.model.state.personal.lifelineProgress[program.id],
+      LifelineProgress.waiting,
+    );
+
+    await stage.unfold(UiText.programDetails.text);
+    await stage.press('${UiText.reportProgram.text}, ${program.name}');
+    final mailto = stage.model.opened.last;
+    expect(mailto, startsWith('mailto:editorial@readsteadyish.com?subject='));
+    expect(Uri.decodeComponent(mailto), contains(program.id));
+    expect(Uri.decodeComponent(mailto), contains(program.url));
   });
 
   testWidgets('narrows the guide, and hides what is for parents', (

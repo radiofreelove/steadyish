@@ -272,6 +272,7 @@ struct ProgramCard: View {
     private static let side: CGFloat = 14
 
     var body: some View {
+        let isSaved = model.state.personal.savedLifelines.contains(program.id)
         Board(padding: EdgeInsets(0)) {
             VStack(alignment: .leading, spacing: 0) {
                 ProgramHead(program: program)
@@ -282,7 +283,17 @@ struct ProgramCard: View {
                 // In a row of cards, the keys of all of them are in one line.
                 Spacer(minLength: 0)
                 Fold(title: UIText.programDetails) { details }.inset(sides(top: Space.hair, bottom: 0))
-                keys.inset(sides(top: Space.hair, bottom: Self.side))
+                if isSaved {
+                    ProgramStatusPicker(
+                        programName: program.name,
+                        selection: model.state.personal.lifelineProgress[program.id] ?? .toCheck
+                    ) { model.send(.setLifelineProgress(program.id, $0)) }
+                    .inset(sides(top: Space.snug, bottom: Space.snug))
+                }
+                ProgramKeys(program: program, isSaved: isSaved) {
+                    model.send(.toggleSavedLifeline(program.id))
+                }
+                .inset(sides(top: Space.hair, bottom: Self.side))
             }
         }
         .accessibilityElement(children: .contain)
@@ -302,27 +313,161 @@ struct ProgramCard: View {
                 .note,
                 .soft
             )
+            KeyRow(
+                main: ActionKey(
+                    title: UIText.reportProgram,
+                    label: "\(UIText.reportProgram), \(program.name)",
+                    action: .open(program.reportMailto)
+                )
+            )
+        }
+    }
+}
+
+extension Lifeline {
+    /// Plain text handed to the system share sheet.
+    var shareText: String {
+        "\(name)\n\(tagline)\n\(url)"
+    }
+
+    /// Prefilled mail draft for reporting a closed grant or broken link.
+    var reportMailto: String {
+        let subject = "\(UIText.reportProgram): \(name)"
+        let body = """
+        Program: \(name)
+        ID: \(id)
+        Link: \(url)
+        Current status: \(liveStatus.label) (\(liveStatus.rawValue))
+        Last checked: \(lastCheckedAt)
+        """
+        let allowed = CharacterSet(
+            charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+        )
+        let encodedSubject = subject.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        let encodedBody = body.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        return "mailto:\(SiteConfig.editorialContact)?subject=\(encodedSubject)&body=\(encodedBody)"
+    }
+}
+
+/// Local application progress on a saved program. Switches to a menu at large
+/// text sizes so nothing clips.
+private struct ProgramStatusPicker: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    let programName: String
+    let selection: LifelineProgress
+    let select: @MainActor (LifelineProgress) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            Words(UIText.lifelineStatus, .label, .soft)
+            if look.stacks {
+                menu
+            } else {
+                keys
+            }
         }
     }
 
     private var keys: some View {
-        let isSaved = model.state.personal.savedLifelines.contains(program.id)
-        let save = isSaved ? UIText.saved : UIText.save
-        return KeyRow(
-            main: ActionKey(
-                title: UIText.openSite,
-                label: "\(UIText.openSite), \(program.name)",
-                isMain: true,
-                action: .open(program.url)
-            ),
-            other: ActionKey(
-                title: save,
-                label: "\(save), \(program.name)",
-                glyph: isSaved ? .bookmarkFilled : .bookmark,
-                isOn: isSaved,
-                action: .tap { model.send(.toggleSavedLifeline(program.id)) }
-            )
+        let choices = LifelineProgress.allCases
+        let gaps = Space.tight * CGFloat(choices.count - 1)
+        let cell = (ground.room - gaps) / CGFloat(choices.count)
+        return HStack(spacing: Space.tight) {
+            ForEach(choices, id: \.self) { choice in
+                Button { select(choice) } label: {
+                    Words(choice.label, .label, isCentered: true)
+                        .room(cell - 2 * Space.hair)
+                }
+                .buttonStyle(
+                    KeyStyle(
+                        paint: ground.zone.quiet,
+                        isOn: choice == selection,
+                        padding: EdgeInsets(horizontal: Space.hair, vertical: Space.tight),
+                        maxWidth: .infinity,
+                        maxHeight: .infinity
+                    )
+                )
+                .accessibilityLabel("\(UIText.lifelineStatus), \(choice.label), \(programName)")
+                .accessibilityAddTraits(choice == selection ? .isSelected : [])
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var menu: some View {
+        Menu {
+            ForEach(LifelineProgress.allCases, id: \.self) { choice in
+                Button { select(choice) } label: {
+                    if choice == selection {
+                        Label(choice.label, systemImage: "checkmark")
+                    } else {
+                        Text(choice.label)
+                    }
+                }
+            }
+        } label: {
+            let mark = look.grown(22, upTo: 48)
+            HStack(spacing: Space.tight) {
+                GlyphIcon(.choose, size: mark)
+                Words(selection.label, .control, isCentered: true)
+            }
+            .room(ground.room - 2 * Space.base - mark - Space.tight)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KeyStyle(paint: ground.zone.quiet, maxWidth: .infinity))
+        .accessibilityLabel("\(UIText.lifelineStatus), \(programName), \(selection.label)")
+    }
+}
+
+/// Primary visit action, plus Save/Saved and Share below it.
+private struct ProgramKeys: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    let program: Lifeline
+    let isSaved: Bool
+    let toggleSave: @MainActor () -> Void
+
+    var body: some View {
+        let saveTitle = isSaved ? UIText.saved : UIText.save
+        let visitKey = ActionKey(
+            title: UIText.openSite,
+            label: "\(UIText.openSite), \(program.name)",
+            isMain: true,
+            isWide: true,
+            action: .open(program.url)
         )
+        let saveKey = ActionKey(
+            title: saveTitle,
+            label: "\(saveTitle), \(program.name)",
+            glyph: isSaved ? .bookmarkFilled : .bookmark,
+            isOn: isSaved,
+            action: .tap(toggleSave)
+        )
+        let shareKey = ActionKey(
+            title: UIText.shareText,
+            label: "\(UIText.shareText), \(program.name)",
+            glyph: .share,
+            action: .share(program.shareText)
+        )
+        let half = (ground.room - Space.tight) / 2
+        VStack(spacing: Space.tight) {
+            visitKey
+            if !look.stacks,
+               saveKey.width(look, room: half) <= half,
+               shareKey.width(look, room: half) <= half {
+                ThumbRow {
+                    shareKey.wide().room(half)
+                } thumb: {
+                    saveKey.wide().room(half)
+                }
+            } else {
+                saveKey.wide()
+                shareKey.wide()
+            }
+        }
     }
 }
 

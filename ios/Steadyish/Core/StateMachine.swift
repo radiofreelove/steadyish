@@ -6,6 +6,7 @@ enum AppEvent: Equatable, Sendable {
     case selectCategory(LifelineCategory?)
     case setIncludeKids(Bool)
     case toggleSavedLifeline(String)
+    case setLifelineProgress(String, LifelineProgress)
     case toggleFavoriteReset(String)
     case toggleDropRead(String)
     case editUrgent(slot: Int, text: String)
@@ -38,7 +39,17 @@ extension AppState {
             personal.includeKids = include
             if !include, category == .kidsAtHome { category = nil }
         case .toggleSavedLifeline(let id):
-            personal.savedLifelines.toggle(id)
+            if let index = personal.savedLifelines.firstIndex(of: id) {
+                personal.savedLifelines.remove(at: index)
+                personal.lifelineProgress.removeValue(forKey: id)
+            } else {
+                personal.savedLifelines.append(id)
+                personal.lifelineProgress[id] = .toCheck
+            }
+        case .setLifelineProgress(let id, let progress):
+            if personal.savedLifelines.contains(id) {
+                personal.lifelineProgress[id] = progress
+            }
         case .toggleFavoriteReset(let id):
             personal.favoriteResets.toggle(id)
         case .toggleDropRead(let id):
@@ -75,6 +86,7 @@ extension AppState {
         case .applyEdition(let dropIDs, let retiredIDs):
             let before = personal.savedLifelines.count + personal.favoriteResets.count
             personal.savedLifelines.removeAll(where: retiredIDs.contains)
+            for id in retiredIDs { personal.lifelineProgress.removeValue(forKey: id) }
             personal.favoriteResets.removeAll(where: retiredIDs.contains)
             personal.readDrops.removeAll { !dropIDs.contains($0) }
             retiredNotice += before

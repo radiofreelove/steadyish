@@ -140,6 +140,27 @@ void main() {
     });
 
     test(
+      'saving defaults progress to To check, updates, and clears on unsave',
+      () {
+        final saved = _run([const ToggleSavedLifeline('dollar-for')]);
+        expect(saved.personal.lifelineProgress, {
+          'dollar-for': LifelineProgress.toCheck,
+        });
+        final applied = _run([
+          const SetLifelineProgress('dollar-for', LifelineProgress.applied),
+          const SetLifelineProgress('not-saved', LifelineProgress.waiting),
+        ], saved);
+        expect(applied.personal.lifelineProgress, {
+          'dollar-for': LifelineProgress.applied,
+        });
+        final unsaved = _run([
+          const ToggleSavedLifeline('dollar-for'),
+        ], applied);
+        expect(unsaved.personal.lifelineProgress, isEmpty);
+      },
+    );
+
+    test(
       'a saved kids program stays in the saved list with the toggle off',
       () {
         final state = _run([const ToggleSavedLifeline('kesem')]);
@@ -193,11 +214,16 @@ void main() {
     test('leave the saved lists, and the reader is told how many', () {
       final state = _run([
         const ToggleSavedLifeline('old-fund'),
+        const SetLifelineProgress('old-fund', LifelineProgress.waiting),
         const ToggleSavedLifeline('dollar-for'),
+        const SetLifelineProgress('dollar-for', LifelineProgress.applied),
         const ToggleFavoriteReset('old-reset'),
         const ApplyEdition(dropIds: [], retiredIds: ['old-fund', 'old-reset']),
       ]);
       expect(state.personal.savedLifelines, ['dollar-for']);
+      expect(state.personal.lifelineProgress, {
+        'dollar-for': LifelineProgress.applied,
+      });
       expect(state.personal.favoriteResets, isEmpty);
       expect(state.retiredNotice, 2);
       expect(_run([const DismissRetiredNotice()], state).retiredNotice, 0);
@@ -368,6 +394,7 @@ void main() {
       const SetIncludeKids(include: true),
       const SelectCategory(LifelineCategory.kidsAtHome),
       const ToggleSavedLifeline('dollar-for'),
+      const SetLifelineProgress('dollar-for', LifelineProgress.applied),
       const ToggleFavoriteReset('sunday-dread'),
       const ToggleDropRead('one'),
       const EditUrgent(0, 'Refill'),
@@ -403,6 +430,37 @@ void main() {
       expect(restored.fillValues, {ScriptToken.partner: 'Sam'});
     });
 
+    test(
+      'legacy saved list without lifeline_progress defaults to To check',
+      () {
+        final restored = PersonalState.fromJson({
+          'saved_lifelines': ['dollar-for', 'family-reach'],
+        });
+        expect(restored.lifelineProgress, {
+          'dollar-for': LifelineProgress.toCheck,
+          'family-reach': LifelineProgress.toCheck,
+        });
+      },
+    );
+
+    test(
+      'invalid progress strings fall back to To check and unsaved entries drop',
+      () {
+        final restored = PersonalState.fromJson({
+          'saved_lifelines': ['dollar-for', 'family-reach'],
+          'lifeline_progress': {
+            'dollar-for': 'waiting',
+            'family-reach': 'bogus',
+            'not-saved': 'applied',
+          },
+        });
+        expect(restored.lifelineProgress, {
+          'dollar-for': LifelineProgress.waiting,
+          'family-reach': LifelineProgress.toCheck,
+        });
+      },
+    );
+
     test('nonsense restores a fresh start instead of crashing', () {
       for (final junk in [null, 7, 'x', <Object?>[], <String, Object?>{}]) {
         expect(PersonalState.fromJson(junk), const PersonalState());
@@ -427,6 +485,7 @@ void main() {
         SelectCategory(null),
         SetIncludeKids(include: true),
         ToggleSavedLifeline('a'),
+        SetLifelineProgress('a', LifelineProgress.applied),
         ToggleFavoriteReset('b'),
         ToggleDropRead('c'),
         EditUrgent(1, 'x'),

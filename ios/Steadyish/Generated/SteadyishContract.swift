@@ -125,6 +125,23 @@ enum ThumbSide: String, Codable, CaseIterable, Sendable {
     case left = "left"
 }
 
+/// Where the reader is with a saved program.
+enum LifelineProgress: String, Codable, CaseIterable, Sendable {
+    case toCheck = "to_check"
+    case applied = "applied"
+    case waiting = "waiting"
+    case notAFit = "not_a_fit"
+
+    var label: String {
+        switch self {
+        case .toCheck: "To check"
+        case .applied: "Applied"
+        case .waiting: "Waiting"
+        case .notAFit: "Not a fit"
+        }
+    }
+}
+
 /// A blank the reader can fill in a boundary text.
 enum ScriptToken: String, Codable, CaseIterable, Sendable {
     case name = "name"
@@ -654,6 +671,8 @@ enum UIText {
     static let openSite = "Visit their site"
     static let save = "Save"
     static let saved = "Saved"
+    static let lifelineStatus = "Your status"
+    static let reportProgram = "Report closed or broken link"
     static let savedTitle = "Saved programs"
     static let openSaved = "Saved ({})"
     static let savedEmpty = "Nothing here yet. Tap Save on a program and it will wait here."
@@ -1306,6 +1325,7 @@ enum Glyph: String, CaseIterable, Sendable {
     case texts
     case stillUs
     case phone
+    case share
 
     static let stroke: CGFloat = 2.4
 
@@ -1371,6 +1391,8 @@ enum Glyph: String, CaseIterable, Sendable {
             "M14.2 12C14.2 15.09 11.69 17.6 8.6 17.6C5.51 17.6 3 15.09 3 12C3 8.91 5.51 6.4 8.6 6.4C11.69 6.4 14.2 8.91 14.2 12ZM21 12C21 15.09 18.49 17.6 15.4 17.6C12.31 17.6 9.8 15.09 9.8 12C9.8 8.91 12.31 6.4 15.4 6.4C18.49 6.4 21 8.91 21 12Z"
         case .phone:
             "M6 4L9.5 4L11 8.5L8.8 10.2C9.8 12.4 11.6 14.2 13.8 15.2L15.5 13L20 14.5L20 18C20 19.1 19.1 20 18 20C10.8 19.6 4.4 13.2 4 6C4 4.9 4.9 4 6 4Z"
+        case .share:
+            "M12 3.5L12 14.5M8 7.5L12 3.5L16 7.5M5.5 12.5L5.5 19.5L18.5 19.5L18.5 12.5"
         }
     }
 

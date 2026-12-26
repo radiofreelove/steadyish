@@ -99,7 +99,10 @@ enum Glyph {
   stillUs,
 
   /// Calls.
-  phone;
+  phone,
+
+  /// Shares a program or text.
+  share;
 
   /// The mark that goes with [status].
   static Glyph of(LiveStatus status) => switch (status) {
@@ -160,6 +163,9 @@ enum Glyph {
       'M6 4L9.5 4L11 8.5L8.8 10.2C9.8 12.4 11.6 14.2 13.8 15.2L15.5 13'
           'L20 14.5L20 18C20 19.1 19.1 20 18 20C10.8 19.6 4.4 13.2 4 6'
           'C4 4.9 4.9 4 6 4Z',
+    share =>
+      'M12 3.5L12 14.5M8 7.5L12 3.5L16 7.5M5.5 12.5L5.5 19.5L18.5 19.5'
+          'L18.5 12.5',
   };
 
   /// [path], ready to draw.

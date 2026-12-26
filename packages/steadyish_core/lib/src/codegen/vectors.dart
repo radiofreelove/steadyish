@@ -1127,6 +1127,18 @@ Object? _state(Edition seed) {
         ToggleSavedLifeline('family-reach'),
         ToggleSavedLifeline('dollar-for'),
       ]),
+      one('track progress on a saved program', const [
+        ToggleSavedLifeline('dollar-for'),
+        SetLifelineProgress('dollar-for', LifelineProgress.applied),
+        SetLifelineProgress('dollar-for', LifelineProgress.waiting),
+        SetLifelineProgress('dollar-for', LifelineProgress.notAFit),
+        SetLifelineProgress('not-saved', LifelineProgress.applied),
+      ]),
+      one('unsaving clears progress', const [
+        ToggleSavedLifeline('dollar-for'),
+        SetLifelineProgress('dollar-for', LifelineProgress.applied),
+        ToggleSavedLifeline('dollar-for'),
+      ]),
       one('keep a reset on top', const [ToggleFavoriteReset('sunday-dread')]),
       one('read, unread', const [
         ToggleDropRead('one'),
@@ -1195,7 +1207,9 @@ Object? _state(Edition seed) {
       ]),
       one('a retired program', const [
         ToggleSavedLifeline('old-fund'),
+        SetLifelineProgress('old-fund', LifelineProgress.waiting),
         ToggleSavedLifeline('dollar-for'),
+        SetLifelineProgress('dollar-for', LifelineProgress.applied),
         ToggleFavoriteReset('old-reset'),
         ToggleDropRead('one'),
         ToggleDropRead('two'),
@@ -1234,6 +1248,21 @@ Object? _state(Edition seed) {
             {'text': 'c', 'done': false},
           ],
         },
+      }),
+      restore('legacy saved list without progress', {
+        'saved_lifelines': ['dollar-for', 'family-reach'],
+      }),
+      restore('damaged progress values and unsaved entries', {
+        'saved_lifelines': ['dollar-for', 'family-reach'],
+        'lifeline_progress': {
+          'dollar-for': 'applied',
+          'family-reach': 'not_a_real_status',
+          'unsaved-program': 'waiting',
+        },
+      }),
+      restore('progress field has wrong type', {
+        'saved_lifelines': ['dollar-for'],
+        'lifeline_progress': 'corrupted',
       }),
     ],
     'views': [

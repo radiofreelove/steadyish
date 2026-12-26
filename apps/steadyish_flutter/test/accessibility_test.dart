@@ -43,15 +43,16 @@ void main() {
     final program = AppView.lifelines(guide, stage.model.state).first;
     final said = [for (final node in _spoken(tester)) node.label];
     final start = said.indexOf(program.name);
-    expect(said.sublist(start, start + 8), [
+    expect(said.sublist(start, start + 9), [
       program.name,
       UiText.minutesToApply.fill([program.applyMinutes]),
       program.liveStatus.label,
       program.tagline,
       '${UiText.theCatch.text}\n${program.theCatch}',
       UiText.programDetails.text,
-      '${UiText.save.text}, ${program.name}',
       '${UiText.openSite.text}, ${program.name}',
+      '${UiText.shareText.text}, ${program.name}',
+      '${UiText.save.text}, ${program.name}',
     ]);
     handle.dispose();
   });

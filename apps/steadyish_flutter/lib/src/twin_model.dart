@@ -164,6 +164,9 @@ final class TwinModel extends ChangeNotifier {
   /// Texts the reader copied, newest last.
   final List<String> copied = [];
 
+  /// Texts the reader shared, newest last.
+  final List<String> shared = [];
+
   /// Applies [event].
   void send(AppEvent event) {
     state = SteadyishStateMachine.reduce(state, event);

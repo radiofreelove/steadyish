@@ -41,11 +41,20 @@ final class ReaderJourneyTests: XCTestCase {
     func testASavedProgramIsStillThereAfterARestart() throws {
         let reader = try Reader()
         let program = try Stop.guide().lifelines[0]
+        reader.reveal(reader.button("\(UIText.shareText), \(program.name)"))
         reader.tap(reader.button("\(UIText.save), \(program.name)"))
         reader.reveal(reader.button("\(UIText.saved), \(program.name)"))
+        let applied = reader.button("\(UIText.lifelineStatus), \(LifelineProgress.applied.label), \(program.name)")
+        reader.tap(applied)
+        XCTAssertTrue(applied.isSelected)
         reader.comeBack()
         reader.openSheet(UIText.openSaved.filling(1))
         XCTAssertTrue(reader.sheet.staticTexts[program.name].waitForExistence(timeout: 10))
+        let savedApplied = reader.sheet.buttons["\(UIText.lifelineStatus), \(LifelineProgress.applied.label), \(program.name)"].firstMatch
+        XCTAssertTrue(savedApplied.waitForExistence(timeout: 10))
+        XCTAssertTrue(savedApplied.isSelected)
+        reader.tap(reader.sheet.buttons[UIText.programDetails].firstMatch)
+        XCTAssertTrue(reader.sheet.links["\(UIText.reportProgram), \(program.name)"].waitForExistence(timeout: 10))
     }
 
     func testFiltersAndKidsPrograms() throws {

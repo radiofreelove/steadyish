@@ -112,6 +112,12 @@ enum UiText {
   /// The program is saved.
   saved('Saved'),
 
+  /// Heading over the local status picker on a saved program.
+  lifelineStatus('Your status'),
+
+  /// Opens a prefilled mail draft to report a closed or broken program.
+  reportProgram('Report closed or broken link'),
+
   /// Title of the saved list.
   savedTitle('Saved programs'),
 

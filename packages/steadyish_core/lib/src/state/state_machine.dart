@@ -25,11 +25,18 @@ abstract final class SteadyishStateMachine {
                   : state.category,
             )
             .copyWith(personal: personal.copyWith(includeKids: include)),
-      ToggleSavedLifeline(:final id) => state.copyWith(
-        personal: personal.copyWith(
-          savedLifelines: _toggled(personal.savedLifelines, id),
-        ),
-      ),
+      ToggleSavedLifeline(:final id) => _toggleSavedLifeline(state, id),
+      SetLifelineProgress(:final id, :final progress) =>
+        personal.savedLifelines.contains(id)
+            ? state.copyWith(
+                personal: personal.copyWith(
+                  lifelineProgress: {
+                    ...personal.lifelineProgress,
+                    id: progress,
+                  },
+                ),
+              )
+            : state,
       ToggleFavoriteReset(:final id) => state.copyWith(
         personal: personal.copyWith(
           favoriteResets: _toggled(personal.favoriteResets, id),
@@ -120,6 +127,24 @@ abstract final class SteadyishStateMachine {
     if (!ids.contains(id)) id,
   ];
 
+  static AppState _toggleSavedLifeline(AppState state, String id) {
+    final personal = state.personal;
+    final wasSaved = personal.savedLifelines.contains(id);
+    final saved = _toggled(personal.savedLifelines, id);
+    final progress = {...personal.lifelineProgress};
+    if (wasSaved) {
+      progress.remove(id);
+    } else {
+      progress[id] = LifelineProgress.toCheck;
+    }
+    return state.copyWith(
+      personal: personal.copyWith(
+        savedLifelines: saved,
+        lifelineProgress: progress,
+      ),
+    );
+  }
+
   static AppState _applied(
     AppState state,
     Set<String> dropIds,
@@ -140,6 +165,10 @@ abstract final class SteadyishStateMachine {
     return state.copyWith(
       personal: personal.copyWith(
         savedLifelines: saved,
+        lifelineProgress: {
+          for (final id in saved)
+            id: personal.lifelineProgress[id] ?? LifelineProgress.toCheck,
+        },
         favoriteResets: favorites,
         readDrops: [
           for (final id in personal.readDrops)

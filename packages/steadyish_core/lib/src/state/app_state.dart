@@ -33,6 +33,29 @@ enum ThumbSide {
   final String wire;
 }
 
+/// Where the reader is with a saved program.
+enum LifelineProgress {
+  /// Saved to look at later.
+  toCheck('to_check', 'To check'),
+
+  /// Application sent.
+  applied('applied', 'Applied'),
+
+  /// Waiting to hear back.
+  waiting('waiting', 'Waiting'),
+
+  /// Looked and moved on.
+  notAFit('not_a_fit', 'Not a fit');
+
+  const LifelineProgress(this.wire, this.label);
+
+  /// Name used in storage and test vectors.
+  final String wire;
+
+  /// The words a reader sees.
+  final String label;
+}
+
 /// How the app looks. Nothing in here is personal.
 final class ComfortSettings {
   /// Creates settings.
@@ -248,6 +271,7 @@ final class PersonalState {
   const PersonalState({
     this.includeKids = false,
     this.savedLifelines = const [],
+    this.lifelineProgress = const {},
     this.favoriteResets = const [],
     this.readDrops = const [],
     this.triage = const TriageCard(),
@@ -258,10 +282,18 @@ final class PersonalState {
   /// leaves the rest alone.
   factory PersonalState.fromJson(Object? json) {
     final map = _map(json);
+    final saved = _ids(map['saved_lifelines']);
+    final progress = _map(map['lifeline_progress']);
     final fills = _map(map['fill_values']);
     return PersonalState(
       includeKids: map['include_kids'] == true,
-      savedLifelines: _ids(map['saved_lifelines']),
+      savedLifelines: saved,
+      lifelineProgress: {
+        for (final id in saved)
+          id:
+              _byWire(LifelineProgress.values, (v) => v.wire, progress[id]) ??
+              LifelineProgress.toCheck,
+      },
       favoriteResets: _ids(map['favorite_resets']),
       readDrops: _ids(map['read_drops']),
       triage: TriageCard._restore(map['triage']),
@@ -290,6 +322,9 @@ final class PersonalState {
   /// Saved programs, oldest first.
   final List<String> savedLifelines;
 
+  /// Local progress for each saved program.
+  final Map<String, LifelineProgress> lifelineProgress;
+
   /// Resets kept at the top, oldest first.
   final List<String> favoriteResets;
 
@@ -306,6 +341,7 @@ final class PersonalState {
   PersonalState copyWith({
     bool? includeKids,
     List<String>? savedLifelines,
+    Map<String, LifelineProgress>? lifelineProgress,
     List<String>? favoriteResets,
     List<String>? readDrops,
     TriageCard? triage,
@@ -313,6 +349,7 @@ final class PersonalState {
   }) => PersonalState(
     includeKids: includeKids ?? this.includeKids,
     savedLifelines: savedLifelines ?? this.savedLifelines,
+    lifelineProgress: lifelineProgress ?? this.lifelineProgress,
     favoriteResets: favoriteResets ?? this.favoriteResets,
     readDrops: readDrops ?? this.readDrops,
     triage: triage ?? this.triage,
@@ -323,6 +360,10 @@ final class PersonalState {
   Map<String, Object?> toJson() => {
     'include_kids': includeKids,
     'saved_lifelines': savedLifelines,
+    'lifeline_progress': {
+      for (final id in savedLifelines)
+        id: (lifelineProgress[id] ?? LifelineProgress.toCheck).wire,
+    },
     'favorite_resets': favoriteResets,
     'read_drops': readDrops,
     'triage': triage.toJson(),
@@ -336,6 +377,11 @@ final class PersonalState {
       other is PersonalState &&
       other.includeKids == includeKids &&
       _same(other.savedLifelines, savedLifelines) &&
+      savedLifelines.every(
+        (id) =>
+            (other.lifelineProgress[id] ?? LifelineProgress.toCheck) ==
+            (lifelineProgress[id] ?? LifelineProgress.toCheck),
+      ) &&
       _same(other.favoriteResets, favoriteResets) &&
       _same(other.readDrops, readDrops) &&
       other.triage == triage &&
@@ -345,6 +391,10 @@ final class PersonalState {
   int get hashCode => Object.hash(
     includeKids,
     Object.hashAll(savedLifelines),
+    Object.hashAll([
+      for (final id in savedLifelines)
+        lifelineProgress[id] ?? LifelineProgress.toCheck,
+    ]),
     Object.hashAll(favoriteResets),
     Object.hashAll(readDrops),
     triage,

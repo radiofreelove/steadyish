@@ -242,4 +242,23 @@ struct AppModelTests {
         #expect(longDay("2027-01-19T03:00:00Z", locale: Locale(identifier: "en_US")) == "January 19, 2027")
         #expect(longDay("soon") == "soon")
     }
+
+    @Test("a lifeline builds plain share text and a percent-encoded report link")
+    func lifelineShareAndReport() throws {
+        let program = try #require(bundled.lifelines.first)
+        #expect(program.shareText == "\(program.name)\n\(program.tagline)\n\(program.url)")
+
+        let mailto = program.reportMailto
+        #expect(mailto.hasPrefix("mailto:\(SiteConfig.editorialContact)?subject="))
+        let url = try #require(URL(string: mailto))
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        let items = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        #expect(items["subject"]?.contains(program.name) == true)
+        let body = try #require(items["body"])
+        #expect(body.contains(program.name))
+        #expect(body.contains(program.id))
+        #expect(body.contains(program.url))
+        #expect(body.contains(program.liveStatus.rawValue))
+        #expect(body.contains(program.lastCheckedAt))
+    }
 }

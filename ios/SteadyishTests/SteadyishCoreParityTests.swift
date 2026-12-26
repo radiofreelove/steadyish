@@ -260,6 +260,8 @@ private extension AppEvent {
         case "select_category": .selectCategory(try optional("category"))
         case "set_include_kids": .setIncludeKids(try json["include"].flag)
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
+        case "set_lifeline_progress":
+            .setLifelineProgress(try json["id"].text, try json["progress"].named())
         case "toggle_favorite_reset": .toggleFavoriteReset(try json["id"].text)
         case "toggle_drop_read": .toggleDropRead(try json["id"].text)
         case "edit_urgent":

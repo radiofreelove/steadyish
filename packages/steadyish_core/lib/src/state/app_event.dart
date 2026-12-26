@@ -26,6 +26,10 @@ sealed class AppEvent {
     ),
     'set_include_kids': (r) => SetIncludeKids(include: r.boolean('include')),
     'toggle_saved_lifeline': (r) => ToggleSavedLifeline(r.slug('id')),
+    'set_lifeline_progress': (r) => SetLifelineProgress(
+      r.slug('id'),
+      _one(r, 'progress', LifelineProgress.values, (v) => v.wire),
+    ),
     'toggle_favorite_reset': (r) => ToggleFavoriteReset(r.slug('id')),
     'toggle_drop_read': (r) => ToggleDropRead(r.slug('id')),
     'edit_urgent': (r) => EditUrgent(_slot(r), _text(r)),
@@ -146,6 +150,24 @@ final class ToggleSavedLifeline extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'id': id};
+}
+
+/// Updates the local status of a saved program.
+final class SetLifelineProgress extends AppEvent {
+  /// Creates the event.
+  const SetLifelineProgress(this.id, this.progress);
+
+  /// Saved program.
+  final String id;
+
+  /// Chosen local status.
+  final LifelineProgress progress;
+
+  @override
+  String get type => 'set_lifeline_progress';
+
+  @override
+  Map<String, Object?> get _details => {'id': id, 'progress': progress.wire};
 }
 
 /// Keeps a reset at the top, or puts it back.

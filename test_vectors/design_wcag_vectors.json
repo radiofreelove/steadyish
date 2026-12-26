@@ -9480,6 +9480,14 @@
         6.0,
         4.0
       ]
+    },
+    {
+      "name": "share",
+      "steps": "MLMLLMLLL",
+      "ends_at": [
+        18.5,
+        12.5
+      ]
     }
   ],
   "margin": [

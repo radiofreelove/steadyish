@@ -10,6 +10,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -54,6 +55,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -102,6 +104,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -150,6 +153,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -194,6 +198,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -242,6 +247,7 @@
         "personal": {
           "include_kids": true,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -294,6 +300,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -348,6 +355,132 @@
           "saved_lifelines": [
             "family-reach"
           ],
+          "lifeline_progress": {
+            "family-reach": "to_check"
+          },
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "track progress on a saved program",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "applied"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "waiting"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "not_a_fit"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "not-saved",
+          "progress": "applied"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "dollar-for"
+          ],
+          "lifeline_progress": {
+            "dollar-for": "not_a_fit"
+          },
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "unsaving clears progress",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "applied"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -392,6 +525,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [
             "sunday-dread"
           ],
@@ -446,6 +580,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [
             "two"
@@ -522,6 +657,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -576,6 +712,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -621,6 +758,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -669,6 +807,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -740,6 +879,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -796,6 +936,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -873,6 +1014,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -928,6 +1070,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -986,6 +1129,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1034,6 +1178,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1072,8 +1217,18 @@
           "id": "old-fund"
         },
         {
+          "type": "set_lifeline_progress",
+          "id": "old-fund",
+          "progress": "waiting"
+        },
+        {
           "type": "toggle_saved_lifeline",
           "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "applied"
         },
         {
           "type": "toggle_favorite_reset",
@@ -1106,6 +1261,9 @@
           "saved_lifelines": [
             "dollar-for"
           ],
+          "lifeline_progress": {
+            "dollar-for": "applied"
+          },
           "favorite_resets": [],
           "read_drops": [
             "two"
@@ -1162,6 +1320,7 @@
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
+          "lifeline_progress": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1200,6 +1359,7 @@
       "personal": {
         "include_kids": false,
         "saved_lifelines": [],
+        "lifeline_progress": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1228,6 +1388,7 @@
       "personal": {
         "include_kids": false,
         "saved_lifelines": [],
+        "lifeline_progress": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1282,6 +1443,9 @@
         "saved_lifelines": [
           "dollar-for"
         ],
+        "lifeline_progress": {
+          "dollar-for": "to_check"
+        },
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1317,6 +1481,7 @@
       "personal": {
         "include_kids": false,
         "saved_lifelines": [],
+        "lifeline_progress": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1364,12 +1529,136 @@
       "personal": {
         "include_kids": false,
         "saved_lifelines": [],
+        "lifeline_progress": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
           "urgent": [
             {
               "text": "a",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    },
+    {
+      "name": "legacy saved list without progress",
+      "stored": {
+        "saved_lifelines": [
+          "dollar-for",
+          "family-reach"
+        ]
+      },
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [
+          "dollar-for",
+          "family-reach"
+        ],
+        "lifeline_progress": {
+          "dollar-for": "to_check",
+          "family-reach": "to_check"
+        },
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    },
+    {
+      "name": "damaged progress values and unsaved entries",
+      "stored": {
+        "saved_lifelines": [
+          "dollar-for",
+          "family-reach"
+        ],
+        "lifeline_progress": {
+          "dollar-for": "applied",
+          "family-reach": "not_a_real_status",
+          "unsaved-program": "waiting"
+        }
+      },
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [
+          "dollar-for",
+          "family-reach"
+        ],
+        "lifeline_progress": {
+          "dollar-for": "applied",
+          "family-reach": "to_check"
+        },
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    },
+    {
+      "name": "progress field has wrong type",
+      "stored": {
+        "saved_lifelines": [
+          "dollar-for"
+        ],
+        "lifeline_progress": "corrupted"
+      },
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [
+          "dollar-for"
+        ],
+        "lifeline_progress": {
+          "dollar-for": "to_check"
+        },
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
               "done": false
             },
             {
