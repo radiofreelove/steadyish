@@ -126,11 +126,12 @@ a:hover {
   max-width: var(--web-page-max);
   margin-inline: auto;
   padding-inline: var(--pad);
+  overflow-wrap: break-word;
 }
 
 .lead {
   max-width: 34em;
-  font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem);
+  font-size: clamp(1.1875rem, 0.85rem + 1.65vw, 1.5rem);
   line-height: var(--type-lead-line);
   text-wrap: pretty;
 }
@@ -171,9 +172,10 @@ a:hover {
 .painted {
   margin: 0 -0.1em 0 0;
   font-family: var(--display);
-  font-size: clamp(3rem, 11vw, 9rem);
+  font-size: clamp(3.25rem, 0.25rem + 15vw, 6.25rem);
   font-weight: 900;
   line-height: 0.88;
+  overflow-wrap: break-word;
 }
 
 .painted,
@@ -185,6 +187,7 @@ a:hover {
 .word {
   margin-left: calc(-1em * var(--l));
   font-stretch: var(--w);
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 619.98px) {
@@ -194,10 +197,6 @@ a:hover {
 }
 
 @media (min-width: 620px) {
-  .painted > span {
-    white-space: nowrap;
-  }
-
   .painted > span + span {
     margin-left: 0;
   }
@@ -205,11 +204,43 @@ a:hover {
 
 @supports (width: 1cqi) {
   .painted {
-    font-size: calc(100cqi / var(--em));
+    font-size: clamp(
+      calc(18rem / var(--em)),
+      calc((9rem + 50cqi) / var(--em)),
+      calc(36rem / var(--em))
+    );
   }
 
   .word {
-    font-size: calc(100cqi / 5.95);
+    font-size: clamp(3rem, 1.45rem + 8.5cqi, 6rem);
+  }
+
+  @media (min-width: 620px) {
+    .painted {
+      font-size: clamp(
+        calc(36rem / var(--em)),
+        calc((16rem + 65cqi) / var(--em)),
+        calc(58rem / var(--em))
+      );
+    }
+
+    .word {
+      font-size: clamp(6rem, 3rem + 12cqi, 9.75rem);
+    }
+  }
+
+  @media (min-width: 1000px) {
+    .painted {
+      font-size: clamp(
+        calc(58rem / var(--em)),
+        calc((37rem + 101cqi) / var(--em)),
+        calc(74.24rem / var(--em))
+      );
+    }
+
+    .word {
+      font-size: clamp(9.75rem, 6.25rem + 17cqi, 12.5rem);
+    }
   }
 }
 
@@ -299,6 +330,7 @@ a:hover {
 }
 
 .home {
+  max-width: 100%;
   margin-right: auto;
   padding-block: 0.6rem;
   text-decoration: none;
@@ -306,6 +338,8 @@ a:hover {
 
 .wordmark {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   font-family: var(--display);
   font-size: 1.875rem;
   font-stretch: 100%;
@@ -325,6 +359,7 @@ a:hover {
 
 .tray {
   display: flex;
+  flex-wrap: wrap;
   order: 1;
   width: 100%;
   padding: 0.25rem;
@@ -346,7 +381,7 @@ a:hover {
   font-weight: var(--type-dock-weight);
   text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .tray > a:hover {
@@ -449,9 +484,11 @@ a:hover {
   --lit: var(--key-lit);
   --thick: var(--key-thick);
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
+  max-width: 100%;
   min-height: var(--size-primary-control);
   padding: 0.75rem 1.375rem;
   color: var(--key-text);
@@ -460,6 +497,7 @@ a:hover {
   line-height: var(--type-control-line);
   text-align: center;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .key:hover,
@@ -615,7 +653,8 @@ a:hover {
   grid-area: 1 / 2;
   align-self: center;
   padding: 1.125rem var(--in) 1rem;
-  font-size: clamp(1.5rem, 1.1rem + 1.6cqi, 2.625rem);
+  font-size: clamp(1.5rem, 0.65rem + 4.7cqi, 2.375rem);
+  overflow-wrap: break-word;
 }
 
 .dossier-body > :not(h2, h3) {
@@ -678,7 +717,9 @@ a:hover {
 .keys > a:not(.key),
 .onward > a {
   display: inline-block;
+  max-width: 100%;
   padding-block: 0.75rem;
+  overflow-wrap: break-word;
 }
 
 .dossier-note {
@@ -722,7 +763,7 @@ a:hover {
 
 .ask-keys > label {
   display: grid;
-  grid-template-columns: clamp(6.25rem, 32cqi, 7.75rem) minmax(0, 1fr);
+  grid-template-columns: clamp(min(6.25rem, 45%), 32cqi, 7.75rem) minmax(0, 1fr);
   overflow: hidden;
   min-height: 5.25rem;
 }
@@ -738,7 +779,7 @@ a:hover {
 }
 
 .ask-keys .number {
-  font-size: clamp(2.375rem, 11.5cqi, 2.875rem);
+  font-size: clamp(2.375rem, 1.5rem + 4.8cqi, 2.875rem);
 }
 
 .ask-keys :checked + label .plate {
@@ -751,6 +792,7 @@ a:hover {
   font-size: 1.1875rem;
   font-weight: 650;
   line-height: 1.25;
+  overflow-wrap: break-word;
 }
 
 .answer > .onward {
@@ -948,11 +990,13 @@ a:hover {
 
 .words {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: baseline;
 }
 
 .words > * {
   grid-area: 1 / 1;
+  min-width: 0;
 }
 
 .word {
@@ -960,7 +1004,7 @@ a:hover {
   font-family: var(--display);
   font-weight: 900;
   line-height: 0.88;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .word-ready {
@@ -1074,7 +1118,7 @@ a:hover {
 .stage-key {
   display: grid;
   place-items: center;
-  min-width: 13rem;
+  min-width: min(100%, 13rem);
 }
 
 .stage-key > span {
@@ -1108,7 +1152,7 @@ a:hover {
 }
 
 .script > h3 {
-  font-size: clamp(1.625rem, 1.2rem + 1.6cqi, 2.5rem);
+  font-size: clamp(1.625rem, 0.75rem + 4.8cqi, 2.5rem);
 }
 
 .script > .lead {
@@ -1364,11 +1408,13 @@ a:hover {
 
   .sign {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: baseline;
   }
 
   .sign > * {
     grid-area: 1 / 1;
+    min-width: 0;
   }
 
   .sign > .painted {
@@ -1479,7 +1525,7 @@ a:hover {
 .message {
   display: block;
   margin-top: 0.375rem;
-  font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+  font-size: clamp(1.1875rem, 0.95rem + 1.15vw, 1.375rem);
   line-height: 1.5;
   -webkit-user-select: all;
   user-select: all;
@@ -1492,7 +1538,7 @@ a:hover {
   box-shadow: 0 2px 0 var(--slab-thick);
   color: var(--well-accent);
   font-weight: 650;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 @media (min-width: 1000px) {
@@ -1529,30 +1575,35 @@ a:hover {
 
 .still-us {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
   margin-top: clamp(4rem, 9cqi, 7rem);
 }
 
 .still-us > div {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-content: start;
+  min-width: 0;
 }
 
 .still-us > div > h3 {
-  font-size: clamp(2.5rem, 7cqi, 5rem);
+  font-size: clamp(2.5rem, 0.1rem + 13.3cqi, 5rem);
   font-weight: 900;
 }
 
 .prompt {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   justify-items: start;
+  min-width: 0;
   padding: clamp(1.25rem, 3.4cqi, 2.5rem);
 }
 
 .prompt > h4 {
-  font-size: clamp(1.75rem, 1.2rem + 2.2cqi, 3rem);
+  font-size: clamp(1.75rem, 0.55rem + 6.4cqi, 2.875rem);
 }
 
 .prompt > p {
@@ -1606,8 +1657,13 @@ a:hover {
 
 .part {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem var(--gap);
   margin-top: clamp(2.5rem, 6cqi, 5rem);
+}
+
+.part > * {
+  min-width: 0;
 }
 
 .level > .wall > .part:first-child {
@@ -1615,7 +1671,7 @@ a:hover {
 }
 
 .part > h2 {
-  font-size: clamp(1.75rem, 1.2rem + 2cqi, 2.75rem);
+  font-size: clamp(1.75rem, 0.7rem + 5.75cqi, 2.75rem);
 }
 
 .part-body > h3 {
@@ -1664,11 +1720,16 @@ a:hover {
 /* Two blocks with numbers nobody has to look for. */
 .crisis {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem var(--gap);
 }
 
+.crisis > * {
+  min-width: 0;
+}
+
 .crisis > h2 {
-  font-size: clamp(1.75rem, 1.2rem + 2cqi, 2.75rem);
+  font-size: clamp(1.75rem, 0.7rem + 5.75cqi, 2.75rem);
 }
 
 .crisis > .lead {
@@ -1677,27 +1738,31 @@ a:hover {
 
 .helpline {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-content: space-between;
+  min-width: 0;
   padding: clamp(1.25rem, 3cqi, 2.25rem);
+  overflow-wrap: break-word;
 }
 
 .giant {
   margin-left: -0.06em;
   color: var(--block-accent);
   font-family: var(--display);
-  font-size: 30cqi;
+  font-size: clamp(5.4rem, 2.7rem + 15cqi, 10rem);
   font-stretch: 150%;
   font-weight: 900;
   line-height: 0.8;
+  overflow-wrap: break-word;
 }
 
 .giant-long {
   margin-left: 0;
-  font-size: 15.5cqi;
+  font-size: clamp(2.75rem, 1.35rem + 7.75cqi, 4.5rem);
   font-stretch: 70%;
   line-height: 0.9;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .keys {
@@ -1725,11 +1790,11 @@ a:hover {
   }
 
   .giant {
-    font-size: 17cqi;
+    font-size: clamp(9.5rem, 6.4rem + 17cqi, 12.625rem);
   }
 
   .giant-long {
-    font-size: 6.2cqi;
+    font-size: clamp(3.6rem, 2.35rem + 6.2cqi, 4.625rem);
   }
 }
 
@@ -1843,6 +1908,7 @@ tbody td {
 
 .guide-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
   margin-top: clamp(1.5rem, 3.4cqi, 2.75rem);
 }
@@ -1871,13 +1937,14 @@ tbody td {
 
 .drop {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   margin-top: 3rem;
 }
 
 .drop > h2,
 .group > h2 {
-  font-size: clamp(2rem, 1.2rem + 3cqi, 3.5rem);
+  font-size: clamp(2rem, 0.55rem + 8cqi, 3.5rem);
   font-weight: 900;
 }
 
@@ -1895,7 +1962,7 @@ tbody td {
 }
 
 .drop-cards h3 {
-  font-size: clamp(1.625rem, 1.2rem + 1.4cqi, 2.375rem);
+  font-size: clamp(1.625rem, 0.85rem + 4.25cqi, 2.375rem);
 }
 
 .drop-cards .catch-label {
@@ -1920,6 +1987,7 @@ tbody td {
 
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   margin-top: clamp(2.5rem, 6cqi, 4.5rem);
 }
@@ -1999,34 +2067,39 @@ tbody td {
 
 .foot > .wall {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2.5rem;
 }
 
 .foot-help {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem var(--gap);
   align-items: end;
 }
 
 .foot-help > div {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .foot-number {
   color: var(--block-accent);
   font-family: var(--display);
   margin-left: -0.06em;
-  font-size: 34cqi;
+  font-size: clamp(6.125rem, 3rem + 17cqi, 11rem);
   font-stretch: 150%;
   font-weight: 900;
   line-height: 0.72;
   text-decoration: none;
+  overflow-wrap: break-word;
 }
 
 .foot-title {
   font-family: var(--display);
-  font-size: clamp(1.75rem, 1.2rem + 2cqi, 2.75rem);
+  font-size: clamp(1.75rem, 0.7rem + 5.75cqi, 2.75rem);
   font-weight: 900;
   line-height: 1.04;
 }
@@ -2054,7 +2127,7 @@ tbody td {
   }
 
   .foot-number {
-    font-size: 19.25cqi;
+    font-size: clamp(11rem, 7.25rem + 19.25cqi, 14.3rem);
   }
 }
 
