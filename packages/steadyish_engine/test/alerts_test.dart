@@ -78,6 +78,74 @@ void main() {
       expect(lines, ['issue_failed label=spend-warning']);
     });
 
+    test('caches open titles per label and updates cache on create', () async {
+      final client = issues();
+      await client.open(
+        IssueLabel.grantStatusChange,
+        title: 'Program A went from Open to Paused',
+        body: 'Closed.',
+      );
+      await client.open(
+        IssueLabel.grantStatusChange,
+        title: 'Program B went from Open to Paused',
+        body: 'Closed.',
+      );
+      await client.open(
+        IssueLabel.grantStatusChange,
+        title: 'Program A went from Open to Paused',
+        body: 'Duplicate.',
+      );
+      await client.open(
+        IssueLabel.brokenLifeline,
+        title: 'Broken link: Program C',
+        body: '404.',
+      );
+
+      final gets = cloud
+          .to('api.github.com')
+          .where((c) => c.method == 'GET')
+          .toList();
+      final posts = cloud
+          .to('api.github.com')
+          .where((c) => c.method == 'POST')
+          .toList();
+      expect(gets, hasLength(2));
+      expect(gets.map((c) => c.url.queryParameters['labels']), [
+        'grant-status-change',
+        'broken-lifeline',
+      ]);
+      expect(posts, hasLength(3));
+      expect(github.titled('grant-status-change'), [
+        'Program A went from Open to Paused',
+        'Program B went from Open to Paused',
+      ]);
+      expect(github.titled('broken-lifeline'), ['Broken link: Program C']);
+    });
+
+    test('never caches failed GET responses', () async {
+      final client = issues();
+      github.down = true;
+      await client.open(
+        IssueLabel.brokenLifeline,
+        title: 'Broken link: Dollar For',
+        body: 'Twice in a row.',
+      );
+      expect(lines, ['issue_failed label=broken-lifeline']);
+      expect(github.issues, isEmpty);
+
+      github.down = false;
+      await client.open(
+        IssueLabel.brokenLifeline,
+        title: 'Broken link: Dollar For',
+        body: 'Twice in a row.',
+      );
+      expect(github.titled('broken-lifeline'), ['Broken link: Dollar For']);
+      expect(
+        cloud.to('api.github.com').where((c) => c.method == 'GET'),
+        hasLength(2),
+      );
+    });
+
     test('without a token it only leaves a line in the log', () async {
       await issues(token: null)
           .open(IssueLabel.spendWarning, title: 'x', body: 'y');
