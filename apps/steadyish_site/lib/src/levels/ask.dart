@@ -77,9 +77,9 @@ final class Ask extends StatelessComponent {
           div([
             article([
               div([
-                h2([t(script.title)]),
+                h2([t(script.title)], id: 'ask-script-${script.id}'),
                 p([t(script.promptHint)], classes: 'dossier-line'),
-                Message(script.body),
+                Message(script.body, labelledBy: 'ask-script-${script.id}'),
               ], classes: 'dossier-body'),
               div([
                 a(

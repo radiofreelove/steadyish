@@ -374,6 +374,14 @@ void main() {
       for (final e in page.querySelectorAll('[aria-labelledby]')) {
         expect(ids, contains(e.attributes['aria-labelledby']), reason: route);
       }
+      for (final area in page.querySelectorAll('textarea')) {
+        final labelledBy = area.attributes['aria-labelledby'];
+        expect(
+          labelledBy != null && ids.contains(labelledBy),
+          isTrue,
+          reason: '$route ${area.outerHtml}',
+        );
+      }
       for (final picture in page.querySelectorAll('svg, img')) {
         expect(
           picture.attributes['aria-hidden'] == 'true' ||
@@ -614,9 +622,18 @@ void main() {
         edition.resets.map((r) => r.title),
         contains(second.querySelector('h2')!.text),
       );
+      final featuredMessage = third.querySelector('.message')!;
+      expect(featuredMessage.localName, 'textarea');
+      expect(featuredMessage.attributes, contains('readonly'));
+      expect(
+        documents['/']!
+            .getElementById(featuredMessage.attributes['aria-labelledby']!)!
+            .text,
+        third.querySelector('h2')!.text,
+      );
       expect(
         edition.shieldScripts.map((s) => s.body),
-        contains(third.querySelector('.message')!.text),
+        contains(featuredMessage.text),
       );
     });
 
@@ -784,21 +801,28 @@ void main() {
       );
     });
 
-    test('shows all the texts by what they are for, blanks marked', () {
+    test('shows all the texts by what they are for, ready to copy', () {
       final scripts = inputs.edition.shieldScripts;
       expect(choices('kind').map((kind) => kind.nextElementSibling!.text), [
         for (final kind in ScriptCategory.values) kind.label,
       ]);
-      final messages = front.querySelectorAll('#shield .message');
-      expect(messages.map((message) => message.text), [
+      final ordered = [
         for (final kind in ScriptCategory.values)
           for (final script in scripts)
-            if (script.category == kind) script.body,
+            if (script.category == kind) script,
+      ];
+      final messages = front.querySelectorAll('#shield .message');
+      expect(messages.map((message) => message.text), [
+        for (final script in ordered) script.body,
       ]);
-      for (final message in messages) {
-        expect(message.querySelectorAll('.blank').map((blank) => blank.text), [
-          for (final m in RegExp(r'\[\w+\]').allMatches(message.text)) m[0],
-        ]);
+      for (final (i, message) in messages.indexed) {
+        expect(message.localName, 'textarea');
+        expect(message.attributes, contains('readonly'));
+        expect(int.parse(message.attributes['rows']!), greaterThanOrEqualTo(2));
+        final heading = documents['/']!.getElementById(
+          message.attributes['aria-labelledby']!,
+        )!;
+        expect(heading.text, ordered[i].title);
       }
     });
 

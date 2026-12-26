@@ -41,8 +41,8 @@ final class ShieldLevel extends StatelessComponent {
                 ),
             ], classes: 'choices kinds'),
             para(
-              'Click a text and all of it is selected, ready to copy. On a '
-              'phone, press and hold.',
+              'Click a text to select it, or tab to it and press Ctrl+A then '
+              'Ctrl+C (Cmd+A then Cmd+C on a Mac). On a phone, press and hold.',
             ),
           ], classes: 'console-side'),
           for (final kind in ScriptCategory.values)
@@ -50,9 +50,9 @@ final class ShieldLevel extends StatelessComponent {
               for (final script in scripts)
                 if (script.category == kind)
                   article([
-                    h3([t(script.title)]),
+                    h3([t(script.title)], id: 'script-${script.id}'),
                     p([t(script.promptHint)]),
-                    Message(script.body),
+                    Message(script.body, labelledBy: 'script-${script.id}'),
                   ], classes: 'slab text'),
             ], classes: 'texts texts-${_slug(kind)}'),
         ], classes: 'console'),
