@@ -186,6 +186,9 @@ enum UiText {
   /// While a clip downloads.
   downloading('Downloading'),
 
+  /// Cancels an active audio download.
+  cancel('Cancel'),
+
   /// Plays a clip.
   play('Play'),
 
@@ -194,6 +197,15 @@ enum UiText {
 
   /// How far a clip has played.
   playedOf('{} of {}'),
+
+  /// Accessibility label for the audio seek bar.
+  audioProgress('Audio progress'),
+
+  /// Label for built-in device speech playback.
+  deviceVoice('Device voice'),
+
+  /// Paragraph progress during device speech playback.
+  paragraphOf('Paragraph {} of {}'),
 
   /// No clip exists yet.
   noRecording('No recording yet. Your device can read this one aloud.'),

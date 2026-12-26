@@ -207,6 +207,21 @@ struct DesignParityTests {
         #expect(try centi(stone) == vector["stone_centi_pt"].whole)
     }
 
+    @Test("portrait stone leaves room for the spoken strip while respecting smallest and accessibility limits")
+    func portraitStoneSizing() {
+        let standard = LayoutRules.stone(room: 361, height: 695, scaleMilli: 1000, isBeside: false)
+        #expect(standard >= LayoutLimits.stoneSmallest)
+        #expect(standard < LayoutLimits.stoneNormal)
+
+        let compact = LayoutRules.stone(room: 288, height: 484, scaleMilli: 1000, isBeside: false)
+        #expect(compact == LayoutLimits.stoneSmallest)
+
+        let accessible = LayoutRules.stone(
+            room: 361, height: 695, scaleMilli: TextScale.singleColumnAboveMilli + 1, isBeside: false
+        )
+        #expect(accessible == LayoutLimits.stoneNormal)
+    }
+
     @Test("how the steps of the stone rise and warm up", arguments: try VectorFile.design.cases("stone_relief"))
     func stoneRelief(_ vector: VectorCase) throws {
         let relief = try StoneShape.relief(

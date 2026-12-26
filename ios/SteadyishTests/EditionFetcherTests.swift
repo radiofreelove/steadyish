@@ -9,9 +9,14 @@ actor FakeSite: ByteLoading {
     private var replies: [String: Result<Data, any Error>] = [:]
     private var gate: (stream: AsyncStream<Never>, continuation: AsyncStream<Never>.Continuation)?
     private(set) var requests: [URL] = []
+    private(set) var cancelledCount = 0
+    private var throwsOnCancel = false
 
     /// Makes every request wait until `release`.
-    func hold() { gate = AsyncStream.makeStream() }
+    func hold(throwsOnCancel: Bool = false) {
+        self.throwsOnCancel = throwsOnCancel
+        gate = AsyncStream.makeStream()
+    }
 
     func release() { gate?.continuation.finish() }
 
@@ -19,9 +24,22 @@ actor FakeSite: ByteLoading {
         replies[url] = reply
     }
 
+    private func recordCancellation() {
+        cancelledCount += 1
+    }
+
     func load(_ url: URL, limit: Int) async throws -> Data {
         requests.append(url)
-        if let gate { for await _ in gate.stream {} }
+        if let gate {
+            await withTaskCancellationHandler {
+                for await _ in gate.stream {}
+            } onCancel: {
+                Task { await self.recordCancellation() }
+            }
+            if throwsOnCancel, Task.isCancelled {
+                throw CancellationError()
+            }
+        }
         guard let reply = replies[url.absoluteString] else { throw URLError(.cannotFindHost) }
         return try reply.get()
     }

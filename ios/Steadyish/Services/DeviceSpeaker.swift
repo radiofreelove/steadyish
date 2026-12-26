@@ -63,6 +63,7 @@ final class DeviceSpeaker: SoundSystem {
             info?[MPMediaItemPropertyPlaybackDuration] = nowPlaying.duration
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPRemoteCommandCenter.shared().changePlaybackPositionCommand.isEnabled = nowPlaying?.duration != nil
     }
 
     private func listenToRemoteControls() {
@@ -76,6 +77,14 @@ final class DeviceSpeaker: SoundSystem {
                 Task { @MainActor in self?.onEvent?(.command(command)) }
                 return .success
             }
+        }
+        center.changePlaybackPositionCommand.addTarget { @Sendable [weak self] event in
+            guard let positionEvent = event as? MPChangePlaybackPositionCommandEvent else {
+                return .commandFailed
+            }
+            let time = positionEvent.positionTime
+            Task { @MainActor in self?.onEvent?(.command(.seek(time))) }
+            return .success
         }
     }
 
@@ -135,10 +144,15 @@ private final class Recording: NSObject, Playback, AVAudioPlayerDelegate {
 
     var duration: TimeInterval? { player.duration }
     var position: TimeInterval { player.currentTime }
+    var speechProgress: (current: Int, total: Int)? { nil }
 
     func play() { player.play() }
     func pause() { player.pause() }
     func rewind() { player.currentTime = 0 }
+
+    func seek(to time: TimeInterval) {
+        player.currentTime = min(max(time, 0), player.duration)
+    }
 
     func stop() {
         isStopped = true
@@ -164,12 +178,19 @@ private final class DeviceVoice: NSObject, Playback, AVSpeechSynthesizerDelegate
     init(_ paragraphs: [String], onFinish: @escaping @MainActor () -> Void) {
         self.paragraphs = paragraphs
         self.onFinish = onFinish
+        unread = paragraphs.count
         super.init()
         synthesizer.delegate = self
     }
 
     let duration: TimeInterval? = nil
     let position: TimeInterval = 0
+
+    var speechProgress: (current: Int, total: Int)? {
+        guard !paragraphs.isEmpty else { return nil }
+        let completed = max(0, paragraphs.count - unread)
+        return (current: min(completed + 1, paragraphs.count), total: paragraphs.count)
+    }
 
     func play() {
         isPlaying = true
@@ -188,8 +209,11 @@ private final class DeviceVoice: NSObject, Playback, AVSpeechSynthesizerDelegate
     func rewind() {
         let wasPlaying = isPlaying
         stop()
+        unread = paragraphs.count
         if wasPlaying { play() }
     }
+
+    func seek(to time: TimeInterval) {}
 
     func stop() {
         isPlaying = false
@@ -214,6 +238,7 @@ private final class DeviceVoice: NSObject, Playback, AVSpeechSynthesizerDelegate
         didFinish utterance: AVSpeechUtterance
     ) {
         Task { @MainActor in
+            guard unread > 0 else { return }
             unread -= 1
             if unread == 0 {
                 isPlaying = false

@@ -678,9 +678,13 @@ enum UIText {
     static let pacerDone = "Done. Steady-ish."
     static let downloadAndPlay = "Download and play"
     static let downloading = "Downloading"
+    static let cancel = "Cancel"
     static let play = "Play"
     static let pause = "Pause"
     static let playedOf = "{} of {}"
+    static let audioProgress = "Audio progress"
+    static let deviceVoice = "Device voice"
+    static let paragraphOf = "Paragraph {} of {}"
     static let noRecording = "No recording yet. Your device can read this one aloud."
     static let audioOffline = "The recording did not download. Your device can read it aloud."
     static let audioRejected = "The recording did not match its signature, so it was not played. Your device can read it aloud."
@@ -1269,7 +1273,7 @@ enum LayoutLimits {
     static let stoneNormal: CGFloat = 318
     static let stoneWide: CGFloat = 460
     static let stoneSmallest: CGFloat = 180
-    static let aroundStone: CGFloat = 128
+    static let aroundStone: CGFloat = 248
     static let phaseWord: CGFloat = 60
     static let phaseWordCap: CGFloat = 76
     static let subtitleAboveFrom: CGFloat = 640
