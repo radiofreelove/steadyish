@@ -54,6 +54,7 @@ List<Component> choice(
   required List<Component> words,
   bool isChosen = false,
   String classes = '',
+  String? describedBy,
   Map<String, String> attributes = const {},
 }) => [
   Component.element(
@@ -64,11 +65,31 @@ List<Component> choice(
       'type': 'radio',
       'name': group,
       if (isChosen) 'checked': '',
+      'aria-describedby': ?describedBy,
       ...attributes,
     },
   ),
   label(words, htmlFor: id),
 ];
+
+/// A radio group with a `<legend>` and a visually hidden note explaining what
+/// changes when an option is chosen.
+Component choiceGroup({
+  required List<Component> label,
+  required String noteId,
+  required String note,
+  required List<Component> children,
+  String classes = 'choices',
+  bool hideLegend = true,
+}) => fieldset(
+  [
+    legend(label, classes: hideLegend ? 'unseen' : null),
+    p([t(note)], id: noteId, classes: 'unseen'),
+    ...children,
+  ],
+  classes: classes,
+  attributes: {'aria-describedby': noteId},
+);
 
 /// A hidden machine-readable value.
 Component property(String name, String content) => Component.element(

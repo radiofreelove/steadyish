@@ -42,22 +42,27 @@ final class ResetsLevel extends StatelessComponent {
             ),
           ], classes: 'sign'),
           para(UiText.resetsLead.text, classes: 'lead'),
-          fieldset([
-            legend([t('Moments')], classes: 'unseen'),
-            for (final reset in resets)
-              ...choice(
-                'moment',
-                'moment-${reset.id}',
-                classes:
-                    '${rhythmOf(reset.hapticPattern)} '
-                    'times-${reset.hapticPattern.cycles}',
-                isChosen: reset == resets.first,
-                words: [
-                  BigTime.seconds(reset.durationSeconds),
-                  span([t(reset.title)], classes: 'moment-title'),
-                ],
-              ),
-          ], classes: 'choices moments'),
+          choiceGroup(
+            label: [t('Moments')],
+            noteId: 'moments-note',
+            note: 'Choosing a moment updates the breathing pacer and guide below.',
+            classes: 'choices moments',
+            children: [
+              for (final reset in resets)
+                ...choice(
+                  'moment',
+                  'moment-${reset.id}',
+                  classes:
+                      '${rhythmOf(reset.hapticPattern)} '
+                      'times-${reset.hapticPattern.cycles}',
+                  isChosen: reset == resets.first,
+                  words: [
+                    BigTime.seconds(reset.durationSeconds),
+                    span([t(reset.title)], classes: 'moment-title'),
+                  ],
+                ),
+            ],
+          ),
           div([
             const Component.element(
               tag: 'input',
@@ -84,7 +89,11 @@ final class ResetsLevel extends StatelessComponent {
               classes: 'key stage-key',
             ),
           ], classes: 'stage'),
-          div([for (final reset in resets) _script(reset)], classes: 'scripts'),
+          section(
+            [for (final reset in resets) _script(reset)],
+            classes: 'scripts',
+            attributes: const {'aria-label': 'Selected reset guide'},
+          ),
         ], classes: 'wall bench'),
       ],
       id: 'resets',

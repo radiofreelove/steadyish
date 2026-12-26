@@ -68,29 +68,55 @@ SitePage fieldGuidePage(SiteInputs inputs) {
             ], classes: 'drop-cards'),
             para(AppCopy.verificationFooter, classes: 'stamp'),
           ], classes: 'drop'),
-        fieldset([
-          legend([t('Show')]),
-          for (final (id, words) in [
-            ('all', UiText.allCategories.text),
-            for (final category in groups.keys)
-              (_slug(category), category.label),
-          ])
-            ...choice(
-              'show',
-              'show-$id',
-              words: [t(words)],
-              isChosen: id == 'all',
-            ),
-        ], classes: 'choices filter'),
-        div([
-          property('numberOfItems', '${edition.lifelines.length}'),
-          for (final MapEntry(key: category, value: programs) in groups.entries)
-            section([
-              h2([t(category.label)]),
-              for (final program in programs)
-                Dossier(program, position: ++position),
-            ], classes: 'group group-${_slug(category)}'),
-        ], attributes: scope('ItemList', property: 'mainEntity')),
+        // Dynamic live-region count announcements (WCAG 2.2 SC 4.1.3 / ARIA22)
+        // cannot fire without JavaScript, so each radio label includes its
+        // item count and the group links to an explicit instruction note.
+        choiceGroup(
+          label: [t('Show')],
+          hideLegend: false,
+          noteId: 'filter-note',
+          note:
+              'Choosing a category filters the program list below. Each label '
+              'shows the number of programs.',
+          classes: 'choices filter',
+          children: [
+            for (final (id, words) in [
+              (
+                'all',
+                '${UiText.allCategories.text} (${edition.lifelines.length})',
+              ),
+              for (final MapEntry(key: category, value: programs)
+                  in groups.entries)
+                (_slug(category), '${category.label} (${programs.length})'),
+            ])
+              ...choice(
+                'show',
+                'show-$id',
+                words: [t(words)],
+                isChosen: id == 'all',
+              ),
+          ],
+        ),
+        section(
+          [
+            property('numberOfItems', '${edition.lifelines.length}'),
+            for (final MapEntry(key: category, value: programs)
+                in groups.entries)
+              section(
+                [
+                  h2([t(category.label)], id: 'group-${_slug(category)}'),
+                  for (final program in programs)
+                    Dossier(program, position: ++position),
+                ],
+                classes: 'group group-${_slug(category)}',
+                attributes: {'aria-labelledby': 'group-${_slug(category)}'},
+              ),
+          ],
+          attributes: {
+            ...scope('ItemList', property: 'mainEntity'),
+            'aria-label': 'Programs by category',
+          },
+        ),
         para(
           'Know one that belongs here, or one that has closed? Write to '
           '[${inputs.site.editorialContact}]'

@@ -30,41 +30,51 @@ final class ShieldLevel extends StatelessComponent {
               'Thursday.',
               classes: 'lead',
             ),
-            fieldset([
-              legend([t('Texts by purpose')], classes: 'unseen'),
-              for (final kind in ScriptCategory.values)
-                ...choice(
-                  'kind',
-                  'kind-${_slug(kind)}',
-                  words: [t(kind.label)],
-                  isChosen: kind == ScriptCategory.values.first,
-                ),
-            ], classes: 'choices kinds'),
+            choiceGroup(
+              label: [t('Texts by purpose')],
+              noteId: 'kinds-note',
+              note: 'Choosing a purpose updates the sample texts below.',
+              classes: 'choices kinds',
+              children: [
+                for (final kind in ScriptCategory.values)
+                  ...choice(
+                    'kind',
+                    'kind-${_slug(kind)}',
+                    words: [t(kind.label)],
+                    isChosen: kind == ScriptCategory.values.first,
+                  ),
+              ],
+            ),
             para(
               'Click a text and all of it is selected, ready to copy. On a '
               'phone, press and hold.',
             ),
           ], classes: 'console-side'),
           for (final kind in ScriptCategory.values)
-            div([
-              for (final script in scripts)
-                if (script.category == kind)
-                  article([
-                    h3([t(script.title)]),
-                    p([t(script.promptHint)]),
-                    Message(script.body),
-                  ], classes: 'slab text'),
-            ], classes: 'texts texts-${_slug(kind)}'),
+            section(
+              [
+                for (final script in scripts)
+                  if (script.category == kind)
+                    article([
+                      h3([t(script.title)]),
+                      p([t(script.promptHint)]),
+                      Message(script.body),
+                    ], classes: 'slab text'),
+              ],
+              classes: 'texts texts-${_slug(kind)}',
+              attributes: {'aria-label': kind.label},
+            ),
         ], classes: 'console'),
         div([
           div([
-            h3([t(UiText.stillUsTitle.text)]),
+            h3([t(UiText.stillUsTitle.text)], id: 'still-us-heading'),
             para(UiText.stillUsLead.text, classes: 'lead'),
           ]),
-          fieldset([
-            legend([t(UiText.stillUsTitle.text)], classes: 'unseen'),
-            for (final (i, prompt) in prompts.indexed) ..._prompt(i, prompt),
-          ], classes: 'prompts'),
+          section(
+            [for (final (i, prompt) in prompts.indexed) ..._prompt(i, prompt)],
+            classes: 'prompts',
+            attributes: const {'aria-labelledby': 'still-us-heading'},
+          ),
         ], classes: 'still-us'),
       ], classes: 'wall'),
     ],

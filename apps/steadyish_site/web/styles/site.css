@@ -417,7 +417,7 @@ a:hover {
   margin: 0 -1px -1px 0;
 }
 
-.choices > legend.unseen {
+.choices > :is(legend, p).unseen {
   position: absolute;
 }
 
@@ -794,11 +794,17 @@ a:hover {
 
 /* Lifelines: a list by minutes, and the chosen one beside it. */
 
+.lifelines-grid {
+  display: grid;
+  gap: var(--gap);
+  margin-block: 1.5rem 2.5rem;
+}
+
 .index {
   position: relative;
   display: grid;
+  align-content: start;
   gap: 1.25rem;
-  margin-block: 1.5rem 2.5rem;
 }
 
 .index > legend {
@@ -807,6 +813,14 @@ a:hover {
 
 .index > legend > .lead {
   display: block;
+}
+
+.cases {
+  min-width: 0;
+}
+
+.case {
+  position: relative;
 }
 
 /* The dark column under the number is part of the floor, so a card can leave
@@ -878,8 +892,10 @@ a:hover {
   border-top-right-radius: var(--radius-slab);
 }
 
-.floor > :not(:checked) + label + .case {
-  display: none;
+@supports selector(:has(a)) {
+  .case {
+    display: none;
+  }
 }
 
 @media (max-width: 619.98px) {
@@ -903,14 +919,19 @@ a:hover {
 }
 
 @media (max-width: 999.98px) {
-  .case > .dossier {
-    border-radius: 0;
-    box-shadow: none;
+  .case > .dossier > .plate {
+    display: none;
   }
 
-  .case > .dossier > .plate,
   .case .dossier-body > h3 {
-    display: none;
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -923,18 +944,8 @@ a:hover {
     grid-area: 1 / 2 / 3;
   }
 
-  .index {
-    padding-right: calc((100% - var(--gap)) * 7 / 12 + var(--gap));
-  }
-
-  .index > legend {
-    width: calc((100cqi - var(--gap)) * 5 / 12);
-  }
-
-  .case {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: calc((100% - var(--gap)) * 7 / 12);
+  .lifelines-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 
   .case > .dossier {
