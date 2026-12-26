@@ -16,6 +16,9 @@ final class ReaderJourneyTests: XCTestCase {
             for words in ["988", "888-793-9355", UIText.emergency] {
                 XCTAssertTrue(reader.sheet.staticTexts[words].exists, "\(words), from \(stop.rawValue)")
             }
+            for link in [UIText.call988, UIText.text988, UIText.open988Site, UIText.call911] {
+                XCTAssertTrue(reader.sheet.links[link].exists, "\(link), from \(stop.rawValue)")
+            }
             reader.closeSheet()
             // From inside another sheet, closing the card leads back to the page.
             if stop != .comfort { stop.leave(reader) }

@@ -14,6 +14,18 @@ struct BundleTests {
         #expect(Edition.bundled.crisisHelplines.contains { $0.phoneOrSms == WireLimits.crisisNumber })
     }
 
+    @Test("built-in crisis helplines carry verified web links")
+    func crisisHelplineLinks() {
+        let helplines = Edition.bundled.crisisHelplines
+        #expect(helplines.count >= 2)
+        for line in helplines {
+            let url = URL(string: line.url)
+            #expect(url?.scheme == "https", "\(line.name)")
+            #expect(url?.host() != nil, "\(line.name)")
+            #expect(UIText.callHelplineFailed.filling(line.phoneOrSms).contains(line.phoneOrSms))
+        }
+    }
+
     @Test("the three fonts load, and their letters change with the weight and the width")
     func fonts() {
         for face in TypeFaces.all {

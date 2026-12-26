@@ -106,7 +106,7 @@ struct ActionKey: View {
     enum Action {
         case tap(@MainActor () -> Void)
         /// Opens a web page, a phone call, a text or a mail draft.
-        case open(String)
+        case open(String, onFailure: (@MainActor () -> Void)? = nil)
         case share(String)
     }
 
@@ -149,8 +149,18 @@ struct ActionKey: View {
         switch action {
         case .tap(let act):
             Button(action: act) { words }
-        case .open(let address):
-            Button { if let url = URL(string: address) { openURL(url) } } label: { words }
+        case .open(let address, let onFailure):
+            Button {
+                guard let url = URL(string: address) else {
+                    onFailure?()
+                    return
+                }
+                openURL(url) { accepted in
+                    if !accepted {
+                        Task { @MainActor in onFailure?() }
+                    }
+                }
+            } label: { words }
                 .accessibilityRemoveTraits(.isButton)
                 .accessibilityAddTraits(.isLink)
         case .share(let text):

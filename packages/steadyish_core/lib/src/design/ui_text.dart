@@ -368,6 +368,15 @@ enum UiText {
   /// Opens a mail draft.
   writeUs('Write to the editor'),
 
+  /// Shown when no mail app handles the editor address.
+  mailFailed('No mail app opened. The address is copied to this device.'),
+
+  /// Copies the editorial email address.
+  copyAddress('Copy address'),
+
+  /// Announced when the editorial email address is copied.
+  addressCopied('Address copied to this device.'),
+
   /// Opens Chairside.
   visitChairside('Visit Chairside'),
 
@@ -385,14 +394,41 @@ enum UiText {
   /// Always on the crisis card.
   emergency('If someone is in danger right now, call\u00A0911.'),
 
+  /// Calls 911.
+  call911('Call 911'),
+
+  /// Shown when the device cannot place a 911 call.
+  call911Failed('This device cannot place calls. Dial 911 from a phone.'),
+
   /// Calls 988.
   call988('Call 988'),
 
   /// Texts 988.
   text988('Text 988'),
 
+  /// Opens the 988 website.
+  open988Site('Open 988lifeline.org'),
+
+  /// Shown when the device cannot place a 988 call.
+  call988Failed(
+    'This device cannot place calls. 988 is copied, or open 988lifeline.org.',
+  ),
+
+  /// Shown when the device cannot send a 988 text.
+  text988Failed(
+    'This device cannot send texts. 988 is copied, or open 988lifeline.org.',
+  ),
+
   /// Calls the cancer helpline.
   callHelpline('Call 888-793-9355'),
+
+  /// Opens a helpline website.
+  openWebsite('Open website'),
+
+  /// Shown when the device cannot place a helpline call.
+  callHelplineFailed(
+    'This device cannot place calls. {} is copied, or open the website.',
+  ),
 
   /// Why the card is always there.
   crisisOffline('This card is built into the app, so it opens with no signal.'),
