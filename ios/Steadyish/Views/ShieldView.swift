@@ -425,9 +425,15 @@ private struct MessageText: View {
         let name = Font(bold.resized(to: size).font as CTFont)
         filled.pieces
             .reduce(Text(verbatim: "")) { text, piece in
-                if piece.token == nil { return text + Text(verbatim: piece.text) }
-                if !piece.filled { return text + chip(piece.text) }
-                return text + Text(verbatim: piece.text).font(name).underline(true, color: ground.color(.accent))
+                let part: Text
+                if piece.token == nil {
+                    part = Text(verbatim: piece.text)
+                } else if !piece.filled {
+                    part = chip(piece.text)
+                } else {
+                    part = Text(verbatim: piece.text).font(name).underline(true, color: ground.color(.accent))
+                }
+                return Text("\(text)\(part)")
             }
             .lettered(normal.resized(to: size))
             .foregroundStyle(ground.color(.text))

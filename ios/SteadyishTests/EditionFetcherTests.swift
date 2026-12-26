@@ -39,7 +39,7 @@ final class ScratchFolder {
 
     /// Every file in the folder, by path.
     var files: [String] {
-        let found = FileManager.default.enumerator(atPath: url.path)?.compactMap { $0 as? String }
+        let found = FileManager.default.enumerator(atPath: url.path(percentEncoded: false))?.compactMap { $0 as? String }
         return (found ?? []).filter { !$0.isEmpty && URL(filePath: $0).pathExtension != "" }.sorted()
     }
 }

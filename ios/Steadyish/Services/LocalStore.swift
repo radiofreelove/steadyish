@@ -17,7 +17,7 @@ struct LocalStore: Sendable {
     var file: URL { folder.appending(path: "personal_state_v1.json") }
 
     func load() -> Loaded {
-        guard FileManager.default.fileExists(atPath: file.path) else { return .empty }
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return .empty }
         guard let data = try? Data(contentsOf: file) else { return .locked }
         return (try? JSONDecoder().decode(PersonalState.self, from: data)).map(Loaded.found) ?? .empty
     }
