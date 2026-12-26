@@ -66,6 +66,10 @@ dart run steadyish_engine check
 dart run steadyish_site
 dart test apps/steadyish_site
 flutter test apps/steadyish_flutter/test
+bash -n tool/*.sh
+shellcheck tool/*.sh
+PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m py_compile tool/*.py
+ruff check --select E,F --ignore E501 tool/*.py
 ```
 
 Then open a pull request and wait for `All checks` and, when the app is involved, `iOS checks`. Never push to `main`. Never merge with a red check.

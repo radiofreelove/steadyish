@@ -27,6 +27,10 @@ dart run steadyish_engine check
 dart run steadyish_site
 dart test apps/steadyish_site
 flutter test apps/steadyish_flutter/test
+bash -n tool/*.sh
+shellcheck tool/*.sh
+PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m py_compile tool/*.py
+ruff check --select E,F --ignore E501 tool/*.py
 ```
 
 `dart test` covers the core and the engine. The website and the twin have their own commands, because the website's tests build it first and the twin needs Flutter.
