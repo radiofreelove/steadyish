@@ -32,7 +32,11 @@ final class AppModel {
     private(set) var clipBytes = 0
     /// False once a save fails, which means the device is full.
     private(set) var isKeeping = true
-    var sheet: AppSheet?
+    var sheet: AppSheet? {
+        didSet {
+            if sheet != nil { pauseForSheet() }
+        }
+    }
 
     let stone: PocketStoneEngine
     let player: AudioPlayerService
@@ -134,6 +138,18 @@ final class AppModel {
     /// The app left the screen. The motor cannot run there, a voice can.
     func leaveScreen() {
         stone.pause()
+    }
+
+    /// A sheet covers the reset stage, so both the motor and the voice yield.
+    private func pauseForSheet() {
+        stone.pause()
+        if let openReset, player.stage(for: openReset) == .fetching {
+            player.stop()
+        } else if edition.resets.contains(where: { player.stage(for: $0) == .fetching }) {
+            player.stop()
+        } else {
+            player.pause()
+        }
     }
 
     // MARK: Small print

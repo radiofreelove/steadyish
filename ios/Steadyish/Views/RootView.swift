@@ -20,7 +20,7 @@ struct RootView: View {
             .onChange(of: scenePhase, initial: true) {
                 switch scenePhase {
                 case .active: Task { await model.resume() }
-                case .background: model.leaveScreen()
+                case .inactive, .background: model.leaveScreen()
                 default: break
                 }
             }

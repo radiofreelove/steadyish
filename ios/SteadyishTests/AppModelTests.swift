@@ -17,7 +17,10 @@ struct AppModelTests {
     let defaults: UserDefaults
 
     @MainActor
-    final class Clock { var now = Date(timeIntervalSince1970: 1_800_000_000) }
+    final class Clock {
+        var now = Date(timeIntervalSince1970: 1_800_000_000)
+        var awake = false
+    }
 
     init() throws {
         folder = try ScratchFolder()
@@ -43,7 +46,8 @@ struct AppModelTests {
             comfortStore: ComfortStore(defaults: defaults),
             motor: motor,
             speaker: speaker,
-            now: { clock.now }
+            now: { clock.now },
+            keepAwake: { clock.awake = $0 }
         )
     }
 
@@ -182,6 +186,25 @@ struct AppModelTests {
 
     private func voiced(_ model: AppModel) -> ResetItem { model.edition.resets[0] }
 
+    private func withClip(_ reset: ResetItem, data: Data) -> ResetItem {
+        let sha256 = Digest.hex(data)
+        let audio = AudioAsset(
+            url: AudioAsset.address(clipID: reset.id, sha256: sha256),
+            sha256: sha256,
+            durationSeconds: 90,
+            bytes: data.count,
+            voiceId: "steadyish-dry-warm-v1",
+            codec: "aac-lc-64k-mono-48k"
+        )
+        return ResetItem(
+            id: reset.id, situation: reset.situation, title: reset.title,
+            subtitle: reset.subtitle, durationSeconds: reset.durationSeconds,
+            evidenceMechanism: reset.evidenceMechanism, skepticNote: reset.skepticNote,
+            citationUrl: reset.citationUrl, hapticPattern: reset.hapticPattern,
+            audio: audio, transcript: reset.transcript
+        )
+    }
+
     @Test("the pacer and the voice take turns")
     func takeTurns() async {
         let model = launch()
@@ -222,6 +245,81 @@ struct AppModelTests {
         model.player.readAloud(reset)
         model.leaveScreen()
         #expect(model.player.stage(for: reset) == .playing)
+    }
+
+    @Test("leaving an active scene releases the screen-awake lock")
+    func inactiveReleasesKeepAwake() async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.open(reset)
+        model.stone.startWithoutHolding()
+        #expect(clock.awake)
+        #expect(motor.isRunning)
+        model.leaveScreen()
+        #expect(model.stone.stage == .paused)
+        #expect(!clock.awake)
+        #expect(!motor.isRunning)
+    }
+
+    @Test("opening any sheet pauses hands-free haptics and stays paused on dismiss", arguments: AppSheet.allCases)
+    func sheetPausesHaptics(sheet: AppSheet) async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.open(reset)
+        model.stone.startWithoutHolding()
+        #expect(model.stone.stage == .running)
+        #expect(motor.isRunning && clock.awake)
+        model.sheet = sheet
+        #expect(model.stone.stage == .paused)
+        #expect(!motor.isRunning && !clock.awake)
+        model.sheet = nil
+        #expect(model.stone.stage == .paused)
+        #expect(!motor.isRunning && !clock.awake)
+    }
+
+    @Test("opening any sheet pauses spoken audio and stays paused on dismiss", arguments: AppSheet.allCases)
+    func sheetPausesAudio(sheet: AppSheet) async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.open(reset)
+        model.player.readAloud(reset)
+        #expect(model.player.stage(for: reset) == .playing)
+        #expect(speaker.opened.first?.isPlaying == true)
+        model.sheet = sheet
+        #expect(model.player.stage(for: reset) == .paused)
+        #expect(speaker.opened.first?.isPlaying == false)
+        model.sheet = nil
+        #expect(model.player.stage(for: reset) == .paused)
+        #expect(speaker.opened.first?.isPlaying == false)
+    }
+
+    @Test("opening a sheet stops an in-flight audio download so playback never starts behind it", arguments: [
+        AppSheet.crisis, .comfort, .glossary, .about, .saved,
+    ])
+    func sheetStopsFetchingAudio(sheet: AppSheet) async throws {
+        let model = launch()
+        await model.resume()
+        let clip = Data("a recording, as far as anybody here can tell".utf8)
+        let reset = withClip(voiced(model), data: clip)
+        let url = try #require(reset.audio?.url)
+        model.open(reset)
+        await site.serve(.success(clip), at: url)
+        await site.hold()
+        let before = await site.requests.count
+        async let playing: Void = model.player.play(reset)
+        while await site.requests.count == before { await Task.yield() }
+        #expect(model.player.stage(for: reset) == .fetching)
+        model.sheet = sheet
+        #expect(model.player.stage(for: reset) == .idle)
+        await site.release()
+        await playing
+        #expect(model.player.stage(for: reset) == .idle)
+        #expect(speaker.opened.isEmpty)
+        model.sheet = nil
+        #expect(model.player.stage(for: reset) == .idle)
     }
 
     @Test("an open reset follows the new guide, and closes if the guide dropped it")
