@@ -304,7 +304,7 @@ final class _DropCard extends StatelessWidget {
     ),
     Words(
       '${card.primarySource.publisher}, '
-      '${longDay(DateTime.parse(card.primarySource.publishedOn))}',
+      '${formatUtcLongDate(parseWireDate(card.primarySource.publishedOn))}',
       style: TypeStyles.stamp,
       ink: Ink.soft,
     ),
@@ -524,7 +524,7 @@ final class ProgramCard extends StatelessWidget {
         ),
         Words(
           '${program.statusNote}\n'
-          '${UiText.lastChecked.fill([longDay(program.lastCheckedAt)])}',
+          '${UiText.lastChecked.fill([formatUtcLongDate(program.lastCheckedAt)])}',
           style: TypeStyles.note,
           ink: Ink.soft,
         ),

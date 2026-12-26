@@ -112,16 +112,12 @@ final class JsonReader {
   /// Reads a real calendar day written as `YYYY-MM-DD`.
   String date(String key) {
     final value = string(key, maxLength: 10);
-    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
-    if (match != null) {
-      final parsed = DateTime.utc(
-        int.parse(match[1]!),
-        int.parse(match[2]!),
-        int.parse(match[3]!),
-      );
-      if (formatWireDate(parsed) == value) return value;
+    try {
+      parseWireDate(value);
+      return value;
+    } on FormatException {
+      throw error(key, 'expected a calendar day as YYYY-MM-DD');
     }
-    throw error(key, 'expected a calendar day as YYYY-MM-DD');
   }
 
   /// Reads a UTC instant written as `YYYY-MM-DDTHH:MM:SSZ`.
@@ -181,6 +177,40 @@ final class JsonReader {
   }
 }
 
+final _wireDatePattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+
+const _englishMonths = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// Parses a `YYYY-MM-DD` calendar day as UTC midnight.
+///
+/// Throws a [FormatException] if [value] is not a real calendar day in
+/// `YYYY-MM-DD` format.
+DateTime parseWireDate(String value) {
+  final match = _wireDatePattern.firstMatch(value);
+  if (match != null) {
+    final parsed = DateTime.utc(
+      int.parse(match[1]!),
+      int.parse(match[2]!),
+      int.parse(match[3]!),
+    );
+    if (formatWireDate(parsed) == value) return parsed;
+  }
+  throw FormatException('expected a calendar day as YYYY-MM-DD', value);
+}
+
 /// Formats a day as `YYYY-MM-DD`.
 String formatWireDate(DateTime value) {
   final utc = value.toUtc();
@@ -195,4 +225,16 @@ String formatWireInstant(DateTime value) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${formatWireDate(utc)}T'
       '${two(utc.hour)}:${two(utc.minute)}:${two(utc.second)}Z';
+}
+
+/// Formats a UTC calendar day as `Month D, YYYY`, such as `January 20, 2027`.
+String formatUtcLongDate(DateTime value) {
+  final utc = value.toUtc();
+  return '${_englishMonths[utc.month - 1]} ${utc.day}, ${utc.year}';
+}
+
+/// Formats a UTC month and year as `Month YYYY`, such as `January 2027`.
+String formatUtcMonthYear(DateTime value) {
+  final utc = value.toUtc();
+  return '${_englishMonths[utc.month - 1]} ${utc.year}';
 }
