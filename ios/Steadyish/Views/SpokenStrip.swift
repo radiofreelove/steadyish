@@ -47,6 +47,16 @@ struct SpokenStrip: View {
             KeyRow(main: ActionKey(title: UIText.downloadAndPlay, glyph: .download, action: .tap(play)))
         case .failed(.refused):
             MainPart(glyph: .speaker, title: UIText.readAloud, note: UIText.audioRejected, act: readAloud)
+        case .playbackFailed:
+            MainPart(
+                glyph: .restart,
+                title: UIText.retry,
+                note: UIText.audioUnavailable,
+                act: player.usesDeviceVoice ? readAloud : play
+            )
+            if !player.usesDeviceVoice {
+                readAloudKey
+            }
         }
     }
 

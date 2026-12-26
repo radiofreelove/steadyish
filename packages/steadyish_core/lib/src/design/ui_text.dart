@@ -208,6 +208,14 @@ enum UiText {
     'The recording did not match its signature, so it was not played. Your device can read it aloud.',
   ),
 
+  /// Audio playback could not start on this device.
+  audioUnavailable(
+    'Audio could not start right now. Try again when the speaker is free.',
+  ),
+
+  /// Tries starting audio again.
+  retry('Retry'),
+
   /// Uses the built-in voice.
   readAloud('Read aloud on this device'),
 

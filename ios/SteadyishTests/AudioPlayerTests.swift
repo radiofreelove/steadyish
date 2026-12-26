@@ -8,9 +8,12 @@ import Testing
 final class FakeSpeaker: SoundSystem {
     var onEvent: (@MainActor (SoundEvent) -> Void)?
     var refuses = false
+    var openFails = false
+    var playSucceeds = true
     private(set) var opened: [Track] = []
     private(set) var panel: NowPlaying?
     private(set) var isActive = false
+    private(set) var log: [String] = []
 
     enum Kind: Equatable { case recording(Data), voice([String]) }
 
@@ -18,17 +21,27 @@ final class FakeSpeaker: SoundSystem {
         let kind: Kind
         var position: TimeInterval = 0
         var isPlaying = false
+        private let onPlay: @MainActor () -> Bool
         var duration: TimeInterval? { if case .recording = kind { 90 } else { nil } }
 
-        init(_ kind: Kind) { self.kind = kind }
+        init(_ kind: Kind, onPlay: @escaping @MainActor () -> Bool) {
+            self.kind = kind
+            self.onPlay = onPlay
+        }
 
-        func play() { isPlaying = true }
+        func play() -> Bool {
+            let started = onPlay()
+            isPlaying = started
+            return started
+        }
+
         func pause() { isPlaying = false }
         func rewind() { position = 0 }
         func stop() { isPlaying = false }
     }
 
     func activate() throws {
+        log.append("activate")
         if refuses { throw CocoaError(.featureUnsupported) }
         isActive = true
     }
@@ -36,13 +49,22 @@ final class FakeSpeaker: SoundSystem {
     func deactivate() { isActive = false }
 
     func open(recording: Data) throws -> any Playback {
-        opened.append(Track(.recording(recording)))
-        return opened[opened.count - 1]
+        if openFails { throw CocoaError(.fileReadCorruptFile) }
+        let track = Track(.recording(recording)) { [weak self] in
+            self?.log.append("play")
+            return self?.playSucceeds ?? false
+        }
+        opened.append(track)
+        return track
     }
 
     func open(paragraphs: [String]) -> any Playback {
-        opened.append(Track(.voice(paragraphs)))
-        return opened[opened.count - 1]
+        let track = Track(.voice(paragraphs)) { [weak self] in
+            self?.log.append("play")
+            return self?.playSucceeds ?? false
+        }
+        opened.append(track)
+        return track
     }
 
     func show(_ nowPlaying: NowPlaying?) { panel = nowPlaying }
@@ -235,11 +257,107 @@ struct AudioPlayerTests {
         #expect(folder.files.count == 1)
     }
 
-    @Test("a device that refuses to play says so")
+    @Test("a device that refuses to play enters local playback failure, not signature refused")
     func speakerFails() async {
         speaker.refuses = true
         await playing()
-        #expect(player.stage(for: reset) == .failed(.refused))
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(!player.usesDeviceVoice)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+
+        // Retrying succeeds once the audio session is free.
+        speaker.refuses = false
+        await player.play(reset)
+        #expect(player.stage(for: reset) == .playing)
+        #expect(speaker.panel?.isPlaying == true)
+    }
+
+    @Test("read-aloud activation failure enters local playback failure and recovers on retry")
+    func readAloudSpeakerFails() async throws {
+        let silent = try Self.reset(1, clip: nil)
+        speaker.refuses = true
+        player.readAloud(silent)
+        #expect(player.stage(for: silent) == .playbackFailed)
+        #expect(player.usesDeviceVoice)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+
+        speaker.refuses = false
+        player.readAloud(silent)
+        #expect(player.stage(for: silent) == .playing)
+        #expect(speaker.panel?.isPlaying == true)
+    }
+
+    @Test("a decoder open failure enters local playback failure, not signature refused")
+    func openFails() async {
+        speaker.openFails = true
+        await playing()
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+    }
+
+    @Test("when playback.play() returns false on start, does not enter playing or publish NowPlaying")
+    func playReturnsFalseOnStart() async {
+        var starts = 0
+        player.onStart = { starts += 1 }
+        speaker.playSucceeds = false
+        await playing()
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+        #expect(starts == 0)
+    }
+
+    @Test("when read-aloud playback.play() returns false, cleans up session and does not enter playing")
+    func readAloudPlayReturnsFalse() async throws {
+        let silent = try Self.reset(1, clip: nil)
+        speaker.playSucceeds = false
+        player.readAloud(silent)
+        #expect(player.stage(for: silent) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+    }
+
+    @Test("manual resume after interruption reactivates the audio session before calling play()")
+    func resumeReactivatesSession() async {
+        await playing()
+        speaker.onEvent?(.interrupted)
+        #expect(player.stage(for: reset) == .paused)
+
+        let countBeforeResume = speaker.log.count
+        player.resume()
+        #expect(player.stage(for: reset) == .playing)
+        #expect(Array(speaker.log.dropFirst(countBeforeResume)) == ["activate", "play"])
+        #expect(speaker.isActive)
+        #expect(speaker.panel?.isPlaying == true)
+    }
+
+    @Test("resume fails cleanly when speaker activation throws")
+    func resumeActivationFails() async {
+        await playing()
+        speaker.onEvent?(.interrupted)
+        #expect(player.stage(for: reset) == .paused)
+
+        speaker.refuses = true
+        player.resume()
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
+    }
+
+    @Test("resume fails cleanly when playback.play() returns false")
+    func resumePlayReturnsFalse() async {
+        await playing()
+        speaker.onEvent?(.interrupted)
+        #expect(player.stage(for: reset) == .paused)
+
+        speaker.playSucceeds = false
+        player.resume()
+        #expect(player.stage(for: reset) == .playbackFailed)
+        #expect(speaker.panel == nil)
+        #expect(!speaker.isActive)
     }
 
     @Test("tells the app when it starts, so the pacer can stop")

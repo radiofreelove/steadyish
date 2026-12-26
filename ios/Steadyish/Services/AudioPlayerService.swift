@@ -8,7 +8,7 @@ protocol Playback: AnyObject {
     var duration: TimeInterval? { get }
     var position: TimeInterval { get }
 
-    func play()
+    func play() -> Bool
     func pause()
     func rewind()
     func stop()
@@ -62,6 +62,7 @@ final class AudioPlayerService {
     enum Stage: Equatable, Sendable {
         case idle, fetching, playing, paused
         case failed(FetchProblem)
+        case playbackFailed
     }
 
     private(set) var usesDeviceVoice = false
@@ -133,7 +134,12 @@ final class AudioPlayerService {
 
     func resume() {
         guard stage == .paused else { return }
-        start()
+        do {
+            try speaker.activate()
+            start()
+        } catch {
+            failPlayback()
+        }
     }
 
     func startOver() {
@@ -158,17 +164,27 @@ final class AudioPlayerService {
             playback = try open()
             start()
         } catch {
-            stop()
-            stage = .failed(.refused)
+            failPlayback()
         }
     }
 
     private func start() {
+        guard playback?.play() == true else {
+            failPlayback()
+            return
+        }
         startedAt = now()
-        playback?.play()
         stage = .playing
         updatePanel()
         onStart?()
+    }
+
+    private func failPlayback() {
+        playback?.stop()
+        playback = nil
+        speaker.show(nil)
+        speaker.deactivate()
+        stage = .playbackFailed
     }
 
     private func handle(_ event: SoundEvent) {

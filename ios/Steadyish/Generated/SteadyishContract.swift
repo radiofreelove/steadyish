@@ -684,6 +684,8 @@ enum UIText {
     static let noRecording = "No recording yet. Your device can read this one aloud."
     static let audioOffline = "The recording did not download. Your device can read it aloud."
     static let audioRejected = "The recording did not match its signature, so it was not played. Your device can read it aloud."
+    static let audioUnavailable = "Audio could not start right now. Try again when the speaker is free."
+    static let retry = "Retry"
     static let readAloud = "Read aloud on this device"
     static let transcript = "Every word of it"
     static let keepOnTop = "Keep on top"

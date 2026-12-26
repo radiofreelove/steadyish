@@ -136,7 +136,7 @@ private final class Recording: NSObject, Playback, AVAudioPlayerDelegate {
     var duration: TimeInterval? { player.duration }
     var position: TimeInterval { player.currentTime }
 
-    func play() { player.play() }
+    func play() -> Bool { player.play() }
     func pause() { player.pause() }
     func rewind() { player.currentTime = 0 }
 
@@ -171,13 +171,21 @@ private final class DeviceVoice: NSObject, Playback, AVSpeechSynthesizerDelegate
     let duration: TimeInterval? = nil
     let position: TimeInterval = 0
 
-    func play() {
-        isPlaying = true
+    func play() -> Bool {
         if synthesizer.isPaused {
-            synthesizer.continueSpeaking()
-        } else if !synthesizer.isSpeaking {
+            let resumed = synthesizer.continueSpeaking()
+            isPlaying = resumed
+            return resumed
+        }
+        if !synthesizer.isSpeaking {
+            guard !paragraphs.isEmpty else {
+                isPlaying = false
+                return false
+            }
             speak()
         }
+        isPlaying = true
+        return true
     }
 
     func pause() {
@@ -188,7 +196,7 @@ private final class DeviceVoice: NSObject, Playback, AVSpeechSynthesizerDelegate
     func rewind() {
         let wasPlaying = isPlaying
         stop()
-        if wasPlaying { play() }
+        if wasPlaying { _ = play() }
     }
 
     func stop() {
