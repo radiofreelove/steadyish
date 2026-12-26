@@ -194,7 +194,6 @@ struct AudioPlayerTests {
         let silent = try Self.reset(1, clip: nil)
         player.readAloud(silent)
         #expect(player.stage(for: silent) == .playing)
-        #expect(player.usesDeviceVoice)
         #expect(speaker.opened.map(\.kind) == [
             .voice(silent.paragraphs),
         ])

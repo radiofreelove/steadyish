@@ -64,7 +64,6 @@ final class AudioPlayerService {
         case failed(FetchProblem)
     }
 
-    private(set) var usesDeviceVoice = false
     private var stage = Stage.idle
     private var reset: ResetItem?
 
@@ -101,7 +100,6 @@ final class AudioPlayerService {
         guard let audio = reset.audio else { return }
         stop()
         self.reset = reset
-        usesDeviceVoice = false
         stage = .fetching
         do {
             let clip = try await clips.fetchVerifiedAudio(for: audio)
@@ -116,7 +114,6 @@ final class AudioPlayerService {
     func readAloud(_ reset: ResetItem) {
         stop()
         self.reset = reset
-        usesDeviceVoice = true
         begin { speaker.open(paragraphs: reset.paragraphs) }
     }
 
