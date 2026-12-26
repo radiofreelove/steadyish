@@ -15,10 +15,12 @@ done
 
 folder="$(mktemp -d)"
 trap 'rm -rf "${folder:?}"' EXIT
-(umask 077 && printf '%s\n' "$API_KEY" > "$folder/AuthKey.p8")
+mkdir -p "$folder/private_keys"
+key_path="$folder/private_keys/AuthKey_${API_KEY_ID}.p8"
+(umask 077 && printf '%s\n' "$API_KEY" > "$key_path")
 auth=(
   -allowProvisioningUpdates
-  -authenticationKeyPath "$folder/AuthKey.p8"
+  -authenticationKeyPath "$key_path"
   -authenticationKeyID "$API_KEY_ID"
   -authenticationKeyIssuerID "$API_ISSUER_ID"
 )
@@ -36,11 +38,34 @@ cat > "$folder/options.plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
+  <key>destination</key><string>export</string>
   <key>teamID</key><string>$TEAM_ID</string>
 </dict>
 </plist>
 PLIST
 xcodebuild -exportArchive -archivePath "$folder/Steadyish.xcarchive" \
   -exportPath "$folder/export" -exportOptionsPlist "$folder/options.plist" "${auth[@]}"
+
+ipa_files=("$folder"/export/*.ipa)
+if [ "${#ipa_files[@]}" -ne 1 ] || [ ! -f "${ipa_files[0]}" ]; then
+  echo "Expected exactly one exported IPA in $folder/export."
+  exit 1
+fi
+
+rm -rf build/release
+mkdir -p build/release
+ipa_name="$(basename "${ipa_files[0]}")"
+ipa_path="$PWD/build/release/$ipa_name"
+mv "${ipa_files[0]}" "$ipa_path"
+
+(cd build/release && shasum -a 256 "$ipa_name" > ios-sha256sums.txt)
+
+(
+  cd "$folder"
+  xcrun altool --upload-app \
+    --type ios \
+    --file "$ipa_path" \
+    --apiKey "$API_KEY_ID" \
+    --apiIssuer "$API_ISSUER_ID"
+)
 echo "Build $BUILD_NUMBER is on its way to TestFlight."
