@@ -829,20 +829,16 @@ void main() {
     test('leads from each prompt to the next, all the way round', () {
       final prompts = inputs.edition.stillUsPrompts;
       final ids = [for (final prompt in prompts) 'prompt-${prompt.id}'];
-      expect(choices('prompt').map((prompt) => prompt.id), ids);
+      final cards = front.querySelectorAll('.prompts > article.prompt');
+      expect(cards.map((card) => card.id), ids);
+      expect(choices('prompt'), isEmpty);
       for (final (i, prompt) in prompts.indexed) {
-        final radio = front.querySelector('#${ids[i]}')!;
-        final card = radio.nextElementSibling!;
-        final title = documents['/']!.getElementById(
-          radio.attributes['aria-labelledby']!,
-        )!;
-        expect(title.text, prompt.title);
-        expect(card.contains(title), isTrue);
+        final card = cards[i];
+        expect(card.querySelector('h4')!.text, prompt.title);
         expect(card.text, contains(prompt.body));
-        expect(
-          card.querySelector('label')!.attributes['for'],
-          ids[(i + 1) % ids.length],
-        );
+        final link = card.querySelector('a.key')!;
+        expect(link.text, UiText.anotherPrompt.text);
+        expect(link.attributes['href'], '#${ids[(i + 1) % ids.length]}');
       }
     });
 

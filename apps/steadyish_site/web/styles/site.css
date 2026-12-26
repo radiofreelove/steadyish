@@ -1578,13 +1578,25 @@ a:hover {
   color: var(--slab-accent);
 }
 
-.prompts > :not(:checked) + .prompt {
+.prompts > .prompt {
   display: none;
+  scroll-margin-top: clamp(4rem, 12vh, 8rem);
 }
 
-.prompts > :focus-visible + .prompt {
-  outline: 3px solid var(--field-text);
+.prompts > .prompt:target,
+.prompts:not(:has(.prompt:target)) > .prompt:first-child {
+  display: grid;
+}
+
+.prompt > .key:focus-visible {
+  outline: 3px solid var(--slab-text);
   outline-offset: 5px;
+}
+
+@supports not selector(:has(*)) {
+  .prompts > .prompt {
+    display: grid;
+  }
 }
 
 @media (min-width: 620px) {
