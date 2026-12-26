@@ -26,7 +26,10 @@ struct AppModelTests {
     }
 
     /// A fresh start of the app over the same files.
-    private func launch() -> AppModel {
+    private func launch(
+        store: LocalStore? = nil,
+        saveDelay: Duration = .milliseconds(350)
+    ) -> AppModel {
         let clock = clock
         let time = clock.now
         return AppModel(
@@ -39,10 +42,11 @@ struct AppModelTests {
                 folder: folder.url,
                 now: { time }
             ),
-            store: LocalStore(folder: folder.url.appending(path: "Steadyish")),
+            store: store ?? LocalStore(folder: folder.url.appending(path: "Steadyish")),
             comfortStore: ComfortStore(defaults: defaults),
             motor: motor,
             speaker: speaker,
+            saveDelay: saveDelay,
             now: { clock.now }
         )
     }
@@ -139,6 +143,7 @@ struct AppModelTests {
         model.send(.toggleSavedLifeline("dollar-for"))
         model.send(.editUrgent(slot: 0, text: "Call the school"))
         model.send(.setPalette(.evening))
+        await model.flushPersonal()
         #expect(model.isKeeping)
         #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
 
@@ -152,14 +157,18 @@ struct AppModelTests {
     func leavesLockedFileAlone() async throws {
         let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
         try FileManager.default.createDirectory(at: store.file, withIntermediateDirectories: true)
-        let model = launch()
+        let model = launch(store: store)
         await model.resume()
-        #expect(store.load() == .locked)
+        #expect(await store.load() == .locked)
+
+        model.send(.editUrgent(slot: 0, text: "Should not overwrite"))
+        await model.flushPersonal()
+        #expect(await store.saveCount == 0)
 
         try FileManager.default.removeItem(at: store.file)
         var personal = PersonalState()
         personal.savedLifelines = ["kesem"]
-        try store.save(personal)
+        try await store.save(personal)
         await model.resume()
         #expect(model.state.personal.savedLifelines == ["kesem"])
     }
@@ -173,9 +182,107 @@ struct AppModelTests {
         try? FileManager.default.removeItem(at: path)
         try Data().write(to: path)
         model.send(.editDelegate("Dog walk"))
+        await model.flushPersonal()
         #expect(!model.isKeeping)
         #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.notKept, isNews: true))
         #expect(model.state.personal.triage.delegate.text == "Dog walk")
+
+        // Once room is back, a newer save restores isKeeping.
+        try FileManager.default.removeItem(at: path)
+        model.send(.editDelegate("Dog walk at 4"))
+        await model.flushPersonal()
+        #expect(model.isKeeping)
+        #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
+    }
+
+    @Test("coalesces rapid edits into a single background write after typing pauses")
+    func coalescesRapidEdits() async throws {
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        let model = launch(store: store, saveDelay: .milliseconds(80))
+        await model.resume()
+
+        let typed = "Call the pharmacy"
+        for length in 1...typed.count {
+            model.send(.editUrgent(slot: 0, text: String(typed.prefix(length))))
+        }
+        model.send(.setFillValue(.name, "Dana"))
+
+        // State updates stay immediate in memory, with zero synchronous disk writes.
+        #expect(model.state.personal.triage.first.text == typed)
+        #expect(model.state.personal.fillValues[.name] == "Dana")
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+        #expect(await store.saveCount == 0)
+
+        for _ in 0..<40 {
+            if await store.saveCount > 0 { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(await store.saveCount == 1)
+        #expect(await store.load() == .found(model.state.personal))
+    }
+
+    @Test("flushPersonal persists pending edits immediately without waiting for debounce")
+    func flushPersonalWritesImmediately() async {
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        let model = launch(store: store, saveDelay: .seconds(10))
+        await model.resume()
+
+        model.send(.editUrgent(slot: 0, text: "Pick up prescriptions"))
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+
+        await model.flushPersonal()
+        #expect(await store.saveCount == 1)
+        #expect(await store.load() == .found(model.state.personal))
+
+        // Flushing again when nothing is dirty does not write redundantly.
+        await model.flushPersonal()
+        #expect(await store.saveCount == 1)
+    }
+
+    @Test("overlapping resume calls load personal state only once")
+    func overlappingResumeLoadsOnce() async throws {
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        var saved = PersonalState()
+        saved.savedLifelines = ["dollar-for"]
+        try await store.save(saved)
+
+        let model = launch(store: store)
+        async let first: Void = model.resume()
+        async let second: Void = model.resume()
+        _ = await (first, second)
+
+        #expect(await store.loadCount == 1)
+        #expect(model.state.personal == saved)
+    }
+
+    @Test("benchmark: 50 rapid keystrokes drop from 50 direct writes to 0 synchronous main-thread writes and 1 coalesced write")
+    func benchmarkFiftyKeystrokes() async throws {
+        // Baseline: writing once per keystroke performs 50 disk writes.
+        let baselineStore = LocalStore(folder: folder.url.appending(path: "Baseline"))
+        var baselineState = AppState()
+        for step in 1...50 {
+            baselineState.apply(.editUrgent(slot: 0, text: String(repeating: "a", count: step)))
+            try await baselineStore.save(baselineState.personal)
+        }
+        #expect(await baselineStore.saveCount == 50)
+
+        // After: 50 rapid keystrokes on @MainActor trigger 0 synchronous writes and 1 coalesced background write.
+        let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))
+        let model = launch(store: store, saveDelay: .milliseconds(80))
+        await model.resume()
+
+        for step in 1...50 {
+            model.send(.editUrgent(slot: 0, text: String(repeating: "a", count: step)))
+        }
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+        #expect(await store.saveCount == 0)
+
+        for _ in 0..<40 {
+            if await store.saveCount > 0 { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(await store.saveCount == 1)
+        #expect(await store.load() == .found(model.state.personal))
     }
 
     // MARK: One thing at a time

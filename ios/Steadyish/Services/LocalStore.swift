@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The file can only be read while the device is unlocked, and its folder is
 /// left out of backups. Deleting the app deletes it.
-struct LocalStore: Sendable {
+actor LocalStore {
     enum Loaded: Equatable, Sendable {
         case empty
         case found(PersonalState)
@@ -12,24 +12,49 @@ struct LocalStore: Sendable {
         case locked
     }
 
-    var folder = URL.applicationSupportDirectory.appending(path: "Steadyish")
+    nonisolated let folder: URL
+    nonisolated let file: URL
 
-    var file: URL { folder.appending(path: "personal_state_v1.json") }
+    private var isFolderReady = false
+    private(set) var loadCount = 0
+    private(set) var saveCount = 0
+    private(set) var directorySetupCount = 0
+
+    init(folder: URL = URL.applicationSupportDirectory.appending(path: "Steadyish")) {
+        self.folder = folder
+        self.file = folder.appending(path: "personal_state_v1.json")
+    }
 
     func load() -> Loaded {
+        loadCount += 1
         guard FileManager.default.fileExists(atPath: file.path) else { return .empty }
         guard let data = try? Data(contentsOf: file) else { return .locked }
         return (try? JSONDecoder().decode(PersonalState.self, from: data)).map(Loaded.found) ?? .empty
     }
 
     func save(_ personal: PersonalState) throws {
+        saveCount += 1
+        let data = try JSONEncoder().encode(personal)
+        if isFolderReady {
+            do {
+                try data.write(to: file, options: [.atomic, .completeFileProtection])
+                return
+            } catch {
+                isFolderReady = false
+            }
+        }
+        try prepareFolder()
+        try data.write(to: file, options: [.atomic, .completeFileProtection])
+        isFolderReady = true
+    }
+
+    private func prepareFolder() throws {
+        directorySetupCount += 1
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var folder = folder
+        var folderURL = folder
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        try folder.setResourceValues(values)
-        try JSONEncoder().encode(personal)
-            .write(to: file, options: [.atomic, .completeFileProtection])
+        try folderURL.setResourceValues(values)
     }
 }
 

@@ -40,10 +40,17 @@ final class AppModel {
     @ObservationIgnored private var watermark: Watermark
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var hasReadFiles = false
+    @ObservationIgnored private var readTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingPersonal: PersonalState?
+    @ObservationIgnored private var debounceTask: Task<Void, Never>?
+    @ObservationIgnored private var inFlightSaveTask: Task<Void, Never>?
+    @ObservationIgnored private var saveGeneration: UInt64 = 0
+    @ObservationIgnored private var appliedSaveGeneration: UInt64 = 0
     @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private let fetcher: EditionFetcher
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let comfortStore: ComfortStore
+    @ObservationIgnored private let saveDelay: Duration
     @ObservationIgnored private let now: @MainActor () -> Date
 
     private static let freshFor: TimeInterval = 6 * 3600
@@ -55,6 +62,7 @@ final class AppModel {
         comfortStore: ComfortStore,
         motor: any HapticMotor,
         speaker: any SoundSystem,
+        saveDelay: Duration = .milliseconds(350),
         now: @escaping @MainActor () -> Date = { .now },
         keepAwake: @escaping @MainActor (Bool) -> Void = { _ in }
     ) {
@@ -62,6 +70,7 @@ final class AppModel {
         self.fetcher = fetcher
         self.store = store
         self.comfortStore = comfortStore
+        self.saveDelay = saveDelay
         self.now = now
         watermark = Watermark(
             publishedAt: WireRules.date(fromInstant: bundled.publishedAt) ?? .distantPast,
@@ -87,7 +96,7 @@ final class AppModel {
         let before = state
         state.apply(event)
         if state.comfort != before.comfort { comfortStore.save(state.comfort) }
-        if state.personal != before.personal { savePersonal() }
+        if state.personal != before.personal { scheduleSave() }
     }
 
     func open(_ reset: ResetItem) {
@@ -120,7 +129,7 @@ final class AppModel {
 
     /// The app is on screen: read what the device holds, then look for news.
     func resume() async {
-        readPersonal()
+        await readPersonal()
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -194,25 +203,83 @@ final class AppModel {
         await fetcher.keepOnly(edition.resets.compactMap(\.audio))
     }
 
-    // MARK: Files
-
-    private func readPersonal() {
-        guard !hasReadFiles else { return }
-        switch store.load() {
-        case .locked: return
-        case .empty: break
-        case .found(let personal): state.personal = personal
+    /// Cancels any pending save delay and writes the latest personal state right away.
+    func flushPersonal() async {
+        debounceTask?.cancel()
+        debounceTask = nil
+        while pendingPersonal != nil {
+            await persistPending()
         }
-        hasReadFiles = true
+        if let inFlightSaveTask {
+            await inFlightSaveTask.value
+        }
     }
 
-    private func savePersonal() {
+    // MARK: Files
+
+    private func readPersonal() async {
+        guard !hasReadFiles else { return }
+        if let readTask {
+            await readTask.value
+            return
+        }
+        let store = self.store
+        let task = Task { @MainActor [weak self] in
+            let loaded = await store.load()
+            guard let self else { return }
+            defer { self.readTask = nil }
+            switch loaded {
+            case .locked: return
+            case .empty: break
+            case .found(let personal): self.state.personal = personal
+            }
+            self.hasReadFiles = true
+        }
+        readTask = task
+        await task.value
+    }
+
+    private func scheduleSave() {
         guard hasReadFiles else { return }
-        do {
-            try store.save(state.personal)
-            isKeeping = true
-        } catch {
-            isKeeping = false
+        pendingPersonal = state.personal
+        debounceTask?.cancel()
+        let delay = saveDelay
+        debounceTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: delay)
+            } catch {
+                return
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.debounceTask = nil
+            await self.persistPending()
+        }
+    }
+
+    private func persistPending() async {
+        guard hasReadFiles, let snapshot = pendingPersonal else { return }
+        pendingPersonal = nil
+        saveGeneration &+= 1
+        let generation = saveGeneration
+        let store = self.store
+        let task = Task { @MainActor [weak self] in
+            let kept: Bool
+            do {
+                try await store.save(snapshot)
+                kept = true
+            } catch {
+                kept = false
+            }
+            guard let self else { return }
+            if generation > self.appliedSaveGeneration {
+                self.appliedSaveGeneration = generation
+                self.isKeeping = kept
+            }
+        }
+        inFlightSaveTask = task
+        await task.value
+        if saveGeneration == generation {
+            inFlightSaveTask = nil
         }
     }
 }

@@ -19,9 +19,15 @@ struct RootView: View {
             .frame(width: TestSwitches.window?.width, height: TestSwitches.window?.height)
             .onChange(of: scenePhase, initial: true) {
                 switch scenePhase {
-                case .active: Task { await model.resume() }
-                case .background: model.leaveScreen()
-                default: break
+                case .active:
+                    Task { await model.resume() }
+                case .inactive:
+                    Task { await model.flushPersonal() }
+                case .background:
+                    model.leaveScreen()
+                    Task { await model.flushPersonal() }
+                @unknown default:
+                    break
                 }
             }
             // Two fingers, tapped twice, is how VoiceOver pauses anything.
