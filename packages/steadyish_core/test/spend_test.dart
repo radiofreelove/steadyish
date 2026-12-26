@@ -168,19 +168,19 @@ void main() {
     );
 
     test('stops one micro-dollar past each cap and allows the cap itself', () {
-      expect(helium(50000).allowed, isTrue);
+      expect(helium(50000).stop, isNull);
       expect(helium(50001).stop, SpendStop.perCall);
-      expect(tts(150000).allowed, isTrue);
+      expect(tts(150000).stop, isNull);
       expect(tts(150001).stop, SpendStop.perCall);
-      expect(helium(50000, day: 550000).allowed, isTrue);
+      expect(helium(50000, day: 550000).stop, isNull);
       expect(helium(50000, day: 550001).stop, SpendStop.day);
-      expect(helium(50000, month: 9950000).allowed, isTrue);
+      expect(helium(50000, month: 9950000).stop, isNull);
       expect(helium(50000, month: 9950001).stop, SpendStop.month);
     });
 
     test('lets the bootstrap flag raise the day cap and nothing else', () {
       expect(tts(120000, day: 1000000).stop, SpendStop.day);
-      expect(tts(120000, day: 1000000, bootstrap: true).allowed, isTrue);
+      expect(tts(120000, day: 1000000, bootstrap: true).stop, isNull);
       expect(tts(120000, day: 1380001, bootstrap: true).stop, SpendStop.day);
       expect(
         tts(120000, month: 9900000, bootstrap: true).stop,
@@ -189,18 +189,13 @@ void main() {
     });
 
     test('stops a fourth clip in one run', () {
-      expect(tts(100000, clips: 2).allowed, isTrue);
+      expect(tts(100000, clips: 2).stop, isNull);
       expect(tts(100000, clips: 3).stop, SpendStop.clipsPerRun);
     });
 
     test('stops a role that used up its calls for the day', () {
-      expect(helium(100, calls: 7).allowed, isTrue);
+      expect(helium(100, calls: 7).stop, isNull);
       expect(helium(100, calls: 8).stop, SpendStop.callsPerDay);
-    });
-
-    test('warns from eight dollars a month', () {
-      expect(helium(1, month: 7999998).warn, isFalse);
-      expect(helium(1, month: 7999999).warn, isTrue);
     });
 
     test('refuses zero, negative and unknown totals', () {

@@ -205,16 +205,10 @@ final class SpendCaps {
 /// The answer to "may this call happen?"
 final class SpendDecision {
   /// Creates a decision.
-  const SpendDecision({this.stop, this.warn = false});
+  const SpendDecision({this.stop});
 
   /// Null when the call may go ahead.
   final SpendStop? stop;
-
-  /// True once the month reaches the warning level.
-  final bool warn;
-
-  /// Whether the call may go ahead.
-  bool get allowed => stop == null;
 }
 
 /// Decides from plain numbers, with no network and no clock.
@@ -250,7 +244,6 @@ final class SpendPolicy {
         ? caps.bootstrapDayHardStopMicroUsd
         : caps.dailyHardStopMicroUsd;
     final month = spentThisMonthMicroUsd + estimateMicroUsd;
-    final warn = month >= caps.monthlyWarnMicroUsd;
     final SpendStop? stop;
     if (estimateMicroUsd > perCall) {
       stop = SpendStop.perCall;
@@ -266,7 +259,7 @@ final class SpendPolicy {
     } else {
       stop = null;
     }
-    return SpendDecision(stop: stop, warn: warn);
+    return SpendDecision(stop: stop);
   }
 
   /// Judges one free auditor call.

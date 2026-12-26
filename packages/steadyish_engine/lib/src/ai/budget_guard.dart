@@ -187,10 +187,6 @@ final class BudgetGuard {
   /// Whether the higher one-time day cap for the first clips applies.
   final bool bootstrapDay;
 
-  /// True once the month reached the warning level.
-  bool get warned => _warned;
-  bool _warned = false;
-
   /// Makes a paid call and returns the finished reply.
   Future<Map<String, Object?>> pay(PaidCall call) async {
     final broken = AssemblyRules.checkGeminiRequest(
@@ -339,7 +335,6 @@ final class BudgetGuard {
       clipsThisRun: call.kind == SpendKind.tts ? preflight.clipsInRun : 0,
       bootstrapDay: bootstrapDay,
     );
-    _warned = _warned || decision.warn;
     if (decision.stop case final stop?) throw SpendRefused(stop, call.stage);
     final id = preflight.id;
     if (id == null) throw SpendRefused(SpendStop.day, call.stage);
