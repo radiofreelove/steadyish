@@ -7,13 +7,16 @@ struct LifelinesView: View {
     let smallPrint: SmallPrint?
 
     var body: some View {
-        ZonePage(zone: look.colors.lifelines) { height in
+        ZonePage(zone: look.colors.lifelines, onRefresh: { await model.refreshNow() }) { height in
             PageOpening(
                 title: AppCopy.tabLifelines,
                 lead: UIText.lifelinesLead,
                 smallPrint: smallPrint,
                 height: height
             )
+            if model.needsGuideRefresh {
+                GuideRefreshKey(model: model).padding(.top, Space.snug)
+            }
             if model.state.retiredNotice > 0 {
                 RetiredNotice(model: model).padding(.top, Space.loose)
             }
@@ -21,6 +24,34 @@ struct LifelinesView: View {
                 WeeklyDeck(model: model).padding(.top, Space.section)
             }
             FieldGuide(model: model).padding(.top, Space.section)
+        }
+    }
+}
+
+/// Lets the reader ask for a fresher guide without waiting or restarting.
+private struct GuideRefreshKey: View {
+    @Environment(\.look) private var look
+    let model: AppModel
+
+    private var title: String {
+        if model.isRefreshing {
+            UIText.checkingUpdates
+        } else if model.problem != nil {
+            UIText.tryAgain
+        } else {
+            UIText.checkForUpdates
+        }
+    }
+
+    var body: some View {
+        Reading {
+            ActionKey(
+                title: title,
+                glyph: .restart,
+                isWide: look.stacks,
+                action: .tap { Task { await model.refreshNow() } }
+            )
+            .disabled(model.isRefreshing)
         }
     }
 }

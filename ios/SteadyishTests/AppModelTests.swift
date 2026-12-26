@@ -113,6 +113,94 @@ struct AppModelTests {
         #expect(model.smallPrint(of: .lifelines) == SmallPrint(words: line))
     }
 
+    @Test("manual refresh bypasses the six-hour window")
+    func manualRefreshBypassesWindow() async throws {
+        try await publish(hoursAgo: 2)
+        let model = launch()
+        await model.resume()
+        #expect(await site.requests.count == 1)
+        #expect(model.origin == .downloaded)
+        #expect(!model.needsGuideRefresh)
+
+        clock.now += 3600
+        try await publish(hoursAgo: 1.5) { $0["weekly_drop"] = try SignedFeed.weeklyDrop() }
+        await model.refreshNow()
+        #expect(await site.requests.count == 2)
+        #expect(!model.edition.weeklyDrop.isEmpty)
+        #expect(model.origin == .downloaded)
+        #expect(model.problem == nil)
+        #expect(!model.needsGuideRefresh)
+    }
+
+    @Test("manual refresh recovers from offline and refused states")
+    func manualRefreshRecoversFromProblems() async throws {
+        await site.serve(.failure(URLError(.notConnectedToInternet)))
+        let model = launch()
+        #expect(model.needsGuideRefresh)
+        await model.resume()
+        #expect(model.origin == .bundled)
+        #expect(model.problem == .offline)
+        #expect(model.needsGuideRefresh)
+
+        await site.serve(.success(Data("<html>".utf8)))
+        await model.refreshNow()
+        #expect(model.origin == .bundled)
+        #expect(model.problem == .refused)
+        #expect(model.needsGuideRefresh)
+
+        try await publish { $0["weekly_drop"] = try SignedFeed.weeklyDrop() }
+        await model.refreshNow()
+        #expect(model.origin == .downloaded)
+        #expect(model.problem == nil)
+        #expect(!model.needsGuideRefresh)
+        #expect(!model.edition.weeklyDrop.isEmpty)
+
+        await site.serve(.failure(URLError(.notConnectedToInternet)))
+        await model.refreshNow()
+        #expect(model.origin == .downloaded)
+        #expect(model.problem == .offline)
+        #expect(model.needsGuideRefresh)
+
+        try await publish(hoursAgo: 0.5)
+        await model.refreshNow()
+        #expect(model.origin == .downloaded)
+        #expect(model.problem == nil)
+        #expect(!model.needsGuideRefresh)
+    }
+
+    @Test("manual refresh loads saved cache before fetching")
+    func manualRefreshLoadsSavedCache() async throws {
+        try await publish { $0["weekly_drop"] = try SignedFeed.weeklyDrop() }
+        let first = launch()
+        await first.resume()
+
+        await site.serve(.failure(URLError(.notConnectedToInternet)))
+        let later = launch()
+        await later.refreshNow()
+        #expect(later.edition == first.edition)
+        #expect(later.origin == .downloaded)
+        #expect(later.problem == .offline)
+        #expect(later.needsGuideRefresh)
+    }
+
+    @Test("manual refresh deduplicates concurrent calls")
+    func manualRefreshDeduplicates() async throws {
+        try await publish()
+        await site.hold()
+        let model = launch()
+        async let first: Void = model.refreshNow()
+        while await site.requests.isEmpty { await Task.yield() }
+        #expect(model.isRefreshing)
+        await model.refreshNow()
+        await model.resume()
+        #expect(await site.requests.count == 1)
+        await site.release()
+        await first
+        #expect(!model.isRefreshing)
+        #expect(await site.requests.count == 1)
+        #expect(model.origin == .downloaded)
+    }
+
     @Test("a program that closed for good leaves the saved list, and that is mentioned once")
     func retiredProgram() async throws {
         let model = launch()

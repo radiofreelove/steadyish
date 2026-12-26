@@ -32,6 +32,7 @@ final class AppModel {
     private(set) var clipBytes = 0
     /// False once a save fails, which means the device is full.
     private(set) var isKeeping = true
+    private(set) var isRefreshing = false
     var sheet: AppSheet?
 
     let stone: PocketStoneEngine
@@ -40,7 +41,6 @@ final class AppModel {
     @ObservationIgnored private var watermark: Watermark
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var hasReadFiles = false
-    @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private let fetcher: EditionFetcher
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let comfortStore: ComfortStore
@@ -129,6 +129,23 @@ final class AppModel {
             await adopt(saved.guide)
         }
         if isDue { await refresh() }
+    }
+
+    /// Checks for a newer guide right now, without waiting for the freshness window.
+    func refreshNow() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        if fetchedAt == nil, let saved = await fetcher.saved(after: watermark) {
+            fetchedAt = saved.fetchedAt
+            await adopt(saved.guide)
+        }
+        await refresh()
+    }
+
+    /// Whether Lifelines should offer a manual refresh control.
+    var needsGuideRefresh: Bool {
+        problem != nil || origin == .bundled
     }
 
     /// The app left the screen. The motor cannot run there, a voice can.

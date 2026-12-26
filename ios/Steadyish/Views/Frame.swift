@@ -8,6 +8,8 @@ struct ZonePage<Content: View>: View {
     var name = "page"
     /// Whether it holds still under a thumb that rests on it.
     var isLocked = false
+    /// Pull-to-refresh action, when a page fetches from the network.
+    var onRefresh: (@MainActor () async -> Void)? = nil
     /// Everything on it, for a page that shows this many points of its height.
     @ViewBuilder let content: (CGFloat) -> Content
 
@@ -23,10 +25,22 @@ struct ZonePage<Content: View>: View {
                     .padding(.bottom, Space.section + LayoutLimits.dock / 2)
                     .frame(maxWidth: .infinity)
             }
+            .maybeRefreshable(onRefresh)
             .scrollDisabled(isLocked)
             .scrollDismissesKeyboard(.interactively)
             .accessibilityIdentifier(name)
             .environment(\.ground, Ground(zone: zone, room: room))
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func maybeRefreshable(_ onRefresh: (@MainActor () async -> Void)?) -> some View {
+        if let onRefresh {
+            refreshable { await onRefresh() }
+        } else {
+            self
         }
     }
 }

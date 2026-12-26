@@ -31,6 +31,15 @@ enum UiText {
   /// Shown until the first download.
   bundledGuide('Showing the guide that came with the app.'),
 
+  /// Checks the website for a newer guide.
+  checkForUpdates('Check for updates'),
+
+  /// Tries to fetch the guide again after an error.
+  tryAgain('Try again'),
+
+  /// Shown while the app checks for a newer guide.
+  checkingUpdates('Checking...'),
+
   /// One saved thing was retired.
   retiredOne(
     'Something you saved has closed for good, so it is off your list.',
