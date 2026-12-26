@@ -616,6 +616,46 @@ void main() {
         );
       },
     );
+
+    test('allows attestation permissions only on release jobs', () async {
+      const attest =
+          '    permissions:\n'
+          '      contents: read\n'
+          '      id-token: write\n'
+          '      attestations: write\n';
+
+      String namedFlow(String jobName) =>
+          flow(job: attest).replaceFirst('  one:\n', '  $jobName:\n');
+
+      expect(
+        await problems(
+          flow(),
+          more: {
+            '.github/workflows/ios-ci-release.yml': namedFlow('testflight'),
+            '.github/workflows/site-deploy.yml': namedFlow('deploy'),
+          },
+        ),
+        isEmpty,
+      );
+
+      final ciProblems = await problems(flow(job: attest));
+      expect(ciProblems, contains('id-token: write'));
+      expect(ciProblems, contains('attestations: write'));
+
+      final iosOtherJob = await problems(
+        flow(),
+        more: {'.github/workflows/ios-ci-release.yml': namedFlow('parity')},
+      );
+      expect(iosOtherJob, contains('id-token: write'));
+      expect(iosOtherJob, contains('attestations: write'));
+
+      final siteOtherJob = await problems(
+        flow(),
+        more: {'.github/workflows/site-deploy.yml': namedFlow('build')},
+      );
+      expect(siteOtherJob, contains('id-token: write'));
+      expect(siteOtherJob, contains('attestations: write'));
+    });
   });
 
   group('fonts_and_notices_integrity', () {

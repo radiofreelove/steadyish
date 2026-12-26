@@ -160,6 +160,10 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     environment: ios-release
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,3 +179,18 @@ jobs:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: ./tool/ios_testflight.sh
+      - name: Upload checksum manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-sha256sums
+          path: build/release/ios-sha256sums.txt
+          retention-days: 90
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            build/release/*.ipa
+            build/release/ios-sha256sums.txt
+      - name: Remove exported IPA
+        if: always()
+        run: rm -f build/release/*.ipa

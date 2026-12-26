@@ -52,6 +52,26 @@ SELECT item_id, item_json, audit_json FROM published_items WHERE status = 'shado
 
 To put one on show, run "Editorial override" with the action `status`, the id, and the status `active`.
 
+### Verifying release checksums and provenance
+
+Both release workflows (`ios-ci-release.yml` job `testflight` and `site-deploy.yml` job `deploy`) upload a SHA-256 checksum file (`ios-sha256sums` or `site-sha256sums`) and record a SLSA build provenance attestation on GitHub.
+
+Download the checksum file from a release run and verify its attestation with the GitHub CLI:
+
+```bash
+gh run download <run-id> --name site-sha256sums --dir release-check
+gh attestation verify release-check/site-sha256sums.txt --repo radiofreelove/steadyish
+```
+
+For an iOS TestFlight build, download `ios-sha256sums` and verify `ios-sha256sums.txt` the same way:
+
+```bash
+gh run download <run-id> --name ios-sha256sums --dir release-check
+gh attestation verify release-check/ios-sha256sums.txt --repo radiofreelove/steadyish
+```
+
+If you also have a local copy of an exported IPA or a built site file, pass that file directly to `gh attestation verify <file> --repo radiofreelove/steadyish` and compare its SHA-256 digest against the checksum file.
+
 ## The issues that the system opens
 
 | Label | What happened | What to do |

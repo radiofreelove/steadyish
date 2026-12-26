@@ -781,6 +781,9 @@ Iterable<String> _oneWorkflow(String path, YamlMap flow) sync* {
         final fine = switch ((key, value)) {
           (_, 'read') || ('issues', 'write') => true,
           ('contents', 'write') => path.endsWith('/wiki-sync.yml'),
+          ('id-token', 'write') || ('attestations', 'write') =>
+            (path.endsWith('/ios-ci-release.yml') && name == 'testflight') ||
+                (path.endsWith('/site-deploy.yml') && name == 'deploy'),
           _ => false,
         };
         if (!fine) yield '$at asks for $key: $value.';
