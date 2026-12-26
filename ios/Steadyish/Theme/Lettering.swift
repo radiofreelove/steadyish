@@ -147,24 +147,37 @@ struct Words: View {
     let ink: Ink
     let isHeading: Bool
     let isCentered: Bool
+    let lineLimit: Int?
 
     init(
-        _ text: String, _ style: TypeStyle = .body, _ ink: Ink = .text, isHeading: Bool = false, isCentered: Bool = false
+        _ text: String,
+        _ style: TypeStyle = .body,
+        _ ink: Ink = .text,
+        isHeading: Bool = false,
+        isCentered: Bool = false,
+        lineLimit: Int? = nil
     ) {
         self.text = text
         self.style = style
         self.ink = ink
         self.isHeading = isHeading
         self.isCentered = isCentered
+        self.lineLimit = lineLimit
     }
 
     var body: some View {
-        Text(text)
+        let base = Text(text)
             .lettered(look.setting(of: text, in: style, room: ground.room))
             .foregroundStyle(ground.color(ink))
             .multilineTextAlignment(isCentered ? .center : .leading)
-            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(isHeading ? .isHeader : [])
+        if let lineLimit {
+            base
+                .lineLimit(lineLimit)
+                .truncationMode(.tail)
+        } else {
+            base.fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

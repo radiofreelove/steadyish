@@ -242,4 +242,84 @@ struct AppModelTests {
         #expect(longDay("2027-01-19T03:00:00Z", locale: Locale(identifier: "en_US")) == "January 19, 2027")
         #expect(longDay("soon") == "soon")
     }
+
+    // MARK: Reset ordering
+
+    private func edition(resets: [ResetItem]) -> Edition {
+        Edition(
+            format: bundled.format,
+            version: bundled.version,
+            editionDate: bundled.editionDate,
+            publishedAt: bundled.publishedAt,
+            weeklyDrop: bundled.weeklyDrop,
+            lifelines: bundled.lifelines,
+            resets: resets,
+            shieldScripts: bundled.shieldScripts,
+            stillUsPrompts: bundled.stillUsPrompts,
+            crisisHelplines: bundled.crisisHelplines,
+            retiredIds: bundled.retiredIds
+        )
+    }
+
+    private func reset(id: String, durationSeconds: Int) -> ResetItem {
+        let base = bundled.resets[0]
+        return ResetItem(
+            id: id,
+            situation: base.situation,
+            title: base.title,
+            subtitle: base.subtitle,
+            durationSeconds: durationSeconds,
+            evidenceMechanism: base.evidenceMechanism,
+            skepticNote: base.skepticNote,
+            citationUrl: base.citationUrl,
+            hapticPattern: base.hapticPattern,
+            audio: base.audio,
+            transcript: base.transcript
+        )
+    }
+
+    @Test("resets(in:order:) keeps favorites first, breaks ties by edition order, and filters to two minutes")
+    func resetOrdering() {
+        let guide = edition(resets: [
+            reset(id: "first-120", durationSeconds: 120),
+            reset(id: "long-pinned", durationSeconds: 180),
+            reset(id: "short-90-a", durationSeconds: 90),
+            reset(id: "short-pinned", durationSeconds: 100),
+            reset(id: "short-90-b", durationSeconds: 90),
+            reset(id: "quick-65", durationSeconds: 65),
+        ])
+        var state = AppState()
+        state.apply(.toggleFavoriteReset("long-pinned"))
+        state.apply(.toggleFavoriteReset("short-pinned"))
+
+        #expect(
+            state.resets(in: guide, order: .all).map(\.id)
+                == ["long-pinned", "short-pinned", "first-120", "short-90-a", "short-90-b", "quick-65"]
+        )
+        #expect(
+            state.resets(in: guide, order: .shortestFirst).map(\.id)
+                == ["long-pinned", "short-pinned", "quick-65", "short-90-a", "short-90-b", "first-120"]
+        )
+        #expect(
+            state.resets(in: guide, order: .twoMinutesOrLess).map(\.id)
+                == ["short-pinned", "quick-65", "short-90-a", "short-90-b", "first-120"]
+        )
+    }
+
+    @Test("twoMinutesOrLess falls back to shortestFirst when no reset is at or under 120 seconds")
+    func resetOrderingFallback() {
+        let guide = edition(resets: [
+            reset(id: "long-180", durationSeconds: 180),
+            reset(id: "pinned-150", durationSeconds: 150),
+            reset(id: "mid-130-a", durationSeconds: 130),
+            reset(id: "mid-130-b", durationSeconds: 130),
+        ])
+        var state = AppState()
+        state.apply(.toggleFavoriteReset("pinned-150"))
+
+        #expect(
+            state.resets(in: guide, order: .twoMinutesOrLess).map(\.id)
+                == ["pinned-150", "mid-130-a", "mid-130-b", "long-180"]
+        )
+    }
 }

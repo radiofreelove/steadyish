@@ -102,6 +102,21 @@ extension AppState {
     }
 }
 
+/// How resets are ordered or filtered in the grid.
+enum ResetOrder: CaseIterable, Equatable, Hashable, Sendable {
+    case all
+    case shortestFirst
+    case twoMinutesOrLess
+
+    var label: String {
+        switch self {
+        case .all: "All"
+        case .shortestFirst: "Shortest first"
+        case .twoMinutesOrLess: "2 min or less"
+        }
+    }
+}
+
 // MARK: - What the state shows from an edition
 
 extension AppState {
@@ -130,9 +145,38 @@ extension AppState {
             + edition.resets.filter { !favorites.contains($0.id) }
     }
 
+    /// Resets with favorites first, ordered or filtered by duration.
+    func resets(in edition: Edition, order: ResetOrder) -> [ResetItem] {
+        let favorites = Set(personal.favoriteResets)
+        let pinned = edition.resets.filter { favorites.contains($0.id) }
+        let rest = edition.resets.filter { !favorites.contains($0.id) }
+        switch order {
+        case .all:
+            return pinned + rest
+        case .shortestFirst:
+            return pinned + sortedByDuration(rest)
+        case .twoMinutesOrLess:
+            let quickPinned = pinned.filter { $0.durationSeconds <= 120 }
+            let quickRest = sortedByDuration(rest.filter { $0.durationSeconds <= 120 })
+            let quick = quickPinned + quickRest
+            return quick.isEmpty ? pinned + sortedByDuration(rest) : quick
+        }
+    }
+
     /// True when no Weekly Drop card is left to read.
     func isCaughtUp(with edition: Edition) -> Bool {
         edition.weeklyDrop.allSatisfy { personal.readDrops.contains($0.id) }
+    }
+
+    private func sortedByDuration(_ items: [ResetItem]) -> [ResetItem] {
+        items.enumerated()
+            .sorted { lhs, rhs in
+                if lhs.element.durationSeconds != rhs.element.durationSeconds {
+                    return lhs.element.durationSeconds < rhs.element.durationSeconds
+                }
+                return lhs.offset < rhs.offset
+            }
+            .map(\.element)
     }
 }
 

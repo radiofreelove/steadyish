@@ -46,12 +46,21 @@ struct ResetsView: View {
 private struct Moments: View {
     @Environment(\.look) private var look
     @Environment(\.ground) private var ground
+    @State private var order = ResetOrder.all
     let model: AppModel
     let focus: AccessibilityFocusState<String?>.Binding
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardGrid(items: model.state.resets(in: model.edition), columns: columns) { reset in
+            ChoiceBar(
+                name: "Order",
+                choices: ResetOrder.allCases,
+                selection: order,
+                title: { $0.label },
+                select: { order = $0 }
+            )
+            .padding(.bottom, Space.base)
+            CardGrid(items: model.state.resets(in: model.edition, order: order), columns: columns) { reset in
                 MomentKey(
                     reset: reset,
                     isPinned: model.state.personal.favoriteResets.contains(reset.id)
@@ -116,7 +125,7 @@ private struct MomentKey: View {
                     )
                     unit
                 }
-                title(showsMore: look.stacks).padding(.top, Space.snug)
+                title.padding(.top, Space.snug)
                 Spacer(minLength: Space.snug)
                 idea
             }
@@ -131,7 +140,7 @@ private struct MomentKey: View {
                 }
                 .frame(width: beside, alignment: .leading)
                 VStack(alignment: .leading, spacing: Space.snug) {
-                    title(showsMore: true)
+                    title
                     idea
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -146,10 +155,10 @@ private struct MomentKey: View {
 
         private var unit: some View { Words(UIText.secondsUnit, .stamp, .accent) }
 
-        private func title(showsMore: Bool) -> some View {
+        private var title: some View {
             VStack(alignment: .leading, spacing: Space.tight) {
                 Words(reset.title, .moment)
-                if showsMore { Words(reset.subtitle, .note, .soft) }
+                Words(reset.subtitle, .note, .soft, lineLimit: look.stacks ? nil : 2)
             }
         }
 
