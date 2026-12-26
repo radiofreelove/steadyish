@@ -13,6 +13,11 @@ abstract final class RuleEngine {
   /// Rules 23 to 40 on one sentence or paragraph.
   static List<Finding> checkSentence(String text) => ToneRules.check(text);
 
+  /// Rules 36, 37 and 39 (long dashes, curly quotes and emoji) on one piece of
+  /// text.
+  static List<Finding> checkTypography(String text) =>
+      ToneRules.checkTypography(text);
+
   /// Every rule that applies to a Weekly Drop card.
   static List<Finding> checkDrop(WeeklyDropItem item, SourceCandidate source) {
     final fields = {

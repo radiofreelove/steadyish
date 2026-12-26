@@ -288,7 +288,34 @@ void main() {
         await problems('// Ends \u2013 here\n', path: 'lib/a.dart'),
         hasLength(1),
       );
+      expect(
+        await problems('// Say \u201Cno\u201D\n', path: 'lib/a.dart'),
+        hasLength(1),
+      );
+      expect(
+        await problems('// Sparkle \u{1F600}\n', path: 'lib/a.dart'),
+        hasLength(1),
+      );
     });
+
+    test(
+      'reports multi-line numbers and multiple findings on one code line',
+      () async {
+        final found = await problems(
+          '// Clean line\n'
+          '// Both \u2014 and \u201Cquote\u201D and \u{1F600}\n'
+          '// Another clean line\n'
+          '// Line four \u2013 dash\n',
+          path: 'lib/a.dart',
+        );
+        expect(found, [
+          'lib/a.dart:2 ${RuleId.formLongDash.summary} "\u2014"',
+          'lib/a.dart:2 ${RuleId.formCurlyQuote.summary} "\u201C"',
+          'lib/a.dart:2 ${RuleId.formEmojiBanned.summary} "\u{1F600}"',
+          'lib/a.dart:4 ${RuleId.formLongDash.summary} "\u2013"',
+        ]);
+      },
+    );
   });
 
   group('design_token_and_swift_codegen_parity', () {

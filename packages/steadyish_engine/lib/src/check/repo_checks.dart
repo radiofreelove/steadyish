@@ -412,12 +412,6 @@ const _notForDocs = {
   RuleId.formStreakOrGuiltCopy,
 };
 
-const _typography = {
-  RuleId.formLongDash,
-  RuleId.formCurlyQuote,
-  RuleId.formEmojiBanned,
-};
-
 final _summaries = {for (final rule in RuleId.values) rule.summary};
 
 /// A table row without the cells that quote a rule's own summary. "No miracle
@@ -452,9 +446,10 @@ List<String> _houseStyle(RepoTree tree) {
                     '${finding.rule.summary} ${finding.detail}',
     for (final path in tree.textFiles)
       if (!path.endsWith('.md') && !isListedElsewhere(path))
-        for (final (index, line) in tree.text(path).split('\n').indexed)
-          for (final finding in RuleEngine.checkSentence(line))
-            if (_typography.contains(finding.rule))
+        if (tree.text(path) case final text
+            when RuleEngine.checkTypography(text).isNotEmpty)
+          for (final (index, line) in text.split('\n').indexed)
+            for (final finding in RuleEngine.checkTypography(line))
               '$path:${index + 1} ${finding.rule.summary} ${finding.detail}',
   ];
 }

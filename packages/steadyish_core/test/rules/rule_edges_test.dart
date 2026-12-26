@@ -272,6 +272,34 @@ void main() {
     expect(finding.toString(), contains('formExclamationMark'));
   });
 
+  group('typography check', () {
+    test('ignores clean text and prose rules', () {
+      expect(
+        RuleEngine.checkTypography(
+          'Stay strong! Miracle cure! TODO: keep your streak.',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('matches long dash, curly quote and emoji in order', () {
+      final findings = RuleEngine.checkTypography(
+        'Wait \u{1F600} \u201Cno\u201D \u2014 here',
+      );
+      expect(findings.map((f) => f.rule).toList(), [
+        RuleId.formLongDash,
+        RuleId.formCurlyQuote,
+        RuleId.formEmojiBanned,
+      ]);
+      expect(findings.map((f) => f.field).toList(), ['text', 'text', 'text']);
+      expect(findings.map((f) => f.detail).toList(), [
+        '"\u2014"',
+        '"\u201C"',
+        '"\u{1F600}"',
+      ]);
+    });
+  });
+
   test('a quote must stand in the source word for word', () {
     const source = 'Couples slept 32 minutes\n more, on average.';
     for (final good in [
