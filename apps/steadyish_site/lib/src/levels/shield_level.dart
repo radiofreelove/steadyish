@@ -61,9 +61,8 @@ final class ShieldLevel extends StatelessComponent {
             h3([t(UiText.stillUsTitle.text)]),
             para(UiText.stillUsLead.text, classes: 'lead'),
           ]),
-          fieldset([
-            legend([t(UiText.stillUsTitle.text)], classes: 'unseen'),
-            for (final (i, prompt) in prompts.indexed) ..._prompt(i, prompt),
+          div([
+            for (final (i, prompt) in prompts.indexed) _prompt(i, prompt),
           ], classes: 'prompts'),
         ], classes: 'still-us'),
       ], classes: 'wall'),
@@ -72,30 +71,21 @@ final class ShieldLevel extends StatelessComponent {
     classes: 'level shield',
   );
 
-  /// The key on each card chooses the next one.
-  List<Component> _prompt(int index, StillUsPrompt prompt) => [
-    Component.element(
-      tag: 'input',
-      id: 'prompt-${prompt.id}',
-      classes: 'unseen',
-      attributes: {
-        'type': 'radio',
-        'name': 'prompt',
-        'aria-labelledby': 'about-${prompt.id}',
-        if (index == 0) 'checked': '',
-      },
-    ),
-    article([
+  /// The key on each card links to the next one.
+  Component _prompt(int index, StillUsPrompt prompt) => article(
+    [
       BigTime.minutes(prompt.minutes),
-      h4([t(prompt.title)], id: 'about-${prompt.id}'),
+      h4([t(prompt.title)]),
       p([t(prompt.body)]),
-      label(
+      a(
         [t(UiText.anotherPrompt.text)],
-        htmlFor: 'prompt-${prompts[(index + 1) % prompts.length].id}',
+        href: '#prompt-${prompts[(index + 1) % prompts.length].id}',
         classes: 'key',
       ),
-    ], classes: 'slab prompt'),
-  ];
+    ],
+    id: 'prompt-${prompt.id}',
+    classes: 'slab prompt',
+  );
 
   static String _slug(ScriptCategory kind) => kind.wire.replaceAll('_', '-');
 }
