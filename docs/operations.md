@@ -11,7 +11,7 @@ Steadyish runs by itself. A maintainer reads the issues it opens, and the owner 
 | `spend-watchdog.yml` | `15 22 * * *` | Compares the ledger with the caps and opens an issue when money runs low |
 | `site-deploy.yml` | After a merge that touches the site, and after the first two or an override | Builds the website from the live guide and puts it online |
 | `wiki-sync.yml` | After a merge that touches `wiki/` | Copies the wiki |
-| `ci.yml` | On every push and pull request | Tests everything that runs on Linux. Its last job is `All checks`. |
+| `ci.yml` | On pushes to `main`, pull requests, and manual runs | Tests everything that runs on Linux. Its last job is `All checks`. |
 | `ios-ci-release.yml`, "iOS" | On pushes and pull requests that touch the app, and by hand | Tests the app on a Mac. By hand it can also send a build to TestFlight. |
 | `bootstrap-audio.yml` | By hand | Prints the price, tests every service, or records the next three clips |
 | `editorial-override.yml` | By hand | Pauses, retires, corrects or records one thing. See [human exceptions](human-exceptions.md). |
