@@ -354,23 +354,25 @@ final class StoneCache {
                 rect: raisedRect,
                 scale: displayScale,
                 blurRadius: raisedRadius,
-                clampToExtent: false
-            ) { cg in
-                cg.setFillColor(UIColor.white.cgColor)
-                cg.addPath(step.edge.cgPath)
-                cg.fillPath()
-            },
+                clampToExtent: false,
+                draw: { cg in
+                    cg.setFillColor(UIColor.white.cgColor)
+                    cg.addPath(step.edge.cgPath)
+                    cg.fillPath()
+                }
+            ),
             let well = Self.renderBlurredBitmap(
                 rect: wellRect,
                 scale: displayScale,
                 blurRadius: wellRadius,
-                clampToExtent: true
-            ) { cg in
-                cg.setFillColor(UIColor.white.cgColor)
-                cg.addRect(wellRect)
-                cg.addPath(step.edge.cgPath)
-                cg.fillPath(using: .evenOdd)
-            } else {
+                clampToExtent: true,
+                draw: { cg in
+                    cg.setFillColor(UIColor.white.cgColor)
+                    cg.addRect(wellRect)
+                    cg.addPath(step.edge.cgPath)
+                    cg.fillPath(using: .evenOdd)
+                }
+            ) else {
                 return nil
             }
             return CachedStepMasks(raised: raised, well: well)
