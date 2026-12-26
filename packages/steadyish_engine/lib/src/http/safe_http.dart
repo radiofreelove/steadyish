@@ -51,16 +51,23 @@ final class HostPacer {
 /// It keeps no cookies, follows at most five redirects and checks each one,
 /// and stops at a size and a time limit.
 final class SafeHttpClient implements HttpSender {
-  /// Creates a client. Tests replace [resolve] and [dial].
+  /// Creates a client. Tests replace [resolve], [dial], and [now].
   SafeHttpClient({
     this.maxBytes = 5 * 1024 * 1024,
     this.timeout = const Duration(seconds: 30),
+    this.dnsTtl = const Duration(seconds: 60),
+    this.maxPoolEntries = 32,
+    this.maxDnsEntries = 128,
+    this.idleTimeout = const Duration(seconds: 15),
+    this.maxConnectionsPerHost = 4,
     HostPacer? pacer,
     Resolve? resolve,
     Dial? dial,
+    DateTime Function()? now,
   }) : _pacer = pacer ?? HostPacer(politeGaps),
        _resolve = resolve ?? InternetAddress.lookup,
-       _dial = dial ?? _secureDial;
+       _dial = dial ?? _secureDial,
+       _now = now ?? DateTime.now;
 
   /// NCBI allows three requests a second without a key. Crossref allows five
   /// for everyone on the same machine.
@@ -81,10 +88,28 @@ final class SafeHttpClient implements HttpSender {
   /// Longest wait for one whole reply.
   final Duration timeout;
 
+  /// How long validated public DNS records stay cached.
+  final Duration dnsTtl;
+
+  /// Maximum number of pooled [HttpClient] instances kept open.
+  final int maxPoolEntries;
+
+  /// Maximum number of host entries kept in the DNS cache.
+  final int maxDnsEntries;
+
+  /// How long an idle pooled socket stays open.
+  final Duration idleTimeout;
+
+  /// Maximum simultaneous sockets per pooled client.
+  final int maxConnectionsPerHost;
+
   final HostPacer _pacer;
   final Resolve _resolve;
   final Dial _dial;
-  final Set<HttpClient> _open = {};
+  final DateTime Function() _now;
+  final Map<(String, String), HttpClient> _pool = {};
+  final Map<String, ({List<InternetAddress> addresses, DateTime expiresAt})>
+  _dnsCache = {};
 
   // An address from a lookup remembers its name, so the certificate is still
   // checked against the name while the socket goes to the checked address.
@@ -110,12 +135,13 @@ final class SafeHttpClient implements HttpSender {
     throw HttpProblem(HttpProblemKind.tooManyRedirects, call.url.host);
   }
 
-  /// Drops every open connection.
+  /// Drops every open connection and clears cached DNS entries.
   void close() {
-    for (final client in _open.toList()) {
+    for (final client in _pool.values.toList()) {
       client.close(force: true);
     }
-    _open.clear();
+    _pool.clear();
+    _dnsCache.clear();
   }
 
   Future<HttpReply> _visit(HttpCall call, Uri url) async {
@@ -143,6 +169,16 @@ final class SafeHttpClient implements HttpSender {
   }
 
   Future<List<InternetAddress>> _lookUp(String host) async {
+    final key = host.toLowerCase();
+    final cached = _dnsCache[key];
+    if (cached != null) {
+      if (_now().isBefore(cached.expiresAt)) {
+        _dnsCache.remove(key);
+        _dnsCache[key] = cached;
+        return cached.addresses;
+      }
+      _dnsCache.remove(key);
+    }
     final List<InternetAddress> found;
     try {
       found = await _resolve(host).timeout(timeout);
@@ -153,9 +189,60 @@ final class SafeHttpClient implements HttpSender {
     }
     if (found.isEmpty) throw HttpProblem(HttpProblemKind.noSuchHost, host);
     if (!found.every(isPublicAddress)) {
+      _evictHost(key);
       throw HttpProblem(HttpProblemKind.refused, host);
     }
-    return found;
+    final validated = List<InternetAddress>.unmodifiable(found);
+    if (dnsTtl > Duration.zero && maxDnsEntries > 0) {
+      _dnsCache.remove(key);
+      while (_dnsCache.length >= maxDnsEntries) {
+        _dnsCache.remove(_dnsCache.keys.first);
+      }
+      _dnsCache[key] = (addresses: validated, expiresAt: _now().add(dnsTtl));
+    }
+    return validated;
+  }
+
+  HttpClient _acquireClient(String host, InternetAddress address) {
+    final key = (host, address.address);
+    final existing = _pool.remove(key);
+    if (existing != null) {
+      _pool[key] = existing;
+      return existing;
+    }
+    if (maxPoolEntries > 0) {
+      while (_pool.length >= maxPoolEntries) {
+        final oldest = _pool.keys.first;
+        _pool.remove(oldest)?.close(force: true);
+      }
+    }
+    final client = HttpClient()
+      ..connectionFactory = ((_, _, _) async => _dial(address, 443))
+      ..findProxy = ((_) => 'DIRECT')
+      ..userAgent = userAgent
+      ..idleTimeout = idleTimeout
+      ..maxConnectionsPerHost = maxConnectionsPerHost;
+    if (maxPoolEntries > 0) {
+      _pool[key] = client;
+    }
+    return client;
+  }
+
+  void _evictClient((String, String) key, HttpClient client) {
+    if (identical(_pool[key], client)) {
+      _pool.remove(key);
+    }
+    client.close(force: true);
+  }
+
+  void _evictHost(String host) {
+    final keys = [
+      for (final key in _pool.keys)
+        if (key.$1 == host) key,
+    ];
+    for (final key in keys) {
+      _pool.remove(key)?.close(force: true);
+    }
   }
 
   Future<HttpReply> _tryAll(
@@ -163,12 +250,11 @@ final class SafeHttpClient implements HttpSender {
     Uri url,
     List<InternetAddress> addresses,
   ) async {
+    final hostKey = url.host.toLowerCase();
     for (final address in addresses) {
-      final client = HttpClient()
-        ..connectionFactory = ((_, _, _) async => _dial(address, 443))
-        ..findProxy = ((_) => 'DIRECT')
-        ..userAgent = userAgent;
-      _open.add(client);
+      final poolKey = (hostKey, address.address);
+      final client = _acquireClient(hostKey, address);
+      var evicted = false;
       try {
         return await _exchange(
           client,
@@ -176,16 +262,30 @@ final class SafeHttpClient implements HttpSender {
           url,
         ).timeout(call.timeout ?? timeout);
       } on TimeoutException {
+        evicted = true;
+        _evictClient(poolKey, client);
         throw HttpProblem(HttpProblemKind.timeout, url.host);
       } on SocketException {
+        evicted = true;
+        _evictClient(poolKey, client);
         if (address == addresses.last) {
+          _dnsCache.remove(hostKey);
           throw HttpProblem(HttpProblemKind.connection, url.host);
         }
       } on IOException {
+        evicted = true;
+        _evictClient(poolKey, client);
         throw HttpProblem(HttpProblemKind.connection, url.host);
+      } on HttpProblem catch (problem) {
+        if (problem.kind == HttpProblemKind.tooLarge) {
+          evicted = true;
+          _evictClient(poolKey, client);
+        }
+        rethrow;
       } finally {
-        _open.remove(client);
-        client.close(force: true);
+        if (!evicted && maxPoolEntries <= 0) {
+          client.close(force: true);
+        }
       }
     }
     throw HttpProblem(HttpProblemKind.connection, url.host);

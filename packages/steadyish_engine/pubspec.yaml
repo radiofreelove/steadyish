@@ -9,11 +9,8 @@ environment:
 
 dependencies:
   args: ^2.7.0
-  crypto: ^3.0.8
-  cryptography: ^2.9.0
   hashlib: ^4.2.4
   html: ^0.15.6
-  path: ^1.9.1
   steadyish_core: any
   xml: ^7.0.0
   yaml: ^3.1.3

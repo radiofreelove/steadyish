@@ -53,8 +53,11 @@ final class RepoTree {
 
   static final _binary = RegExp(r'\.(?:png|ttf|woff2|ico|jpe?g|webp|gif)$');
 
-  /// Contents of a text file.
-  String text(String path) => repo.text(path);
+  final Map<String, String> _textCache = {};
+
+  /// Contents of a text file, read once.
+  String text(String path) =>
+      _textCache.putIfAbsent(path, () => repo.text(path));
 
   /// Every Markdown file, parsed once.
   late final Map<String, MarkdownFile> markdown = {

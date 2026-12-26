@@ -29,68 +29,77 @@ final class Ask extends StatelessComponent {
       const PaintedTitle(['Got a', 'minute?'], paint: 'ask'),
       para(AppCopy.tagline, classes: 'lead'),
       div([
-        fieldset([
-          legend([t('The time you have')], classes: 'unseen'),
-          ..._answerKey(
-            'lifelines',
-            BigTime.minutes(program.applyMinutes, isOnPlate: true),
-            'Apply for something real',
-            isChosen: true,
-          ),
-          ..._answerKey(
-            'resets',
-            BigTime.seconds(reset.durationSeconds, isOnPlate: true),
-            'Get your shoulders down',
-          ),
-          ..._answerKey(
-            'shield',
-            BigTime.minutes(0, isOnPlate: true),
-            'Not even. Send a text and be done',
-          ),
-        ], classes: 'choices ask-keys'),
-        div([
-          div([
-            Dossier.brief(program, heading: 2),
-            p([
-              a([
-                t('All ${edition.lifelines.length} programs'),
-              ], href: '#lifelines'),
-            ], classes: 'onward'),
-          ], classes: 'answer answer-lifelines'),
-          div([
-            article([
+        choiceGroup(
+          label: [t('The time you have')],
+          noteId: 'ask-note',
+          note: 'Choosing an option updates the suggested step below.',
+          classes: 'choices ask-keys',
+          children: [
+            ..._answerKey(
+              'lifelines',
+              BigTime.minutes(program.applyMinutes, isOnPlate: true),
+              'Apply for something real',
+              isChosen: true,
+            ),
+            ..._answerKey(
+              'resets',
               BigTime.seconds(reset.durationSeconds, isOnPlate: true),
-              div([
-                h2([t(reset.title)]),
-                p([t(reset.subtitle)], classes: 'dossier-line'),
-                para(reset.paragraphs.first),
-              ], classes: 'dossier-body'),
-              div([
-                a(
-                  [t('Breathe with the stone')],
-                  href: '#resets',
-                  classes: 'key',
-                ),
-              ], classes: 'dossier-foot'),
-            ], classes: 'slab dossier'),
-          ], classes: 'answer answer-resets'),
-          div([
-            article([
-              div([
-                h2([t(script.title)]),
-                p([t(script.promptHint)], classes: 'dossier-line'),
-                Message(script.body),
-              ], classes: 'dossier-body'),
-              div([
-                a(
-                  [t('All ${edition.shieldScripts.length} texts')],
-                  href: '#shield',
-                  classes: 'key',
-                ),
-              ], classes: 'dossier-foot'),
-            ], classes: 'slab dossier'),
-          ], classes: 'answer answer-shield'),
-        ], classes: 'answers'),
+              'Get your shoulders down',
+            ),
+            ..._answerKey(
+              'shield',
+              BigTime.minutes(0, isOnPlate: true),
+              'Not even. Send a text and be done',
+            ),
+          ],
+        ),
+        section(
+          [
+            div([
+              Dossier.brief(program, heading: 2),
+              p([
+                a([
+                  t('All ${edition.lifelines.length} programs'),
+                ], href: '#lifelines'),
+              ], classes: 'onward'),
+            ], classes: 'answer answer-lifelines'),
+            div([
+              article([
+                BigTime.seconds(reset.durationSeconds, isOnPlate: true),
+                div([
+                  h2([t(reset.title)]),
+                  p([t(reset.subtitle)], classes: 'dossier-line'),
+                  para(reset.paragraphs.first),
+                ], classes: 'dossier-body'),
+                div([
+                  a(
+                    [t('Breathe with the stone')],
+                    href: '#resets',
+                    classes: 'key',
+                  ),
+                ], classes: 'dossier-foot'),
+              ], classes: 'slab dossier'),
+            ], classes: 'answer answer-resets'),
+            div([
+              article([
+                div([
+                  h2([t(script.title)]),
+                  p([t(script.promptHint)], classes: 'dossier-line'),
+                  Message(script.body),
+                ], classes: 'dossier-body'),
+                div([
+                  a(
+                    [t('All ${edition.shieldScripts.length} texts')],
+                    href: '#shield',
+                    classes: 'key',
+                  ),
+                ], classes: 'dossier-foot'),
+              ], classes: 'slab dossier'),
+            ], classes: 'answer answer-shield'),
+          ],
+          classes: 'answers',
+          attributes: const {'aria-label': 'Suggested first step'},
+        ),
         div([
           para(
             'Someone you love is in cancer treatment, and you are the one '
