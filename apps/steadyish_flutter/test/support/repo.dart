@@ -1,16 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:steadyish_core/repo.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 /// Top folder of the repository, wherever the tests were started.
-final Directory repoRoot = () {
-  var folder = Directory.current;
-  while (!File('${folder.path}/config/design_tokens.json').existsSync()) {
-    folder = folder.parent;
-  }
-  return folder;
-}();
+final Directory repoRoot = findRepositoryRoot();
 
 /// Reads a JSON object from the repository.
 Map<String, Object?> readJson(String path) =>

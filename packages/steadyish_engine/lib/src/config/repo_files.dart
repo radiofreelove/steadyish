@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:steadyish_core/repo.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import 'source_config.dart';
@@ -11,16 +12,8 @@ final class RepoFiles {
   RepoFiles(this.root);
 
   /// Walks up from [from], or the current folder, to the repository root.
-  factory RepoFiles.find([Directory? from]) {
-    var dir = (from ?? Directory.current).absolute;
-    while (!File('${dir.path}/config/site.json').existsSync()) {
-      if (dir.parent.path == dir.path) {
-        throw StateError('Run this from inside the steadyish repository.');
-      }
-      dir = dir.parent;
-    }
-    return RepoFiles(dir);
-  }
+  factory RepoFiles.find([Directory? from]) =>
+      RepoFiles(findRepositoryRoot(from));
 
   /// Repository folder.
   final Directory root;
