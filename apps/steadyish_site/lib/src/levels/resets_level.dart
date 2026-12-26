@@ -22,25 +22,7 @@ final class ResetsLevel extends StatelessComponent {
     return section(
       [
         div([
-          div([
-            const PaintedTitle([AppCopy.tabResets], paint: 'resets', level: 2),
-            div(
-              [
-                // In the order of `HapticPhase`, between waiting and done.
-                for (final (name, words) in [
-                  ('ready', 'Whenever you like'),
-                  ('in', UiText.breatheIn.text),
-                  ('more', UiText.topUp.text),
-                  ('out', UiText.breatheOut.text),
-                  ('rest', UiText.rest.text),
-                  ('done', UiText.pacerDone.text),
-                ])
-                  span([t(words)], classes: 'word word-$name'),
-              ],
-              classes: 'words',
-              attributes: const {'aria-hidden': 'true'},
-            ),
-          ], classes: 'sign'),
+          const PaintedTitle([AppCopy.tabResets], paint: 'resets', level: 2),
           para(UiText.resetsLead.text, classes: 'lead'),
           fieldset([
             legend([t('Moments')], classes: 'unseen'),
@@ -59,30 +41,74 @@ final class ResetsLevel extends StatelessComponent {
               ),
           ], classes: 'choices moments'),
           div([
-            const Component.element(
-              tag: 'input',
-              id: 'breathe',
-              classes: 'unseen',
-              attributes: {'type': 'checkbox'},
+            for (final reset in resets)
+              Component.element(
+                tag: 'input',
+                id: 'moment-${reset.id}-run',
+                classes:
+                    'unseen run ${rhythmOf(reset.hapticPattern)} '
+                    'times-${reset.hapticPattern.cycles}',
+                attributes: const {'type': 'radio', 'name': 'moment'},
+              ),
+            div(
+              [
+                // In the order of `HapticPhase`, between waiting and done.
+                for (final (name, words) in [
+                  ('ready', 'Whenever you like'),
+                  ('in', UiText.breatheIn.text),
+                  ('more', UiText.topUp.text),
+                  ('out', UiText.breatheOut.text),
+                  ('rest', UiText.rest.text),
+                  ('done', UiText.pacerDone.text),
+                ])
+                  span([t(words)], classes: 'word word-$name'),
+              ],
+              classes: 'words',
+              attributes: const {'aria-hidden': 'true'},
             ),
-            const label([Stone()], htmlFor: 'breathe', classes: 'stage-stone'),
+            div([
+              const Stone(),
+              for (final reset in resets) ...[
+                label(
+                  const [],
+                  htmlFor: 'moment-${reset.id}-run',
+                  classes: 'stone-hit',
+                  attributes: {'aria-label': 'Start ${reset.title}'},
+                ),
+                label(
+                  const [],
+                  htmlFor: 'moment-${reset.id}',
+                  classes: 'stone-hit',
+                  attributes: {'aria-label': 'Stop ${reset.title}'},
+                ),
+              ],
+            ], classes: 'stage-stone'),
+            p([t('Tap stone or press Start')], classes: 'stage-hint'),
             const div(
               [],
               classes: 'breaths',
               attributes: {'aria-hidden': 'true'},
             ),
-            label(
-              [
-                span([
-                  const Mark(Glyph.play),
-                  t(UiText.startPacer.text),
-                ], classes: 'when-off'),
-                span([t('Stop')], classes: 'when-on'),
-                span([t('Back to the start')], classes: 'when-done'),
-              ],
-              htmlFor: 'breathe',
-              classes: 'key stage-key',
-            ),
+            for (final reset in resets) ...[
+              label(
+                [
+                  span([
+                    const Mark(Glyph.play),
+                    t(UiText.startPacer.text),
+                  ], classes: 'when-off'),
+                ],
+                htmlFor: 'moment-${reset.id}-run',
+                classes: 'key stage-key',
+              ),
+              label(
+                [
+                  span([t('Stop')], classes: 'when-on'),
+                  span([t('Back to the start')], classes: 'when-done'),
+                ],
+                htmlFor: 'moment-${reset.id}',
+                classes: 'key stage-key',
+              ),
+            ],
           ], classes: 'stage'),
           div([for (final reset in resets) _script(reset)], classes: 'scripts'),
         ], classes: 'wall bench'),
