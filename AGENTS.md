@@ -56,17 +56,19 @@ The Google project is shared on purpose, because the account cannot create anoth
 
 ## Before every push
 
+Enable the versioned Git hooks once per clone:
+
 ```bash
-dart format --output=none --set-exit-if-changed .
-dart analyze --fatal-infos
-./tool/api_docs.sh
-dart test
-dart run steadyish_engine codegen --check
-dart run steadyish_engine check
-dart run steadyish_site
-dart test apps/steadyish_site
-flutter test apps/steadyish_flutter/test
+git config core.hooksPath .githooks
 ```
+
+`.githooks/pre-commit` runs `./tool/check.sh --fast` (format, analysis, codegen check, and repo checks), and `.githooks/pre-push` runs the full local CI suite:
+
+```bash
+./tool/check.sh
+```
+
+`./tool/check.sh` runs `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos`, `dart run steadyish_engine codegen --check`, `dart run steadyish_engine check`, `dart run steadyish_engine check-sentence --example`, `dart run steadyish_engine wiki-export`, `./tool/api_docs.sh`, `dart test`, `dart run steadyish_site`, `dart test apps/steadyish_site`, and `flutter test apps/steadyish_flutter/test`.
 
 Then open a pull request and wait for `All checks` and, when the app is involved, `iOS checks`. Never push to `main`. Never merge with a red check.
 

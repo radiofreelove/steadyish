@@ -6,9 +6,9 @@ You do not need to write code to help. The most useful thing anyone can send is 
 
 [Development](docs/development.md) covers the setup and every command. The short version:
 
-1. Fork the repository and make a branch.
+1. Fork the repository, make a branch, and run `git config core.hooksPath .githooks` once to enable local pre-commit and pre-push checks.
 2. Write the test first and watch it fail.
-3. Make it pass, then run the checks listed in the [pull request template](.github/pull_request_template.md).
+3. Make it pass, then run `./tool/check.sh` and review the checklist in the [pull request template](.github/pull_request_template.md).
 4. Open the pull request. It needs a green `All checks`, and files listed in [CODEOWNERS](.github/CODEOWNERS) need the owner's review.
 
 Four rules decide most reviews:
