@@ -79,6 +79,18 @@ final class PlateColors {
   final Color text;
 }
 
+/// A two-color keyboard focus indicator.
+final class FocusColors {
+  /// Creates a set.
+  const FocusColors({required this.ring, required this.halo});
+
+  /// `ring`.
+  final Color ring;
+
+  /// `halo`.
+  final Color halo;
+}
+
 /// What the Pocket Stone is made of.
 final class StoneColors {
   /// Creates a set.
@@ -190,6 +202,7 @@ final class PaletteColors {
     required this.shield,
     required this.dock,
     required this.help,
+    required this.focus,
     required this.status,
     required this.stone,
   });
@@ -211,6 +224,9 @@ final class PaletteColors {
 
   /// `help`.
   final PlateColors help;
+
+  /// `focus`.
+  final FocusColors focus;
 
   /// `status`.
   final StatusColors status;
@@ -473,6 +489,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
       edge: Color(0xFF957A87),
     ),
     help: PlateColors(fill: Color(0xFFFFE9C9), text: Color(0xFF24110C)),
+    focus: FocusColors(ring: Color(0xFF22121B), halo: Color(0xFFFFF6EA)),
     status: StatusColors(
       open: PlateColors(fill: Color(0xFF1E5130), text: Color(0xFFFFF0D2)),
       waitlistOrSeasonal: PlateColors(
@@ -749,6 +766,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
       edge: Color(0xFF8A727E),
     ),
     help: PlateColors(fill: Color(0xFFF6DCB6), text: Color(0xFF24110C)),
+    focus: FocusColors(ring: Color(0xFFFFF6EA), halo: Color(0xFF120A0E)),
     status: StatusColors(
       open: PlateColors(fill: Color(0xFFA8D68A), text: Color(0xFF10240A)),
       waitlistOrSeasonal: PlateColors(
@@ -1025,6 +1043,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
       edge: Color(0xFFB79FAA),
     ),
     help: PlateColors(fill: Color(0xFFFFF1DB), text: Color(0xFF12070D)),
+    focus: FocusColors(ring: Color(0xFF12070D), halo: Color(0xFFFFFBF5)),
     status: StatusColors(
       open: PlateColors(fill: Color(0xFF0F3A1E), text: Color(0xFFFFF8E6)),
       waitlistOrSeasonal: PlateColors(
@@ -1301,6 +1320,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
       edge: Color(0xFFB0979F),
     ),
     help: PlateColors(fill: Color(0xFFFFEBCF), text: Color(0xFF12070D)),
+    focus: FocusColors(ring: Color(0xFFFFFBF5), halo: Color(0xFF0C0609)),
     status: StatusColors(
       open: PlateColors(fill: Color(0xFFC2EFA6), text: Color(0xFF0A1A05)),
       waitlistOrSeasonal: PlateColors(

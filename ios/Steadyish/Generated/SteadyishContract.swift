@@ -875,6 +875,12 @@ struct PlatePaint: Equatable, Sendable {
     let text: UInt32
 }
 
+/// A two-color keyboard focus indicator.
+struct FocusPaint: Equatable, Sendable {
+    let ring: UInt32
+    let halo: UInt32
+}
+
 /// What the Pocket Stone is made of.
 struct StonePaint: Equatable, Sendable {
     let coldRim: UInt32
@@ -916,6 +922,7 @@ struct PaletteColors: Equatable, Sendable {
     let shield: ZonePaint
     let dock: SurfacePaint
     let help: PlatePaint
+    let focus: FocusPaint
     let status: StatusPaint
     let stone: StonePaint
 }
@@ -977,6 +984,7 @@ extension PaletteColors {
         ),
         dock: SurfacePaint(fill: 0x2A1A22, low: 0x2A1A22, lit: 0x6A4C58, thick: 0x2A1A22, text: 0xF9E6D0, soft: 0xD3B9B7, accent: 0xFFC069, edge: 0x957A87),
         help: PlatePaint(fill: 0xFFE9C9, text: 0x24110C),
+        focus: FocusPaint(ring: 0x22121B, halo: 0xFFF6EA),
         status: StatusPaint(
             open: PlatePaint(fill: 0x1E5130, text: 0xFFF0D2),
             waitlistOrSeasonal: PlatePaint(fill: 0x6B4100, text: 0xFFF0D2),
@@ -1029,6 +1037,7 @@ extension PaletteColors {
         ),
         dock: SurfacePaint(fill: 0x120B10, low: 0x120B10, lit: 0x4B3641, thick: 0x120B10, text: 0xF6E4D2, soft: 0xBFA7A8, accent: 0xFFC27A, edge: 0x8A727E),
         help: PlatePaint(fill: 0xF6DCB6, text: 0x24110C),
+        focus: FocusPaint(ring: 0xFFF6EA, halo: 0x120A0E),
         status: StatusPaint(
             open: PlatePaint(fill: 0xA8D68A, text: 0x10240A),
             waitlistOrSeasonal: PlatePaint(fill: 0xFFC964, text: 0x2B1900),
@@ -1081,6 +1090,7 @@ extension PaletteColors {
         ),
         dock: SurfacePaint(fill: 0x180C12, low: 0x180C12, lit: 0xB79FAA, thick: 0x180C12, text: 0xFFF3E3, soft: 0xF0DCD3, accent: 0xFFD08A, edge: 0xB79FAA),
         help: PlatePaint(fill: 0xFFF1DB, text: 0x12070D),
+        focus: FocusPaint(ring: 0x12070D, halo: 0xFFFBF5),
         status: StatusPaint(
             open: PlatePaint(fill: 0x0F3A1E, text: 0xFFF8E6),
             waitlistOrSeasonal: PlatePaint(fill: 0x4C2C00, text: 0xFFF8E6),
@@ -1133,6 +1143,7 @@ extension PaletteColors {
         ),
         dock: SurfacePaint(fill: 0x070406, low: 0x070406, lit: 0xB0979F, thick: 0x070406, text: 0xFFF6EA, soft: 0xE9D7D1, accent: 0xFFD29A, edge: 0xB0979F),
         help: PlatePaint(fill: 0xFFEBCF, text: 0x12070D),
+        focus: FocusPaint(ring: 0xFFFBF5, halo: 0x0C0609),
         status: StatusPaint(
             open: PlatePaint(fill: 0xC2EFA6, text: 0x0A1A05),
             waitlistOrSeasonal: PlatePaint(fill: 0xFFDB90, text: 0x1D1000),

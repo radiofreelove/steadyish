@@ -157,6 +157,11 @@ void main() {
         }
         expect(pairs['help.text on help.fill'], 7);
         expect(pairs['help.fill on dock.fill'], 7, reason: 'it is never lost');
+        expect(
+          pairs['focus.ring on focus.halo'],
+          7,
+          reason: 'two-color focus ring',
+        );
         for (final zone in ['lifelines', 'resets', 'shield']) {
           expect(pairs['$zone.sign.fill on dock.fill'], 3, reason: 'lit tab');
         }
@@ -182,6 +187,8 @@ void main() {
           (['dock', 'soft'], '#808080', 'dock.soft'),
           (['help', 'text'], '#808080', 'help.text'),
           (['help', 'fill'], '#6A4C58', 'help.fill'),
+          (['focus', 'ring'], '#808080', 'focus.ring'),
+          (['focus', 'halo'], '#808080', 'focus.halo'),
           (['status', 'open', 'text'], '#808080', 'status.open.text'),
           (['stone', 'warm_core'], '#2A1330', 'stone.warmCore'),
         ]) {
@@ -275,6 +282,8 @@ void main() {
     test('a missing color or a stray one is refused', () {
       for (final (path, value) in <(List<String>, Object?)>[
         (['palettes', 'evening', 'stone', 'shadow'], null),
+        (['palettes', 'evening', 'focus', 'halo'], null),
+        (['palettes', 'evening', 'focus', 'glow'], '#E6E6FA'),
         (['palettes', 'evening', 'zones', 'resets', 'slab', 'edge'], null),
         (['palettes', 'evening', 'zones', 'resets', 'slab', 'glow'], '#E6E6FA'),
         (['palettes', 'evening', 'lavender'], '#E6E6FA'),

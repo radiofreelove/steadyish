@@ -1569,6 +1569,15 @@
     },
     {
       "palette": "daylight",
+      "foreground": "focus.ring",
+      "background": "focus.halo",
+      "foreground_color": "#22121B",
+      "background_color": "#FFF6EA",
+      "ratio_centi": 1676,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight",
       "foreground": "status.open.text",
       "background": "status.open.fill",
       "foreground_color": "#FFF0D2",
@@ -3257,6 +3266,15 @@
       "foreground_color": "#F6DCB6",
       "background_color": "#120B10",
       "ratio_centi": 1464,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground": "focus.ring",
+      "background": "focus.halo",
+      "foreground_color": "#FFF6EA",
+      "background_color": "#120A0E",
+      "ratio_centi": 1824,
       "minimum": 7.0
     },
     {
@@ -4953,6 +4971,15 @@
     },
     {
       "palette": "daylight_high_contrast",
+      "foreground": "focus.ring",
+      "background": "focus.halo",
+      "foreground_color": "#12070D",
+      "background_color": "#FFFBF5",
+      "ratio_centi": 1918,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
       "foreground": "status.open.text",
       "background": "status.open.fill",
       "foreground_color": "#FFF8E6",
@@ -6645,6 +6672,15 @@
     },
     {
       "palette": "evening_high_contrast",
+      "foreground": "focus.ring",
+      "background": "focus.halo",
+      "foreground_color": "#FFFBF5",
+      "background_color": "#0C0609",
+      "ratio_centi": 1948,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
       "foreground": "status.open.text",
       "background": "status.open.fill",
       "foreground_color": "#0A1A05",
@@ -7256,6 +7292,10 @@
       "too_blue": false
     },
     {
+      "color": "#FFF6EA",
+      "too_blue": false
+    },
+    {
       "color": "#1E5130",
       "too_blue": false
     },
@@ -7725,6 +7765,10 @@
     },
     {
       "color": "#BFA7A8",
+      "too_blue": false
+    },
+    {
+      "color": "#120A0E",
       "too_blue": false
     },
     {
@@ -8220,6 +8264,10 @@
       "too_blue": false
     },
     {
+      "color": "#FFFBF5",
+      "too_blue": false
+    },
+    {
       "color": "#0F3A1E",
       "too_blue": false
     },
@@ -8285,10 +8333,6 @@
     },
     {
       "color": "#0C080A",
-      "too_blue": false
-    },
-    {
-      "color": "#FFF6EA",
       "too_blue": false
     },
     {
@@ -8641,6 +8685,10 @@
     },
     {
       "color": "#090100",
+      "too_blue": false
+    },
+    {
+      "color": "#0C0609",
       "too_blue": false
     },
     {

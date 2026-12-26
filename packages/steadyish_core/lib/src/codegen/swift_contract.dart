@@ -522,6 +522,11 @@ void _paints(StringBuffer out, DesignTokens tokens) {
     colors(PlatePaint.names),
   );
   struct(
+    'FocusPaint',
+    'A two-color keyboard focus indicator.',
+    colors(FocusPaint.names),
+  );
+  struct(
     'StonePaint',
     'What the Pocket Stone is made of.',
     colors(StonePaint.names),
@@ -538,6 +543,7 @@ void _paints(StringBuffer out, DesignTokens tokens) {
     for (final zone in PaintZone.values) zone.name: 'ZonePaint',
     'dock': 'SurfacePaint',
     'help': 'PlatePaint',
+    'focus': 'FocusPaint',
     'status': 'StatusPaint',
     'stone': 'StonePaint',
   });
@@ -587,6 +593,7 @@ void _paints(StringBuffer out, DesignTokens tokens) {
     out
       ..writeln('        dock: ${surface(palette.dock)},')
       ..writeln('        help: ${paint('PlatePaint', palette.help.colors)},')
+      ..writeln('        focus: ${paint('FocusPaint', palette.focus.colors)},')
       ..writeln('        status: StatusPaint(')
       ..writeln('            ${signs.join(',\n            ')}')
       ..writeln('        ),')

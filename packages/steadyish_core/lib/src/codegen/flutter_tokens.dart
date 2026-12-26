@@ -27,6 +27,12 @@ import 'package:steadyish_core/steadyish_core.dart'
   );
   _colorClass(
     out,
+    'FocusColors',
+    'A two-color keyboard focus indicator.',
+    FocusPaint.names,
+  );
+  _colorClass(
+    out,
     'StoneColors',
     'What the Pocket Stone is made of.',
     StonePaint.names,
@@ -42,6 +48,7 @@ import 'package:steadyish_core/steadyish_core.dart'
     for (final zone in PaintZone.values) zone.name: 'ZoneColors',
     'dock': 'SurfaceColors',
     'help': 'PlateColors',
+    'focus': 'FocusColors',
     'status': 'StatusColors',
     'stone': 'StoneColors',
   });
@@ -60,6 +67,7 @@ import 'package:steadyish_core/steadyish_core.dart'
         ]),
       _colors('dock: SurfaceColors', palette.dock.colors),
       _colors('help: PlateColors', palette.help.colors),
+      _colors('focus: FocusColors', palette.focus.colors),
       _Call('status: StatusColors', [
         for (final MapEntry(key: status, value: plate)
             in palette.status.entries)
