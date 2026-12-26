@@ -129,10 +129,18 @@ final class GrantWatchdog {
     }
   }
 
+  /// Largest `/robots.txt` body accepted (500 KiB per RFC 9309).
+  static const _maxRobotsBytes = 500 * 1024;
+
   Future<RobotsRules> _readRobots(Uri url) async {
     await _sleep(const Duration(seconds: 1));
     final reply = await _http.send(
-      HttpCall.get(url.replace(path: '/robots.txt', query: null)),
+      HttpCall(
+        'GET',
+        url.replace(path: '/robots.txt', query: null),
+        follow: true,
+        maxBytes: _maxRobotsBytes,
+      ),
     );
     return RobotsRules.parse(reply.ok ? reply.text : '');
   }

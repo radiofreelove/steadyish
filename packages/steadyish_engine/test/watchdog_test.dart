@@ -148,6 +148,90 @@ Allow: /
       expect(allowed(robots, '/help'), isFalse);
       expect(allowed('User-agent: OtherBot\nDisallow: /', '/help'), isTrue);
     });
+
+    test(
+      'handles anchor, wildcard, metacharacter, and tie-break edge cases',
+      () {
+        expect(allowed('User-agent: *\nDisallow: *\$', '/anything'), isFalse);
+        expect(allowed('User-agent: *\nDisallow: /\$', '/'), isFalse);
+        expect(allowed('User-agent: *\nDisallow: /\$', '/help'), isTrue);
+        expect(allowed('User-agent: *\nDisallow: \$', ''), isFalse);
+        expect(allowed('User-agent: *\nDisallow: \$', '/'), isTrue);
+        expect(
+          allowed(
+            r'User-agent: *'
+                '\n'
+                r'Disallow: /a.b+c?d(e)[f]$',
+            '/a.b+c?d(e)[f]',
+          ),
+          isFalse,
+        );
+        expect(
+          allowed(
+            r'User-agent: *'
+                '\n'
+                r'Disallow: /a.b+c?d(e)[f]$',
+            '/axb+c?d(e)[f]',
+          ),
+          isTrue,
+        );
+        expect(
+          allowed('User-agent: *\nDisallow: /same\nAllow: /same', '/same/page'),
+          isTrue,
+        );
+        expect(
+          allowed('User-agent: *\nAllow: /same\nDisallow: /same', '/same/page'),
+          isTrue,
+        );
+        expect(allowed('User-agent: *\nDisallow: /a*a\$', '/a'), isTrue);
+        expect(allowed('User-agent: *\nDisallow: /a*a\$', '/aa'), isFalse);
+      },
+    );
+
+    test('evaluates consecutive and alternating wildcards in linear time', () {
+      const path = '/get-help/financial-assistance/';
+      for (final n in [4, 6, 8, 20]) {
+        final robots = 'User-agent: *\nDisallow: /${'*' * n}z\$\n';
+        final sw = Stopwatch()..start();
+        final result = RobotsRules.parse(robots).allows(path);
+        sw.stop();
+        expect(result, isTrue);
+        expect(sw.elapsedMilliseconds, lessThan(50));
+      }
+
+      const consecutive = 'User-agent: *\nDisallow: /****************z\$\n';
+      final consecutiveSw = Stopwatch()..start();
+      expect(allowed(consecutive, path), isTrue);
+      expect(allowed(consecutive, '/get-help/z'), isFalse);
+      consecutiveSw.stop();
+      expect(consecutiveSw.elapsedMilliseconds, lessThan(50));
+
+      const alternating =
+          'User-agent: *\nDisallow: /*a*a*a*a*a*a*a*a*a*a*z\$\n';
+      final repeatedPath = '/${'a' * 100}';
+      final alternatingSw = Stopwatch()..start();
+      expect(allowed(alternating, repeatedPath), isTrue);
+      expect(allowed(alternating, '${repeatedPath}z'), isFalse);
+      alternatingSw.stop();
+      expect(alternatingSw.elapsedMilliseconds, lessThan(50));
+    });
+
+    test('bounds stored rule count and ignores oversized rules', () {
+      final manyRules = StringBuffer('User-agent: *\n');
+      for (var i = 0; i < RobotsRules.maxRules + 50; i++) {
+        manyRules.writeln('Disallow: /blocked-$i\$');
+      }
+      final sw = Stopwatch()..start();
+      final parsed = RobotsRules.parse(manyRules.toString());
+      expect(parsed.allows('/blocked-0'), isFalse);
+      expect(parsed.allows('/blocked-${RobotsRules.maxRules - 1}'), isFalse);
+      expect(parsed.allows('/blocked-${RobotsRules.maxRules}'), isTrue);
+      sw.stop();
+      expect(sw.elapsedMilliseconds, lessThan(100));
+
+      final oversized = '/${'a' * RobotsRules.maxRuleLength}';
+      expect(allowed('User-agent: *\nDisallow: $oversized', oversized), isTrue);
+    });
   });
 
   group('the Monday sweep', () {
@@ -266,13 +350,16 @@ Allow: /
     });
 
     test('robots.txt is respected without opening the page', () async {
-      cloud.on(
-        host,
-        (call) => call.url.path == '/robots.txt'
-            ? textReply('User-agent: *\nDisallow: /')
-            : fail('the page must not be opened'),
-      );
+      int? robotsMaxBytes;
+      cloud.on(host, (call) {
+        if (call.url.path == '/robots.txt') {
+          robotsMaxBytes = call.maxBytes;
+          return textReply('User-agent: *\nDisallow: /');
+        }
+        fail('the page must not be opened');
+      });
       expect((await sweep()).status, LiveStatus.verifyOnSite);
+      expect(robotsMaxBytes, 500 * 1024);
       expect(github.issues, isEmpty);
     });
 
