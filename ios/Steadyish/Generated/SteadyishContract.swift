@@ -128,12 +128,14 @@ enum ThumbSide: String, Codable, CaseIterable, Sendable {
 /// A blank the reader can fill in a boundary text.
 enum ScriptToken: String, Codable, CaseIterable, Sendable {
     case name = "name"
+    case helper = "helper"
     case partner = "partner"
     case day = "day"
 
     var placeholder: String {
         switch self {
         case .name: "[Name]"
+        case .helper: "[Helper]"
         case .partner: "[Partner]"
         case .day: "[Day]"
         }
@@ -705,12 +707,16 @@ enum UIText {
     static let cardCleared = "Cleared for tomorrow."
     static let textsTitle = "Texts you can copy"
     static let theirName = "Their name"
+    static let updateHelper = "Update helper"
     static let partnerName = "Your partner's name"
     static let whichDay = "Which day"
+    static let fillBlanks = "Fill blanks"
+    static let savedBlanks = "Saved: {}"
+    static let maxFillNote = "{} characters max"
     static let copyText = "Copy text"
     static let copied = "Copied"
     static let shareText = "Share"
-    static let stillBlank = "Still says {}. Fill it in above, or fix it after you paste."
+    static let stillBlank = "Still says {}. Tap Fill blanks, or fix it after you paste."
     static let stillUsTitle = "Still us"
     static let stillUsLead = "Five minutes off-topic. Medical words are banned."
     static let anotherPrompt = "Another one"

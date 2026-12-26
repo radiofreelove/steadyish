@@ -52,6 +52,7 @@ private struct Console: View {
     @Environment(\.ground) private var ground
     @AccessibilityFocusState private var textsAreFocused: Bool
     @State private var part = Part.today
+    @State private var textCategory: ScriptCategory?
     let model: AppModel
     let scroll: ScrollViewProxy
 
@@ -65,10 +66,14 @@ private struct Console: View {
         let pile = (ground.room - between) * 0.44
         return VStack(alignment: .leading, spacing: between) {
             HStack(alignment: .top, spacing: between) {
-                Today(model: model) { find(.texts) }.frame(width: slate).room(slate)
+                Today(model: model) {
+                    textCategory = .concreteErrandDelegation
+                    find(.texts)
+                }
+                .frame(width: slate).room(slate)
                 StillUs(prompts: model.edition.stillUsPrompts).frame(width: pile).room(pile)
             }
-            Texts(model: model, titleIsFocused: $textsAreFocused).id(Place.texts)
+            Texts(model: model, selectedCategory: $textCategory, titleIsFocused: $textsAreFocused).id(Place.texts)
         }
     }
 
@@ -85,10 +90,11 @@ private struct Console: View {
             switch part {
             case .today:
                 Today(model: model) {
+                    textCategory = .concreteErrandDelegation
                     part = .texts
                     find(.parts)
                 }
-            case .texts: Texts(model: model, titleIsFocused: $textsAreFocused)
+            case .texts: Texts(model: model, selectedCategory: $textCategory, titleIsFocused: $textsAreFocused)
             case .stillUs: StillUs(prompts: model.edition.stillUsPrompts)
             }
         }
@@ -267,20 +273,25 @@ private struct Texts: View {
     @Environment(\.look) private var look
     @Environment(\.ground) private var ground
     @State private var copiedID: String?
+    @State private var editingScript: ShieldScript?
     let model: AppModel
+    @Binding var selectedCategory: ScriptCategory?
     let titleIsFocused: AccessibilityFocusState<Bool>.Binding
 
     private var values: [ScriptToken: String] { model.state.personal.fillValues }
+
+    private var visibleCategories: [ScriptCategory] {
+        if let selectedCategory { [selectedCategory] } else { ScriptCategory.allCases }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.section) {
             VStack(alignment: .leading, spacing: Space.snug) {
                 Words(UIText.textsTitle, .section, isHeading: true).accessibilityFocused(titleIsFocused)
-                Board {
-                    Blanks(values: values, note: model.smallPrint(of: .shield).words) { model.send(.setFillValue($0, $1)) }
-                }
+                CategoryFilter(selection: $selectedCategory)
+                SavedDefaultsStrip(values: values, note: model.smallPrint(of: .shield).words)
             }
-            ForEach(ScriptCategory.allCases, id: \.self) { category in
+            ForEach(visibleCategories, id: \.self) { category in
                 let scripts = model.edition.shieldScripts.filter { $0.category == category }
                 if !scripts.isEmpty {
                     PageSection(title: category.label) { cards(scripts) }
@@ -289,6 +300,10 @@ private struct Texts: View {
         }
         // The confirmation belongs to the words that were copied.
         .onChange(of: values) { copiedID = nil }
+        .sheet(item: $editingScript) { script in
+            FillBlanksSheet(script: script, model: model, copiedID: $copiedID)
+                .frame(width: TestSwitches.window?.width)
+        }
     }
 
     private func cards(_ scripts: [ShieldScript]) -> some View {
@@ -300,41 +315,163 @@ private struct Texts: View {
                 MessageCard(
                     script: script,
                     filled: FilledScript(body: script.body, values: values),
-                    copiedID: $copiedID
+                    copiedID: $copiedID,
+                    editBlanks: { editingScript = script }
                 )
             }
         }
     }
 }
 
-/// The three things that go into the texts.
-private struct Blanks: View {
-    @Environment(\.look) private var look
-    @Environment(\.ground) private var ground
-    let values: [ScriptToken: String]
-    let note: String
-    let fill: (ScriptToken, String) -> Void
-
-    var body: some View {
-        let isRow = ground.room >= 600 && !look.stacks
-        let gap = Space.base
-        let layout = isRow
-            ? AnyLayout(HStackLayout(alignment: .top, spacing: gap))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
-        VStack(alignment: .leading, spacing: gap) {
-            layout {
-                ForEach(ScriptToken.allCases, id: \.self) { token in
-                    LineField(label: label(token), value: values[token] ?? "") { fill(token, $0) }
-                }
-            }
-            .room(isRow ? (ground.room - 2 * gap) / 3 : ground.room)
-            Words(note, .note, .soft)
-        }
+/// Tactile filter keys for All and the four script categories.
+private struct CategoryFilter: View {
+    private struct Choice: Identifiable {
+        let category: ScriptCategory
+        var id: ScriptCategory { category }
     }
 
-    private func label(_ token: ScriptToken) -> String {
-        switch token {
+    @Environment(\.look) private var look
+    @Binding var selection: ScriptCategory?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            ActionKey(
+                title: UIText.allCategories,
+                isOn: selection == nil,
+                isWide: true,
+                action: .tap { selection = nil }
+            )
+            CardGrid(
+                items: ScriptCategory.allCases.map(Choice.init),
+                columns: look.stacks ? 1 : 2,
+                gap: Space.tight
+            ) { choice in
+                ActionKey(
+                    title: choice.category.label,
+                    isOn: selection == choice.category,
+                    isWide: true,
+                    isTall: true,
+                    action: .tap { selection = choice.category }
+                )
+            }
+        }
+    }
+}
+
+/// Compact summary of saved blank values above the script cards.
+private struct SavedDefaultsStrip: View {
+    let values: [ScriptToken: String]
+    let note: String
+
+    var body: some View {
+        let pairs: [String] = ScriptToken.allCases.compactMap { token in
+            let cleaned = ScriptFill.clean(values[token] ?? "")
+            guard !cleaned.isEmpty else { return nil }
+            return "\(token.label) \(cleaned)"
+        }
+        let line = pairs.isEmpty
+            ? note
+            : "\(UIText.savedBlanks.filling(pairs.joined(separator: " · "))) · \(note)"
+        Words(line, .note, .soft)
+    }
+}
+
+/// Card-scoped drawer showing only the blanks used by one text, a live preview,
+/// and Copy text / Share keys.
+private struct FillBlanksSheet: View {
+    @Environment(\.look) private var look
+    @Environment(\.dismiss) private var dismiss
+    let script: ShieldScript
+    let model: AppModel
+    @Binding var copiedID: String?
+
+    private var values: [ScriptToken: String] { model.state.personal.fillValues }
+    private var filled: FilledScript { FilledScript(body: script.body, values: values) }
+    private var isCopied: Bool { copiedID == script.id }
+
+    var body: some View {
+        let zone = look.colors.house
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                bar(width: proxy.size.width)
+                ZonePage(zone: zone, name: "sheet") { _ in
+                    VStack(alignment: .leading, spacing: Space.base) {
+                        VStack(alignment: .leading, spacing: Space.hair) {
+                            Words(UIText.fillBlanks, .section, isHeading: true)
+                            Words(script.title, .note, .soft)
+                        }
+                        Patch(
+                            corners: RectangleCornerRadii(
+                                topLeading: 18, bottomLeading: 5, bottomTrailing: 18, topTrailing: 18
+                            ),
+                            padding: EdgeInsets(horizontal: 14, vertical: 13)
+                        ) {
+                            MessageText(filled: filled)
+                        }
+                        ForEach(filled.tokens, id: \.self) { token in
+                            VStack(alignment: .leading, spacing: Space.hair) {
+                                LineField(
+                                    label: token.label,
+                                    maxScalars: WireLimits.maxFillScalars,
+                                    value: values[token] ?? ""
+                                ) { model.send(.setFillValue(token, $0)) }
+                                Words(UIText.maxFillNote.filling(WireLimits.maxFillScalars), .note, .soft)
+                            }
+                        }
+                        if isCopied { Words(AppCopy.scriptCopied, .strong, .accent) }
+                        KeyRow(
+                            main: ActionKey(
+                                title: isCopied ? UIText.copied : UIText.copyText,
+                                label: "\(UIText.copyText), \(script.title)",
+                                glyph: isCopied ? .check : nil,
+                                isMain: true,
+                                isOn: isCopied ? true : nil,
+                                action: .tap(copy)
+                            ),
+                            other: ActionKey(
+                                title: UIText.shareText,
+                                label: "\(UIText.shareText), \(script.title)",
+                                action: .share(filled.text)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        .background { Wall(zone: zone) }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func bar(width: CGFloat) -> some View {
+        let margin = LayoutRules.margin(width: width, scaleMilli: look.scaleMilli)
+        return TopRow {
+        } keys: {
+            ThumbRow(spacing: LayoutLimits.dockGap) {
+                HelpPill {
+                    dismiss()
+                    model.sheet = .crisis
+                }
+            } thumb: {
+                TrayKey(glyph: .close, label: UIText.close, showsLabel: true) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(EdgeInsets(top: Space.snug, leading: margin, bottom: Space.tight, trailing: margin))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bar")
+    }
+
+    private func copy() {
+        MessageCard.copy(script: script, text: filled.text, copiedID: $copiedID)
+    }
+}
+
+private extension ScriptToken {
+    var label: String {
+        switch self {
         case .name: UIText.theirName
+        case .helper: UIText.updateHelper
         case .partner: UIText.partnerName
         case .day: UIText.whichDay
         }
@@ -346,6 +483,7 @@ private struct MessageCard: View {
     let script: ShieldScript
     let filled: FilledScript
     @Binding var copiedID: String?
+    let editBlanks: @MainActor () -> Void
 
     private var isCopied: Bool { copiedID == script.id }
 
@@ -369,10 +507,21 @@ private struct MessageCard: View {
                         .note,
                         .soft
                     )
+                    .contentShape(.rect)
+                    .onTapGesture(perform: editBlanks)
                 }
                 // In a row of cards, the keys of all of them are in one line.
                 Spacer(minLength: Space.hair)
                 if isCopied { Words(AppCopy.scriptCopied, .strong, .accent).padding(.bottom, Space.hair) }
+                if !filled.tokens.isEmpty {
+                    KeyRow(
+                        main: ActionKey(
+                            title: UIText.fillBlanks,
+                            label: "\(UIText.fillBlanks), \(script.title)",
+                            action: .tap(editBlanks)
+                        )
+                    )
+                }
                 keys
             }
         }
@@ -388,7 +537,7 @@ private struct MessageCard: View {
                 glyph: isCopied ? .check : nil,
                 isMain: true,
                 isOn: isCopied ? true : nil,
-                action: .tap(copy)
+                action: .tap { Self.copy(script: script, text: filled.text, copiedID: $copiedID) }
             ),
             other: ActionKey(
                 title: UIText.shareText,
@@ -399,12 +548,12 @@ private struct MessageCard: View {
     }
 
     /// Keeps the text off the shared clipboard of the reader's other devices.
-    private func copy() {
+    static func copy(script: ShieldScript, text: String, copiedID: Binding<String?>) {
         UIPasteboard.general.setItems(
-            [[UTType.utf8PlainText.identifier: filled.text]],
+            [[UTType.utf8PlainText.identifier: text]],
             options: [.localOnly: true]
         )
-        copiedID = script.id
+        copiedID.wrappedValue = script.id
         AccessibilityNotification.Announcement(AppCopy.scriptCopied).post()
     }
 }

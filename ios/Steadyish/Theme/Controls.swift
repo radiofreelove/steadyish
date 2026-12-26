@@ -483,6 +483,7 @@ struct LineField: View {
     /// label.
     var hint: String?
     var isStruck = false
+    var maxScalars: Int = WireLimits.maxLineScalars
     let value: String
     let onChange: (String) -> Void
 
@@ -544,13 +545,23 @@ struct LineField: View {
 
     /// A field that wraps treats Return as a new line. Here it means done.
     private func keep(_ typed: String) {
-        if typed.last?.isNewline == true {
-            draft = String(typed.dropLast())
+        let result = Self.sanitize(typed, maxScalars: maxScalars)
+        if result.submitted {
+            draft = result.text
             isFocused = false
             return
         }
-        let line = ScriptFill.clip(typed)
-        if line == typed { onChange(line) } else { draft = line }
+        if result.text == typed { onChange(result.text) } else { draft = result.text }
+    }
+
+    /// Strips any newline anywhere in `typed` (signaling submission) and clips
+    /// the remaining single line to `maxScalars`.
+    nonisolated static func sanitize(_ typed: String, maxScalars: Int = WireLimits.maxLineScalars) -> (text: String, submitted: Bool) {
+        if typed.contains(where: \.isNewline) {
+            let stripped = String(typed.filter { !$0.isNewline })
+            return (ScriptFill.clip(stripped, maxScalars: maxScalars), true)
+        }
+        return (ScriptFill.clip(typed, maxScalars: maxScalars), false)
     }
 }
 

@@ -170,7 +170,7 @@ abstract final class AssemblyRules {
   ];
 
   /// Tokens a boundary text may contain.
-  static const scriptTokens = {'[Name]', '[Partner]', '[Day]'};
+  static const scriptTokens = {'[Name]', '[Helper]', '[Partner]', '[Day]'};
 
   /// Rule 56.
   static List<Finding> checkScriptTokens(String body) {

@@ -170,6 +170,34 @@ struct SteadyishCoreParityTests {
         #expect(try ScriptFill.clean(vector["value"].text) == vector["cleaned"].text)
     }
 
+    @Test("distinct tokens preserve appearance order")
+    func scriptTokens() {
+        let filled = FilledScript(
+            body: "Ask [Helper] about [Partner] on [Day], or text [Helper].",
+            values: [:]
+        )
+        #expect(filled.tokens == [.helper, .partner, .day])
+    }
+
+    @Test("LineField.sanitize strips newlines anywhere and respects maxScalars")
+    func lineFieldSanitize() {
+        let start = LineField.sanitize("\nDana", maxScalars: WireLimits.maxFillScalars)
+        #expect(start.text == "Dana")
+        #expect(start.submitted)
+
+        let middle = LineField.sanitize("Da\nna", maxScalars: WireLimits.maxFillScalars)
+        #expect(middle.text == "Dana")
+        #expect(middle.submitted)
+
+        let end = LineField.sanitize("Dana\n", maxScalars: WireLimits.maxFillScalars)
+        #expect(end.text == "Dana")
+        #expect(end.submitted)
+
+        let long = LineField.sanitize(String(repeating: "x", count: 60), maxScalars: WireLimits.maxFillScalars)
+        #expect(long.text.unicodeScalars.count == WireLimits.maxFillScalars)
+        #expect(!long.submitted)
+    }
+
     // MARK: App state
 
     @Test("every event", arguments: try VectorFile.state.cases("cases"))

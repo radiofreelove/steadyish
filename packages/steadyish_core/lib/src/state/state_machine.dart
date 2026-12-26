@@ -2,6 +2,7 @@ import '../enums/wire_enums.dart';
 import '../model/edition.dart';
 import 'app_event.dart';
 import 'app_state.dart';
+import 'script_fill.dart';
 
 /// Every change the app can make to its own state.
 ///
@@ -84,7 +85,7 @@ abstract final class SteadyishStateMachine {
       },
       SetFillValue(:final token, :final text) => state.copyWith(
         personal: personal.copyWith(
-          fillValues: {...personal.fillValues, token: TriageItem.clip(text)}
+          fillValues: {...personal.fillValues, token: ScriptFill.clipFill(text)}
             ..removeWhere((_, value) => value.isEmpty),
         ),
       ),

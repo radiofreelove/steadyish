@@ -3,6 +3,9 @@ enum ScriptToken {
   /// Who the text goes to.
   name('name', '[Name]'),
 
+  /// Who shares updates for you.
+  helper('helper', '[Helper]'),
+
   /// The person in treatment.
   partner('partner', '[Partner]'),
 
@@ -53,7 +56,7 @@ abstract final class ScriptFill {
   /// Longest value kept, in Unicode scalars.
   static const maxValueScalars = 40;
 
-  static final _token = RegExp(r'\[(?:Name|Partner|Day)\]');
+  static final _token = RegExp(r'\[(?:Name|Helper|Partner|Day)\]');
 
   /// Replaces each blank once. A blank with no value stays as it is, so the
   /// reader can see it.
@@ -97,6 +100,11 @@ abstract final class ScriptFill {
     }
     return String.fromCharCodes(scalars);
   }
+
+  /// Cuts [value] down to one safe line of at most [maxValueScalars] scalars.
+  /// Spaces at the end survive, so typing feels normal.
+  static String clipFill(String value) =>
+      String.fromCharCodes(singleLine(value).runes.take(maxValueScalars));
 
   /// Turns any kind of white space into a plain space and drops control,
   /// zero-width and text-direction characters.

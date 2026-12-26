@@ -273,11 +273,23 @@ enum UiText {
   /// Label of the recipient blank.
   theirName('Their name'),
 
+  /// Label of the update helper blank.
+  updateHelper('Update helper'),
+
   /// Label of the partner blank.
   partnerName("Your partner's name"),
 
   /// Label of the day blank.
   whichDay('Which day'),
+
+  /// Opens the sheet to fill blanks for a text.
+  fillBlanks('Fill blanks'),
+
+  /// Summary of saved blank values.
+  savedBlanks('Saved: {}'),
+
+  /// Character limit note under a blank field.
+  maxFillNote('{} characters max'),
 
   /// Copies a text.
   copyText('Copy text'),
@@ -289,7 +301,7 @@ enum UiText {
   shareText('Share'),
 
   /// A blank is still empty.
-  stillBlank('Still says {}. Fill it in above, or fix it after you paste.'),
+  stillBlank('Still says {}. Tap Fill blanks, or fix it after you paste.'),
 
   /// Heading over the off-topic prompts.
   stillUsTitle('Still us'),

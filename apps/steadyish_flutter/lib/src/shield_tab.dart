@@ -489,12 +489,14 @@ final class _Blanks extends StatelessWidget {
   Widget build(BuildContext context) {
     final ground = Ground.of(context);
     final isRow = ground.room >= 600 && !Look.of(context).stacks;
-    final cell = (ground.room - 2 * Space.base) / 3;
+    final count = ScriptToken.values.length;
+    final cell = (ground.room - (count - 1) * Space.base) / count;
     final fields = [
       for (final token in ScriptToken.values)
         LineField(
           label: switch (token) {
             ScriptToken.name => UiText.theirName,
+            ScriptToken.helper => UiText.updateHelper,
             ScriptToken.partner => UiText.partnerName,
             ScriptToken.day => UiText.whichDay,
           }.text,

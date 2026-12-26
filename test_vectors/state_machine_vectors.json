@@ -913,6 +913,16 @@
         },
         {
           "type": "set_fill_value",
+          "token": "helper",
+          "text": "Maya"
+        },
+        {
+          "type": "set_fill_value",
+          "token": "name",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "type": "set_fill_value",
           "token": "day",
           "text": "Tuesday"
         },
@@ -948,6 +958,8 @@
             "leave_undone": ""
           },
           "fill_values": {
+            "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "helper": "Maya",
             "partner": "Sam"
           }
         },

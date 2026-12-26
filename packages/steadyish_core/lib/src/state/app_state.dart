@@ -268,7 +268,7 @@ final class PersonalState {
       fillValues: {
         for (final token in ScriptToken.values)
           if (fills[token.wire] case final String value)
-            if (TriageItem.clip(value) case final line
+            if (ScriptFill.clipFill(value) case final line
                 when line.trim().isNotEmpty)
               token: line,
       },

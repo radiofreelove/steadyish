@@ -13,6 +13,16 @@
       "missing": []
     },
     {
+      "name": "helper and recipient stay separate",
+      "body": "Ask [Helper], not [Name].",
+      "values": {
+        "helper": "Maya",
+        "name": "Dana"
+      },
+      "text": "Ask Maya, not Dana.",
+      "missing": []
+    },
+    {
       "name": "nothing filled",
       "body": "Hi [Name]. [Partner] is resting. Try [Day], [Name].",
       "values": {},

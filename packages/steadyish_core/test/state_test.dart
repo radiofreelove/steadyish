@@ -507,6 +507,23 @@ void main() {
       ]);
     });
 
+    test('helper and recipient tokens stay separate', () {
+      final out = fill('Going forward [Helper] shares updates. Hi [Name].', {
+        ScriptToken.helper: 'Maya',
+        ScriptToken.name: 'Dana',
+      });
+      expect(out.text, 'Going forward Maya shares updates. Hi Dana.');
+      expect(out.missing, isEmpty);
+    });
+
+    test('set fill value clips at 40 scalars', () {
+      final next = SteadyishStateMachine.reduce(
+        const AppState(),
+        SetFillValue(ScriptToken.name, 'x' * 60),
+      );
+      expect(next.personal.fillValues[ScriptToken.name]?.runes, hasLength(40));
+    });
+
     test('every seeded text uses only known tokens', () {
       final known = {for (final t in ScriptToken.values) t.placeholder};
       for (final script in _seedEdition().shieldScripts) {

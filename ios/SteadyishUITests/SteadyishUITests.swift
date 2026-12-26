@@ -126,13 +126,26 @@ final class ReaderJourneyTests: XCTestCase {
     func testATextIsFilledInAndCopied() throws {
         let reader = try Reader()
         try Stop.texts.visit(reader)
-        reader.type("Dana", into: UIText.theirName)
         let script = try XCTUnwrap(Stop.guide().shieldScripts.first { $0.body.contains("[Name]") })
+        reader.tap(reader.button("\(UIText.fillBlanks), \(script.title)"))
+        reader.type("Dana", into: UIText.theirName)
         let filled = FilledScript(body: script.body, values: [.name: "Dana"]).text
         reader.reveal(reader.text(filled))
-        reader.tap(reader.button("\(UIText.copyText), \(script.title)"))
+        reader.tap(reader.sheet.buttons["\(UIText.copyText), \(script.title)"].firstMatch)
         reader.reveal(reader.text(AppCopy.scriptCopied))
-        XCTAssertTrue(reader.button("\(UIText.shareText), \(script.title)").exists)
+        XCTAssertTrue(reader.sheet.buttons["\(UIText.shareText), \(script.title)"].firstMatch.exists)
+        reader.closeSheet()
+    }
+
+    func testFindATextRoutesToConcreteErrandsAndFilters() throws {
+        let reader = try Reader()
+        try Stop.today.visit(reader)
+        reader.tap(reader.button(UIText.findText))
+        let errand = try XCTUnwrap(Stop.guide().shieldScripts.first { $0.category == .concreteErrandDelegation })
+        reader.reveal(reader.text(errand.title))
+        reader.tap(reader.button(UIText.allCategories))
+        let update = try XCTUnwrap(Stop.guide().shieldScripts.first { $0.category == .updatesNoInterrogation })
+        reader.reveal(reader.text(update.title))
     }
 
     func testAnotherQuestionForTheTwoOfYou() throws {
@@ -308,8 +321,12 @@ final class StoreScreenshotTests: XCTestCase {
         reader.reveal(reader.field(AppCopy.triageDropLabel))
         shoot("04-two-things-today")
         try Stop.texts.visit(reader)
+        let script = try XCTUnwrap(
+            Stop.guide().shieldScripts.first { $0.category == .shuttingDownUnsolicitedCures && $0.body.contains("[Name]") }
+        )
+        reader.tap(reader.button("\(UIText.fillBlanks), \(script.title)"))
         reader.type("Dana", into: UIText.theirName)
-        let script = try XCTUnwrap(Stop.guide().shieldScripts.first { $0.category == .shuttingDownUnsolicitedCures })
+        reader.closeSheet()
         reader.reveal(reader.button("\(UIText.copyText), \(script.title)"))
         shoot("05-a-text-to-copy")
         try Stop.stillUs.visit(reader)

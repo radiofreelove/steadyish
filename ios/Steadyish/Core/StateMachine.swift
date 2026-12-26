@@ -64,7 +64,7 @@ extension AppState {
             personal.triage = card
             clearedTriage = nil
         case .setFillValue(let token, let text):
-            let line = ScriptFill.clip(text)
+            let line = ScriptFill.clip(text, maxScalars: WireLimits.maxFillScalars)
             personal.fillValues[token] = line.isEmpty ? nil : line
         case .setPalette(let palette):
             comfort.palette = palette

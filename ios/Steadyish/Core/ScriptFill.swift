@@ -15,6 +15,15 @@ struct FilledScript: Equatable, Sendable {
     /// The whole text, ready to copy.
     var text: String { pieces.map(\.text).joined() }
 
+    /// Distinct blanks used in this text, in the order they first appear.
+    var tokens: [ScriptToken] {
+        var seen: [ScriptToken] = []
+        for piece in pieces {
+            if let token = piece.token, !seen.contains(token) { seen.append(token) }
+        }
+        return seen
+    }
+
     /// Replaces each blank once. A blank with no value stays as it is.
     init(body: String, values: [ScriptToken: String]) {
         let cleaned = values.mapValues(ScriptFill.clean)
@@ -64,10 +73,10 @@ enum ScriptFill {
         return string(scalars)
     }
 
-    /// One safe line of at most 120 characters. Spaces at the end survive, so
-    /// typing feels normal.
-    static func clip(_ value: String) -> String {
-        string(singleLine(value).unicodeScalars.prefix(WireLimits.maxLineScalars))
+    /// One safe line of at most `maxScalars` characters. Spaces at the end
+    /// survive, so typing feels normal.
+    static func clip(_ value: String, maxScalars: Int = WireLimits.maxLineScalars) -> String {
+        string(singleLine(value).unicodeScalars.prefix(maxScalars))
     }
 
     /// Turns any white space into a plain space and drops control, zero-width

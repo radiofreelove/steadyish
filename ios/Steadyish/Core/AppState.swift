@@ -163,7 +163,7 @@ extension PersonalState: Codable {
         triage = c.readable(.triage) ?? TriageCard()
         let fills: [String: Readable<String>] = c.readable(.fillValues) ?? [:]
         for token in ScriptToken.allCases {
-            let line = ScriptFill.clip(fills[token.rawValue]?.value ?? "")
+            let line = ScriptFill.clip(fills[token.rawValue]?.value ?? "", maxScalars: WireLimits.maxFillScalars)
             if !line.isBlank { fillValues[token] = line }
         }
     }

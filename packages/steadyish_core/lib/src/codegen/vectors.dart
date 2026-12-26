@@ -616,6 +616,7 @@ Object? _scripts() {
   }
 
   const name = ScriptToken.name;
+  const helper = ScriptToken.helper;
   const partner = ScriptToken.partner;
   const day = ScriptToken.day;
   const all = 'Hi [Name]. [Partner] is resting. Try [Day], [Name].';
@@ -626,6 +627,10 @@ Object? _scripts() {
         name: 'Dana',
         partner: 'Sam',
         day: 'Tuesday',
+      }),
+      fill('helper and recipient stay separate', 'Ask [Helper], not [Name].', {
+        helper: 'Maya',
+        name: 'Dana',
       }),
       fill('nothing filled', all, const {}),
       fill('one blank left', all, {name: 'Dana', partner: 'Sam'}),
@@ -1178,10 +1183,12 @@ Object? _state(Edition seed) {
         EditLeaveUndone(''),
         UndoReset(),
       ]),
-      one('fill the blanks', const [
-        SetFillValue(ScriptToken.partner, 'Sam'),
-        SetFillValue(ScriptToken.day, 'Tuesday'),
-        SetFillValue(ScriptToken.day, ''),
+      one('fill the blanks', [
+        const SetFillValue(ScriptToken.partner, 'Sam'),
+        const SetFillValue(ScriptToken.helper, 'Maya'),
+        SetFillValue(ScriptToken.name, 'x' * 50),
+        const SetFillValue(ScriptToken.day, 'Tuesday'),
+        const SetFillValue(ScriptToken.day, ''),
       ]),
       one('comfort', const [
         SetPalette(PaletteId.eveningHighContrast),
