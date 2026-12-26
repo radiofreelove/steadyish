@@ -205,15 +205,14 @@ final class Stage {
 
   /// The control that a screen reader calls [label], if it is on the page.
   Finder named(String label) => find.byWidgetPredicate(
-    (w) =>
-        (w is Tap && w.label == label) || (w is CheckBox && w.label == label),
+    (w) => w is Tap && w.label == label,
     description: 'a control named "$label"',
   );
 
   /// Runs what a double tap on [label] would run in a screen reader.
   Future<void> press(String label) async {
-    final control = named(label).evaluate().first.widget;
-    (control is Tap ? control.onTap : (control as CheckBox).onChange)!();
+    final control = named(label).evaluate().first.widget as Tap;
+    control.onTap!();
     await tester.pump();
   }
 
@@ -246,7 +245,7 @@ List<String> layoutProblems(WidgetTester tester) {
   final targets = [
     for (final (element, box) in _shown<RenderBox>(
       find.byWidgetPredicate(
-        (w) => w is Tap || w is CheckBox || w is LineField,
+        (w) => w is Tap || w is LineField,
         description: 'controls',
       ),
     ))
@@ -377,9 +376,7 @@ Iterable<_Run> _runsOf(RenderParagraph text) sync* {
 }
 
 String _nameOf(Widget widget) => switch (widget) {
-  Tap(:final label) ||
-  CheckBox(:final label) ||
-  LineField(:final label) => label,
+  Tap(:final label) || LineField(:final label) => label,
   _ => '$widget',
 };
 
