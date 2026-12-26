@@ -369,10 +369,20 @@ void main() {
         );
       }
       for (final group in page.querySelectorAll('fieldset')) {
-        expect(group.querySelector('legend'), isNotNull, reason: route);
+        final legend = group.querySelector('legend');
+        expect(legend, isNotNull, reason: route);
+        expect(legend!.text.trim(), isNotEmpty, reason: route);
+        expect(
+          group.querySelectorAll('article, .case'),
+          isEmpty,
+          reason: '$route fieldset must not contain dossier or article panels',
+        );
       }
       for (final e in page.querySelectorAll('[aria-labelledby]')) {
         expect(ids, contains(e.attributes['aria-labelledby']), reason: route);
+      }
+      for (final e in page.querySelectorAll('[aria-describedby]')) {
+        expect(ids, contains(e.attributes['aria-describedby']), reason: route);
       }
       for (final picture in page.querySelectorAll('svg, img')) {
         expect(
@@ -642,10 +652,11 @@ void main() {
         );
       }
       for (final program in programs) {
-        final card = front
-            .querySelector('#program-${program.id}')!
-            .nextElementSibling!
-            .nextElementSibling!;
+        final card = front.querySelector('#case-${program.id}')!;
+        expect(
+          css,
+          contains('#program-${program.id}:checked) #case-${program.id}'),
+        );
         for (final words in [
           program.name,
           program.tagline,
@@ -683,9 +694,25 @@ void main() {
       }
     });
 
+    test('keeps the stone outlines compact with integer coordinates', () {
+      final outlines = front.querySelectorAll('.stone defs > path');
+      expect(outlines, hasLength(StoneShape.steps));
+      var totalBytes = 0;
+      for (final (index, outline) in outlines.indexed) {
+        final d = outline.attributes['d']!;
+        expect(
+          d,
+          matches(RegExp(r'^M-?\d+ -?\d+(?: -?\d+ -?\d+)*Z$')),
+          reason: 'stone-$index',
+        );
+        totalBytes += utf8.encode(d).length;
+      }
+      expect(totalBytes, lessThan(4500));
+    });
+
     test('moves the stone in the rhythm of the chosen moment', () {
       final resets = inputs.edition.resets;
-      expect(choices('moment'), hasLength(resets.length));
+      expect(choices('moment'), hasLength(resets.length * 2));
       for (final reset in resets) {
         final pattern = reset.hapticPattern;
         final rhythm = [
@@ -699,23 +726,24 @@ void main() {
           front.querySelector('#moment-${reset.id}')!.classes,
           containsAll([rhythm, 'times-${pattern.cycles}']),
         );
-        expect(css, contains('--breath: ${pattern.cycleMs}ms'));
-        expect(css, contains('--breaths: ${pattern.cycles}'));
+        expect(
+          front.querySelector('#moment-${reset.id}-run')!.classes,
+          containsAll(['run', rhythm, 'times-${pattern.cycles}']),
+        );
+        expect(css, contains('--breath:${pattern.cycleMs}ms'));
+        expect(css, contains('--breaths:${pattern.cycles}'));
 
         // The keyframes say what the pacer in the apps says at the same time.
-        final frames = RegExp(
-          '@keyframes $rhythm \\{\n(.*?)\n\\}',
-          dotAll: true,
-        ).firstMatch(css)![1]!;
+        final frames = _blockBody(css, '@keyframes $rhythm{');
         final full = {
           for (final m in RegExp(
-            r'([\d.]+)% \{[^}]*--full: ([\d.]+)',
+            r'([\d.]+)%\s*\{[^}]*--full:\s*([\d.]+)',
           ).allMatches(frames))
             double.parse(m[1]!): double.parse(m[2]!),
         };
         final word = {
           for (final m in RegExp(
-            r'([\d.]+)% \{[^}]*--word: (\d)',
+            r'([\d.]+)%\s*\{[^}]*--word:\s*(\d)',
           ).allMatches(frames))
             double.parse(m[1]!): int.parse(m[2]!),
         };
@@ -743,16 +771,37 @@ void main() {
           );
         }
       }
-      expect(css, contains('cubic-bezier(0.3333, 0, 0.6667, 1)'));
+      expect(css, contains('cubic-bezier(0.3333,0,0.6667,1)'));
     });
 
     test('the key under the stone has a word for each state', () {
-      final key = front.querySelector('label.stage-key')!;
-      expect(key.attributes['for'], 'breathe');
-      String words(String name) => key.querySelector('.when-$name')!.text;
-      expect(words('off').trim(), UiText.startPacer.text);
-      expect(words('on'), 'Stop');
-      expect(words('done'), 'Back to the start');
+      expect(front.querySelector('#breathe'), isNull);
+      expect(
+        front.querySelector('.stage-hint')!.text,
+        'Tap stone or press Start',
+      );
+      for (final reset in inputs.edition.resets) {
+        final startKey = front.querySelector(
+          'label.stage-key[for="moment-${reset.id}-run"]',
+        )!;
+        final stopKey = front.querySelector(
+          'label.stage-key[for="moment-${reset.id}"]',
+        )!;
+        expect(
+          startKey.querySelector('.when-off')!.text.trim(),
+          UiText.startPacer.text,
+        );
+        expect(stopKey.querySelector('.when-on')!.text, 'Stop');
+        expect(stopKey.querySelector('.when-done')!.text, 'Back to the start');
+        expect(
+          front.querySelector('label.stone-hit[for="moment-${reset.id}-run"]'),
+          isNotNull,
+        );
+        expect(
+          front.querySelector('label.stone-hit[for="moment-${reset.id}"]'),
+          isNotNull,
+        );
+      }
     });
 
     test('writes out what a moment says, and how to breathe', () {
@@ -805,20 +854,16 @@ void main() {
     test('leads from each prompt to the next, all the way round', () {
       final prompts = inputs.edition.stillUsPrompts;
       final ids = [for (final prompt in prompts) 'prompt-${prompt.id}'];
-      expect(choices('prompt').map((prompt) => prompt.id), ids);
+      final cards = front.querySelectorAll('.prompts > article.prompt');
+      expect(cards.map((card) => card.id), ids);
+      expect(choices('prompt'), isEmpty);
       for (final (i, prompt) in prompts.indexed) {
-        final radio = front.querySelector('#${ids[i]}')!;
-        final card = radio.nextElementSibling!;
-        final title = documents['/']!.getElementById(
-          radio.attributes['aria-labelledby']!,
-        )!;
-        expect(title.text, prompt.title);
-        expect(card.contains(title), isTrue);
+        final card = cards[i];
+        expect(card.querySelector('h4')!.text, prompt.title);
         expect(card.text, contains(prompt.body));
-        expect(
-          card.querySelector('label')!.attributes['for'],
-          ids[(i + 1) % ids.length],
-        );
+        final link = card.querySelector('a.key')!;
+        expect(link.text, UiText.anotherPrompt.text);
+        expect(link.attributes['href'], '#${ids[(i + 1) % ids.length]}');
       }
     });
 
@@ -832,8 +877,8 @@ void main() {
       expect(lights.first.attributes, contains('checked'));
       for (final (id, scheme) in [('daylight', 'light'), ('evening', 'dark')]) {
         expect(
-          css.replaceAll(RegExp(r'\s+'), ' '),
-          contains(':root:has(#light-$id:checked) { color-scheme: $scheme; }'),
+          css,
+          contains(':root:has(#light-$id:checked){color-scheme:$scheme}'),
         );
       }
     });
@@ -874,6 +919,24 @@ void main() {
       expect(used.difference(defined), isEmpty);
     });
 
+    test('prunes unused design tokens and strips comment blocks', () {
+      final tokenNames = {
+        for (final m in RegExp(
+          r'(--[a-z0-9-]+)\s*:',
+        ).allMatches(inputs.tokenCss))
+          m[1]!,
+      };
+      final used = {
+        for (final m in RegExp(r'var\(\s*(--[a-z0-9-]+)').allMatches(css))
+          m[1]!,
+      };
+      final declared = {
+        for (final m in RegExp(r'(--[a-z0-9-]+)\s*:').allMatches(css)) m[1]!,
+      };
+      expect(tokenNames.intersection(declared).difference(used), isEmpty);
+      expect(css, isNot(contains('/*')));
+    });
+
     test('styles every class in the pages, and no other', () {
       final used = <String>{
         for (final page in [
@@ -904,6 +967,80 @@ void main() {
       );
     });
 
+    test('view-switching radio groups describe their sibling landmarks', () {
+      for (final (route, selector) in [
+        ('/', 'fieldset.ask-keys'),
+        ('/', 'fieldset.index'),
+        ('/', 'fieldset.moments'),
+        ('/', 'fieldset.kinds'),
+        ('/field-guide', 'fieldset.filter'),
+      ]) {
+        final page = documents[route]!;
+        final group = page.querySelector(selector)!;
+        final legend = group.querySelector('legend')!;
+        expect(legend.text.trim(), isNotEmpty, reason: '$route $selector');
+        final noteId = group.attributes['aria-describedby'];
+        expect(noteId, isNotNull, reason: '$route $selector');
+        final note = page.getElementById(noteId!);
+        expect(note, isNotNull, reason: '$route $selector -> #$noteId');
+        expect(note!.text.trim(), isNotEmpty, reason: '$route #$noteId');
+      }
+
+      // Every controlled panel container on / and /field-guide is a named
+      // semantic region.
+      for (final (route, selector) in [
+        ('/', '.answers'),
+        ('/', '.cases'),
+        ('/', '.scripts'),
+        ('/', '.texts'),
+        ('/', '.prompts'),
+        ('/field-guide', '[itemprop="mainEntity"]'),
+        ('/field-guide', '.group'),
+      ]) {
+        final page = documents[route]!;
+        final containers = page.querySelectorAll(selector);
+        expect(containers, isNotEmpty, reason: '$route $selector');
+        for (final container in containers) {
+          final isRegion =
+              container.localName == 'section' ||
+              container.attributes['role'] == 'region';
+          expect(isRegion, isTrue, reason: '$route $selector');
+          final hasName =
+              (container.attributes['aria-label']?.trim().isNotEmpty ??
+                  false) ||
+              (container.attributes['aria-labelledby']?.trim().isNotEmpty ??
+                  false);
+          expect(hasName, isTrue, reason: '$route $selector');
+        }
+      }
+
+      // Field guide filter labels include per-category program counts.
+      final guide = documents['/field-guide']!;
+      final filterLabels = [
+        for (final label in guide.querySelectorAll('fieldset.filter > label'))
+          label.text.trim(),
+      ];
+      expect(
+        filterLabels.first,
+        '${UiText.allCategories.text} (${inputs.edition.lifelines.length})',
+      );
+      for (final label in filterLabels.skip(1)) {
+        expect(label, matches(RegExp(r'\(\d+\)$')));
+      }
+    });
+
+    test('mobile lifeline dossier headings stay in the accessibility tree', () {
+      final mobileBlock = RegExp(
+        r'@media \(max-width: 999\.98px\)\s*\{([\s\S]*?)\n\}',
+      ).allMatches(authored).map((m) => m[1]!).join('\n');
+      final headingRule = RegExp(
+        r'\.case\s+\.dossier-body\s*>\s*h3\s*\{([^}]*)\}',
+      ).firstMatch(mobileBlock);
+      expect(headingRule, isNotNull);
+      expect(headingRule![1], isNot(contains('display: none')));
+      expect(headingRule[1], contains('clip-path: inset(50%)'));
+    });
+
     test('with less motion the words keep time and the stone holds still', () {
       final calm = _withoutBlocks(
         authored,
@@ -915,12 +1052,87 @@ void main() {
             rule[1]!.trim(),
       ];
       expect(moving, [
-        '.bench:has(#breathe:checked) :is(.sign, .words)',
-        '.bench:has(#breathe:checked) .breaths::after',
-        '.bench:has(#breathe:checked) .when-on',
-        '.bench:has(#breathe:checked) .when-done',
+        '.bench:has(.run:checked) .words',
+        '.bench:has(.run:checked) .breaths::after',
+        '.bench:has(.run:checked) .when-on',
+        '.bench:has(.run:checked) .when-done',
       ]);
-      expect(authored, contains('.bench:has(#breathe:checked) .stone {'));
+      expect(authored, contains('.bench:has(.run:checked) .stone {'));
+    });
+
+    test('fluid typography scales at least 2x at 200% root text size', () {
+      for (final decl in _fontSizeDeclarations(authored)) {
+        final value = decl.value;
+        final hasViewportOrContainer = RegExp(r'\b(cqi|vw)\b').hasMatch(value);
+        if (!hasViewportOrContainer) continue;
+
+        expect(
+          value,
+          startsWith('clamp('),
+          reason:
+              '${decl.selector} (${decl.media ?? "all"}) uses viewport/container '
+              'units without a root-relative clamp(): $value',
+        );
+
+        final args = _splitTopLevelArgs(
+          value.substring('clamp('.length, value.length - 1),
+        );
+        expect(args, hasLength(3), reason: '${decl.selector}: $value');
+
+        final viewports = <(int vw, double cqi100, double cqi200)>[
+          if (decl.minWidthPx <= 320) (320, 2.88, 2.56),
+          if (decl.maxWidthPx >= 1280) (1280, 11.8784, 11.8784),
+        ];
+        for (final (vw, cqi100, cqi200) in viewports) {
+          final at100 = _evalClamp(
+            args,
+            remPx: 16,
+            vwPx: vw / 100,
+            cqiPx: cqi100,
+          );
+          final at200 = _evalClamp(
+            args,
+            remPx: 32,
+            vwPx: vw / 100,
+            cqiPx: cqi200,
+          );
+          final ratio = at200 / at100;
+          expect(
+            ratio,
+            greaterThanOrEqualTo(1.999),
+            reason:
+                '${decl.selector} at ${vw}px scaled ${ratio.toStringAsFixed(2)}x '
+                '(${at100.toStringAsFixed(2)}px -> ${at200.toStringAsFixed(2)}px) '
+                'for $value',
+          );
+        }
+      }
+    });
+
+    test('fluid display containers wrap cleanly without nowrap locks', () {
+      for (final selector in [
+        '.wall',
+        '.painted',
+        '.word',
+        '.giant',
+        '.giant-long',
+        '.foot-number',
+      ]) {
+        final bodies = _ruleBodies(authored, selector);
+        expect(
+          bodies.any((b) => b.contains('overflow-wrap: break-word')),
+          isTrue,
+          reason: '$selector should declare overflow-wrap: break-word',
+        );
+      }
+      for (final selector in ['.giant-long', '.painted > span']) {
+        final bodies = _ruleBodies(authored, selector);
+        expect(
+          bodies.any((b) => b.contains('white-space: nowrap')),
+          isFalse,
+          reason: '$selector must not lock text with white-space: nowrap',
+        );
+      }
     });
   });
 }
@@ -935,4 +1147,221 @@ String _withoutBlocks(String css, String opening) {
     if (css[end] == '}') depth--;
   }
   return css.substring(0, start) + _withoutBlocks(css.substring(end), opening);
+}
+
+/// The contents of the first block in [css] that starts with [opening].
+String _blockBody(String css, String opening) {
+  final start = css.indexOf(opening);
+  if (start < 0) {
+    throw StateError('Missing block: $opening');
+  }
+  final bodyStart = start + opening.length;
+  var end = bodyStart;
+  for (var depth = 1; depth > 0; end++) {
+    if (css[end] == '{') depth++;
+    if (css[end] == '}') depth--;
+  }
+  return css.substring(bodyStart, end - 1);
+}
+
+typedef _FontSizeDecl = ({
+  String selector,
+  String value,
+  String? media,
+  int minWidthPx,
+  int maxWidthPx,
+});
+
+/// Extracts every `font-size` declaration from [css] along with its enclosing
+/// `@media` width bounds.
+List<_FontSizeDecl> _fontSizeDeclarations(String css) {
+  final result = <_FontSizeDecl>[];
+  void walk(String block, String? media, int minW, int maxW) {
+    var i = 0;
+    while (i < block.length) {
+      final open = block.indexOf('{', i);
+      if (open < 0) break;
+      final header = block.substring(i, open).trim();
+      var depth = 1;
+      var end = open + 1;
+      while (end < block.length && depth > 0) {
+        if (block[end] == '{') depth++;
+        if (block[end] == '}') depth--;
+        end++;
+      }
+      final body = block.substring(open + 1, end - 1);
+      if (header.startsWith('@')) {
+        var nextMin = minW;
+        var nextMax = maxW;
+        final minMatch = RegExp(r'min-width:\s*([\d.]+)px').firstMatch(header);
+        if (minMatch != null) {
+          nextMin = double.parse(minMatch[1]!).ceil();
+        }
+        final maxMatch = RegExp(r'max-width:\s*([\d.]+)px').firstMatch(header);
+        if (maxMatch != null) {
+          nextMax = double.parse(maxMatch[1]!).floor();
+        }
+        walk(body, header, nextMin, nextMax);
+      } else {
+        for (final match in RegExp(
+          r'font-size\s*:\s*([^;]+);',
+        ).allMatches(body)) {
+          result.add((
+            selector: header.replaceAll(RegExp(r'\s+'), ' '),
+            value: match[1]!.replaceAll(RegExp(r'\s+'), ' ').trim(),
+            media: media,
+            minWidthPx: minW,
+            maxWidthPx: maxW,
+          ));
+        }
+      }
+      i = end;
+    }
+  }
+
+  walk(css, null, 0, 99999);
+  return result;
+}
+
+/// Returns all declaration block bodies whose selector matches [target].
+List<String> _ruleBodies(String css, String target) {
+  final bodies = <String>[];
+  void walk(String block) {
+    var i = 0;
+    while (i < block.length) {
+      final open = block.indexOf('{', i);
+      if (open < 0) break;
+      final header = block.substring(i, open).trim();
+      var depth = 1;
+      var end = open + 1;
+      while (end < block.length && depth > 0) {
+        if (block[end] == '{') depth++;
+        if (block[end] == '}') depth--;
+        end++;
+      }
+      final body = block.substring(open + 1, end - 1);
+      if (header.startsWith('@')) {
+        walk(body);
+      } else {
+        final selectors = header
+            .split(',')
+            .map((s) => s.replaceAll(RegExp(r'\s+'), ' ').trim());
+        if (selectors.contains(target)) {
+          bodies.add(body);
+        }
+      }
+      i = end;
+    }
+  }
+
+  walk(css);
+  return bodies;
+}
+
+List<String> _splitTopLevelArgs(String input) {
+  final parts = <String>[];
+  var depth = 0;
+  var start = 0;
+  for (var i = 0; i < input.length; i++) {
+    final ch = input[i];
+    if (ch == '(') depth++;
+    if (ch == ')') depth--;
+    if (ch == ',' && depth == 0) {
+      parts.add(input.substring(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.add(input.substring(start).trim());
+  return parts;
+}
+
+double _evalClamp(
+  List<String> args, {
+  required double remPx,
+  required double vwPx,
+  required double cqiPx,
+}) {
+  final minVal = _evalCssLength(
+    args[0],
+    remPx: remPx,
+    vwPx: vwPx,
+    cqiPx: cqiPx,
+  );
+  final midVal = _evalCssLength(
+    args[1],
+    remPx: remPx,
+    vwPx: vwPx,
+    cqiPx: cqiPx,
+  );
+  final maxVal = _evalCssLength(
+    args[2],
+    remPx: remPx,
+    vwPx: vwPx,
+    cqiPx: cqiPx,
+  );
+  return midVal < minVal ? minVal : (midVal > maxVal ? maxVal : midVal);
+}
+
+/// Evaluates simple CSS length arithmetic (`rem`, `vw`, `cqi`, `calc()`,
+/// `var(--em)` treated as 1.0 since it cancels in ratios).
+double _evalCssLength(
+  String expr, {
+  required double remPx,
+  required double vwPx,
+  required double cqiPx,
+}) {
+  var s = expr
+      .replaceAll('var(--em)', '1')
+      .replaceAll('calc(', '(')
+      .replaceAllMapped(
+        RegExp(r'([\d.]+)rem'),
+        (m) => '${double.parse(m[1]!) * remPx}',
+      )
+      .replaceAllMapped(
+        RegExp(r'([\d.]+)vw'),
+        (m) => '${double.parse(m[1]!) * vwPx}',
+      )
+      .replaceAllMapped(
+        RegExp(r'([\d.]+)cqi'),
+        (m) => '${double.parse(m[1]!) * cqiPx}',
+      );
+  s = s.replaceAll(' ', '');
+  var pos = 0;
+  late double Function() parseExpr;
+
+  double parseFactor() {
+    if (s[pos] == '(') {
+      pos++;
+      final value = parseExpr();
+      pos++; // ')'
+      return value;
+    }
+    final start = pos;
+    while (pos < s.length && RegExp(r'[\d.]').hasMatch(s[pos])) {
+      pos++;
+    }
+    return double.parse(s.substring(start, pos));
+  }
+
+  double parseTerm() {
+    var value = parseFactor();
+    while (pos < s.length && (s[pos] == '*' || s[pos] == '/')) {
+      final op = s[pos++];
+      final rhs = parseFactor();
+      value = op == '*' ? value * rhs : value / rhs;
+    }
+    return value;
+  }
+
+  parseExpr = () {
+    var value = parseTerm();
+    while (pos < s.length && (s[pos] == '+' || s[pos] == '-')) {
+      final op = s[pos++];
+      final rhs = parseTerm();
+      value = op == '+' ? value + rhs : value - rhs;
+    }
+    return value;
+  };
+
+  return parseExpr();
 }

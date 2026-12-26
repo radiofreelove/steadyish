@@ -50,17 +50,12 @@ $10.00 a month for Steadyish, a warning at $8.00, $0.60 a day, $0.15 a recording
 
 ## Before you push
 
+Enable the versioned Git hooks once per clone with `git config core.hooksPath .githooks`, and run the full local CI suite before pushing:
+
 ```bash
-dart format --output=none --set-exit-if-changed .
-dart analyze --fatal-infos
-./tool/api_docs.sh
-dart test
-dart run steadyish_engine codegen --check
-dart run steadyish_engine check
-dart run steadyish_engine check-sentence --example
-dart run steadyish_site
-dart test apps/steadyish_site
-flutter test apps/steadyish_flutter/test
+./tool/check.sh
 ```
+
+Use `./tool/check.sh --fast` for quick offline static checks (format, analysis, codegen parity, and repository checks). `./tool/check.sh` runs those checks plus `check-sentence --example`, `wiki-export`, `./tool/api_docs.sh`, `dart test`, `dart run steadyish_site`, `dart test apps/steadyish_site`, and `flutter test apps/steadyish_flutter/test`.
 
 GitHub builds the iOS app and walks through its screens on a Mac. [Development](docs/development.md) explains each command, and [the roadmap](docs/roadmap.md) lists what every phase has to prove before the next one starts.

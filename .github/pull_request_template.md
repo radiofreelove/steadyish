@@ -8,7 +8,7 @@
 
 ## Verification checklist
 
-- [ ] `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos`, `./tool/api_docs.sh`, `dart test`, `dart run steadyish_engine codegen --check`, and `dart run steadyish_engine check` pass
+- [ ] `./tool/check.sh` passes (formatting, static analysis, codegen parity, repository checks, API docs, core/engine tests, website build and tests, and Flutter twin tests; run `git config core.hooksPath .githooks` once to enable automatic pre-commit and pre-push checks)
 - [ ] Every changed or added `RuleId` has both passing and failing tests (bug fixes start with a failing test)
 - [ ] Docs updated in the same change (`docs/` indexed in `docs/README.md`, `wiki/` updated if user-facing, ADR added if architectural)
 - [ ] Zero secrets, signing keys, drafts, copyrighted abstracts, or large `.m4a` binaries committed to git

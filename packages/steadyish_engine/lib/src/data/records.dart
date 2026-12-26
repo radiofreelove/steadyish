@@ -3,6 +3,18 @@ import 'package:steadyish_core/steadyish_core.dart';
 /// What the engine has spent so far.
 typedef SpendTotals = ({int today, int month});
 
+/// Pre-flight spend counters and optional reservation id from one batch.
+typedef SpendReservation = ({
+  int today,
+  int month,
+  int callsToday,
+  int clipsInRun,
+  int? id,
+});
+
+/// Pre-flight neuron counters and optional reservation id from one batch.
+typedef NeuronReservation = ({int usedToday, int auditsToday, int? id});
+
 /// One line of a spend report.
 final class StageSpend {
   /// Creates a line.

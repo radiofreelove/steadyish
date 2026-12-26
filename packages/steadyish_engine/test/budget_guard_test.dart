@@ -342,6 +342,234 @@ void main() {
       answer({'success': false});
       await expectLater(guard().audit(audit()), throwsA(isA<AiProblem>()));
     });
+
+    test(
+      'reject invalid estimates locally and fail closed when D1 is down',
+      () async {
+        await expectLater(
+          guard().audit(audit(worstCase: 0)),
+          throwsA(
+            isA<SpendRefused>().having(
+              (e) => e.stop,
+              'stop',
+              SpendStop.invalidEstimate,
+            ),
+          ),
+        );
+        await expectLater(
+          guard().audit(audit(worstCase: -5)),
+          throwsA(
+            isA<SpendRefused>().having(
+              (e) => e.stop,
+              'stop',
+              SpendStop.invalidEstimate,
+            ),
+          ),
+        );
+        expect(cloud.calls, isEmpty);
+
+        cloud.databaseDown = true;
+        await expectLater(
+          guard().audit(audit()),
+          throwsA(isA<D1Unavailable>()),
+        );
+      },
+    );
+
+    test('callsPerDay takes precedence over neurons cap', () async {
+      answer({
+        'success': true,
+        'result': {'response': 'x'},
+      });
+      await guard().audit(audit(worstCase: 7600));
+      await expectLater(
+        guard().audit(audit(worstCase: 500, dailyCallCap: 1)),
+        throwsA(
+          isA<SpendRefused>().having(
+            (e) => e.stop,
+            'stop',
+            SpendStop.callsPerDay,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('pre-flight D1 batching', () {
+    int d1Calls() =>
+        cloud.calls.where((c) => c.url.path.contains('/d1/database/')).length;
+
+    test(
+      'paid text call uses 1 pre-flight D1 call and 1 settlement call',
+      () async {
+        var preflightD1Calls = -1;
+        cloud.on(_google, (_) {
+          preflightD1Calls = d1Calls();
+          return jsonReply(usage(100, 50));
+        });
+        await guard().pay(call(kind: SpendKind.helium, stage: 'draft_drop'));
+        expect(preflightD1Calls, 1);
+        expect(d1Calls(), 2);
+      },
+    );
+
+    test(
+      'paid TTS call uses 1 pre-flight D1 call and 1 settlement call',
+      () async {
+        var preflightD1Calls = -1;
+        cloud.on(_google, (_) {
+          preflightD1Calls = d1Calls();
+          return jsonReply(usage(100, 50));
+        });
+        await guard().pay(call(kind: SpendKind.tts, stage: 'tts_render'));
+        expect(preflightD1Calls, 1);
+        expect(d1Calls(), 2);
+      },
+    );
+
+    test(
+      'auditor call uses 1 pre-flight D1 call and 1 settlement call',
+      () async {
+        var preflightD1Calls = -1;
+        cloud.routes.insert(0, (c) {
+          if (c.url.path != '/ai/run') return null;
+          preflightD1Calls = d1Calls();
+          return jsonReply({
+            'success': true,
+            'result': {
+              'response': 'ok',
+              'usage': {'prompt_tokens': 20, 'completion_tokens': 10},
+            },
+          });
+        });
+        await guard().audit(
+          FreeCall(
+            stage: 'audit_quotes',
+            modelId: '@cf/meta/x',
+            worstCaseNeurons: 500,
+            dailyCallCap: 8,
+            request: HttpCall(
+              'POST',
+              Uri.parse('https://api.cloudflare.com/ai/run'),
+            ),
+            neurons: (input, output) => input + output,
+          ),
+        );
+        expect(preflightD1Calls, 1);
+        expect(d1Calls(), 2);
+      },
+    );
+
+    test(
+      'invalid and over-per-call estimates stop locally with 0 D1 calls',
+      () async {
+        for (final bad in [0, -1]) {
+          await expectLater(
+            guard().pay(call(worstCase: bad)),
+            throwsA(
+              isA<SpendRefused>().having(
+                (e) => e.stop,
+                'stop',
+                SpendStop.invalidEstimate,
+              ),
+            ),
+          );
+        }
+        await expectLater(
+          guard().pay(call(kind: SpendKind.helium, worstCase: 50001)),
+          throwsA(
+            isA<SpendRefused>().having(
+              (e) => e.stop,
+              'stop',
+              SpendStop.perCall,
+            ),
+          ),
+        );
+        await expectLater(
+          guard().pay(
+            call(kind: SpendKind.tts, stage: 'tts_render', worstCase: 150001),
+          ),
+          throwsA(
+            isA<SpendRefused>().having(
+              (e) => e.stop,
+              'stop',
+              SpendStop.perCall,
+            ),
+          ),
+        );
+        expect(d1Calls(), 0);
+        expect(await ledger(), isEmpty);
+      },
+    );
+
+    test('preserves SpendPolicy precedence when multiple caps are exceeded', () async {
+      // Seed 3 TTS clips in run-1 on the current day totaling 9,990,000 so
+      // clipsPerRun, callsPerDay, month, and day caps are all exceeded at once.
+      for (var i = 0; i < 3; i++) {
+        await cloud.sql(
+          'INSERT INTO ai_spend_ledger (utc_month, utc_day, run_id, provider, '
+          'stage, model_id, store_flag, input_tokens, output_tokens, '
+          'thought_tokens, cost_micro_usd, status, created_at) VALUES '
+          "('2027-01', '2027-01-19', 'run-1', 'google_gemini', 'tts_render', "
+          "'m', 0, 0, 0, 0, 3330000, 'settled', '')",
+        );
+      }
+      final g = guard();
+      await expectLater(
+        g.pay(
+          call(
+            kind: SpendKind.tts,
+            stage: 'tts_render',
+            worstCase: 40000,
+            dailyCallCap: 3,
+          ),
+        ),
+        throwsA(
+          isA<SpendRefused>().having(
+            (e) => e.stop,
+            'stop',
+            SpendStop.clipsPerRun,
+          ),
+        ),
+      );
+      expect(g.warned, isTrue);
+
+      // Helium call with callsPerDay, month, and day all exceeded -> callsPerDay.
+      await expectLater(
+        guard().pay(
+          call(
+            kind: SpendKind.helium,
+            stage: 'tts_render',
+            worstCase: 40000,
+            dailyCallCap: 3,
+          ),
+        ),
+        throwsA(
+          isA<SpendRefused>().having(
+            (e) => e.stop,
+            'stop',
+            SpendStop.callsPerDay,
+          ),
+        ),
+      );
+
+      // Both month and day exceeded -> month takes precedence over day.
+      await expectLater(
+        guard().pay(
+          call(
+            kind: SpendKind.helium,
+            stage: 'draft_drop',
+            worstCase: 40000,
+            dailyCallCap: 10,
+          ),
+        ),
+        throwsA(
+          isA<SpendRefused>().having((e) => e.stop, 'stop', SpendStop.month),
+        ),
+      );
+      // No leaked reservations were inserted by any refused call.
+      expect(await ledger(), hasLength(3));
+    });
   });
 
   group('CircuitBreaker', () {
