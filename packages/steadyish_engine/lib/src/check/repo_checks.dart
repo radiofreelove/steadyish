@@ -552,7 +552,127 @@ Future<List<String>> _configParity(RepoTree tree) async {
     });
   }
 
-  for (final MapEntry(key: path, value: facts) in _docFacts(tree).entries) {
+  final requiredChecks = <String>[];
+  const branchProtectionPath = 'config/branch_protection.json';
+  if (!tree.has(branchProtectionPath)) {
+    problems.add('$branchProtectionPath is missing.');
+  } else {
+    attempt(branchProtectionPath, () {
+      final policy = JsonReader(repo.json(branchProtectionPath), r'$');
+      final repository = policy.string('repository', maxLength: 120);
+      if ('https://github.com/$repository' != repo.site.repositoryUrl) {
+        problems.add(
+          '$branchProtectionPath: repository differs from config/site.json.',
+        );
+      }
+      policy.integer('ruleset_id', min: 1, max: 1 << 50);
+      final ruleset = policy.object('ruleset');
+      ruleset.string('name', maxLength: 100);
+      ruleset.constant('target', 'branch');
+      ruleset.constant('enforcement', 'active');
+      final includes = ruleset
+          .object('conditions')
+          .object('ref_name')
+          .strings('include', min: 1, max: 20);
+      if (!includes.contains('refs/heads/main')) {
+        problems.add('$branchProtectionPath: must target refs/heads/main.');
+      }
+      var hasAdminPrBypass = false;
+      for (final actor in ruleset.objects('bypass_actors', min: 1, max: 20)) {
+        final actorId = actor.integer('actor_id', min: 1, max: 1 << 50);
+        final actorType = actor.string('actor_type', maxLength: 40);
+        final bypassMode = actor.string('bypass_mode', maxLength: 40);
+        if (actorType == 'RepositoryRole' &&
+            actorId == 5 &&
+            bypassMode == 'pull_request') {
+          hasAdminPrBypass = true;
+        }
+      }
+      if (!hasAdminPrBypass) {
+        problems.add(
+          '$branchProtectionPath: must include a Repository Admin '
+          'pull_request bypass actor.',
+        );
+      }
+      var hasPullRequest = false;
+      var hasStatusChecks = false;
+      for (final rule in ruleset.objects('rules', min: 1, max: 20)) {
+        final type = rule.string('type', maxLength: 60);
+        if (type == 'pull_request') {
+          hasPullRequest = true;
+          final params = rule.object('parameters');
+          if (params.integer(
+                'required_approving_review_count',
+                min: 0,
+                max: 10,
+              ) <
+              1) {
+            problems.add(
+              '$branchProtectionPath: required_approving_review_count '
+              'must be at least 1.',
+            );
+          }
+          if (!params.boolean('require_code_owner_review')) {
+            problems.add(
+              '$branchProtectionPath: require_code_owner_review must be true.',
+            );
+          }
+          if (!params.boolean('dismiss_stale_reviews_on_push')) {
+            problems.add(
+              '$branchProtectionPath: dismiss_stale_reviews_on_push '
+              'must be true.',
+            );
+          }
+        } else if (type == 'required_status_checks') {
+          hasStatusChecks = true;
+          final params = rule.object('parameters');
+          if (!params.boolean('strict_required_status_checks_policy')) {
+            problems.add(
+              '$branchProtectionPath: strict_required_status_checks_policy '
+              'must be true.',
+            );
+          }
+          for (final check in params.objects(
+            'required_status_checks',
+            min: 1,
+            max: 20,
+          )) {
+            requiredChecks.add(check.string('context', maxLength: 120));
+            check.integer('integration_id', min: 1, max: 1 << 50);
+          }
+        }
+      }
+      if (!hasPullRequest) {
+        problems.add('$branchProtectionPath: missing pull_request rule.');
+      }
+      if (!hasStatusChecks) {
+        problems.add(
+          '$branchProtectionPath: missing required_status_checks rule.',
+        );
+      }
+    });
+  }
+
+  const checkWorkflows = [
+    '.github/workflows/ci.yml',
+    '.github/workflows/ios-ci-release.yml',
+  ];
+  if (requiredChecks.isNotEmpty && checkWorkflows.any(tree.has)) {
+    final jobNames = _workflowJobNames(tree, checkWorkflows);
+    for (final context in requiredChecks) {
+      if (!jobNames.contains(context)) {
+        problems.add(
+          '$branchProtectionPath: required check "$context" does not match '
+          'any job name in ${checkWorkflows.join(' or ')}.',
+        );
+      }
+    }
+  }
+
+  for (final MapEntry(key: path, value: facts) in _docFacts(
+    tree,
+    requiredChecks,
+  ).entries) {
     if (!tree.has(path)) continue;
     final text = tree.text(path);
     for (final fact in facts) {
@@ -562,8 +682,36 @@ Future<List<String>> _configParity(RepoTree tree) async {
   return problems;
 }
 
+Set<String> _workflowJobNames(RepoTree tree, List<String> paths) {
+  final names = <String>{};
+  for (final path in paths) {
+    if (!tree.has(path)) continue;
+    final jobs = _yaml(tree, path)?['jobs'];
+    if (jobs is! YamlMap) continue;
+    for (final MapEntry(key: id, value: job) in jobs.entries) {
+      if (job is! YamlMap) continue;
+      final name = job['name'];
+      if (name is String) {
+        if (!name.contains(r'${{')) {
+          names.add(name);
+        } else {
+          for (final match in RegExp(r"'([^']+)'").allMatches(name)) {
+            names.add(match[1]!);
+          }
+        }
+      } else {
+        names.add('$id');
+      }
+    }
+  }
+  return names;
+}
+
 /// What each page has to say, read from the config.
-Map<String, Iterable<String>> _docFacts(RepoTree tree) {
+Map<String, Iterable<String>> _docFacts(
+  RepoTree tree,
+  List<String> requiredChecks,
+) {
   final repo = tree.repo;
   final AiModels(
     :caps,
@@ -624,7 +772,15 @@ Map<String, Iterable<String>> _docFacts(RepoTree tree) {
     'wiki/Underground-lifelines.md': programs,
     'wiki/Fidgety-skeptic-resets.md': repo.seed.resets.map((r) => r.title),
     'docs/website.md': publicPaths.map((path) => '`$path`'),
+    'docs/setup/accounts.md': [
+      for (final context in requiredChecks) '`$context`',
+      'up-to-date',
+      'CODEOWNERS',
+      'approving review',
+      'stale reviews dismissed',
+    ],
     'docs/operations.md': [
+      'tool/branch_protection.sh --check',
       for (final path in tree.under('.github/workflows', '.yml')) ...[
         path.split('/').last,
         for (final match in RegExp(

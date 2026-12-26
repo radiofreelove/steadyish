@@ -416,6 +416,99 @@ void main() {
         contains('lifelines'),
       );
     });
+
+    test(
+      'branch protection checks match workflow job names and docs',
+      () async {
+        final found = await problems({
+          '.github/workflows/ci.yml': repo.text('.github/workflows/ci.yml'),
+          '.github/workflows/ios-ci-release.yml': repo.text(
+            '.github/workflows/ios-ci-release.yml',
+          ),
+          'docs/setup/accounts.md': repo.text('docs/setup/accounts.md'),
+          'docs/operations.md': repo.text('docs/operations.md'),
+        });
+        expect(found, isEmpty);
+      },
+    );
+
+    test(
+      'branch protection rejects an unknown required check context',
+      () async {
+        final policy = jsonDecode(
+          repo.text('config/branch_protection.json'),
+        ) as Map<String, Object?>;
+        final rules =
+            (policy['ruleset']! as Map<String, Object?>)['rules']!
+                as List<Object?>;
+        for (final rule in rules) {
+          final map = rule! as Map<String, Object?>;
+          if (map['type'] == 'required_status_checks') {
+            ((map['parameters']!
+                        as Map<String, Object?>)['required_status_checks']!
+                    as List<Object?>)
+                .add({'context': 'Missing check', 'integration_id': 15368});
+          }
+        }
+        final found = await problems({
+          'config/branch_protection.json': jsonEncode(policy),
+          '.github/workflows/ci.yml': repo.text('.github/workflows/ci.yml'),
+          '.github/workflows/ios-ci-release.yml': repo.text(
+            '.github/workflows/ios-ci-release.yml',
+          ),
+        });
+        expect(found, contains('Missing check'));
+      },
+    );
+
+    test(
+      'branch protection requires strict checks, CODEOWNERS and docs',
+      () async {
+        final policy = jsonDecode(
+          repo.text('config/branch_protection.json'),
+        ) as Map<String, Object?>;
+        final rules =
+            (policy['ruleset']! as Map<String, Object?>)['rules']!
+                as List<Object?>;
+        for (final rule in rules) {
+          final map = rule! as Map<String, Object?>;
+          if (map['type'] == 'required_status_checks') {
+            (map['parameters']!
+                    as Map<
+                      String,
+                      Object?
+                    >)['strict_required_status_checks_policy'] =
+                false;
+          }
+          if (map['type'] == 'pull_request') {
+            (map['parameters']!
+                    as Map<String, Object?>)['require_code_owner_review'] =
+                false;
+          }
+        }
+        final found = await problems({
+          'config/branch_protection.json': jsonEncode(policy),
+          'docs/setup/accounts.md': 'Rules for `main`: only `All checks`.\n',
+          'docs/operations.md': 'On the 1st of each month.\n',
+        });
+        expect(found, contains('strict_required_status_checks_policy'));
+        expect(found, contains('require_code_owner_review'));
+        expect(
+          found,
+          contains('docs/setup/accounts.md does not mention `iOS checks`'),
+        );
+        expect(
+          found,
+          contains('docs/setup/accounts.md does not mention CODEOWNERS'),
+        );
+        expect(
+          found,
+          contains(
+            'docs/operations.md does not mention tool/branch_protection.sh --check',
+          ),
+        );
+      },
+    );
   });
 
   group('zero_banned_vendors_and_secrets', () {

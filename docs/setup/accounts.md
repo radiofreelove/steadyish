@@ -21,7 +21,7 @@ Three environments hold the keys. Each allows only the branch `main`, so a pull 
 
 There is one variable for the whole repository: `AUTOPUBLISH_ENABLED`, which is `false` until [the trial run](../roadmap.md#the-six-questions-of-the-trial-run) has passed.
 
-Rules for `main`: only through a pull request, with the check `All checks` required, a linear history, and no force push. Secret scanning with push protection, Dependabot and private vulnerability reports are on. The default token of a workflow may only read.
+Rules for `main` (tracked in [`config/branch_protection.json`](../../config/branch_protection.json) and checked with `tool/branch_protection.sh --check`): only through a pull request with one approving review, `CODEOWNERS` review, stale reviews dismissed on push, an up-to-date branch, the checks `All checks` and `iOS checks` required, a linear history, and no force push. A Repository Admin pull-request bypass lets the owner merge self-authored pull requests once checks are green. Secret scanning with push protection, Dependabot and private vulnerability reports are on. The default token of a workflow may only read.
 
 ### Labels
 

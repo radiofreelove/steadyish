@@ -26,7 +26,7 @@ The four workflows that can spend money share one queue, so they never overlap. 
 | --- | --- | --- |
 | When an issue opens | Read it, act on it or close it with a reason | Maintainer |
 | Every week | Look through Dependabot's pull requests and merge the green ones | Maintainer |
-| On the 1st of each month | Compare Google AI Studio with both ledgers. Open three programs and compare them with their cards. See that the schedules still ran, because GitHub switches them off after 60 days without activity in a public repository. Search the last log of "Weekly Drop" for `source_down`, because a run goes on without a source that stopped answering. | Maintainer, and the owner for five minutes |
+| On the 1st of each month | Compare Google AI Studio with both ledgers. Open three programs and compare them with their cards. See that the schedules still ran, because GitHub switches them off after 60 days without activity in a public repository. Search the last log of "Weekly Drop" for `source_down`, because a run goes on without a source that stopped answering. Run `./tool/branch_protection.sh --check` to verify live `main` ruleset settings against `config/branch_protection.json`. | Maintainer, and the owner for five minutes |
 | Every quarter | Read what Apple, Google and Cloudflare are about to retire: Xcode versions and model names | Maintainer |
 | Every year | Renew the domain and the Cloudflare token, move `security.txt` to a new date before December 1, 2027, and change the signing key | Owner and maintainer |
 
