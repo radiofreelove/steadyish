@@ -26,6 +26,8 @@ abstract final class RuleEngine {
       'skeptic_note': item.skepticNote,
     };
     final sourceText = '${source.title}\n${source.text}';
+    final preparedSource = PreparedGroundingSource(sourceText);
+    final alsoAllowed = {'${source.publishedOn.year}'};
     final claim = fields.values.join('\n');
     final claimFields = {...fields}..remove('badge');
     final catchLine = item.keyTakeaways
@@ -71,17 +73,20 @@ abstract final class RuleEngine {
           field: key,
           claim: value,
           sourceText: sourceText,
-          alsoAllowed: {'${source.publishedOn.year}'},
+          alsoAllowed: alsoAllowed,
+          preparedSource: preparedSource,
         ),
         ...GroundingRules.checkEndpoints(
           field: key,
           claim: value,
           sourceText: sourceText,
+          preparedSource: preparedSource,
         ),
         ...GroundingRules.checkQuotes(
           field: key,
           claim: value,
           sourceText: sourceText,
+          preparedSource: preparedSource,
         ),
       ],
       ...GroundingRules.checkEligibility(
