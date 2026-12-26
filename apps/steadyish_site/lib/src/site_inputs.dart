@@ -6,17 +6,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 
 import 'correction.dart';
 
-/// Finds the repository root by walking up from the working directory.
-Directory findRepositoryRoot() {
-  var folder = Directory.current.absolute;
-  while (!File('${folder.path}/config/site.json').existsSync()) {
-    if (folder.parent.path == folder.path) {
-      throw StateError('Run this inside the Steadyish repository.');
-    }
-    folder = folder.parent;
-  }
-  return folder;
-}
+export 'package:steadyish_core/repo.dart' show findRepositoryRoot;
 
 /// Everything the website is made from.
 final class SiteInputs {
