@@ -39,6 +39,7 @@ sealed class AppEvent {
       _one(r, 'token', ScriptToken.values, (v) => v.wire),
       _text(r),
     ),
+    'clear_fill_values': (_) => const ClearFillValues(),
     'set_palette': (r) =>
         SetPalette(_maybe(r, 'palette', PaletteId.values, (v) => v.wire)),
     'set_scale': (r) => SetScale(r.integer('scale_milli', min: 0, max: 100000)),
@@ -284,6 +285,15 @@ final class SetFillValue extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'token': token.wire, 'text': text};
+}
+
+/// Empties every blank in the boundary texts.
+final class ClearFillValues extends AppEvent {
+  /// Creates the event.
+  const ClearFillValues();
+
+  @override
+  String get type => 'clear_fill_values';
 }
 
 /// Picks a palette.

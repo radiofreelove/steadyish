@@ -961,6 +961,64 @@
       }
     },
     {
+      "name": "clear the blanks",
+      "events": [
+        {
+          "type": "set_fill_value",
+          "token": "name",
+          "text": "Dana"
+        },
+        {
+          "type": "set_fill_value",
+          "token": "partner",
+          "text": "Sam"
+        },
+        {
+          "type": "set_fill_value",
+          "token": "day",
+          "text": "Tuesday"
+        },
+        {
+          "type": "clear_fill_values"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
       "name": "comfort",
       "events": [
         {

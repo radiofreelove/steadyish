@@ -16,6 +16,7 @@ enum AppEvent: Equatable, Sendable {
     case resetForTomorrow
     case undoReset
     case setFillValue(ScriptToken, String)
+    case clearFillValues
     case setPalette(PaletteID?)
     case setScale(Int)
     case setThumbSide(ThumbSide)
@@ -66,6 +67,8 @@ extension AppState {
         case .setFillValue(let token, let text):
             let line = ScriptFill.clip(text)
             personal.fillValues[token] = line.isEmpty ? nil : line
+        case .clearFillValues:
+            personal.fillValues.removeAll()
         case .setPalette(let palette):
             comfort.palette = palette
         case .setScale(let scale):

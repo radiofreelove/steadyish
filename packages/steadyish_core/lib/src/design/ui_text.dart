@@ -270,6 +270,15 @@ enum UiText {
   /// Heading over the boundary texts.
   textsTitle('Texts you can copy'),
 
+  /// Heading over the blanks card.
+  blanksTitle('Blanks'),
+
+  /// Empties every blank at once.
+  clearBlanks('Clear blanks'),
+
+  /// Reminds the reader what they delegated on Today.
+  fromToday('From Today: {}'),
+
   /// Label of the recipient blank.
   theirName('Their name'),
 
@@ -279,8 +288,17 @@ enum UiText {
   /// Label of the day blank.
   whichDay('Which day'),
 
+  /// Opens the inline editor on a text card.
+  editBeforeSending('Edit before sending'),
+
+  /// Discards inline edits and restores the template.
+  resetText('Reset text'),
+
   /// Copies a text.
   copyText('Copy text'),
+
+  /// Confirms copying a text that still has blanks.
+  copyAnyway('Copy anyway'),
 
   /// The text is on the clipboard.
   copied('Copied'),
@@ -288,8 +306,14 @@ enum UiText {
   /// Opens the share sheet.
   shareText('Share'),
 
+  /// Confirms sharing a text that still has blanks.
+  shareAnyway('Share anyway'),
+
   /// A blank is still empty.
   stillBlank('Still says {}. Fill it in above, or fix it after you paste.'),
+
+  /// A blank is still empty while editing inline.
+  stillBlankEditing('Still says {}. Fill it in above or edit here.'),
 
   /// Heading over the off-topic prompts.
   stillUsTitle('Still us'),

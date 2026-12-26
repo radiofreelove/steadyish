@@ -1183,6 +1183,12 @@ Object? _state(Edition seed) {
         SetFillValue(ScriptToken.day, 'Tuesday'),
         SetFillValue(ScriptToken.day, ''),
       ]),
+      one('clear the blanks', const [
+        SetFillValue(ScriptToken.name, 'Dana'),
+        SetFillValue(ScriptToken.partner, 'Sam'),
+        SetFillValue(ScriptToken.day, 'Tuesday'),
+        ClearFillValues(),
+      ]),
       one('comfort', const [
         SetPalette(PaletteId.eveningHighContrast),
         SetScale(1400),

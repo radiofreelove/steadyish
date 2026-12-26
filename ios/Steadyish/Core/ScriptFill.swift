@@ -51,6 +51,11 @@ struct FilledScript: Equatable, Sendable {
 
 /// Cleans what a person typed.
 enum ScriptFill {
+    /// Placeholders still present in `text`, in order of first appearance.
+    static func remainingTokens(in text: String) -> [ScriptToken] {
+        FilledScript(body: text, values: [:]).missing
+    }
+
     /// Folds spaces, drops invisible characters and cuts to forty characters.
     static func clean(_ value: String) -> String {
         var scalars: [Unicode.Scalar] = []

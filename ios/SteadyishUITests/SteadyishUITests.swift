@@ -135,6 +135,35 @@ final class ReaderJourneyTests: XCTestCase {
         XCTAssertTrue(reader.button("\(UIText.shareText), \(script.title)").exists)
     }
 
+    func testShieldErrandsClearBlanksAndInlineEdit() throws {
+        let reader = try Reader()
+        let task = "Pick up prescriptions at Walgreens"
+        reader.open(.shield)
+        reader.type(task, into: UIText.delegateHint)
+        reader.tap(reader.button(UIText.findText))
+
+        reader.reveal(reader.text(UIText.fromToday.filling(task)))
+        let errandsTab = reader.button(ScriptCategory.concreteErrandDelegation.label)
+        if errandsTab.exists { XCTAssertTrue(errandsTab.isSelected) }
+
+        reader.type("Sam", into: UIText.theirName)
+        let clear = reader.button(UIText.clearBlanks)
+        XCTAssertTrue(clear.waitForExistence(timeout: 5))
+        reader.tap(clear)
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
+
+        let errand = try XCTUnwrap(Stop.guide().shieldScripts.first { $0.id == "errands-tuesday" })
+        reader.tap(reader.button("\(UIText.editBeforeSending), \(errand.title)"))
+        XCTAssertTrue(reader.button("\(UIText.resetText), \(errand.title)").waitForExistence(timeout: 5))
+        reader.tap(reader.button("\(UIText.copyText), \(errand.title)"))
+        let copyAnyway = reader.button("\(UIText.copyAnyway), \(errand.title)")
+        XCTAssertTrue(copyAnyway.waitForExistence(timeout: 5))
+        reader.tap(copyAnyway)
+        reader.reveal(reader.text(AppCopy.scriptCopied))
+        reader.tap(reader.button("\(UIText.resetText), \(errand.title)"))
+        XCTAssertTrue(reader.button("\(UIText.editBeforeSending), \(errand.title)").waitForExistence(timeout: 5))
+    }
+
     func testAnotherQuestionForTheTwoOfYou() throws {
         let reader = try Reader()
         try Stop.stillUs.visit(reader)

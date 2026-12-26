@@ -148,6 +148,23 @@ struct AppModelTests {
         #expect(later.state.personal == model.state.personal)
     }
 
+    @Test("clearing blanks empties all three fields and saves the cleared state")
+    func clearsBlanks() async {
+        let model = launch()
+        await model.resume()
+        model.send(.setFillValue(.name, "Sam"))
+        model.send(.setFillValue(.partner, "Alex"))
+        model.send(.setFillValue(.day, "Thursday"))
+        #expect(model.state.personal.fillValues.count == 3)
+
+        model.send(.clearFillValues)
+        #expect(model.state.personal.fillValues.isEmpty)
+
+        let later = launch()
+        await later.resume()
+        #expect(later.state.personal.fillValues.isEmpty)
+    }
+
     @Test("never writes over a file it could not read")
     func leavesLockedFileAlone() async throws {
         let store = LocalStore(folder: folder.url.appending(path: "Steadyish"))

@@ -88,6 +88,10 @@ abstract final class SteadyishStateMachine {
             ..removeWhere((_, value) => value.isEmpty),
         ),
       ),
+      ClearFillValues() =>
+        personal.fillValues.isEmpty
+            ? state
+            : state.copyWith(personal: personal.copyWith(fillValues: const {})),
       SetPalette(:final palette) => state.copyWith(
         comfort: state.comfort.withPalette(palette),
       ),

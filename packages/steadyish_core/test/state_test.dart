@@ -437,6 +437,7 @@ void main() {
         ResetForTomorrow(),
         UndoReset(),
         SetFillValue(ScriptToken.day, 'Tuesday'),
+        ClearFillValues(),
         SetPalette(PaletteId.evening),
         SetPalette(null),
         SetScale(1200),
@@ -454,6 +455,18 @@ void main() {
         () => AppEvent.fromJson({'type': 'launch_confetti'}),
         throwsA(isA<WireFormatException>()),
       );
+    });
+
+    test('clear fill values empties all blanks in one step', () {
+      final filled = _run(const [
+        SetFillValue(ScriptToken.name, 'Dana'),
+        SetFillValue(ScriptToken.partner, 'Sam'),
+        SetFillValue(ScriptToken.day, 'Thursday'),
+      ]);
+      expect(filled.personal.fillValues, hasLength(3));
+      final cleared = _run(const [ClearFillValues()], filled);
+      expect(cleared.personal.fillValues, isEmpty);
+      expect(_run(const [ClearFillValues()], cleared), cleared);
     });
   });
 

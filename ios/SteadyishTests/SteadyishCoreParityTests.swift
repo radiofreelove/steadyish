@@ -170,6 +170,12 @@ struct SteadyishCoreParityTests {
         #expect(try ScriptFill.clean(vector["value"].text) == vector["cleaned"].text)
     }
 
+    @Test("remaining placeholders in outgoing text")
+    func remainingPlaceholders() {
+        #expect(ScriptFill.remainingTokens(in: "Porch drop [Day] after 3 for [Partner] and [Day]") == [.day, .partner])
+        #expect(ScriptFill.remainingTokens(in: "Porch drop Thursday after 3 for Alex") == [])
+    }
+
     // MARK: App state
 
     @Test("every event", arguments: try VectorFile.state.cases("cases"))
@@ -271,6 +277,7 @@ private extension AppEvent {
         case "reset_for_tomorrow": .resetForTomorrow
         case "undo_reset": .undoReset
         case "set_fill_value": .setFillValue(try json["token"].named(), try json["text"].text)
+        case "clear_fill_values": .clearFillValues
         case "set_palette": .setPalette(try optional("palette"))
         case "set_scale": .setScale(try json["scale_milli"].whole)
         case "set_thumb_side": .setThumbSide(try json["side"].named())
