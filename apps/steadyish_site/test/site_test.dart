@@ -683,6 +683,22 @@ void main() {
       }
     });
 
+    test('keeps the stone outlines compact with integer coordinates', () {
+      final outlines = front.querySelectorAll('.stone defs > path');
+      expect(outlines, hasLength(StoneShape.steps));
+      var totalBytes = 0;
+      for (final (index, outline) in outlines.indexed) {
+        final d = outline.attributes['d']!;
+        expect(
+          d,
+          matches(RegExp(r'^M-?\d+ -?\d+(?: -?\d+ -?\d+)*Z$')),
+          reason: 'stone-$index',
+        );
+        totalBytes += utf8.encode(d).length;
+      }
+      expect(totalBytes, lessThan(4500));
+    });
+
     test('moves the stone in the rhythm of the chosen moment', () {
       final resets = inputs.edition.resets;
       expect(choices('moment'), hasLength(resets.length));
