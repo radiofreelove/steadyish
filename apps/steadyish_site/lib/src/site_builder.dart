@@ -6,6 +6,7 @@ import 'package:jaspr/server.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import 'breath.dart';
+import 'css.dart';
 import 'pages/about.dart';
 import 'pages/accessibility.dart';
 import 'pages/corrections.dart';
@@ -74,8 +75,11 @@ final class _NoOutput implements Stdout {
   Object? noSuchMethod(Invocation invocation) => null;
 }
 
-String _stylesheet(SiteInputs inputs) =>
-    '${inputs.tokenCss}\n${inputs.css}\n${breathCss(inputs.edition.resets)}';
+String _stylesheet(SiteInputs inputs) {
+  final breath = breathCss(inputs.edition.resets);
+  final tokens = pruneTokenCss(inputs.tokenCss, [inputs.css, breath]);
+  return minifyCss('$tokens\n${inputs.css}\n$breath');
+}
 
 String _sitemap(List<SitePage> pages, SiteInputs inputs) {
   final out = StringBuffer(

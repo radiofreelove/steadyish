@@ -715,23 +715,20 @@ void main() {
           front.querySelector('#moment-${reset.id}')!.classes,
           containsAll([rhythm, 'times-${pattern.cycles}']),
         );
-        expect(css, contains('--breath: ${pattern.cycleMs}ms'));
-        expect(css, contains('--breaths: ${pattern.cycles}'));
+        expect(css, contains('--breath:${pattern.cycleMs}ms'));
+        expect(css, contains('--breaths:${pattern.cycles}'));
 
         // The keyframes say what the pacer in the apps says at the same time.
-        final frames = RegExp(
-          '@keyframes $rhythm \\{\n(.*?)\n\\}',
-          dotAll: true,
-        ).firstMatch(css)![1]!;
+        final frames = _blockBody(css, '@keyframes $rhythm{');
         final full = {
           for (final m in RegExp(
-            r'([\d.]+)% \{[^}]*--full: ([\d.]+)',
+            r'([\d.]+)%\s*\{[^}]*--full:\s*([\d.]+)',
           ).allMatches(frames))
             double.parse(m[1]!): double.parse(m[2]!),
         };
         final word = {
           for (final m in RegExp(
-            r'([\d.]+)% \{[^}]*--word: (\d)',
+            r'([\d.]+)%\s*\{[^}]*--word:\s*(\d)',
           ).allMatches(frames))
             double.parse(m[1]!): int.parse(m[2]!),
         };
@@ -759,7 +756,7 @@ void main() {
           );
         }
       }
-      expect(css, contains('cubic-bezier(0.3333, 0, 0.6667, 1)'));
+      expect(css, contains('cubic-bezier(0.3333,0,0.6667,1)'));
     });
 
     test('the key under the stone has a word for each state', () {
@@ -848,8 +845,8 @@ void main() {
       expect(lights.first.attributes, contains('checked'));
       for (final (id, scheme) in [('daylight', 'light'), ('evening', 'dark')]) {
         expect(
-          css.replaceAll(RegExp(r'\s+'), ' '),
-          contains(':root:has(#light-$id:checked) { color-scheme: $scheme; }'),
+          css,
+          contains(':root:has(#light-$id:checked){color-scheme:$scheme}'),
         );
       }
     });
@@ -888,6 +885,24 @@ void main() {
         for (final m in RegExp(r'(--[a-z0-9-]+)\s*:').allMatches(css)) m[1],
       };
       expect(used.difference(defined), isEmpty);
+    });
+
+    test('prunes unused design tokens and strips comment blocks', () {
+      final tokenNames = {
+        for (final m in RegExp(
+          r'(--[a-z0-9-]+)\s*:',
+        ).allMatches(inputs.tokenCss))
+          m[1]!,
+      };
+      final used = {
+        for (final m in RegExp(r'var\(\s*(--[a-z0-9-]+)').allMatches(css))
+          m[1]!,
+      };
+      final declared = {
+        for (final m in RegExp(r'(--[a-z0-9-]+)\s*:').allMatches(css)) m[1]!,
+      };
+      expect(tokenNames.intersection(declared).difference(used), isEmpty);
+      expect(css, isNot(contains('/*')));
     });
 
     test('styles every class in the pages, and no other', () {
@@ -951,4 +966,19 @@ String _withoutBlocks(String css, String opening) {
     if (css[end] == '}') depth--;
   }
   return css.substring(0, start) + _withoutBlocks(css.substring(end), opening);
+}
+
+/// The contents of the first block in [css] that starts with [opening].
+String _blockBody(String css, String opening) {
+  final start = css.indexOf(opening);
+  if (start < 0) {
+    throw StateError('Missing block: $opening');
+  }
+  final bodyStart = start + opening.length;
+  var end = bodyStart;
+  for (var depth = 1; depth > 0; end++) {
+    if (css[end] == '{') depth++;
+    if (css[end] == '}') depth--;
+  }
+  return css.substring(bodyStart, end - 1);
 }
