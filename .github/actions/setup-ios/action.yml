@@ -1,9 +1,21 @@
 name: Set up the iOS build
 description: Installs the pinned XcodeGen and writes the Xcode project.
+inputs:
+  cache:
+    description: Keep XcodeGen between runs. Jobs with secrets say no, so nothing they run comes out of a cache.
+    default: "true"
 runs:
   using: composite
   steps:
+    - name: Look for a kept XcodeGen
+      id: kept
+      if: inputs.cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/xcodegen
+        key: xcodegen-2.49.1-${{ runner.os }}-85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
     - name: Download XcodeGen and check its digest
+      if: steps.kept.outputs.cache-hit != 'true'
       shell: bash
       env:
         VERSION: "2.49.1"
@@ -13,10 +25,13 @@ runs:
         curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/xcodegen.zip" \
           "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip"
         echo "$SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum --algorithm 256 --check
-        unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-        echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+        rm -rf "$HOME/xcodegen"
+        unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$HOME"
     - name: Write the Xcode project
       shell: bash
       run: |
+        set -euo pipefail
+        echo "$HOME/xcodegen/bin" >> "$GITHUB_PATH"
+        export PATH="$HOME/xcodegen/bin:$PATH"
         xcodebuild -version
         xcodegen generate --spec ios/project.yml
