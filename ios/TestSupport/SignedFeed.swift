@@ -41,12 +41,16 @@ struct SignedFeed: Sendable {
         return cards
     }
 
-    /// Reads a JSON object from the repository. Simulators can read the Mac's files.
-    static func object(in path: String) throws -> [String: Any] {
+    /// Reads a file from the repository. Simulators can read the Mac's files.
+    static func data(in path: String) throws -> Data {
         let root = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let data = try Data(contentsOf: root.appending(path: path))
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        return try Data(contentsOf: root.appending(path: path))
+    }
+
+    /// Reads a JSON object from the repository. Simulators can read the Mac's files.
+    static func object(in path: String) throws -> [String: Any] {
+        guard let json = try JSONSerialization.jsonObject(with: try data(in: path)) as? [String: Any] else {
             throw CocoaError(.fileReadCorruptFile)
         }
         return json

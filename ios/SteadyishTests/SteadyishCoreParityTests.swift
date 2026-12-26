@@ -199,10 +199,10 @@ struct SteadyishCoreParityTests {
 
 /// The seed edition, read from the repository.
 func bundledEdition() throws -> Edition {
-    let file = URL(filePath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "Steadyish/Resources/seed_edition.json")
-    return try JSONDecoder().decode(Edition.self, from: Data(contentsOf: file))
+    try JSONDecoder().decode(
+        Edition.self,
+        from: SignedFeed.data(in: "ios/Steadyish/Resources/seed_edition.json")
+    )
 }
 
 private extension JSONValue {

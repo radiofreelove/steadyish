@@ -16,7 +16,7 @@ struct DesignParityTests {
         let background = try color(vector["background"].text, in: colors)
         #expect(try hex(foreground) == vector["foreground_color"].text)
         #expect(try hex(background) == vector["background_color"].text)
-        let ratio = contrastRatio(foreground, background)
+        let ratio = Contrast.ratio(foreground, background)
         #expect(try Int(ratio * 100) == vector["ratio_centi"].whole)
         #expect(try ratio >= vector["minimum"].number)
     }
@@ -256,19 +256,6 @@ private func hex(_ color: UInt32) -> String {
 
 private func centi(_ value: CGFloat) -> Int {
     Int((value * 100).rounded())
-}
-
-/// WCAG 2.2 contrast ratio.
-private func contrastRatio(_ a: UInt32, _ b: UInt32) -> Double {
-    func luminance(_ color: UInt32) -> Double {
-        func channel(_ shift: UInt32) -> Double {
-            let value = Double((color >> shift) & 0xFF) / 255
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
-    }
-    let (first, second) = (luminance(a), luminance(b))
-    return (max(first, second) + 0.05) / (min(first, second) + 0.05)
 }
 
 private extension CGPoint {

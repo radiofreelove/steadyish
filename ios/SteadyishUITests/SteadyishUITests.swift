@@ -162,7 +162,7 @@ final class ReaderJourneyTests: XCTestCase {
             let page = reader.look().area
             let paint = try Pixels().color(at: CGPoint(x: page.minX + 4, y: page.midY))
             // The wall gets a little darker toward the floor.
-            let distance = min(Pixels.contrast(paint, wall.fill), Pixels.contrast(paint, wall.low))
+            let distance = min(Contrast.ratio(paint, wall.fill), Contrast.ratio(paint, wall.low))
             XCTAssertLessThan(distance, 1.15)
         }
     }
