@@ -24,7 +24,10 @@ struct SpokenStrip: View {
                 }
             }
         }
-        .task(id: stage) { isDownloaded = await model.hasClip(of: reset) }
+        .task(id: stage == .idle ? reset.audio?.sha256 : nil) {
+            guard stage == .idle, reset.audio != nil else { return }
+            isDownloaded = await model.hasClip(of: reset)
+        }
     }
 
     @ViewBuilder private var controls: some View {
