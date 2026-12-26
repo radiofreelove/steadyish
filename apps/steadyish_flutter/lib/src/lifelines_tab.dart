@@ -355,6 +355,7 @@ final class _FieldGuide extends StatelessWidget {
       style: TypeStyles.section,
       isHeading: true,
     );
+    final programs = AppView.lifelines(model.edition, state);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.base,
@@ -372,26 +373,196 @@ final class _FieldGuide extends StatelessWidget {
               SizedBox(width: savedWidth, child: saved),
             ]),
           ),
+        _SearchBar(
+          query: state.searchQuery,
+          onChange: (value) => model.send(SetSearchQuery(value)),
+          onClear: () => model.send(const SetSearchQuery('')),
+        ),
+        ..._quickFilters(context, state),
         ChoiceBar<LifelineCategory?>(
           name: UiText.category.text,
           choices: [null, ...AppView.categories(state)],
           selection: state.category,
-          title: (c) => c?.label ?? UiText.allCategories.text,
+          title: (c) => UiText.categoryCount.fill([
+            c?.label ?? UiText.allCategories.text,
+            AppView.lifelineCount(model.edition, state, c),
+          ]),
           onSelect: (c) => model.send(SelectCategory(c)),
         ),
-        LatchRow(
-          label: AppCopy.kidsToggleLabel,
-          isOn: state.personal.includeKids,
-          onChange: () =>
-              model.send(SetIncludeKids(include: !state.personal.includeKids)),
+        Board(
+          child: Builder(
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.snug,
+              children: [
+                Fold(
+                  title: UiText.statusLegend.text,
+                  child: const _StatusLegend(),
+                ),
+                LatchRow(
+                  label: AppCopy.kidsToggleLabel,
+                  isOn: state.personal.includeKids,
+                  onChange: () => model.send(
+                    SetIncludeKids(include: !state.personal.includeKids),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        ProgramGrid(
-          model: model,
-          programs: AppView.lifelines(model.edition, state),
-        ),
+        if (programs.isEmpty)
+          Board(
+            child: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.base,
+                children: [
+                  Words(
+                    UiText.noMatchingPrograms.text,
+                    style: TypeStyles.strong,
+                  ),
+                  KeyRow(
+                    main: ActionKey(
+                      UiText.clearFilters.text,
+                      isMain: true,
+                      onTap: () => model.send(const ClearFieldGuideFilters()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          ProgramGrid(model: model, programs: programs),
       ],
     );
   }
+
+  List<Widget> _quickFilters(BuildContext context, AppState state) {
+    final openKey = ActionKey(
+      UiText.openOnly.text,
+      glyph: state.openOnly ? Glyph.check : null,
+      isOn: state.openOnly,
+      onTap: () => model.send(SetOpenOnly(openOnly: !state.openOnly)),
+    );
+    String applyLabel(ApplyTimeFilter f) => switch (f) {
+      ApplyTimeFilter.any => UiText.anyApplyTime.text,
+      ApplyTimeFilter.tenMinutes => UiText.applyTenMin.text,
+      ApplyTimeFilter.twentyMinutes => UiText.applyTwentyMin.text,
+    };
+    if (Look.of(context).stacks) {
+      return [
+        openKey,
+        ChoiceBar<ApplyTimeFilter>(
+          name: UiText.applyTime.text,
+          choices: ApplyTimeFilter.values,
+          selection: state.maxApplyTime,
+          title: applyLabel,
+          onSelect: (f) => model.send(SetMaxApplyTime(f)),
+        ),
+      ];
+    }
+    return [
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(
+          spacing: Space.tight,
+          children: [
+            openKey,
+            for (final choice in ApplyTimeFilter.values)
+              ActionKey(
+                applyLabel(choice),
+                glyph: state.maxApplyTime == choice ? Glyph.check : null,
+                isOn: state.maxApplyTime == choice,
+                onTap: () => model.send(SetMaxApplyTime(choice)),
+              ),
+          ],
+        ),
+      ),
+    ];
+  }
+}
+
+final class _SearchBar extends StatelessWidget {
+  const _SearchBar({
+    required this.query,
+    required this.onChange,
+    required this.onClear,
+  });
+
+  final String query;
+  final ValueChanged<String> onChange;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final mark = look.grown(20, 36);
+    return Patch(
+      borderRadius: BorderRadius.circular(Radii.key),
+      padding: const EdgeInsets.symmetric(horizontal: Space.snug),
+      child: Builder(
+        builder: (context) {
+          final ground = Ground.of(context);
+          final leading = look.stacks ? 0.0 : mark + Space.tight;
+          final trailing = query.isEmpty ? 0.0 : Sizes.utility + Space.tight;
+          return Row(
+            spacing: Space.tight,
+            children: [
+              if (!look.stacks)
+                GlyphIcon(Glyph.search, size: mark, color: ground.paint.soft),
+              Expanded(
+                child: Room(
+                  ground.room - leading - trailing,
+                  child: LineField(
+                    label: UiText.searchPrograms.text,
+                    hint: UiText.searchHint.text,
+                    value: query,
+                    onChange: onChange,
+                  ),
+                ),
+              ),
+              if (query.isNotEmpty)
+                Tap(
+                  label: UiText.clearSearch.text,
+                  onTap: onClear,
+                  builder: (context, _) => SizedBox(
+                    width: Sizes.utility,
+                    height: Sizes.utility,
+                    child: Center(child: GlyphIcon(Glyph.close, size: mark)),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+final class _StatusLegend extends StatelessWidget {
+  const _StatusLegend();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: Space.snug,
+    children: [
+      for (final status in LiveStatus.values)
+        Semantics(
+          container: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.hair,
+            children: [
+              StatusPlate(status),
+              Words(status.meaning, style: TypeStyles.note),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 /// Program cards in as many columns as fit.

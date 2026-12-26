@@ -41,6 +41,15 @@ enum LiveStatus: String, Codable, CaseIterable, Sendable {
         case .verifyOnSite: "Verify on Site"
         }
     }
+
+    var meaning: String {
+        switch self {
+        case .open: "Their own page says they are taking people."
+        case .waitlistOrSeasonal: "It exists, but there is a line, or it opens at certain times of year."
+        case .paused: "Closed for now, or out of money for now."
+        case .verifyOnSite: "We could not tell from the outside. Look before you plan around it."
+        }
+    }
 }
 
 /// The six research mechanisms a reset may cite.
@@ -123,6 +132,29 @@ enum AppTab: String, CaseIterable, Sendable {
 enum ThumbSide: String, Codable, CaseIterable, Sendable {
     case right = "right"
     case left = "left"
+}
+
+/// Quick apply-time limit for the Field Guide.
+enum ApplyTimeFilter: String, CaseIterable, Sendable {
+    case any = "any"
+    case tenMinutes = "ten_minutes"
+    case twentyMinutes = "twenty_minutes"
+
+    var maxMinutes: Int? {
+        switch self {
+        case .any: nil
+        case .tenMinutes: 10
+        case .twentyMinutes: 20
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .any: UIText.anyApplyTime
+        case .tenMinutes: UIText.applyTenMin
+        case .twentyMinutes: UIText.applyTwentyMin
+        }
+    }
 }
 
 /// A blank the reader can fill in a boundary text.
@@ -641,8 +673,20 @@ enum UIText {
     static let readSource = "Read the source"
     static let skepticNote = "Skeptic's note"
     static let fieldGuide = "Field guide"
+    static let searchPrograms = "Search programs"
+    static let searchHint = "Search rent, meals, flights"
+    static let clearSearch = "Clear search"
+    static let openOnly = "Open now"
+    static let applyTime = "Time to apply"
+    static let anyApplyTime = "Any time"
+    static let applyTenMin = "10 min or less"
+    static let applyTwentyMin = "20 min or less"
     static let allCategories = "All"
+    static let categoryCount = "{} ({})"
     static let category = "Category"
+    static let statusLegend = "What the labels mean"
+    static let noMatchingPrograms = "No programs match these filters."
+    static let clearFilters = "Clear filters"
     static let whatItIs = "What it actually is"
     static let whoQualifies = "Who really qualifies"
     static let theCatch = "The catch"
@@ -1306,6 +1350,7 @@ enum Glyph: String, CaseIterable, Sendable {
     case texts
     case stillUs
     case phone
+    case search
 
     static let stroke: CGFloat = 2.4
 
@@ -1371,6 +1416,8 @@ enum Glyph: String, CaseIterable, Sendable {
             "M14.2 12C14.2 15.09 11.69 17.6 8.6 17.6C5.51 17.6 3 15.09 3 12C3 8.91 5.51 6.4 8.6 6.4C11.69 6.4 14.2 8.91 14.2 12ZM21 12C21 15.09 18.49 17.6 15.4 17.6C12.31 17.6 9.8 15.09 9.8 12C9.8 8.91 12.31 6.4 15.4 6.4C18.49 6.4 21 8.91 21 12Z"
         case .phone:
             "M6 4L9.5 4L11 8.5L8.8 10.2C9.8 12.4 11.6 14.2 13.8 15.2L15.5 13L20 14.5L20 18C20 19.1 19.1 20 18 20C10.8 19.6 4.4 13.2 4 6C4 4.9 4.9 4 6 4Z"
+        case .search:
+            "M17 10.5C17 14.09 14.09 17 10.5 17C6.91 17 4 14.09 4 10.5C4 6.91 6.91 4 10.5 4C14.09 4 17 6.91 17 10.5ZM15.2 15.2L20 20"
         }
     }
 

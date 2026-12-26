@@ -1081,10 +1081,16 @@ Object? _state(Edition seed) {
   };
   Map<String, Object?> view(String name, List<AppEvent> events) {
     final state = run(events);
+    final categories = AppView.categories(state);
     return {
       'name': name,
       'events': [for (final e in events) e.toJson()],
-      'categories': [for (final v in AppView.categories(state)) v.wire],
+      'categories': [for (final v in categories) v.wire],
+      'category_counts': {
+        'all': AppView.lifelineCount(seed, state, null),
+        for (final v in categories)
+          v.wire: AppView.lifelineCount(seed, state, v),
+      },
       'lifelines': [for (final l in AppView.lifelines(seed, state)) l.id],
       'saved': [for (final l in AppView.savedLifelines(seed, state)) l.id],
       'resets': [for (final r in AppView.resets(seed, state)) r.id],
@@ -1111,6 +1117,20 @@ Object? _state(Edition seed) {
       one('filter and clear', const [
         SelectCategory(LifelineCategory.moneyAndBills),
         SelectCategory(null),
+      ]),
+      one('field guide search and filters', const [
+        SetSearchQuery('  rent\n'),
+        SetOpenOnly(openOnly: true),
+        SetMaxApplyTime(ApplyTimeFilter.tenMinutes),
+        SelectCategory(LifelineCategory.moneyAndBills),
+      ]),
+      one('clear field guide filters keeps kids setting', const [
+        SetIncludeKids(include: true),
+        SetSearchQuery('meals'),
+        SetOpenOnly(openOnly: true),
+        SetMaxApplyTime(ApplyTimeFilter.twentyMinutes),
+        SelectCategory(LifelineCategory.houseAndMeals),
+        ClearFieldGuideFilters(),
       ]),
       one('kids filter while hidden', const [SelectCategory(kids)]),
       one('kids filter while shown', const [
@@ -1244,6 +1264,15 @@ Object? _state(Edition seed) {
       view('kids at home', const [
         SetIncludeKids(include: true),
         SelectCategory(kids),
+      ]),
+      view('search open quick programs', const [
+        SetSearchQuery('rent'),
+        SetOpenOnly(openOnly: true),
+        SetMaxApplyTime(ApplyTimeFilter.tenMinutes),
+      ]),
+      view('twenty minutes or less with kids', const [
+        SetIncludeKids(include: true),
+        SetMaxApplyTime(ApplyTimeFilter.twentyMinutes),
       ]),
       view('saved and kept', const [
         ToggleSavedLifeline('kesem'),

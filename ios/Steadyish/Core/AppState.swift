@@ -67,6 +67,12 @@ struct PersonalState: Equatable, Sendable {
 struct AppState: Equatable, Sendable {
     var tab = AppTab.lifelines
     var category: LifelineCategory?
+    /// Transient keyword query for the Field Guide. Never persisted.
+    var searchQuery = ""
+    /// Whether the Field Guide shows only open programs. Never persisted.
+    var openOnly = false
+    /// Quick apply-time filter for the Field Guide. Never persisted.
+    var maxApplyTime = ApplyTimeFilter.any
     var personal = PersonalState()
     var comfort = ComfortSettings()
     /// Yesterday's card, kept in memory so one tap can bring it back.

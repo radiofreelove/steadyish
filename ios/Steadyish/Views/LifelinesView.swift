@@ -225,6 +225,7 @@ private struct FieldGuide: View {
         )
         let title = Words(UIText.fieldGuide, .section, isHeading: true)
         let includesKids = model.state.personal.includeKids
+        let programs = model.state.lifelines(in: model.edition)
         VStack(alignment: .leading, spacing: Space.base) {
             if look.stacks {
                 title
@@ -238,21 +239,91 @@ private struct FieldGuide: View {
                     saved.fixedSize(horizontal: true, vertical: false)
                 }
             }
+            FieldGuideSearchBar(
+                query: model.state.searchQuery,
+                onChange: { model.send(.setSearchQuery($0)) },
+                onClear: { model.send(.setSearchQuery("")) }
+            )
+            quickFilters
             ChoiceBar(
                 name: UIText.category,
                 choices: [nil] + model.state.categories.map(Optional.some),
                 selection: model.state.category,
-                title: { $0?.label ?? UIText.allCategories },
+                title: { category in
+                    let label = category?.label ?? UIText.allCategories
+                    let count = model.state.lifelineCount(for: category, in: model.edition)
+                    return UIText.categoryCount.filling(label, count)
+                },
                 select: { model.send(.selectCategory($0)) }
             )
-            LatchRow(label: AppCopy.kidsToggleLabel, isOn: includesKids) {
-                model.send(.setIncludeKids(!includesKids))
-            }
-            LazyVStack(alignment: .leading, spacing: 0) {
-                CardGrid(items: model.state.lifelines(in: model.edition), columns: columns, gap: Space.base) {
-                    ProgramCard(model: model, program: $0)
+            Board {
+                VStack(alignment: .leading, spacing: Space.snug) {
+                    Fold(title: UIText.statusLegend) {
+                        StatusLegend()
+                    }
+                    LatchRow(label: AppCopy.kidsToggleLabel, isOn: includesKids) {
+                        model.send(.setIncludeKids(!includesKids))
+                    }
                 }
             }
+            if programs.isEmpty {
+                Board {
+                    VStack(alignment: .leading, spacing: Space.base) {
+                        Words(UIText.noMatchingPrograms, .strong)
+                        KeyRow(
+                            main: ActionKey(
+                                title: UIText.clearFilters,
+                                isMain: true,
+                                action: .tap { model.send(.clearFieldGuideFilters) }
+                            )
+                        )
+                    }
+                }
+            } else {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    CardGrid(items: programs, columns: columns, gap: Space.base) {
+                        ProgramCard(model: model, program: $0)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var quickFilters: some View {
+        let openOnly = model.state.openOnly
+        let openKey = ActionKey(
+            title: UIText.openOnly,
+            glyph: openOnly ? .check : nil,
+            isOn: openOnly,
+            action: .tap { model.send(.setOpenOnly(!openOnly)) }
+        )
+        if look.stacks {
+            openKey.wide()
+            ChoiceBar(
+                name: UIText.applyTime,
+                choices: ApplyTimeFilter.allCases,
+                selection: model.state.maxApplyTime,
+                title: \.label,
+                select: { model.send(.setMaxApplyTime($0)) }
+            )
+        } else {
+            ScrollView(.horizontal) {
+                HStack(spacing: Space.tight) {
+                    openKey
+                    ForEach(ApplyTimeFilter.allCases, id: \.self) { choice in
+                        let isSelected = model.state.maxApplyTime == choice
+                        ActionKey(
+                            title: choice.label,
+                            glyph: isSelected ? .check : nil,
+                            isOn: isSelected,
+                            action: .tap { model.send(.setMaxApplyTime(choice)) }
+                        )
+                    }
+                }
+                .padding(.horizontal, Space.base)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.horizontal, -Space.base)
         }
     }
 
@@ -260,6 +331,64 @@ private struct FieldGuide: View {
         LayoutRules.columns(
             width: ground.room, scaleMilli: look.scaleMilli, cell: LayoutLimits.cardCell, limits: 1...3
         )
+    }
+}
+
+/// Inline keyword search field for the Field Guide, with a clear button when text is entered.
+private struct FieldGuideSearchBar: View {
+    @Environment(\.look) private var look
+    let query: String
+    let onChange: (String) -> Void
+    let onClear: @MainActor () -> Void
+
+    var body: some View {
+        let mark = look.grown(20, upTo: 36)
+        Patch(
+            corners: RectangleCornerRadii(Radius.key),
+            padding: EdgeInsets(horizontal: Space.snug, vertical: 0)
+        ) {
+            WithGround { ground in
+                let trailing: CGFloat = query.isEmpty ? 0 : ControlSize.utility + Space.tight
+                let leading: CGFloat = look.stacks ? 0 : mark + Space.tight
+                HStack(spacing: Space.tight) {
+                    if !look.stacks {
+                        GlyphIcon(.search, size: mark, .soft)
+                    }
+                    LineField(
+                        label: UIText.searchPrograms,
+                        hint: UIText.searchHint,
+                        value: query,
+                        onChange: onChange
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .room(ground.room - leading - trailing)
+                    if !query.isEmpty {
+                        Button(action: onClear) {
+                            GlyphIcon(.close, size: mark)
+                                .frame(minWidth: ControlSize.utility, minHeight: ControlSize.utility)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(UIText.clearSearch)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Plain-language meanings for all four live status badges.
+private struct StatusLegend: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.snug) {
+            ForEach(LiveStatus.allCases, id: \.self) { status in
+                VStack(alignment: .leading, spacing: Space.hair) {
+                    StatusPlate(status: status)
+                    Words(status.meaning, .note)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 }
 

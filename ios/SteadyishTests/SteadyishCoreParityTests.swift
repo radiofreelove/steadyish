@@ -188,6 +188,13 @@ struct SteadyishCoreParityTests {
         let state = try AppState(events: vector["events"])
         let edition = try bundledEdition()
         #expect(try state.categories.map(\.rawValue) == vector["categories"].texts)
+        var expectedCounts: [String: JSONValue] = [
+            "all": .int(state.lifelineCount(for: nil, in: edition)),
+        ]
+        for category in state.categories {
+            expectedCounts[category.rawValue] = .int(state.lifelineCount(for: category, in: edition))
+        }
+        #expect(JSONValue.object(expectedCounts) == vector["category_counts"])
         #expect(try state.lifelines(in: edition).map(\.id) == vector["lifelines"].texts)
         #expect(try state.savedLifelines(in: edition).map(\.id) == vector["saved"].texts)
         #expect(try state.resets(in: edition).map(\.id) == vector["resets"].texts)
@@ -240,6 +247,9 @@ private extension AppState {
             .object([
                 "tab": .string(tab.rawValue),
                 "category": category.map { .string($0.rawValue) } ?? .null,
+                "search_query": .string(searchQuery),
+                "open_only": .bool(openOnly),
+                "max_apply_time": .string(maxApplyTime.rawValue),
                 "personal": try JSONValue(encoding: personal),
                 "comfort": try JSONValue(encoding: comfort),
                 "cleared_triage": try clearedTriage.map { try JSONValue(encoding: $0) } ?? .null,
@@ -258,6 +268,10 @@ private extension AppEvent {
         self = switch try json["type"].text {
         case "select_tab": .selectTab(try json["tab"].named())
         case "select_category": .selectCategory(try optional("category"))
+        case "set_search_query": .setSearchQuery(try json["text"].text)
+        case "set_open_only": .setOpenOnly(try json["open_only"].flag)
+        case "set_max_apply_time": .setMaxApplyTime(try json["max_apply_time"].named())
+        case "clear_field_guide_filters": .clearFieldGuideFilters
         case "set_include_kids": .setIncludeKids(try json["include"].flag)
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
         case "toggle_favorite_reset": .toggleFavoriteReset(try json["id"].text)

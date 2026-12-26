@@ -48,16 +48,58 @@ void main() {
     final stage = await Stage.open(tester, state: const AppState());
     int shown() => find.byType(ProgramCard).evaluate().length;
     final all = shown();
-    expect(stage.named(LifelineCategory.kidsAtHome.label), findsNothing);
+    final kidsCount = guide.lifelines
+        .where((l) => l.category == LifelineCategory.kidsAtHome)
+        .length;
+    final kidsChip = UiText.categoryCount.fill([
+      LifelineCategory.kidsAtHome.label,
+      kidsCount,
+    ]);
+    expect(stage.named(kidsChip), findsNothing);
     await stage.press(AppCopy.kidsToggleLabel);
     expect(shown(), greaterThan(all));
-    await stage.press(LifelineCategory.kidsAtHome.label);
+    await stage.press(kidsChip);
     expect(shown(), lessThan(all));
     expect(shown(), greaterThan(0));
-    await stage.press(UiText.allCategories.text);
+    final allWithKidsChip = UiText.categoryCount.fill([
+      UiText.allCategories.text,
+      guide.lifelines.length,
+    ]);
+    await stage.press(allWithKidsChip);
     await stage.press(AppCopy.kidsToggleLabel);
     expect(shown(), all);
   });
+
+  testWidgets(
+    'searches, filters by status and apply time, and clears filters',
+    (tester) async {
+      final stage = await Stage.open(tester, state: const AppState());
+      final searchField = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is LineField && w.label == UiText.searchPrograms.text,
+        ),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(searchField, 'meal');
+      await tester.pump();
+      await stage.press(UiText.applyTenMin.text);
+      final cards = tester.widgetList<ProgramCard>(find.byType(ProgramCard));
+      expect(cards, isNotEmpty);
+      for (final card in cards) {
+        expect(card.program.applyMinutes, lessThanOrEqualTo(10));
+      }
+
+      await stage.unfold(UiText.statusLegend.text);
+      for (final status in LiveStatus.values) {
+        expect(find.text(status.meaning), findsOneWidget);
+      }
+
+      await stage.press(UiText.openOnly.text);
+      expect(find.text(UiText.noMatchingPrograms.text), findsOneWidget);
+      await stage.press(UiText.clearFilters.text);
+      expect(find.byType(ProgramCard), findsWidgets);
+    },
+  );
 
   testWidgets('the weekly cards end', (tester) async {
     final stage = await Stage.open(tester, state: const AppState());

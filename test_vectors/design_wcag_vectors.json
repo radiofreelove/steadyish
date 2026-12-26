@@ -9480,6 +9480,14 @@
         6.0,
         4.0
       ]
+    },
+    {
+      "name": "search",
+      "steps": "MCCCCZML",
+      "ends_at": [
+        20.0,
+        20.0
+      ]
     }
   ],
   "margin": [

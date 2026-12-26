@@ -73,11 +73,47 @@ enum UiText {
   /// Heading over the program list.
   fieldGuide('Field guide'),
 
+  /// Label for the program search field.
+  searchPrograms('Search programs'),
+
+  /// Placeholder inside the program search field.
+  searchHint('Search rent, meals, flights'),
+
+  /// Clears the program search field.
+  clearSearch('Clear search'),
+
+  /// Filters the field guide to programs currently open.
+  openOnly('Open now'),
+
+  /// Name of the apply-time filter where the choices are a menu.
+  applyTime('Time to apply'),
+
+  /// Clears the apply-time filter.
+  anyApplyTime('Any time'),
+
+  /// Filters to programs taking 10 minutes or less to apply.
+  applyTenMin('10 min or less'),
+
+  /// Filters to programs taking 20 minutes or less to apply.
+  applyTwentyMin('20 min or less'),
+
   /// Clears the category filter.
   allCategories('All'),
 
+  /// A category label with its matching program count.
+  categoryCount('{} ({})'),
+
   /// Name of the filter where the categories are a menu.
   category('Category'),
+
+  /// Heading over the status badge legend.
+  statusLegend('What the labels mean'),
+
+  /// Shown when active filters match no programs.
+  noMatchingPrograms('No programs match these filters.'),
+
+  /// Resets all active field guide filters.
+  clearFilters('Clear filters'),
 
   /// Label over what a program is.
   whatItIs('What it actually is'),

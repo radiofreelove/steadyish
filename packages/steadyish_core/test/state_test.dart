@@ -113,6 +113,123 @@ void main() {
       expect(ids.first, base[2].id);
       expect(ids.sublist(ids.length - 2), [base[0].id, base[1].id]);
     });
+
+    test(
+      'keyword search matches case-insensitively across all five fields',
+      () {
+        final edition = _seedEdition();
+        // Matches across name, tagline, whatItActuallyIs, whoReallyQualifies, theCatch
+        for (final query in ['rent', 'MEALS', 'Chicago', '  cleaning  ']) {
+          final state = _run([SetSearchQuery(query)]);
+          final needle = query.trim().toLowerCase();
+          final expected = edition.lifelines
+              .where(
+                (l) =>
+                    !l.kidsOnly &&
+                    (l.name.toLowerCase().contains(needle) ||
+                        l.tagline.toLowerCase().contains(needle) ||
+                        l.whatItActuallyIs.toLowerCase().contains(needle) ||
+                        l.whoReallyQualifies.toLowerCase().contains(needle) ||
+                        l.theCatch.toLowerCase().contains(needle)),
+              )
+              .map((l) => l.id)
+              .toSet();
+          final shown = AppView.lifelines(edition, state);
+          expect(shown, isNotEmpty, reason: query);
+          expect(shown.map((l) => l.id).toSet(), expected, reason: query);
+        }
+      },
+    );
+
+    test('open only hides non-open programs and restores order when off', () {
+      final base = _seedEdition().lifelines;
+      final statuses = LiveStatus.values;
+      final edition = _seedEdition(
+        lifelines: [
+          for (var i = 0; i < base.length; i++)
+            base[i].withStatus(
+              status: statuses[i % statuses.length],
+              note: 'Checked.',
+              checkedAt: DateTime.utc(2027),
+            ),
+        ],
+      );
+      final openState = _run([const SetOpenOnly(openOnly: true)]);
+      final openShown = AppView.lifelines(edition, openState);
+      expect(openShown, isNotEmpty);
+      expect(openShown.every((l) => l.liveStatus == LiveStatus.open), isTrue);
+
+      final restored = AppView.lifelines(
+        edition,
+        _run([const SetOpenOnly(openOnly: false)], openState),
+      );
+      expect(restored.length, greaterThan(openShown.length));
+      final firstPaused = restored.indexWhere(
+        (l) => l.liveStatus == LiveStatus.paused,
+      );
+      expect(firstPaused, greaterThan(0));
+      expect(
+        restored
+            .sublist(firstPaused)
+            .every((l) => l.liveStatus == LiveStatus.paused),
+        isTrue,
+      );
+    });
+
+    test('apply-time filter restricts by applyMinutes', () {
+      final edition = _seedEdition();
+      final ten = AppView.lifelines(
+        edition,
+        _run([const SetMaxApplyTime(ApplyTimeFilter.tenMinutes)]),
+      );
+      final twenty = AppView.lifelines(
+        edition,
+        _run([const SetMaxApplyTime(ApplyTimeFilter.twentyMinutes)]),
+      );
+      final any = AppView.lifelines(edition, const AppState());
+      expect(ten, isNotEmpty);
+      expect(ten.every((l) => l.applyMinutes <= 10), isTrue);
+      expect(twenty.every((l) => l.applyMinutes <= 20), isTrue);
+      expect(ten.length, lessThanOrEqualTo(twenty.length));
+      expect(twenty.length, lessThanOrEqualTo(any.length));
+    });
+
+    test('category counts reflect search, status, apply-time, and kids', () {
+      final edition = _seedEdition();
+      final state = _run([
+        const SetIncludeKids(include: true),
+        const SetOpenOnly(openOnly: true),
+        const SetMaxApplyTime(ApplyTimeFilter.twentyMinutes),
+        const SetSearchQuery('cancer'),
+        const SelectCategory(LifelineCategory.moneyAndBills),
+      ]);
+      final allCount = AppView.lifelineCount(edition, state, null);
+      final sum = AppView.categories(state).fold<int>(
+        0,
+        (total, c) => total + AppView.lifelineCount(edition, state, c),
+      );
+      expect(allCount, sum);
+      expect(
+        AppView.lifelineCount(edition, state, LifelineCategory.moneyAndBills),
+        AppView.lifelines(edition, state).length,
+      );
+    });
+
+    test('clear field guide filters resets transient filters only', () {
+      final state = _run([
+        const SetIncludeKids(include: true),
+        const SetSearchQuery('rent'),
+        const SetOpenOnly(openOnly: true),
+        const SetMaxApplyTime(ApplyTimeFilter.tenMinutes),
+        const SelectCategory(LifelineCategory.moneyAndBills),
+        const ClearFieldGuideFilters(),
+      ]);
+      expect(state.searchQuery, isEmpty);
+      expect(state.openOnly, isFalse);
+      expect(state.maxApplyTime, ApplyTimeFilter.any);
+      expect(state.category, isNull);
+      expect(state.personal.includeKids, isTrue);
+    });
   });
 
   group('saving', () {
@@ -425,6 +542,10 @@ void main() {
         SelectTab(AppTab.resets),
         SelectCategory(LifelineCategory.workAndLegal),
         SelectCategory(null),
+        SetSearchQuery('rent'),
+        SetOpenOnly(openOnly: true),
+        SetMaxApplyTime(ApplyTimeFilter.tenMinutes),
+        ClearFieldGuideFilters(),
         SetIncludeKids(include: true),
         ToggleSavedLifeline('a'),
         ToggleFavoriteReset('b'),
@@ -608,6 +729,13 @@ void main() {
           reason: item.name,
         );
         expect(item.text.trim(), item.text);
+      }
+      for (final status in LiveStatus.values) {
+        expect(
+          ToneRules.check(status.meaning, field: status.wire),
+          isEmpty,
+          reason: status.wire,
+        );
       }
     });
 

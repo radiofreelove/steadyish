@@ -519,10 +519,16 @@ void main() {
       for (final raw in _cases(c['events'])) {
         state = SteadyishStateMachine.reduce(state, AppEvent.fromJson(raw));
       }
+      final categories = AppView.categories(state);
       expect({
         'name': c['name'],
         'events': c['events'],
-        'categories': [for (final v in AppView.categories(state)) v.wire],
+        'categories': [for (final v in categories) v.wire],
+        'category_counts': {
+          'all': AppView.lifelineCount(edition, state, null),
+          for (final v in categories)
+            v.wire: AppView.lifelineCount(edition, state, v),
+        },
         'lifelines': [for (final l in AppView.lifelines(edition, state)) l.id],
         'saved': [for (final l in AppView.savedLifelines(edition, state)) l.id],
         'resets': [for (final r in AppView.resets(edition, state)) r.id],

@@ -4,6 +4,10 @@ import Foundation
 enum AppEvent: Equatable, Sendable {
     case selectTab(AppTab)
     case selectCategory(LifelineCategory?)
+    case setSearchQuery(String)
+    case setOpenOnly(Bool)
+    case setMaxApplyTime(ApplyTimeFilter)
+    case clearFieldGuideFilters
     case setIncludeKids(Bool)
     case toggleSavedLifeline(String)
     case toggleFavoriteReset(String)
@@ -34,6 +38,17 @@ extension AppState {
             self.tab = tab
         case .selectCategory(let category):
             if category != .kidsAtHome || personal.includeKids { self.category = category }
+        case .setSearchQuery(let query):
+            searchQuery = ScriptFill.clip(query)
+        case .setOpenOnly(let openOnly):
+            self.openOnly = openOnly
+        case .setMaxApplyTime(let maxApplyTime):
+            self.maxApplyTime = maxApplyTime
+        case .clearFieldGuideFilters:
+            category = nil
+            searchQuery = ""
+            openOnly = false
+            maxApplyTime = .any
         case .setIncludeKids(let include):
             personal.includeKids = include
             if !include, category == .kidsAtHome { category = nil }
@@ -112,10 +127,37 @@ extension AppState {
 
     /// Programs that match the filters, paused ones last.
     func lifelines(in edition: Edition) -> [Lifeline] {
-        let shown = edition.lifelines.filter {
-            (!$0.kidsOnly || personal.includeKids) && (category == nil || $0.category == category)
+        let shown = lifelinesMatchingBaseFilters(in: edition).filter {
+            category == nil || $0.category == category
         }
         return shown.filter { $0.liveStatus != .paused } + shown.filter { $0.liveStatus == .paused }
+    }
+
+    /// Number of programs matching active search, status, apply-time, and kids
+    /// filters for `category`, or across all visible categories when nil.
+    func lifelineCount(for category: LifelineCategory?, in edition: Edition) -> Int {
+        let matching = lifelinesMatchingBaseFilters(in: edition)
+        guard let category else { return matching.count }
+        return matching.filter { $0.category == category }.count
+    }
+
+    private func lifelinesMatchingBaseFilters(in edition: Edition) -> [Lifeline] {
+        let needle = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let maxMinutes = maxApplyTime.maxMinutes
+        return edition.lifelines.filter { lifeline in
+            (!lifeline.kidsOnly || personal.includeKids)
+                && (!openOnly || lifeline.liveStatus == .open)
+                && (maxMinutes.map { lifeline.applyMinutes <= $0 } ?? true)
+                && (needle.isEmpty || Self.matchesQuery(lifeline, needle: needle))
+        }
+    }
+
+    private static func matchesQuery(_ lifeline: Lifeline, needle: String) -> Bool {
+        lifeline.name.lowercased().contains(needle)
+            || lifeline.tagline.lowercased().contains(needle)
+            || lifeline.whatItActuallyIs.lowercased().contains(needle)
+            || lifeline.whoReallyQualifies.lowercased().contains(needle)
+            || lifeline.theCatch.lowercased().contains(needle)
     }
 
     /// Saved programs still in the edition, oldest first.

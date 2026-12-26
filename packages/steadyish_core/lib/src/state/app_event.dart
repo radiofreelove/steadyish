@@ -24,6 +24,12 @@ sealed class AppEvent {
     'select_category': (r) => SelectCategory(
       _maybe(r, 'category', LifelineCategory.values, (v) => v.wire),
     ),
+    'set_search_query': (r) => SetSearchQuery(_text(r)),
+    'set_open_only': (r) => SetOpenOnly(openOnly: r.boolean('open_only')),
+    'set_max_apply_time': (r) => SetMaxApplyTime(
+      _one(r, 'max_apply_time', ApplyTimeFilter.values, (v) => v.wire),
+    ),
+    'clear_field_guide_filters': (_) => const ClearFieldGuideFilters(),
     'set_include_kids': (r) => SetIncludeKids(include: r.boolean('include')),
     'toggle_saved_lifeline': (r) => ToggleSavedLifeline(r.slug('id')),
     'toggle_favorite_reset': (r) => ToggleFavoriteReset(r.slug('id')),
@@ -116,6 +122,60 @@ final class SelectCategory extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'category': category?.wire};
+}
+
+/// Updates the transient keyword search query for the field guide.
+final class SetSearchQuery extends AppEvent {
+  /// Creates the event.
+  const SetSearchQuery(this.query);
+
+  /// Keyword query text.
+  final String query;
+
+  @override
+  String get type => 'set_search_query';
+
+  @override
+  Map<String, Object?> get _details => {'text': query};
+}
+
+/// Toggles the open-only status filter for the field guide.
+final class SetOpenOnly extends AppEvent {
+  /// Creates the event.
+  const SetOpenOnly({required this.openOnly});
+
+  /// Whether to restrict to open programs.
+  final bool openOnly;
+
+  @override
+  String get type => 'set_open_only';
+
+  @override
+  Map<String, Object?> get _details => {'open_only': openOnly};
+}
+
+/// Sets the apply-time ceiling for the field guide.
+final class SetMaxApplyTime extends AppEvent {
+  /// Creates the event.
+  const SetMaxApplyTime(this.maxApplyTime);
+
+  /// Chosen apply-time limit.
+  final ApplyTimeFilter maxApplyTime;
+
+  @override
+  String get type => 'set_max_apply_time';
+
+  @override
+  Map<String, Object?> get _details => {'max_apply_time': maxApplyTime.wire};
+}
+
+/// Resets query, status, apply-time, and category filters in the field guide.
+final class ClearFieldGuideFilters extends AppEvent {
+  /// Creates the event.
+  const ClearFieldGuideFilters();
+
+  @override
+  String get type => 'clear_field_guide_filters';
 }
 
 /// Shows or hides programs for children.

@@ -33,6 +33,26 @@ enum ThumbSide {
   final String wire;
 }
 
+/// Quick apply-time limit for the Field Guide.
+enum ApplyTimeFilter {
+  /// Show programs regardless of how long applying takes.
+  any('any', null),
+
+  /// Show programs that take 10 minutes or less.
+  tenMinutes('ten_minutes', 10),
+
+  /// Show programs that take 20 minutes or less.
+  twentyMinutes('twenty_minutes', 20);
+
+  const ApplyTimeFilter(this.wire, this.maxMinutes);
+
+  /// Name used in test vectors.
+  final String wire;
+
+  /// Upper bound on `applyMinutes`, or null for no limit.
+  final int? maxMinutes;
+}
+
 /// How the app looks. Nothing in here is personal.
 final class ComfortSettings {
   /// Creates settings.
@@ -365,6 +385,9 @@ final class AppState {
   const AppState({
     this.tab = AppTab.lifelines,
     this.category,
+    this.searchQuery = '',
+    this.openOnly = false,
+    this.maxApplyTime = ApplyTimeFilter.any,
     this.personal = const PersonalState(),
     this.comfort = const ComfortSettings(),
     this.clearedTriage,
@@ -376,6 +399,15 @@ final class AppState {
 
   /// Category filter, or null for all.
   final LifelineCategory? category;
+
+  /// Transient keyword query for the Field Guide. Never persisted.
+  final String searchQuery;
+
+  /// Whether the Field Guide shows only open programs. Never persisted.
+  final bool openOnly;
+
+  /// Quick apply-time filter for the Field Guide. Never persisted.
+  final ApplyTimeFilter maxApplyTime;
 
   /// Saved and typed things.
   final PersonalState personal;
@@ -392,12 +424,18 @@ final class AppState {
   /// Returns a copy with some values replaced.
   AppState copyWith({
     AppTab? tab,
+    String? searchQuery,
+    bool? openOnly,
+    ApplyTimeFilter? maxApplyTime,
     PersonalState? personal,
     ComfortSettings? comfort,
     int? retiredNotice,
   }) => AppState(
     tab: tab ?? this.tab,
     category: category,
+    searchQuery: searchQuery ?? this.searchQuery,
+    openOnly: openOnly ?? this.openOnly,
+    maxApplyTime: maxApplyTime ?? this.maxApplyTime,
     personal: personal ?? this.personal,
     comfort: comfort ?? this.comfort,
     clearedTriage: clearedTriage,
@@ -408,6 +446,9 @@ final class AppState {
   AppState withCategory(LifelineCategory? category) => AppState(
     tab: tab,
     category: category,
+    searchQuery: searchQuery,
+    openOnly: openOnly,
+    maxApplyTime: maxApplyTime,
     personal: personal,
     comfort: comfort,
     clearedTriage: clearedTriage,
@@ -418,6 +459,9 @@ final class AppState {
   AppState withTriage(TriageCard triage, {TriageCard? cleared}) => AppState(
     tab: tab,
     category: category,
+    searchQuery: searchQuery,
+    openOnly: openOnly,
+    maxApplyTime: maxApplyTime,
     personal: personal.copyWith(triage: triage),
     comfort: comfort,
     clearedTriage: cleared,
@@ -428,6 +472,9 @@ final class AppState {
   Map<String, Object?> toJson() => {
     'tab': tab.wire,
     'category': category?.wire,
+    'search_query': searchQuery,
+    'open_only': openOnly,
+    'max_apply_time': maxApplyTime.wire,
     'personal': personal.toJson(),
     'comfort': comfort.toJson(),
     'cleared_triage': clearedTriage?.toJson(),

@@ -52,12 +52,15 @@ final class ReaderJourneyTests: XCTestCase {
         let reader = try Reader()
         let guide = try Stop.guide()
         let kids = try XCTUnwrap(guide.lifelines.first { $0.kidsOnly })
-        let category = LifelineCategory.kidsAtHome
-        XCTAssertFalse(reader.button(category.label).exists)
+        let kidsCount = guide.lifelines.filter { $0.category == .kidsAtHome }.count
+        let kidsChip = UIText.categoryCount.filling(LifelineCategory.kidsAtHome.label, kidsCount)
+        XCTAssertFalse(reader.button(kidsChip).exists)
         reader.tap(reader.app.switches[AppCopy.kidsToggleLabel].firstMatch)
-        XCTAssertTrue(reader.button(category.label).waitForExistence(timeout: 5))
+        XCTAssertTrue(reader.button(kidsChip).waitForExistence(timeout: 5))
         let meals = try XCTUnwrap(guide.lifelines.first { $0.category == .houseAndMeals })
-        reader.tap(reader.button(LifelineCategory.houseAndMeals.label))
+        let mealsCount = guide.lifelines.filter { $0.category == .houseAndMeals }.count
+        let mealsChip = UIText.categoryCount.filling(LifelineCategory.houseAndMeals.label, mealsCount)
+        reader.tap(reader.button(mealsChip))
         reader.reveal(reader.text(meals.name))
         XCTAssertFalse(reader.text(kids.name).exists)
     }

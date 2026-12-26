@@ -242,4 +242,65 @@ struct AppModelTests {
         #expect(longDay("2027-01-19T03:00:00Z", locale: Locale(identifier: "en_US")) == "January 19, 2027")
         #expect(longDay("soon") == "soon")
     }
+
+    // MARK: Field guide search and filters
+
+    @Test("filters lifelines by keyword across all five fields, status, apply time, and kids")
+    func fieldGuideFiltersAndCounts() {
+        var state = AppState()
+        let allWithoutKids = state.lifelines(in: bundled)
+        #expect(state.lifelineCount(for: nil, in: bundled) == allWithoutKids.count)
+
+        state.apply(.setSearchQuery("  RENT  "))
+        let rentMatches = state.lifelines(in: bundled)
+        #expect(!rentMatches.isEmpty)
+        for program in rentMatches {
+            let haystack = [
+                program.name,
+                program.tagline,
+                program.whatItActuallyIs,
+                program.whoReallyQualifies,
+                program.theCatch,
+            ].joined(separator: " ").lowercased()
+            #expect(haystack.contains("rent"))
+        }
+
+        state.apply(.setOpenOnly(true))
+        #expect(state.lifelines(in: bundled).allSatisfy { $0.liveStatus == .open })
+
+        state.apply(.setMaxApplyTime(.tenMinutes))
+        #expect(state.lifelines(in: bundled).allSatisfy { $0.applyMinutes <= 10 })
+
+        let sum = state.categories.reduce(0) { $0 + state.lifelineCount(for: $1, in: bundled) }
+        #expect(sum == state.lifelineCount(for: nil, in: bundled))
+
+        state.apply(.setIncludeKids(true))
+        state.apply(.selectCategory(.moneyAndBills))
+        #expect(
+            state.lifelineCount(for: .moneyAndBills, in: bundled)
+                == state.lifelines(in: bundled).count
+        )
+
+        state.apply(.clearFieldGuideFilters)
+        #expect(state.searchQuery.isEmpty)
+        #expect(!state.openOnly)
+        #expect(state.maxApplyTime == .any)
+        #expect(state.category == nil)
+        #expect(state.personal.includeKids)
+    }
+
+    @Test("field guide search and filters stay transient and are never saved to disk")
+    func fieldGuideFiltersDoNotPersist() async {
+        let model = launch()
+        await model.resume()
+        model.send(.setSearchQuery("rent"))
+        model.send(.setOpenOnly(true))
+        model.send(.setMaxApplyTime(.tenMinutes))
+
+        let later = launch()
+        await later.resume()
+        #expect(later.state.searchQuery.isEmpty)
+        #expect(!later.state.openOnly)
+        #expect(later.state.maxApplyTime == .any)
+    }
 }

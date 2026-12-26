@@ -7,6 +7,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -51,6 +54,9 @@
       "state": {
         "tab": "shield",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -99,6 +105,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -147,8 +156,136 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "field guide search and filters",
+      "events": [
+        {
+          "type": "set_search_query",
+          "text": "  rent\n"
+        },
+        {
+          "type": "set_open_only",
+          "open_only": true
+        },
+        {
+          "type": "set_max_apply_time",
+          "max_apply_time": "ten_minutes"
+        },
+        {
+          "type": "select_category",
+          "category": "money_and_bills"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": "money_and_bills",
+        "search_query": "  rent ",
+        "open_only": true,
+        "max_apply_time": "ten_minutes",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "clear field guide filters keeps kids setting",
+      "events": [
+        {
+          "type": "set_include_kids",
+          "include": true
+        },
+        {
+          "type": "set_search_query",
+          "text": "meals"
+        },
+        {
+          "type": "set_open_only",
+          "open_only": true
+        },
+        {
+          "type": "set_max_apply_time",
+          "max_apply_time": "twenty_minutes"
+        },
+        {
+          "type": "select_category",
+          "category": "house_and_meals"
+        },
+        {
+          "type": "clear_field_guide_filters"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "personal": {
+          "include_kids": true,
           "saved_lifelines": [],
           "favorite_resets": [],
           "read_drops": [],
@@ -191,6 +328,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -239,6 +379,9 @@
       "state": {
         "tab": "lifelines",
         "category": "kids_at_home",
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": true,
           "saved_lifelines": [],
@@ -291,6 +434,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -343,6 +489,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [
@@ -389,6 +538,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -443,6 +595,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -519,6 +674,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -573,6 +731,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -618,6 +779,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -666,6 +830,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -737,6 +904,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -793,6 +963,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -870,6 +1043,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -925,6 +1101,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -983,6 +1162,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -1031,6 +1213,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -1101,6 +1286,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [
@@ -1159,6 +1347,9 @@
       "state": {
         "tab": "lifelines",
         "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
@@ -1399,6 +1590,15 @@
         "resets_and_retreats",
         "peer_low_pressure"
       ],
+      "category_counts": {
+        "all": 21,
+        "money_and_bills": 6,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 2,
+        "peer_low_pressure": 5
+      },
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -1455,6 +1655,15 @@
         "resets_and_retreats",
         "peer_low_pressure"
       ],
+      "category_counts": {
+        "all": 21,
+        "money_and_bills": 6,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 2,
+        "peer_low_pressure": 5
+      },
       "lifelines": [
         "triage-cancer",
         "cancer-and-careers"
@@ -1497,7 +1706,140 @@
         "peer_low_pressure",
         "kids_at_home"
       ],
+      "category_counts": {
+        "all": 24,
+        "money_and_bills": 6,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 2,
+        "peer_low_pressure": 5,
+        "kids_at_home": 3
+      },
       "lifelines": [
+        "kesem",
+        "bright-spot-network",
+        "pickles-group"
+      ],
+      "saved": [],
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "search open quick programs",
+      "events": [
+        {
+          "type": "set_search_query",
+          "text": "rent"
+        },
+        {
+          "type": "set_open_only",
+          "open_only": true
+        },
+        {
+          "type": "set_max_apply_time",
+          "max_apply_time": "ten_minutes"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure"
+      ],
+      "category_counts": {
+        "all": 0,
+        "money_and_bills": 0,
+        "house_and_meals": 0,
+        "work_and_legal": 0,
+        "travel_and_flights": 0,
+        "resets_and_retreats": 0,
+        "peer_low_pressure": 0
+      },
+      "lifelines": [],
+      "saved": [],
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "twenty minutes or less with kids",
+      "events": [
+        {
+          "type": "set_include_kids",
+          "include": true
+        },
+        {
+          "type": "set_max_apply_time",
+          "max_apply_time": "twenty_minutes"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure",
+        "kids_at_home"
+      ],
+      "category_counts": {
+        "all": 22,
+        "money_and_bills": 5,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 1,
+        "peer_low_pressure": 5,
+        "kids_at_home": 3
+      },
+      "lifelines": [
+        "cleaning-for-a-reason",
+        "culinary-care",
+        "take-them-a-meal",
+        "dollar-for",
+        "patient-advocate-foundation",
+        "pan-foundation",
+        "healthwell-foundation",
+        "good-days",
+        "triage-cancer",
+        "cancer-and-careers",
+        "corporate-angel-network",
+        "acs-hope-lodge",
+        "joes-house",
+        "epic-experience",
+        "cactus-cancer-society",
+        "well-spouse-association",
+        "jacks-caregiver-coalition",
+        "cancercare-message-boards",
+        "bmt-infonet",
         "kesem",
         "bright-spot-network",
         "pickles-group"
@@ -1551,6 +1893,15 @@
         "resets_and_retreats",
         "peer_low_pressure"
       ],
+      "category_counts": {
+        "all": 21,
+        "money_and_bills": 6,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 2,
+        "peer_low_pressure": 5
+      },
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",

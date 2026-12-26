@@ -17,6 +17,21 @@ abstract final class SteadyishStateMachine {
         category == LifelineCategory.kidsAtHome && !personal.includeKids
             ? state
             : state.withCategory(category),
+      SetSearchQuery(:final query) => state.copyWith(
+        searchQuery: TriageItem.clip(query),
+      ),
+      SetOpenOnly(:final openOnly) => state.copyWith(openOnly: openOnly),
+      SetMaxApplyTime(:final maxApplyTime) => state.copyWith(
+        maxApplyTime: maxApplyTime,
+      ),
+      ClearFieldGuideFilters() =>
+        state
+            .withCategory(null)
+            .copyWith(
+              searchQuery: '',
+              openOnly: false,
+              maxApplyTime: ApplyTimeFilter.any,
+            ),
       SetIncludeKids(:final include) =>
         state
             .withCategory(
@@ -163,10 +178,8 @@ abstract final class AppView {
   /// Programs that match the filters, paused ones last.
   static List<Lifeline> lifelines(Edition edition, AppState state) {
     final shown = [
-      for (final l in edition.lifelines)
-        if ((!l.kidsOnly || state.personal.includeKids) &&
-            (state.category == null || l.category == state.category))
-          l,
+      for (final l in _matchingBaseFilters(edition, state))
+        if (state.category == null || l.category == state.category) l,
     ];
     return [
       for (final l in shown)
@@ -175,6 +188,38 @@ abstract final class AppView {
         if (l.liveStatus == LiveStatus.paused) l,
     ];
   }
+
+  /// Number of programs matching active search, status, apply-time, and kids
+  /// filters for [category], or across all visible categories when null.
+  static int lifelineCount(
+    Edition edition,
+    AppState state,
+    LifelineCategory? category,
+  ) {
+    final matching = _matchingBaseFilters(edition, state);
+    if (category == null) return matching.length;
+    return matching.where((l) => l.category == category).length;
+  }
+
+  static List<Lifeline> _matchingBaseFilters(Edition edition, AppState state) {
+    final needle = state.searchQuery.trim().toLowerCase();
+    final maxMinutes = state.maxApplyTime.maxMinutes;
+    return [
+      for (final l in edition.lifelines)
+        if ((!l.kidsOnly || state.personal.includeKids) &&
+            (!state.openOnly || l.liveStatus == LiveStatus.open) &&
+            (maxMinutes == null || l.applyMinutes <= maxMinutes) &&
+            (needle.isEmpty || _matchesQuery(l, needle)))
+          l,
+    ];
+  }
+
+  static bool _matchesQuery(Lifeline l, String needle) =>
+      l.name.toLowerCase().contains(needle) ||
+      l.tagline.toLowerCase().contains(needle) ||
+      l.whatItActuallyIs.toLowerCase().contains(needle) ||
+      l.whoReallyQualifies.toLowerCase().contains(needle) ||
+      l.theCatch.toLowerCase().contains(needle);
 
   /// Saved programs still in the edition, oldest first.
   static List<Lifeline> savedLifelines(Edition edition, AppState state) {
