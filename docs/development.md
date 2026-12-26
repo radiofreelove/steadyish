@@ -7,9 +7,12 @@ You need Flutter 3.50.4, which brings Dart 3.14.4. The workspace has a Flutter m
 ```bash
 git clone https://github.com/radiofreelove/steadyish.git
 cd steadyish
+git config core.hooksPath .githooks
 dart pub get
 dart test
 ```
+
+Setting `core.hooksPath` enables the versioned hooks in `.githooks/`: `pre-commit` runs `./tool/check.sh --fast`, and `pre-push` runs the full local CI suite with `./tool/check.sh`. Pass `--no-verify` to `git commit` or `git push` when you need to bypass a hook.
 
 Every command runs from the root of the repository. None of the ones above needs a key.
 
@@ -17,13 +20,22 @@ For the iOS app you need a Mac with Xcode 26 and [XcodeGen](https://github.com/y
 
 ## Before you push
 
+Run the unified check script:
+
+```bash
+./tool/check.sh
+```
+
+For quick offline checks while iterating, run `./tool/check.sh --fast` (formatting, static analysis, codegen parity, and repository checks). The full `./tool/check.sh` command runs all local CI steps:
+
 ```bash
 dart format --output=none --set-exit-if-changed .
 dart analyze --fatal-infos
-./tool/api_docs.sh
-dart test
 dart run steadyish_engine codegen --check
 dart run steadyish_engine check
+dart run steadyish_engine check-sentence --example
+./tool/api_docs.sh
+dart test
 dart run steadyish_site
 dart test apps/steadyish_site
 flutter test apps/steadyish_flutter/test
@@ -33,7 +45,7 @@ PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m py_compile tool/*.py
 ruff check --select E,F --ignore E501 tool/*.py
 ```
 
-`dart test` covers the core and the engine. The website and the twin have their own commands, because the website's tests build it first and the twin needs Flutter.
+`dart test` covers the core and the engine. The website and the twin have their own commands, because the website's tests build it first and the twin needs Flutter. `./tool/check.sh` skips iOS Xcode checks so it works on Linux as well as macOS.
 
 On a Mac, add:
 

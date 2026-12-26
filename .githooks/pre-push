@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs the full local CI suite before pushing.
+# Bypass in an emergency with: git push --no-verify
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+exec "$root/tool/check.sh"
