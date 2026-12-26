@@ -110,6 +110,92 @@ final class StateStore {
     return rows.firstOrNull?['id'] as int?;
   }
 
+  /// Reads pre-flight spend counters and conditionally reserves
+  /// [worstCaseMicroUsd] in one atomic D1 batch.
+  ///
+  /// The returned counters reflect the ledger before the reservation attempt.
+  /// The returned `id` is null when any cap prevented the insert.
+  Future<SpendReservation> checkAndReserveSpend({
+    required String runId,
+    required String stage,
+    required String modelId,
+    required int worstCaseMicroUsd,
+    required int dayCapMicroUsd,
+    required int monthCapMicroUsd,
+    required int dailyCallCap,
+    int? maxClipsInRun,
+  }) async {
+    final (:instant, :day, :month) = _clock();
+    final clipGuard = maxClipsInRun == null
+        ? ''
+        : 'AND (SELECT COUNT(*) FROM ai_spend_ledger '
+              "WHERE run_id = ? AND stage = ? AND status != 'refused') "
+              '< CAST(? AS INTEGER) ';
+    final results = await _d1.batchQuery([
+      (
+        'SELECT '
+            'COALESCE(SUM(CASE WHEN utc_day = ? THEN cost_micro_usd END), 0) '
+            'AS today, '
+            'COALESCE(SUM(CASE WHEN utc_month = ? THEN cost_micro_usd END), 0) '
+            'AS month, '
+            'COALESCE(SUM(CASE WHEN utc_day = ? AND stage = ? '
+            "AND status != 'refused' THEN 1 ELSE 0 END), 0) AS calls_today, "
+            'COALESCE(SUM(CASE WHEN run_id = ? AND stage = ? '
+            "AND status != 'refused' THEN 1 ELSE 0 END), 0) AS clips_in_run "
+            'FROM ai_spend_ledger WHERE utc_month = ? OR run_id = ?',
+        [day, month, day, stage, runId, stage, month, runId],
+      ),
+      (
+        'INSERT INTO ai_spend_ledger (utc_month, utc_day, run_id, provider, '
+            'stage, model_id, store_flag, input_tokens, output_tokens, '
+            'thought_tokens, cost_micro_usd, status, created_at) '
+            "SELECT ?, ?, ?, 'google_gemini', ?, ?, 0, 0, 0, 0, "
+            "CAST(? AS INTEGER), 'reserved', ? "
+            'WHERE (SELECT COALESCE(SUM(cost_micro_usd), 0) '
+            'FROM ai_spend_ledger WHERE utc_day = ?) + CAST(? AS INTEGER) '
+            '<= CAST(? AS INTEGER) '
+            'AND (SELECT COALESCE(SUM(cost_micro_usd), 0) '
+            'FROM ai_spend_ledger WHERE utc_month = ?) + CAST(? AS INTEGER) '
+            '<= CAST(? AS INTEGER) '
+            'AND (SELECT COUNT(*) FROM ai_spend_ledger '
+            "WHERE utc_day = ? AND stage = ? AND status != 'refused') "
+            '< CAST(? AS INTEGER) '
+            '$clipGuard'
+            'RETURNING id',
+        [
+          month,
+          day,
+          runId,
+          stage,
+          modelId,
+          '$worstCaseMicroUsd',
+          instant,
+          day,
+          '$worstCaseMicroUsd',
+          '$dayCapMicroUsd',
+          month,
+          '$worstCaseMicroUsd',
+          '$monthCapMicroUsd',
+          day,
+          stage,
+          '$dailyCallCap',
+          if (maxClipsInRun != null) ...[runId, stage, '$maxClipsInRun'],
+        ],
+      ),
+    ]);
+    if (results[0].length != 1) {
+      throw const D1Unavailable('unreadable reply');
+    }
+    final row = results[0].single;
+    return (
+      today: row['today']! as int,
+      month: row['month']! as int,
+      callsToday: row['calls_today']! as int,
+      clipsInRun: row['clips_in_run']! as int,
+      id: results[1].firstOrNull?['id'] as int?,
+    );
+  }
+
   /// Replaces a reservation with what the call really cost.
   Future<void> settleSpend(
     int id, {
@@ -208,6 +294,64 @@ final class StateStore {
       ],
     );
     return rows.firstOrNull?['id'] as int?;
+  }
+
+  /// Reads pre-flight neuron counters and conditionally reserves [worstCase]
+  /// in one atomic D1 batch.
+  ///
+  /// The returned counters reflect the ledger before the reservation attempt.
+  /// The returned `id` is null when a cap prevented the insert.
+  Future<NeuronReservation> checkAndReserveNeurons({
+    required String runId,
+    required String stage,
+    required String modelId,
+    required int worstCase,
+    required int dayCap,
+    required int dailyCallCap,
+  }) async {
+    final (:instant, :day, month: _) = _clock();
+    final results = await _d1.batchQuery([
+      (
+        'SELECT COALESCE(SUM(neurons_used), 0) AS used_today, '
+            'COALESCE(SUM(CASE WHEN stage = ? THEN 1 ELSE 0 END), 0) '
+            'AS audits_today '
+            'FROM neuron_ledger WHERE utc_day = ?',
+        [stage, day],
+      ),
+      (
+        'INSERT INTO neuron_ledger (utc_day, run_id, stage, model_id, '
+            'input_tokens, output_tokens, neurons_used, created_at) '
+            'SELECT ?, ?, ?, ?, 0, 0, CAST(? AS INTEGER), ? '
+            'WHERE (SELECT COALESCE(SUM(neurons_used), 0) FROM neuron_ledger '
+            'WHERE utc_day = ?) + CAST(? AS INTEGER) <= CAST(? AS INTEGER) '
+            'AND (SELECT COUNT(*) FROM neuron_ledger '
+            'WHERE utc_day = ? AND stage = ?) < CAST(? AS INTEGER) '
+            'RETURNING id',
+        [
+          day,
+          runId,
+          stage,
+          modelId,
+          '$worstCase',
+          instant,
+          day,
+          '$worstCase',
+          '$dayCap',
+          day,
+          stage,
+          '$dailyCallCap',
+        ],
+      ),
+    ]);
+    if (results[0].length != 1) {
+      throw const D1Unavailable('unreadable reply');
+    }
+    final row = results[0].single;
+    return (
+      usedToday: row['used_today']! as int,
+      auditsToday: row['audits_today']! as int,
+      id: results[1].firstOrNull?['id'] as int?,
+    );
   }
 
   /// Replaces a neuron reservation with real usage.

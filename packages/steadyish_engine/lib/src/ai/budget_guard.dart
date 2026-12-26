@@ -253,20 +253,25 @@ final class BudgetGuard {
 
   /// Asks a free auditor and returns the `result` object.
   Future<Map<String, Object?>> audit(FreeCall call) async {
-    final decision = _policy.evaluateNeurons(
-      estimate: call.worstCaseNeurons,
-      usedToday: await _store.neuronsToday(),
-      callsToday: await _store.auditsToday(call.stage),
-      dailyCallCap: call.dailyCallCap,
-    );
-    if (decision.stop case final stop?) throw SpendRefused(stop, call.stage);
-    final id = await _store.reserveNeurons(
+    if (call.worstCaseNeurons <= 0) {
+      throw SpendRefused(SpendStop.invalidEstimate, call.stage);
+    }
+    final preflight = await _store.checkAndReserveNeurons(
       runId: runId,
       stage: call.stage,
       modelId: call.modelId,
       worstCase: call.worstCaseNeurons,
       dayCap: _policy.caps.dailyNeuronSoftStop,
+      dailyCallCap: call.dailyCallCap,
     );
+    final decision = _policy.evaluateNeurons(
+      estimate: call.worstCaseNeurons,
+      usedToday: preflight.usedToday,
+      callsToday: preflight.auditsToday,
+      dailyCallCap: call.dailyCallCap,
+    );
+    if (decision.stop case final stop?) throw SpendRefused(stop, call.stage);
+    final id = preflight.id;
     if (id == null) throw SpendRefused(SpendStop.neurons, call.stage);
 
     final HttpReply reply;
@@ -301,23 +306,18 @@ final class BudgetGuard {
   }
 
   Future<int> _reserveSpend(PaidCall call) async {
-    final totals = await _store.spendTotals();
-    final decision = _policy.evaluate(
-      kind: call.kind,
-      estimateMicroUsd: call.worstCaseMicroUsd,
-      spentTodayMicroUsd: totals.today,
-      spentThisMonthMicroUsd: totals.month,
-      callsToday: await _store.callsToday(call.stage),
-      dailyCallCap: call.dailyCallCap,
-      clipsThisRun: call.kind == SpendKind.tts
-          ? await _store.callsInRun(runId, call.stage)
-          : 0,
-      bootstrapDay: bootstrapDay,
-    );
-    _warned = _warned || decision.warn;
-    if (decision.stop case final stop?) throw SpendRefused(stop, call.stage);
+    if (call.worstCaseMicroUsd <= 0) {
+      throw SpendRefused(SpendStop.invalidEstimate, call.stage);
+    }
     final caps = _policy.caps;
-    final id = await _store.reserveSpend(
+    final perCall = switch (call.kind) {
+      SpendKind.helium => caps.perCallHeliumMicroUsd,
+      SpendKind.tts => caps.perCallTtsMicroUsd,
+    };
+    if (call.worstCaseMicroUsd > perCall) {
+      throw SpendRefused(SpendStop.perCall, call.stage);
+    }
+    final preflight = await _store.checkAndReserveSpend(
       runId: runId,
       stage: call.stage,
       modelId: call.modelId,
@@ -326,8 +326,22 @@ final class BudgetGuard {
           ? caps.bootstrapDayHardStopMicroUsd
           : caps.dailyHardStopMicroUsd,
       monthCapMicroUsd: caps.monthlyHardStopMicroUsd,
+      dailyCallCap: call.dailyCallCap,
+      maxClipsInRun: call.kind == SpendKind.tts ? caps.maxTtsClipsPerRun : null,
     );
-    // Another run wrote to the ledger between the read and this write.
+    final decision = _policy.evaluate(
+      kind: call.kind,
+      estimateMicroUsd: call.worstCaseMicroUsd,
+      spentTodayMicroUsd: preflight.today,
+      spentThisMonthMicroUsd: preflight.month,
+      callsToday: preflight.callsToday,
+      dailyCallCap: call.dailyCallCap,
+      clipsThisRun: call.kind == SpendKind.tts ? preflight.clipsInRun : 0,
+      bootstrapDay: bootstrapDay,
+    );
+    _warned = _warned || decision.warn;
+    if (decision.stop case final stop?) throw SpendRefused(stop, call.stage);
+    final id = preflight.id;
     if (id == null) throw SpendRefused(SpendStop.day, call.stage);
     return id;
   }
