@@ -369,10 +369,20 @@ void main() {
         );
       }
       for (final group in page.querySelectorAll('fieldset')) {
-        expect(group.querySelector('legend'), isNotNull, reason: route);
+        final legend = group.querySelector('legend');
+        expect(legend, isNotNull, reason: route);
+        expect(legend!.text.trim(), isNotEmpty, reason: route);
+        expect(
+          group.querySelectorAll('article, .case'),
+          isEmpty,
+          reason: '$route fieldset must not contain dossier or article panels',
+        );
       }
       for (final e in page.querySelectorAll('[aria-labelledby]')) {
         expect(ids, contains(e.attributes['aria-labelledby']), reason: route);
+      }
+      for (final e in page.querySelectorAll('[aria-describedby]')) {
+        expect(ids, contains(e.attributes['aria-describedby']), reason: route);
       }
       for (final picture in page.querySelectorAll('svg, img')) {
         expect(
@@ -642,10 +652,11 @@ void main() {
         );
       }
       for (final program in programs) {
-        final card = front
-            .querySelector('#program-${program.id}')!
-            .nextElementSibling!
-            .nextElementSibling!;
+        final card = front.querySelector('#case-${program.id}')!;
+        expect(
+          css,
+          contains('#program-${program.id}:checked) #case-${program.id}'),
+        );
         for (final words in [
           program.name,
           program.tagline,
@@ -933,6 +944,80 @@ void main() {
         isEmpty,
         reason: 'CSS without classes',
       );
+    });
+
+    test('view-switching radio groups describe their sibling landmarks', () {
+      for (final (route, selector) in [
+        ('/', 'fieldset.ask-keys'),
+        ('/', 'fieldset.index'),
+        ('/', 'fieldset.moments'),
+        ('/', 'fieldset.kinds'),
+        ('/field-guide', 'fieldset.filter'),
+      ]) {
+        final page = documents[route]!;
+        final group = page.querySelector(selector)!;
+        final legend = group.querySelector('legend')!;
+        expect(legend.text.trim(), isNotEmpty, reason: '$route $selector');
+        final noteId = group.attributes['aria-describedby'];
+        expect(noteId, isNotNull, reason: '$route $selector');
+        final note = page.getElementById(noteId!);
+        expect(note, isNotNull, reason: '$route $selector -> #$noteId');
+        expect(note!.text.trim(), isNotEmpty, reason: '$route #$noteId');
+      }
+
+      // Every controlled panel container on / and /field-guide is a named
+      // semantic region.
+      for (final (route, selector) in [
+        ('/', '.answers'),
+        ('/', '.cases'),
+        ('/', '.scripts'),
+        ('/', '.texts'),
+        ('/', '.prompts'),
+        ('/field-guide', '[itemprop="mainEntity"]'),
+        ('/field-guide', '.group'),
+      ]) {
+        final page = documents[route]!;
+        final containers = page.querySelectorAll(selector);
+        expect(containers, isNotEmpty, reason: '$route $selector');
+        for (final container in containers) {
+          final isRegion =
+              container.localName == 'section' ||
+              container.attributes['role'] == 'region';
+          expect(isRegion, isTrue, reason: '$route $selector');
+          final hasName =
+              (container.attributes['aria-label']?.trim().isNotEmpty ??
+                  false) ||
+              (container.attributes['aria-labelledby']?.trim().isNotEmpty ??
+                  false);
+          expect(hasName, isTrue, reason: '$route $selector');
+        }
+      }
+
+      // Field guide filter labels include per-category program counts.
+      final guide = documents['/field-guide']!;
+      final filterLabels = [
+        for (final label in guide.querySelectorAll('fieldset.filter > label'))
+          label.text.trim(),
+      ];
+      expect(
+        filterLabels.first,
+        '${UiText.allCategories.text} (${inputs.edition.lifelines.length})',
+      );
+      for (final label in filterLabels.skip(1)) {
+        expect(label, matches(RegExp(r'\(\d+\)$')));
+      }
+    });
+
+    test('mobile lifeline dossier headings stay in the accessibility tree', () {
+      final mobileBlock = RegExp(
+        r'@media \(max-width: 999\.98px\)\s*\{([\s\S]*?)\n\}',
+      ).allMatches(authored).map((m) => m[1]!).join('\n');
+      final headingRule = RegExp(
+        r'\.case\s+\.dossier-body\s*>\s*h3\s*\{([^}]*)\}',
+      ).firstMatch(mobileBlock);
+      expect(headingRule, isNotNull);
+      expect(headingRule![1], isNot(contains('display: none')));
+      expect(headingRule[1], contains('clip-path: inset(50%)'));
     });
 
     test('with less motion the words keep time and the stone holds still', () {

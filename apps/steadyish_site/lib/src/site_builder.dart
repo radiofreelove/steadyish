@@ -6,7 +6,11 @@ import 'package:jaspr/server.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
 import 'breath.dart';
+<<<<<<< HEAD
 import 'css.dart';
+=======
+import 'levels/lifelines_level.dart';
+>>>>>>> d2ecdc0 (Restructure radio widgets and landmarks without JavaScript)
 import 'pages/about.dart';
 import 'pages/accessibility.dart';
 import 'pages/corrections.dart';
@@ -76,9 +80,14 @@ final class _NoOutput implements Stdout {
 }
 
 String _stylesheet(SiteInputs inputs) {
+  final lifelines = lifelineCss(inputs.edition.lifelines);
   final breath = breathCss(inputs.edition.resets);
-  final tokens = pruneTokenCss(inputs.tokenCss, [inputs.css, breath]);
-  return minifyCss('$tokens\n${inputs.css}\n$breath');
+  final tokens = pruneTokenCss(inputs.tokenCss, [
+    inputs.css,
+    lifelines,
+    breath,
+  ]);
+  return minifyCss('$tokens\n${inputs.css}\n$lifelines\n$breath');
 }
 
 String _sitemap(List<SitePage> pages, SiteInputs inputs) {
