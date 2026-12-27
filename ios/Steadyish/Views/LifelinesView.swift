@@ -504,72 +504,33 @@ private struct ProgramStatusPicker: View {
 
     let programName: String
     let selection: LifelineProgress
-    let select: @MainActor (LifelineProgress) -> Void
+    let select: (LifelineProgress) -> Void
 
     private var cell: CGFloat {
-        let choices = LifelineProgress.allCases
-        let gaps = Space.tight * CGFloat(choices.count - 1)
-        return (ground.room - gaps) / CGFloat(choices.count)
+        SwitchKeys<LifelineProgress>.cellWidth(room: ground.room, count: LifelineProgress.allCases.count)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.tight) {
             Words(UIText.lifelineStatus, .label, .soft)
             if look.stacks || cell < ControlSize.utility {
-                menu
-            } else {
-                keys
-            }
-        }
-    }
-
-    private var keys: some View {
-        let choices = LifelineProgress.allCases
-        let cellWidth = cell
-        return HStack(spacing: Space.tight) {
-            ForEach(choices, id: \.self) { choice in
-                Button { select(choice) } label: {
-                    Words(choice.label, .label, isCentered: true)
-                        .room(cellWidth - 2 * Space.hair)
-                }
-                .buttonStyle(
-                    KeyStyle(
-                        paint: ground.zone.quiet,
-                        isOn: choice == selection,
-                        padding: EdgeInsets(horizontal: Space.hair, vertical: Space.tight),
-                        maxWidth: .infinity,
-                        maxHeight: .infinity
-                    )
+                ChoiceMenu(
+                    name: "\(UIText.lifelineStatus), \(programName)",
+                    choices: LifelineProgress.allCases,
+                    selection: selection,
+                    title: \.label,
+                    select: select
                 )
-                .accessibilityLabel("\(UIText.lifelineStatus), \(choice.label), \(programName)")
-                .accessibilityAddTraits(choice == selection ? .isSelected : [])
+            } else {
+                SwitchKeys(
+                    choices: LifelineProgress.allCases,
+                    selection: selection,
+                    title: \.label,
+                    accessibilityLabel: { "\(UIText.lifelineStatus), \($0.label), \(programName)" },
+                    select: select
+                )
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var menu: some View {
-        Menu {
-            ForEach(LifelineProgress.allCases, id: \.self) { choice in
-                Button { select(choice) } label: {
-                    if choice == selection {
-                        Label(choice.label, systemImage: "checkmark")
-                    } else {
-                        Text(choice.label)
-                    }
-                }
-            }
-        } label: {
-            let mark = look.grown(22, upTo: 48)
-            HStack(spacing: Space.tight) {
-                GlyphIcon(.choose, size: mark)
-                Words(selection.label, .control, isCentered: true)
-            }
-            .room(ground.room - 2 * Space.base - mark - Space.tight)
-        }
-        .menuStyle(.button)
-        .buttonStyle(KeyStyle(paint: ground.zone.quiet, maxWidth: .infinity))
-        .accessibilityLabel("\(UIText.lifelineStatus), \(programName), \(selection.label)")
     }
 }
 
