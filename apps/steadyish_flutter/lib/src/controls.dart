@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
@@ -86,6 +87,7 @@ final class Tap extends StatefulWidget {
     this.isSelected,
     this.isLink = false,
     this.isToggled,
+    this.focusRadius = Radii.key,
     super.key,
   }) : assert(
          !isLink || isToggled == null,
@@ -113,40 +115,118 @@ final class Tap extends StatefulWidget {
   /// Whether it is switched on, if it can be.
   final bool? isToggled;
 
+  /// Corners of the focus ring.
+  final double focusRadius;
+
   @override
   State<Tap> createState() => _TapState();
 }
 
 final class _TapState extends State<Tap> {
+  static const _shortcuts = <ShortcutActivator, Intent>{
+    SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+  };
+
   var _isPressed = false;
+  var _showFocusHighlight = false;
 
   void _press(bool isPressed) => setState(() => _isPressed = isPressed);
+
+  void _setFocusHighlight(bool show) {
+    if (_showFocusHighlight != show) {
+      setState(() => _showFocusHighlight = show);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final isToggle = widget.isToggled != null;
+    final isEnabled = widget.onTap != null;
+    final focusColors =
+        (Look.maybeOf(context)?.colors ??
+                steadyishPalettes[PaletteId.daylight]!)
+            .focus;
     return Semantics(
       container: true,
       excludeSemantics: true,
       button: isToggle ? null : !widget.isLink,
       link: isToggle ? null : widget.isLink,
       toggled: widget.isToggled,
-      enabled: widget.onTap != null,
+      enabled: isEnabled,
       label: widget.label,
       value: widget.value,
       selected: widget.isSelected,
       onTap: widget.onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: widget.onTap,
-        onTapDown: (_) => _press(true),
-        onTapUp: (_) => _press(false),
-        onTapCancel: () => _press(false),
-        child: widget.builder(context, _isPressed && widget.onTap != null),
+      child: FocusableActionDetector(
+        enabled: isEnabled,
+        shortcuts: _shortcuts,
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap?.call();
+              return null;
+            },
+          ),
+        },
+        onShowFocusHighlight: _setFocusHighlight,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: widget.onTap,
+          onTapDown: (_) => _press(true),
+          onTapUp: (_) => _press(false),
+          onTapCancel: () => _press(false),
+          child: CustomPaint(
+            foregroundPainter: _showFocusHighlight && isEnabled
+                ? _FocusRingPen(colors: focusColors, radius: widget.focusRadius)
+                : null,
+            child: widget.builder(context, _isPressed && isEnabled),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Draws a two-color keyboard focus outline: a 2 px halo around the control
+/// with a 3 px ring outside it.
+final class _FocusRingPen extends CustomPainter {
+  const _FocusRingPen({required this.colors, required this.radius});
+
+  static const _haloWidth = 2.0;
+  static const _ringWidth = 3.0;
+
+  final FocusColors colors;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final base = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    canvas
+      ..drawRRect(
+        base.inflate(_haloWidth / 2),
+        Paint()
+          ..color = colors.halo
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _haloWidth,
+      )
+      ..drawRRect(
+        base.inflate(_haloWidth + _ringWidth / 2),
+        Paint()
+          ..color = colors.ring
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _ringWidth,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_FocusRingPen oldDelegate) =>
+      oldDelegate.colors != colors || oldDelegate.radius != radius;
 }
 
 /// The body of a key. It goes down under a thumb. A key that is on stays down
@@ -383,6 +463,7 @@ final class ChoiceBar<T> extends StatefulWidget {
     required this.selection,
     required this.title,
     required this.onSelect,
+    this.label,
     super.key,
   });
 
@@ -397,6 +478,9 @@ final class ChoiceBar<T> extends StatefulWidget {
 
   /// Words for a choice.
   final String Function(T) title;
+
+  /// What a screen reader says for a choice, if that is more than [title].
+  final String Function(T)? label;
 
   /// Called with the new choice.
   final ValueChanged<T> onSelect;
@@ -414,6 +498,7 @@ final class _ChoiceBarState<T> extends State<ChoiceBar<T>> {
       for (final choice in widget.choices)
         ActionKey(
           widget.title(choice),
+          label: widget.label?.call(choice),
           isOn: choice == widget.selection,
           onTap: () {
             setState(() => _isOpen = false);
@@ -454,6 +539,7 @@ final class SwitchKeys<T> extends StatelessWidget {
     required this.selection,
     required this.title,
     required this.onSelect,
+    this.label,
     this.glyph,
     super.key,
   });
@@ -466,6 +552,9 @@ final class SwitchKeys<T> extends StatelessWidget {
 
   /// Words for a part.
   final String Function(T) title;
+
+  /// What a screen reader says for a part, if that is more than [title].
+  final String Function(T)? label;
 
   /// Drawing for a part.
   final Glyph Function(T)? glyph;
@@ -487,7 +576,7 @@ final class SwitchKeys<T> extends StatelessWidget {
           for (final choice in choices)
             Expanded(
               child: Tap(
-                label: title(choice),
+                label: label?.call(choice) ?? title(choice),
                 isSelected: choice == selection,
                 onTap: () => onSelect(choice),
                 builder: (context, isPressed) => KeyCap(
