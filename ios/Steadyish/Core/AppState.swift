@@ -63,6 +63,18 @@ struct PersonalState: Equatable, Sendable {
     var readDrops: [String] = []
     var triage = TriageCard()
     var fillValues: [ScriptToken: String] = [:]
+
+    static func == (lhs: PersonalState, rhs: PersonalState) -> Bool {
+        lhs.includeKids == rhs.includeKids
+            && lhs.savedLifelines == rhs.savedLifelines
+            && lhs.savedLifelines.allSatisfy { id in
+                (lhs.lifelineProgress[id] ?? .toCheck) == (rhs.lifelineProgress[id] ?? .toCheck)
+            }
+            && lhs.favoriteResets == rhs.favoriteResets
+            && lhs.readDrops == rhs.readDrops
+            && lhs.triage == rhs.triage
+            && ScriptToken.allCases.allSatisfy { lhs.fillValues[$0] == rhs.fillValues[$0] }
+    }
 }
 
 /// The whole app in one value.
