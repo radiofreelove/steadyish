@@ -26,11 +26,11 @@ struct LocalStoreTests {
     }
 
     @Test("legacy file without lifeline_progress defaults saved programs to To check")
-    func legacyWithoutProgress() throws {
+    func legacyWithoutProgress() async throws {
         try FileManager.default.createDirectory(at: store.folder, withIntermediateDirectories: true)
         let legacy = #"{"include_kids":false,"saved_lifelines":["dollar-for"]}"#
         try Data(legacy.utf8).write(to: store.file)
-        guard case .found(let personal) = store.load() else {
+        guard case .found(let personal) = await store.load() else {
             Issue.record("expected saved state")
             return
         }
