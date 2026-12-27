@@ -47,18 +47,20 @@ final class LifelinesLevel extends StatelessComponent {
                   'below the list.',
               classes: 'index',
               children: [
-                for (final minute in minutes)
-                  div([
-                    BigTime.toApply(minute),
-                    for (final program in programs)
-                      if (program.applyMinutes == minute)
-                        ...choice(
-                          'program',
-                          'program-${program.id}',
-                          words: [t(program.name)],
-                          isChosen: program == first,
-                        ),
-                  ], classes: 'floor'),
+                div([
+                  for (final minute in minutes)
+                    div([
+                      BigTime.toApply(minute),
+                      for (final program in programs)
+                        if (program.applyMinutes == minute)
+                          ...choice(
+                            'program',
+                            'program-${program.id}',
+                            words: [t(program.name)],
+                            isChosen: program == first,
+                          ),
+                    ], classes: 'floor'),
+                ], classes: 'floors'),
               ],
             ),
             section(
