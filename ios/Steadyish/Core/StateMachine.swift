@@ -135,12 +135,97 @@ extension AppState {
     }
 }
 
+/// Pre-lowercased searchable text fields for one `Lifeline`.
+///
+/// Each field stays separate so queries cannot match across field boundaries.
+struct LifelineSearchFields: Equatable, Sendable {
+    let name: String
+    let tagline: String
+    let whatItActuallyIs: String
+    let whoReallyQualifies: String
+    let theCatch: String
+
+    init(_ lifeline: Lifeline) {
+        name = lifeline.name.lowercased()
+        tagline = lifeline.tagline.lowercased()
+        whatItActuallyIs = lifeline.whatItActuallyIs.lowercased()
+        whoReallyQualifies = lifeline.whoReallyQualifies.lowercased()
+        theCatch = lifeline.theCatch.lowercased()
+    }
+
+    func matches(needle: String) -> Bool {
+        name.contains(needle)
+            || tagline.contains(needle)
+            || whatItActuallyIs.contains(needle)
+            || whoReallyQualifies.contains(needle)
+            || theCatch.contains(needle)
+    }
+}
+
+/// Counts and visible lifelines computed in a single pass over an edition.
+struct FieldGuideResults: Equatable, Sendable {
+    let categoryCounts: [LifelineCategory?: Int]
+    let visibleLifelines: [Lifeline]
+}
+
 // MARK: - What the state shows from an edition
 
 extension AppState {
     /// Categories offered as filters.
     var categories: [LifelineCategory] {
         LifelineCategory.allCases.filter { $0 != .kidsAtHome || personal.includeKids }
+    }
+
+    /// Computes all category counts and visible lifelines (paused ones last)
+    /// in a single pass over `edition.lifelines`.
+    func fieldGuideResults(
+        in edition: Edition,
+        searchIndex: [LifelineSearchFields]? = nil
+    ) -> FieldGuideResults {
+        let needle = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let maxMinutes = maxApplyTime.maxMinutes
+        let validIndex = searchIndex?.count == edition.lifelines.count ? searchIndex : nil
+
+        var counts: [LifelineCategory?: Int] = [nil: 0]
+        counts.reserveCapacity(LifelineCategory.allCases.count + 1)
+        for cat in LifelineCategory.allCases {
+            counts[cat] = 0
+        }
+
+        var active: [Lifeline] = []
+        var paused: [Lifeline] = []
+
+        for (index, lifeline) in edition.lifelines.enumerated() {
+            if lifeline.kidsOnly && !personal.includeKids { continue }
+            if openOnly && lifeline.liveStatus != .open { continue }
+            if let maxMinutes, lifeline.applyMinutes > maxMinutes { continue }
+
+            if !needle.isEmpty {
+                let matched: Bool
+                if let validIndex {
+                    matched = validIndex[index].matches(needle: needle)
+                } else {
+                    matched = Self.matchesQuery(lifeline, needle: needle)
+                }
+                if !matched { continue }
+            }
+
+            counts[nil, default: 0] += 1
+            counts[lifeline.category, default: 0] += 1
+
+            if category == nil || lifeline.category == category {
+                if lifeline.liveStatus == .paused {
+                    paused.append(lifeline)
+                } else {
+                    active.append(lifeline)
+                }
+            }
+        }
+
+        return FieldGuideResults(
+            categoryCounts: counts,
+            visibleLifelines: active + paused
+        )
     }
 
     /// Programs that match the filters, paused ones last.

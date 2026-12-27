@@ -75,6 +75,7 @@ final class AppModel {
     let stone: PocketStoneEngine
     let player: AudioPlayerService
 
+    @ObservationIgnored private var lifelineSearchIndex: [LifelineSearchFields]
     @ObservationIgnored private var watermark: Watermark
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var hasReadFiles = false
@@ -106,6 +107,7 @@ final class AppModel {
         keepAwake: @escaping @MainActor (Bool) -> Void = { _ in }
     ) {
         edition = bundled
+        lifelineSearchIndex = bundled.lifelines.map(LifelineSearchFields.init)
         self.fetcher = fetcher
         self.store = store
         self.watermarkStore = watermarkStore
@@ -280,6 +282,7 @@ final class AppModel {
         watermark = guide.watermark
         try? watermarkStore.save(guide.watermark)
         edition = guide.edition
+        lifelineSearchIndex = edition.lifelines.map(LifelineSearchFields.init)
         origin = .downloaded
         apply(
             .applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds),
@@ -390,16 +393,14 @@ final class AppModel {
             let nextCategories = next.categories
             if categories != nextCategories { categories = nextCategories }
         }
-        if filterChanged {
-            var nextCounts: [LifelineCategory?: Int] = [nil: next.lifelineCount(for: nil, in: edition)]
-            for cat in LifelineCategory.allCases {
-                nextCounts[cat] = next.lifelineCount(for: cat, in: edition)
-            }
-            if categoryCounts != nextCounts { categoryCounts = nextCounts }
-        }
         if filterChanged || categoryChanged {
-            let nextVisibleLifelines = next.lifelines(in: edition)
-            if visibleLifelines != nextVisibleLifelines { visibleLifelines = nextVisibleLifelines }
+            let results = next.fieldGuideResults(in: edition, searchIndex: lifelineSearchIndex)
+            if filterChanged, categoryCounts != results.categoryCounts {
+                categoryCounts = results.categoryCounts
+            }
+            if visibleLifelines != results.visibleLifelines {
+                visibleLifelines = results.visibleLifelines
+            }
         }
         if savedLifelinesChanged || editionChanged {
             let nextSavedLifelineItems = next.savedLifelines(in: edition)
