@@ -25,7 +25,7 @@ struct Sight {
         let screen = app.frame
         let sheet = app.first { $0.isScroller(named: "sheet") }
         // All the pages are listed, and the hidden ones have nothing on them.
-        let scroller = sheet ?? app.first { $0.isScroller(named: "page") && $0.scrolled?.children.isEmpty == false }
+        let scroller = sheet ?? app.first { $0.isScroller(named: "page") && $0.scrolled != nil }
         let page = scroller?.frame.intersection(screen) ?? .zero
         let keyboard = app.first { $0.elementType == .keyboard }
         let dock = sheet == nil ? app.first { $0.identifier == "dock" } : nil
@@ -138,8 +138,12 @@ extension XCUIElementSnapshot {
 
     func isScroller(named name: String) -> Bool { elementType == .scrollView && identifier == name }
 
-    /// What a scroll view moves. Everything else in it is a scroll bar.
-    var scrolled: (any XCUIElementSnapshot)? { children.first { !$0.label.contains("scroll bar") } }
+    /// What a scroll view moves. Everything else in it is a scroll bar or refresh control.
+    var scrolled: (any XCUIElementSnapshot)? {
+        children.first {
+            !$0.label.contains("scroll bar") && $0.first { $0.isWorthNaming && !$0.label.isEmpty } != nil
+        }
+    }
 
     /// The first element that fits, from the outside in.
     func first(where fits: (any XCUIElementSnapshot) -> Bool) -> (any XCUIElementSnapshot)? {

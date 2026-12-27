@@ -161,6 +161,7 @@ final class ReaderJourneyTests: XCTestCase {
         let errandsTab = reader.button(ScriptCategory.concreteErrandDelegation.label)
         if errandsTab.exists { XCTAssertTrue(errandsTab.isSelected) }
 
+        reader.scrollToTop()
         reader.type("Sam", into: UIText.theirName)
         let clear = reader.button(UIText.clearBlanks)
         XCTAssertTrue(clear.waitForExistence(timeout: 5))

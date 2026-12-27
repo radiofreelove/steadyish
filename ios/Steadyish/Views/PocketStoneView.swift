@@ -187,6 +187,7 @@ private struct StonePicture: View {
 struct CachedShadowBitmap: Sendable {
     let image: CGImage
     let rect: CGRect
+    let scale: CGFloat
 }
 
 /// Precomputed outline and gradient endpoints for one step of the stone.
@@ -244,18 +245,18 @@ final class StoneCache {
     }
 
     private static let ciContext = CIContext()
+    private static let instanceLimit = 24
+    private static let sharedLimit = 32
 
-    private var geometryKey: GeometryKey?
-    private var cachedSteps: [CachedStepGeometry] = []
+    private static var sharedGeometry: [(key: GeometryKey, value: [CachedStepGeometry])] = []
+    private static var sharedMasks: [(key: MaskKey, value: [CachedStepMasks?])] = []
+    private static var sharedOuterShadows: [(key: OuterShadowKey, value: CachedShadowBitmap?)] = []
+    private static var sharedBaseColors: [(key: StonePaint, value: [StepBaseColors])] = []
 
-    private var maskKey: MaskKey?
-    private var cachedMasks: [CachedStepMasks?] = []
-
-    private var outerShadowKey: OuterShadowKey?
-    private var cachedOuterShadow: CachedShadowBitmap?
-
-    private var baseColorsPaint: StonePaint?
-    private var cachedBaseColors: [StepBaseColors] = []
+    private var cachedSteps: [(key: GeometryKey, value: [CachedStepGeometry])] = []
+    private var cachedMasks: [(key: MaskKey, value: [CachedStepMasks?])] = []
+    private var cachedOuterShadows: [(key: OuterShadowKey, value: CachedShadowBitmap?)] = []
+    private var cachedBaseColors: [(key: StonePaint, value: [StepBaseColors])] = []
 
     private(set) var geometryBuildCount = 0
     private(set) var innerMaskBuildCount = 0
@@ -294,9 +295,35 @@ final class StoneCache {
         )
     }
 
+    private static func lookup<Key: Equatable, Value>(
+        _ key: Key,
+        in entries: [(key: Key, value: Value)]
+    ) -> Value? {
+        entries.first { $0.key == key }?.value
+    }
+
+    private static func store<Key: Equatable, Value>(
+        _ value: Value,
+        for key: Key,
+        in entries: inout [(key: Key, value: Value)],
+        limit: Int
+    ) {
+        if let index = entries.firstIndex(where: { $0.key == key }) {
+            entries.remove(at: index)
+        } else if entries.count >= limit {
+            entries.removeFirst()
+        }
+        entries.append((key: key, value: value))
+    }
+
     private func cachedGeometry(thumbSide: ThumbSide, size: CGFloat) -> [CachedStepGeometry] {
         let key = GeometryKey(thumbSide: thumbSide, size: size)
-        if geometryKey == key { return cachedSteps }
+        if let hit = Self.lookup(key, in: cachedSteps) { return hit }
+        geometryBuildCount += 1
+        if let shared = Self.lookup(key, in: Self.sharedGeometry) {
+            Self.store(shared, for: key, in: &cachedSteps, limit: Self.instanceLimit)
+            return shared
+        }
 
         let side: CGFloat = thumbSide == .right ? 1 : -1
         let built = StoneShape.steps.indices.map { index -> CachedStepGeometry in
@@ -313,9 +340,8 @@ final class StoneCache {
                 gradientEnd: CGPoint(x: x + 0.62 * across, y: y + 0.95 * down)
             )
         }
-        geometryKey = key
-        cachedSteps = built
-        geometryBuildCount += 1
+        Self.store(built, for: key, in: &Self.sharedGeometry, limit: Self.sharedLimit)
+        Self.store(built, for: key, in: &cachedSteps, limit: Self.instanceLimit)
         return built
     }
 
@@ -326,13 +352,17 @@ final class StoneCache {
         displayScale: CGFloat
     ) -> [CachedStepMasks?] {
         let key = MaskKey(thumbSide: thumbSide, size: size, displayScale: displayScale)
-        if maskKey == key { return cachedMasks }
+        if let hit = Self.lookup(key, in: cachedMasks) { return hit }
+        innerMaskBuildCount += 1
+        if let shared = Self.lookup(key, in: Self.sharedMasks) {
+            Self.store(shared, for: key, in: &cachedMasks, limit: Self.instanceLimit)
+            return shared
+        }
 
         guard size > 0 else {
             let empty = Array<CachedStepMasks?>(repeating: nil, count: steps.count)
-            maskKey = key
-            cachedMasks = empty
-            innerMaskBuildCount += 1
+            Self.store(empty, for: key, in: &Self.sharedMasks, limit: Self.sharedLimit)
+            Self.store(empty, for: key, in: &cachedMasks, limit: Self.instanceLimit)
             return empty
         }
 
@@ -368,7 +398,7 @@ final class StoneCache {
                 clampToExtent: true,
                 draw: { cg in
                     cg.setFillColor(UIColor.white.cgColor)
-                    cg.addRect(wellRect)
+                    cg.addRect(wellRect.insetBy(dx: -2, dy: -2))
                     cg.addPath(step.edge.cgPath)
                     cg.fillPath(using: .evenOdd)
                 }
@@ -378,9 +408,8 @@ final class StoneCache {
             return CachedStepMasks(raised: raised, well: well)
         }
 
-        maskKey = key
-        cachedMasks = built
-        innerMaskBuildCount += 1
+        Self.store(built, for: key, in: &Self.sharedMasks, limit: Self.sharedLimit)
+        Self.store(built, for: key, in: &cachedMasks, limit: Self.instanceLimit)
         return built
     }
 
@@ -392,12 +421,16 @@ final class StoneCache {
         displayScale: CGFloat
     ) -> CachedShadowBitmap? {
         let key = OuterShadowKey(shadow: shadow, thumbSide: thumbSide, size: size, displayScale: displayScale)
-        if outerShadowKey == key { return cachedOuterShadow }
+        if let hit = Self.lookup(key, in: cachedOuterShadows) { return hit }
+        outerShadowBuildCount += 1
+        if let shared = Self.lookup(key, in: Self.sharedOuterShadows) {
+            Self.store(shared, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
+            return shared
+        }
 
         guard size > 0, let outerEdge = steps.first?.edge else {
-            outerShadowKey = key
-            cachedOuterShadow = nil
-            outerShadowBuildCount += 1
+            Self.store(nil, for: key, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
+            Self.store(nil, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
             return nil
         }
 
@@ -420,18 +453,23 @@ final class StoneCache {
         }.map { bitmap in
             CachedShadowBitmap(
                 image: bitmap.image,
-                rect: bitmap.rect.offsetBy(dx: side * 5 * unit, dy: 17 * unit)
+                rect: bitmap.rect.offsetBy(dx: side * 5 * unit, dy: 17 * unit),
+                scale: bitmap.scale
             )
         }
 
-        outerShadowKey = key
-        cachedOuterShadow = built
-        outerShadowBuildCount += 1
+        Self.store(built, for: key, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
+        Self.store(built, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
         return built
     }
 
     private func cachedBaseColors(for paint: StonePaint) -> [StepBaseColors] {
-        if baseColorsPaint == paint { return cachedBaseColors }
+        if let hit = Self.lookup(paint, in: cachedBaseColors) { return hit }
+        baseColorsBuildCount += 1
+        if let shared = Self.lookup(paint, in: Self.sharedBaseColors) {
+            Self.store(shared, for: paint, in: &cachedBaseColors, limit: Self.instanceLimit)
+            return shared
+        }
 
         let last = CGFloat(StoneShape.steps.count - 1)
         let built = StoneShape.steps.indices.map { index -> StepBaseColors in
@@ -441,9 +479,8 @@ final class StoneCache {
                 warm: Color.mix(paint.warmRim, paint.warmCore, depth)
             )
         }
-        baseColorsPaint = paint
-        cachedBaseColors = built
-        baseColorsBuildCount += 1
+        Self.store(built, for: paint, in: &Self.sharedBaseColors, limit: Self.sharedLimit)
+        Self.store(built, for: paint, in: &cachedBaseColors, limit: Self.instanceLimit)
         return built
     }
 
@@ -473,8 +510,9 @@ final class StoneCache {
     ) -> CachedShadowBitmap? {
         guard rect.width > 0, rect.height > 0, scale > 0 else { return nil }
 
+        let renderScale = min(scale, 1)
         let format = UIGraphicsImageRendererFormat()
-        format.scale = scale
+        format.scale = renderScale
         format.opaque = false
         format.preferredRange = .standard
         let renderer = UIGraphicsImageRenderer(size: rect.size, format: format)
@@ -484,19 +522,19 @@ final class StoneCache {
             draw(cg)
         }
         guard let source = rendered.cgImage else { return nil }
-        guard blurRadius > 0 else { return CachedShadowBitmap(image: source, rect: rect) }
+        guard blurRadius > 0 else { return CachedShadowBitmap(image: source, rect: rect, scale: renderScale) }
 
         let input = CIImage(cgImage: source)
         guard let filter = CIFilter(name: "CIGaussianBlur") else {
-            return CachedShadowBitmap(image: source, rect: rect)
+            return CachedShadowBitmap(image: source, rect: rect, scale: renderScale)
         }
         filter.setValue(clampToExtent ? input.clampedToExtent() : input, forKey: kCIInputImageKey)
-        filter.setValue(NSNumber(value: Double(blurRadius * scale)), forKey: kCIInputRadiusKey)
+        filter.setValue(NSNumber(value: Double(blurRadius * renderScale)), forKey: kCIInputRadiusKey)
         guard let output = filter.outputImage,
               let blurred = ciContext.createCGImage(output, from: input.extent) else {
-            return CachedShadowBitmap(image: source, rect: rect)
+            return CachedShadowBitmap(image: source, rect: rect, scale: renderScale)
         }
-        return CachedShadowBitmap(image: blurred, rect: rect)
+        return CachedShadowBitmap(image: blurred, rect: rect, scale: renderScale)
     }
 }
 
@@ -518,7 +556,7 @@ struct StonePen {
 
         if let outerShadow = assets.outerShadow {
             canvas.draw(
-                Image(decorative: outerShadow.image, scale: assets.displayScale),
+                Image(decorative: outerShadow.image, scale: outerShadow.scale),
                 in: outerShadow.rect
             )
         }
@@ -553,7 +591,7 @@ struct StonePen {
             ledge.clip(to: outer)
             if let mask = assets.masks[index]?.raised {
                 var resolved = ledge.resolve(
-                    Image(decorative: mask.image, scale: assets.displayScale).renderingMode(.template)
+                    Image(decorative: mask.image, scale: mask.scale).renderingMode(.template)
                 )
                 resolved.shading = .color(
                     Color(rgb: Color.mix(paint.shadow, paint.warmShade, warmth)).opacity(0.62 * lift)
@@ -589,7 +627,7 @@ struct StonePen {
             var well = stone
             well.clip(to: edge)
             var resolved = well.resolve(
-                Image(decorative: mask.image, scale: assets.displayScale).renderingMode(.template)
+                Image(decorative: mask.image, scale: mask.scale).renderingMode(.template)
             )
             resolved.shading = .color(Color(rgb: paint.shadow).opacity(0.8 * -lift))
             well.draw(
