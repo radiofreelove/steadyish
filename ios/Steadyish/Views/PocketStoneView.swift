@@ -28,16 +28,6 @@ struct PocketStoneView: View {
                 }
                 // While it runs, the clock moves it. When it stops, it sinks back.
                 .animation(look.settle, value: stone.stage == .running)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(UIText.pacerLabel)
-                .accessibilityValue(spoken(frame))
-                .accessibilityHint(stone.hint)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { toggle() }
-                .accessibilityIdentifier("pocket-stone")
-                .onChange(of: frame.phase) { _, phase in
-                    if phase == .inhale || phase == .exhale { announce(phase.word) }
-                }
             }
         }
         .animation(look.answer, value: isTouched)
@@ -45,12 +35,22 @@ struct PocketStoneView: View {
         .gesture(
             DragGesture(minimumDistance: 0).updating($isTouched) { _, isTouched, _ in isTouched = true }
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(UIText.pacerLabel)
+        .accessibilityValue(spoken)
+        .accessibilityHint(stone.hint)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { toggle() }
+        .accessibilityIdentifier("pocket-stone")
         .onChange(of: isTouched) {
             if isTouched { stone.press() } else { stone.lift() }
         }
+        .onChange(of: stone.phase) { _, phase in
+            if phase == .inhale || phase == .exhale { announce(phase.word) }
+        }
         .onChange(of: stone.stage) { _, stage in
             switch stage {
-            case .running: announce(stone.frame.phase.word)
+            case .running: announce(stone.phase.word)
             case .finished: AccessibilityNotification.Announcement(UIText.pacerDone).post()
             case .ready, .paused: break
             }
@@ -66,10 +66,10 @@ struct PocketStoneView: View {
 
     // MARK: VoiceOver
 
-    private func spoken(_ frame: PacerFrame) -> String {
-        let word = stone.word(for: frame)
+    private var spoken: String {
+        let word = stone.word
         guard stone.stage == .running else { return word }
-        return "\(word), \(stone.count(in: frame))"
+        return "\(word), \(stone.count)"
     }
 
     /// A double tap starts and pauses. Holding still works too.
@@ -89,17 +89,17 @@ struct PocketStoneView: View {
 
 extension PocketStoneEngine {
     /// What to do right now.
-    func word(for frame: PacerFrame) -> String {
+    var word: String {
         switch stage {
         case .ready: UIText.holdToStart
-        case .running: frame.phase.word
+        case .running: phase.word
         case .paused: UIText.paused
         case .finished: UIText.pacerDone
         }
     }
 
-    func count(in frame: PacerFrame) -> String {
-        UIText.breathCount.filling(frame.breath, pattern.cycles)
+    var count: String {
+        UIText.breathCount.filling(breath, pattern.cycles)
     }
 
     /// How to start it on this device.
