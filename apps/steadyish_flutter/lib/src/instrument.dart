@@ -23,19 +23,13 @@ final class Instrument extends StatelessWidget {
   final ResetItem reset;
 
   @override
-  Widget build(BuildContext context) {
-    final pacer = model.pacer!;
-    return ListenableBuilder(
-      listenable: pacer,
-      builder: (context, _) => ZonePage(
-        name: 'reset.${reset.id}',
-        zone: Look.of(context).colors.resets,
-        // A thumb on the stone wanders a little. The page must not follow it.
-        isLocked: pacer.isHeld,
-        children: _page,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ZonePage(
+    name: 'reset.${reset.id}',
+    zone: Look.of(context).colors.resets,
+    // A thumb on the stone wanders a little. The page must not follow it.
+    lock: model.pacer!.held,
+    children: _page,
+  );
 
   List<Widget> _page(BuildContext context, double height) {
     final look = Look.of(context);
@@ -140,29 +134,32 @@ final class _PhaseWord extends StatelessWidget {
     final look = Look.of(context);
     const line = 0.8;
     final size = LayoutRules.phaseWordPt(scaleMilli: look.scaleMilli);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // The stone says this to a screen reader. A long word is smaller, but
-        // its line is not, so nothing below it moves.
-        ExcludeSemantics(
-          child: SizedBox(
-            height: size * line,
-            child: FittedLine(
-              wordFor(pacer).text,
-              size: size,
-              lineHeight: line,
+    return ValueListenableBuilder<PacerStep>(
+      valueListenable: pacer.step,
+      builder: (context, _, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The stone says this to a screen reader. A long word is smaller, but
+          // its line is not, so nothing below it moves.
+          ExcludeSemantics(
+            child: SizedBox(
+              height: size * line,
+              child: FittedLine(
+                wordFor(pacer).text,
+                size: size,
+                lineHeight: line,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: Space.snug),
-        ExcludeSemantics(
-          key: const ValueKey('marks'),
-          child: look.isStill ? _PartsOfABreath(pacer) : _Pips(pacer),
-        ),
-        const SizedBox(height: Space.snug),
-        StageControl(pacer),
-      ],
+          const SizedBox(height: Space.snug),
+          ExcludeSemantics(
+            key: const ValueKey('marks'),
+            child: look.isStill ? _PartsOfABreath(pacer) : _Pips(pacer),
+          ),
+          const SizedBox(height: Space.snug),
+          StageControl(pacer),
+        ],
+      ),
     );
   }
 }
