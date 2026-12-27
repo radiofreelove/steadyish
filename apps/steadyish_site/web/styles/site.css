@@ -776,7 +776,7 @@ a:hover {
 }
 
 .ask-keys :checked + label .plate {
-  background: color-mix(in srgb, var(--thick) 55%, var(--face));
+  background: color-mix(in srgb, var(--thick) 15%, var(--face));
 }
 
 .ask-key {

@@ -1131,6 +1131,51 @@ void main() {
         );
       }
     });
+
+    test('ask-key plates keep readable contrast in every palette', () {
+      double mixPercent(String selector) {
+        final bodies = _ruleBodies(authored, selector);
+        expect(bodies, isNotEmpty, reason: 'missing rule for $selector');
+        final match = RegExp(
+          r'background\s*:\s*color-mix\(\s*in srgb\s*,\s*var\(--thick\)\s*([\d.]+)%\s*,\s*var\(--face\)\s*\)',
+        ).firstMatch(bodies.join('\n'));
+        expect(
+          match,
+          isNotNull,
+          reason: '$selector must mix var(--thick) into var(--face)',
+        );
+        return double.parse(match![1]!);
+      }
+
+      final uncheckedMix = mixPercent('.ask-keys .plate');
+      final checkedMix = mixPercent('.ask-keys :checked + label .plate');
+
+      for (final id in PaletteId.values) {
+        final palette = inputs.tokens.palettes[id]!;
+        final floor = id.isHighContrast ? 7.0 : 4.5;
+        for (final zone in const [
+          PaintZone.lifelines,
+          PaintZone.resets,
+          PaintZone.shield,
+        ]) {
+          final paint = palette.zones[zone]!;
+          for (final (state, button, percent) in [
+            ('unchecked', paint.quiet, uncheckedMix),
+            ('checked', paint.key, checkedMix),
+          ]) {
+            final plate = button.fill.mixedWith(button.thick, percent / 100);
+            final ratio = button.text.contrastWith(plate);
+            expect(
+              ratio,
+              greaterThanOrEqualTo(floor),
+              reason:
+                  '${id.wire} ${zone.wire} $state ask plate ($percent% mix) '
+                  'has contrast ${ratio.toStringAsFixed(2)}:1, needs $floor:1',
+            );
+          }
+        }
+      }
+    });
   });
 }
 
