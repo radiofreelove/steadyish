@@ -1198,7 +1198,7 @@ extension PaletteColors {
             sign: KeyPaint(fill: 0xFF9A78, text: 0x1C0603, lit: 0xFFD8C6, thick: 0x651704),
             isDark: true
         ),
-        dock: SurfacePaint(fill: 0x180C12, low: 0x180C12, lit: 0xB79FAA, thick: 0x180C12, text: 0xFFF3E3, soft: 0xF0DCD3, accent: 0xFFD08A, edge: 0xB79FAA),
+        dock: SurfacePaint(fill: 0x180C12, low: 0x180C12, lit: 0x5C4350, thick: 0x180C12, text: 0xFFF3E3, soft: 0xF0DCD3, accent: 0xFFD08A, edge: 0xB79FAA),
         help: PlatePaint(fill: 0xFFF1DB, text: 0x12070D),
         focus: FocusPaint(ring: 0x12070D, halo: 0xFFFBF5),
         status: StatusPaint(
@@ -1251,7 +1251,7 @@ extension PaletteColors {
             sign: KeyPaint(fill: 0xFF9F80, text: 0x1C0603, lit: 0xFFDCCD, thick: 0xA84222),
             isDark: true
         ),
-        dock: SurfacePaint(fill: 0x070406, low: 0x070406, lit: 0xB0979F, thick: 0x070406, text: 0xFFF6EA, soft: 0xE9D7D1, accent: 0xFFD29A, edge: 0xB0979F),
+        dock: SurfacePaint(fill: 0x070406, low: 0x070406, lit: 0x5C4350, thick: 0x070406, text: 0xFFF6EA, soft: 0xE9D7D1, accent: 0xFFD29A, edge: 0xB0979F),
         help: PlatePaint(fill: 0xFFEBCF, text: 0x12070D),
         focus: FocusPaint(ring: 0xFFFBF5, halo: 0x0C0609),
         status: StatusPaint(
