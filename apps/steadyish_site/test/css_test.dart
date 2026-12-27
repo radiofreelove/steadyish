@@ -182,5 +182,33 @@ tbody :is(th, td) {
         ),
       );
     });
+
+    test('preserves @page, @media print, and attr(href) content strings', () {
+      const raw = '''
+@page {
+  margin: 0.6in;
+}
+@media print {
+  .help,
+  .filter {
+    display: none;
+  }
+  .dossier-foot > a.key[href^="http"]::after {
+    content: " (" attr(href) ")";
+    overflow-wrap: anywhere;
+  }
+}
+''';
+      final out = minifyCss(raw);
+      expect(out, contains('@page{margin:0.6in}'));
+      expect(out, contains('@media print{.help,.filter{display:none}'));
+      expect(
+        out,
+        contains(
+          '.dossier-foot>a.key[href^="http"]::after{'
+          'content:" (" attr(href) ")";overflow-wrap:anywhere}}',
+        ),
+      );
+    });
   });
 }

@@ -27,7 +27,7 @@ Read [the design system](../../../docs/design-system.md) before you pick a color
    dart run steadyish_engine codegen
    ```
 
-2. Run the contrast and wording tests. They measure 188 pairs in each of the four palettes, and they notice when the icon no longer matches the stone:
+2. Run the contrast and wording tests. They measure 189 pairs in each of the four palettes, and they notice when the icon no longer matches the stone:
 
    ```bash
    dart test packages/steadyish_core

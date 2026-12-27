@@ -68,7 +68,7 @@ The front page is the largest one: 26 KB on the way to the browser, and 129 KB u
 
 There is no Node.js and no Wrangler in any of this. The uploader is a few hundred lines of Dart in `packages/steadyish_engine/lib/src/deploy/`.
 
-[`edge/site_headers`](../edge/site_headers) holds the security headers. The strictest one is a content policy of `default-src 'none'` with `script-src 'none'`: even if somebody managed to put a script on a page, a browser would not run it.
+[`edge/site_headers`](../edge/site_headers) holds the security headers. The strictest one is a content policy of `default-src 'none'` with `script-src 'none'` and `media-src 'self'`: even if somebody managed to put a script on a page, a browser would not run it, and audio only loads from our own server.
 
 ## Changing a page
 

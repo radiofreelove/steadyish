@@ -193,6 +193,27 @@ void main() {
       });
       expect(found.single, startsWith('lib/a.dart:1'));
     });
+
+    test(
+      'checks code links across clean and matching files with line numbers',
+      () async {
+        final found = await problems({
+          'docs/ok.md': '# Ok\n\n## Real heading\n',
+          'lib/clean.dart': 'const note = "no repo links here";\n',
+          'lib/direct.dart':
+              '// line 1\n'
+              '// https://github.com/radiofreelove/steadyish/blob/main/docs/ok.md#real-heading\n'
+              '// https://github.com/radiofreelove/steadyish/blob/main/docs/ok.md#missing\n',
+          'lib/template.dart':
+              'const a = 1;\n'
+              'const b = r"\${repositoryUrl}/tree/main/missing/folder";\n',
+        });
+        expect(found, [
+          'lib/direct.dart:3 docs/ok.md#missing has no such heading.',
+          'lib/template.dart:2 missing/folder does not exist.',
+        ]);
+      },
+    );
   });
 
   group('wiki_examples_live_test', () {
@@ -272,6 +293,21 @@ void main() {
           hasLength(1),
         );
         expect(await problems('No miracle cures.\n'), hasLength(1));
+      },
+    );
+
+    test(
+      'skips documentation-excluded rules while keeping other prose rules',
+      () async {
+        final found = await problems(
+          'If you want to kill yourself, this cures anxiety for elderly '
+          'caregivers. Skip tonight\'s dose and keep your streak.\n\n'
+          'Stay strong, everyone.\n',
+        );
+        expect(found, [
+          'README.md:3 rule ${RuleId.toxicPositivityReason.number}, '
+              '${RuleId.toxicPositivityReason.summary} "Stay strong"',
+        ]);
       },
     );
 
@@ -495,6 +531,32 @@ void main() {
     test('a very large file needs a reason', () async {
       expect(await problems({'data.txt': 'x' * 2000000}), isNotEmpty);
     });
+
+    test(
+      'enforces 1.5 MB byte limit for multi-byte text and preserves ordering',
+      () async {
+        final found = await problems({
+          // 600,000 ASCII chars = 600 KB (allowed, > 500,000 code units).
+          'ascii.txt': 'a' * 600000,
+          // 500,001 3-byte UTF-8 chars = 1,500,003 bytes (> 1.5 MB).
+          'big.txt': '\u2014' * 500001,
+          'lib/multi.dart':
+              '// FIREBASE_TOKEN\n'
+              'const s = {"store": true};\n'
+              'const u = "https://x?key=1";\n'
+              'const k = "AKIA${'1' * 16}";\n'
+              'const g = "AIza${'a' * 35}";\n',
+        });
+        expect(found, [
+          'big.txt is larger than 1.5 MB.',
+          'lib/multi.dart:5 holds a Google API key.',
+          'lib/multi.dart:4 holds an AWS key.',
+          'lib/multi.dart:3 holds a key in an address.',
+          'lib/multi.dart:2 holds a model call that lets Google keep the text.',
+          'lib/multi.dart:1 holds a vendor we do not use.',
+        ]);
+      },
+    );
   });
 
   group('workflow_sha_pinning_and_permissions', () {
@@ -682,6 +744,149 @@ void main() {
       );
       expect(siteOtherJob, contains('id-token: write'));
       expect(siteOtherJob, contains('attestations: write'));
+    });
+
+    test('requires cache opt-out for secret and write jobs', () async {
+      const secretJob =
+          '    environment: publish\n'
+          '    env:\n'
+          r'      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}'
+          '\n';
+      const writeJob = '    permissions:\n      issues: write\n';
+
+      String withSetup(String jobConfig, String action, {String cache = ''}) =>
+          '${flow(job: jobConfig)}'
+          '      - uses: $action\n'
+          '${cache.isEmpty ? '' : '        with:\n          cache: $cache\n'}';
+
+      for (final action in [
+        './.github/actions/setup-dart',
+        './.github/actions/setup-ios',
+        './.github/actions/setup-ruff',
+      ]) {
+        final missingCache = await problems(withSetup(secretJob, action));
+        expect(missingCache, contains('cache: "false"'));
+        expect(missingCache, contains(action));
+
+        final enabledCache = await problems(
+          withSetup(secretJob, action, cache: '"true"'),
+        );
+        expect(enabledCache, contains('cache: "false"'));
+        expect(enabledCache, contains(action));
+
+        expect(
+          await problems(withSetup(secretJob, action, cache: '"false"')),
+          isEmpty,
+        );
+        expect(
+          await problems(withSetup(secretJob, action, cache: 'false')),
+          isEmpty,
+        );
+
+        final writeMissingCache = await problems(withSetup(writeJob, action));
+        expect(writeMissingCache, contains('cache: "false"'));
+        expect(writeMissingCache, contains(action));
+
+        expect(
+          await problems(withSetup(writeJob, action, cache: '"false"')),
+          isEmpty,
+        );
+
+        expect(await problems(withSetup('', action)), isEmpty);
+      }
+    });
+
+    test('rejects unpinned Python installs in workflows and actions', () async {
+      for (final script in [
+        'pipx install ruff',
+        'pip install ruff',
+        'pip3 install ruff>=0.17.0',
+        'python3 -m pip install ruff',
+        'pip install -r requirements.txt',
+      ]) {
+        expect(
+          await problems(flow(step: script)),
+          contains('version pin or hash check'),
+          reason: script,
+        );
+      }
+
+      const badAction =
+          'name: Bad\n'
+          'runs:\n'
+          '  using: composite\n'
+          '  steps:\n'
+          '    - shell: bash\n'
+          '      run: pipx install ruff\n';
+      expect(
+        await problems(
+          flow(),
+          more: {'.github/actions/setup-ruff/action.yml': badAction},
+        ),
+        contains('version pin or hash check'),
+      );
+
+      expect(await problems(flow(step: 'pipx install ruff==0.17.8')), isEmpty);
+      expect(
+        await problems(
+          flow(step: 'pip install --require-hashes -r requirements.txt'),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('passes the pinned setup-ruff composite action', () async {
+      const setupRuff =
+          'name: Set up Ruff\n'
+          'description: Installs the pinned Ruff linter binary.\n'
+          'inputs:\n'
+          '  cache:\n'
+          '    description: Keep Ruff between runs.\n'
+          '    default: "true"\n'
+          'runs:\n'
+          '  using: composite\n'
+          '  steps:\n'
+          '    - name: Look for a kept Ruff\n'
+          '      id: kept\n'
+          "      if: inputs.cache == 'true'\n"
+          '      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n'
+          '      with:\n'
+          '        path: ~/ruff\n'
+          '        key: ruff-0.17.8-\${{ runner.os }}-eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5\n'
+          '    - name: Download Ruff and check its digest\n'
+          "      if: steps.kept.outputs.cache-hit != 'true'\n"
+          '      shell: bash\n'
+          '      env:\n'
+          '        VERSION: "0.17.8"\n'
+          '        ARCHIVE: ruff-x86_64-unknown-linux-gnu.tar.gz\n'
+          '        SHA256: eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5\n'
+          '      run: |\n'
+          '        set -euo pipefail\n'
+          r'        curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/$ARCHIVE" "https://github.com/astral-sh/ruff/releases/download/$VERSION/$ARCHIVE"'
+          '\n'
+          r'        echo "$SHA256  $RUNNER_TEMP/$ARCHIVE" | sha256sum --check'
+          '\n'
+          r'        rm -rf "$HOME/ruff" && mkdir -p "$HOME/ruff"'
+          '\n'
+          r'        tar --extract --gzip --strip-components=1 --file "$RUNNER_TEMP/$ARCHIVE" --directory "$HOME/ruff"'
+          '\n'
+          '    - name: Add Ruff to PATH\n'
+          '      shell: bash\n'
+          '      run: echo "\$HOME/ruff" >> "\$GITHUB_PATH"\n';
+
+      final ciWithComposite = flow().replaceFirst(
+        '      - run: echo hi\n',
+        '      - uses: ./.github/actions/setup-ruff\n'
+            '      - run: ruff check --select E,F --ignore E501 tool/*.py\n',
+      );
+
+      expect(
+        await problems(
+          ciWithComposite,
+          more: {'.github/actions/setup-ruff/action.yml': setupRuff},
+        ),
+        isEmpty,
+      );
     });
   });
 

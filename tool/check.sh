@@ -96,15 +96,31 @@ run_step "Website build (dart run steadyish_site)" \
 run_step "Website tests (dart test apps/steadyish_site)" \
   dart test apps/steadyish_site
 
+if python3 -c 'import playwright' >/dev/null 2>&1; then
+  run_step "Website text resize (python3 tool/check_text_resize.py)" \
+    python3 tool/check_text_resize.py
+else
+  printf '\n==> Skipping tool/check_text_resize.py (playwright not installed)\n'
+fi
+
 run_step "Flutter twin tests (flutter test apps/steadyish_flutter/test)" \
   flutter test apps/steadyish_flutter/test
 
-run_step "Shell syntax (bash -n tool/*.sh)" \
-  bash -n tool/*.sh
+check_shell_syntax() {
+  local script
+  for script in "$@"; do
+    bash -n "$script"
+  done
+}
+
+shell_scripts=(tool/*.sh .githooks/*)
+
+run_step "Shell syntax (bash -n tool/*.sh .githooks/*)" \
+  check_shell_syntax "${shell_scripts[@]}"
 
 if command -v shellcheck >/dev/null 2>&1; then
-  run_step "Shell lint (shellcheck tool/*.sh)" \
-    shellcheck tool/*.sh
+  run_step "Shell lint (shellcheck tool/*.sh .githooks/*)" \
+    shellcheck "${shell_scripts[@]}"
 else
   printf '\n==> Skipping shellcheck (not installed)\n'
 fi

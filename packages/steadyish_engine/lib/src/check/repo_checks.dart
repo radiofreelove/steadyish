@@ -322,14 +322,17 @@ List<String> _links(RepoTree tree) {
           '$path:${link.line} ${link.text} $problem.',
     for (final path in tree.textFiles)
       if (!path.endsWith('.md') && !_isTest(path))
-        for (final (index, line) in tree.text(path).split('\n').indexed)
-          for (final match in _codeLink.allMatches(line))
-            if (inRepo(
-                  match[1]!.split('#').first,
-                  match[1]!.contains('#') ? match[1]!.split('#').last : null,
-                )
-                case final problem?)
-              '$path:${index + 1} ${match[1]} $problem.',
+        if (tree.text(path) case final text
+            when text.contains('radiofreelove/steadyish/') ||
+                text.contains('repositoryUrl}/'))
+          for (final (index, line) in text.split('\n').indexed)
+            for (final match in _codeLink.allMatches(line))
+              if (inRepo(
+                    match[1]!.split('#').first,
+                    match[1]!.contains('#') ? match[1]!.split('#').last : null,
+                  )
+                  case final problem?)
+                '$path:${index + 1} ${match[1]} $problem.',
   ];
 }
 
@@ -439,10 +442,10 @@ List<String> _houseStyle(RepoTree tree) {
           if (path != 'wiki/Rules-explained.md' || !block.text.startsWith('|'))
             for (final finding in RuleEngine.checkSentence(
               _withoutSummaries(block.text),
+              skip: _notForDocs,
             ))
-              if (!_notForDocs.contains(finding.rule))
-                '$path:${block.line} rule ${finding.rule.number}, '
-                    '${finding.rule.summary} ${finding.detail}',
+              '$path:${block.line} rule ${finding.rule.number}, '
+                  '${finding.rule.summary} ${finding.detail}',
     for (final path in tree.textFiles)
       if (!path.endsWith('.md') && !isListedElsewhere(path))
         if (tree.text(path) case final text
@@ -648,12 +651,31 @@ final _bannedCode = {
   ),
 };
 
+const _bannedVendorPatterns = [
+  r'firebase',
+  r'crashlytics',
+  r'google-?analytics',
+  r'googletagmanager',
+  r'\bgtag\(',
+  r'mixpanel',
+  r'amplitude[_.-](?:flutter|swift|com)',
+  r'appsflyer',
+  r'segment\.io',
+  r'sentry[_.-](?:flutter|io|cocoa)',
+  r'fonts\.g(?:oogleapis|static)\.com',
+];
+
 final _bannedVendors = RegExp(
-  r'firebase|crashlytics|google-?analytics|googletagmanager|\bgtag\('
-  r'|mixpanel|amplitude[_.-](?:flutter|swift|com)|appsflyer|segment\.io'
-  r'|sentry[_.-](?:flutter|io|cocoa)|fonts\.g(?:oogleapis|static)\.com',
+  _bannedVendorPatterns.join('|'),
   caseSensitive: false,
 );
+
+// Individual literal-prefix regexes keep Dart's Boyer-Moore search fast on
+// clean files; _bannedVendors still emits matches in exact document order.
+final _bannedVendorGates = [
+  for (final pattern in _bannedVendorPatterns)
+    RegExp(pattern, caseSensitive: false),
+];
 
 final _bannedFiles = RegExp(
   r'\.(?:m4a|wav|aac|mp3|pem|p8|p12|key|mobileprovision|keystore|jks)$'
@@ -665,28 +687,40 @@ final _bannedFiles = RegExp(
 const _selfPath = 'packages/steadyish_engine/lib/src/check/repo_checks.dart';
 
 List<String> _bannedThings(RepoTree tree) {
+  final textFiles = tree.textFiles.toSet();
   final problems = <String>[
     for (final path in tree.paths) ...[
       if (_bannedFiles.hasMatch(path)) '$path does not belong in git.',
-      if (tree.repo.file(path).lengthSync() > 1500000)
+      // UTF-8 uses at most 3 bytes per UTF-16 code unit, so cached text files
+      // at or under 500,000 code units cannot exceed the 1.5 MB byte limit.
+      if ((!textFiles.contains(path) || tree.text(path).length > 500000) &&
+          tree.repo.file(path).lengthSync() > 1500000)
         '$path is larger than 1.5 MB.',
     ],
   ];
-  for (final path in tree.textFiles) {
-    if (path == _selfPath) continue;
-    final content = tree.text(path);
-    final patterns = {
-      ..._secrets,
-      if (!path.endsWith('.md') && !_isTest(path)) ...{
-        ..._bannedCode,
-        'a vendor we do not use': _bannedVendors,
-      },
-    };
+
+  void scan(String path, String content, Map<String, RegExp> patterns) {
     for (final MapEntry(key: what, value: pattern) in patterns.entries) {
       for (final match in pattern.allMatches(content)) {
         final line =
             '\n'.allMatches(content.substring(0, match.start)).length + 1;
         problems.add('$path:$line holds $what.');
+      }
+    }
+  }
+
+  for (final path in tree.textFiles) {
+    if (path == _selfPath) continue;
+    final content = tree.text(path);
+    scan(path, content, _secrets);
+    if (!path.endsWith('.md') && !_isTest(path)) {
+      scan(path, content, _bannedCode);
+      if (_bannedVendorGates.any((gate) => gate.hasMatch(content))) {
+        for (final match in _bannedVendors.allMatches(content)) {
+          final line =
+              '\n'.allMatches(content.substring(0, match.start)).length + 1;
+          problems.add('$path:$line holds a vendor we do not use.');
+        }
       }
     }
   }
@@ -771,8 +805,10 @@ Iterable<String> _oneWorkflow(String path, YamlMap flow) sync* {
   for (final MapEntry(key: name, value: job) in jobs.entries) {
     if (job is! YamlMap) continue;
     final at = '$path, job $name';
+    var hasWrite = job['permissions'] == 'write-all';
     if (job['permissions'] case final YamlMap extra) {
       for (final MapEntry(:key, :value) in extra.entries) {
+        if (value == 'write') hasWrite = true;
         final fine = switch ((key, value)) {
           (_, 'read') || ('issues', 'write') => true,
           ('contents', 'write') => path.endsWith('/wiki-sync.yml'),
@@ -787,7 +823,8 @@ Iterable<String> _oneWorkflow(String path, YamlMap flow) sync* {
     final minutes = job['timeout-minutes'];
     if (minutes is! int) yield '$at has no timeout-minutes.';
     final text = jsonEncode(job);
-    if (text.contains('secrets.') && job['environment'] == null) {
+    final hasSecrets = text.contains('secrets.');
+    if (hasSecrets && job['environment'] == null) {
       yield '$at uses a secret outside an environment.';
     }
     if (text.contains('secrets.GEMINI_API_KEY')) {
@@ -801,23 +838,137 @@ Iterable<String> _oneWorkflow(String path, YamlMap flow) sync* {
         yield '$at spends money and may run past 12 minutes.';
       }
     }
-    yield* _steps(at, job['steps']);
+    yield* _steps(at, job['steps'], disallowCache: hasSecrets || hasWrite);
   }
 }
 
-Iterable<String> _steps(String at, Object? steps) sync* {
+const _cachedSetupActions = {
+  './.github/actions/setup-dart',
+  './.github/actions/setup-ios',
+  './.github/actions/setup-ruff',
+};
+
+Iterable<String> _steps(
+  String at,
+  Object? steps, {
+  bool disallowCache = false,
+}) sync* {
   if (steps is! YamlList) return;
   for (final step in steps.whereType<YamlMap>()) {
-    if ('${step['run'] ?? ''}'.contains(r'${{')) {
+    final script = '${step['run'] ?? ''}';
+    if (script.contains(r'${{')) {
       yield '$at puts an expression inside a script. Pass it through env.';
     }
-    if ('${step['uses'] ?? ''}'.startsWith('actions/checkout@')) {
+    if (_hasUnpinnedPythonInstall(script)) {
+      yield '$at installs a Python package without a version pin or hash check.';
+    }
+    final uses = '${step['uses'] ?? ''}';
+    if (uses.startsWith('actions/checkout@')) {
       final options = step['with'];
       if (options is! YamlMap || options['persist-credentials'] != false) {
         yield '$at checks out without persist-credentials: false.';
       }
     }
+    if (disallowCache && _cachedSetupActions.contains(uses)) {
+      final options = step['with'];
+      final cache = options is YamlMap ? options['cache'] : null;
+      if (cache != false && cache != 'false') {
+        yield '$at runs $uses without cache: "false".';
+      }
+    }
   }
+}
+
+final _pythonInstall = RegExp(
+  r'(?:^|\s)(?:\S*/)?(?:pip3?|pipx)\s+install(?:\s|$)',
+);
+final _pinnedPythonSpec = RegExp(r'^[^=<>!~\s]+===?[^\s]+$');
+const _pythonInstallValueFlags = {
+  '-r',
+  '--requirement',
+  '-c',
+  '--constraint',
+  '-e',
+  '--editable',
+  '-t',
+  '--target',
+  '-i',
+  '--index-url',
+  '--extra-index-url',
+  '-f',
+  '--find-links',
+  '--python',
+  '--pip-args',
+  '--suffix',
+  '--platform',
+  '--python-version',
+  '--implementation',
+  '--abi',
+  '--prefix',
+  '--root',
+  '--src',
+  '--cache-dir',
+  '--config-settings',
+  '--global-option',
+  '--install-option',
+  '--proxy',
+  '--retries',
+  '--timeout',
+  '--exists-action',
+  '--trusted-host',
+  '--cert',
+  '--client-cert',
+  '--log',
+  '--report',
+};
+
+bool _hasUnpinnedPythonInstall(String script) {
+  final joined = script.replaceAll(RegExp(r'\\\r?\n'), ' ');
+  for (final raw in joined.split(RegExp(r'\r?\n|&&|\|\||;|\|'))) {
+    final segment = raw.replaceFirst(RegExp(r'(?:^|\s)#.*$'), '').trim();
+    if (segment.isEmpty) continue;
+    final match = _pythonInstall.firstMatch(segment);
+    if (match == null) continue;
+    final rest = segment.substring(match.end).trim();
+    if (rest.isEmpty) return true;
+    final tokens = rest
+        .split(RegExp(r'\s+'))
+        .map(_stripShellQuotes)
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.contains('--require-hashes')) continue;
+    var sawPackage = false;
+    var skipNext = false;
+    for (final token in tokens) {
+      if (skipNext) {
+        skipNext = false;
+        continue;
+      }
+      if (token == '-r' ||
+          token == '--requirement' ||
+          token.startsWith('--requirement=')) {
+        return true;
+      }
+      if (_pythonInstallValueFlags.contains(token)) {
+        skipNext = true;
+        continue;
+      }
+      if (token.startsWith('-')) continue;
+      sawPackage = true;
+      if (!_pinnedPythonSpec.hasMatch(token)) return true;
+    }
+    if (!sawPackage) return true;
+  }
+  return false;
+}
+
+String _stripShellQuotes(String token) {
+  if (token.length >= 2 &&
+      ((token.startsWith('"') && token.endsWith('"')) ||
+          (token.startsWith("'") && token.endsWith("'")))) {
+    return token.substring(1, token.length - 1);
+  }
+  return token;
 }
 
 YamlMap? _yaml(RepoTree tree, String path) {
