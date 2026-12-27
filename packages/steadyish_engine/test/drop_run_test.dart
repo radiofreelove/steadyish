@@ -236,15 +236,20 @@ void main() {
       newsroom.draftOutputTokens = 3900;
       // An earlier run today used up most of the day's money.
       await store.startRun('run-0', 'drop');
-      final id = await store.reserveSpend(
+      final reservation = await store.checkAndReserveSpend(
         runId: 'run-0',
         stage: 'draft',
         modelId: 'gemini-helium',
         worstCaseMicroUsd: 540000,
         dayCapMicroUsd: 600000,
         monthCapMicroUsd: 10000000,
+        dailyCallCap: 100,
       );
-      await store.settleSpend(id!, costMicroUsd: 540000, status: 'ok');
+      await store.settleSpend(
+        reservation.id!,
+        costMicroUsd: 540000,
+        status: 'ok',
+      );
       final result = await run().write(live: true);
       expect(result.stop, SpendStop.day);
       expect(result.tally['finished'], 1);

@@ -84,15 +84,19 @@ void main() {
   });
 
   group('spend ledger', () {
-    Future<int?> reserve(int cost, {int day = 600000, int month = 10000000}) =>
-        store.reserveSpend(
-          runId: 'run-1',
-          stage: 'draft_drop',
-          modelId: 'gemini-helium',
-          worstCaseMicroUsd: cost,
-          dayCapMicroUsd: day,
-          monthCapMicroUsd: month,
-        );
+    Future<int?> reserve(
+      int cost, {
+      int day = 600000,
+      int month = 10000000,
+    }) async => (await store.checkAndReserveSpend(
+      runId: 'run-1',
+      stage: 'draft_drop',
+      modelId: 'gemini-helium',
+      worstCaseMicroUsd: cost,
+      dayCapMicroUsd: day,
+      monthCapMicroUsd: month,
+      dailyCallCap: 100,
+    )).id;
 
     test('counts a reservation at once', () async {
       expect(await reserve(40000), isNotNull);
@@ -131,14 +135,15 @@ void main() {
         D1Client(cloud, _site.cloudflare, token: 't'),
         now: () => ticks[i < ticks.length ? i++ : ticks.length - 1],
       );
-      final id = await ticking.reserveSpend(
+      final id = (await ticking.checkAndReserveSpend(
         runId: 'midnight',
         stage: 'draft_drop',
         modelId: 'gemini-helium',
         worstCaseMicroUsd: 1000,
         dayCapMicroUsd: 600000,
         monthCapMicroUsd: 10000000,
-      );
+        dailyCallCap: 100,
+      )).id;
       expect(id, isNotNull);
       final row = (await cloud.sql(
         "SELECT utc_month, utc_day FROM ai_spend_ledger WHERE run_id = 'midnight'",
@@ -182,9 +187,28 @@ void main() {
       await reserve(10);
       final refused = await reserve(10);
       await store.settleSpend(refused!, costMicroUsd: 0, status: 'refused');
-      expect(await store.callsToday('draft_drop'), 2);
-      expect(await store.callsInRun('run-1', 'draft_drop'), 2);
-      expect(await store.callsInRun('run-2', 'draft_drop'), 0);
+      final sameRun = await store.checkAndReserveSpend(
+        runId: 'run-1',
+        stage: 'draft_drop',
+        modelId: 'gemini-helium',
+        worstCaseMicroUsd: 10,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+        dailyCallCap: 2,
+      );
+      expect(sameRun.id, isNull);
+      expect((sameRun.callsToday, sameRun.clipsInRun), (2, 2));
+      final otherRun = await store.checkAndReserveSpend(
+        runId: 'run-2',
+        stage: 'draft_drop',
+        modelId: 'gemini-helium',
+        worstCaseMicroUsd: 10,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+        dailyCallCap: 2,
+      );
+      expect(otherRun.id, isNull);
+      expect((otherRun.callsToday, otherRun.clipsInRun), (2, 0));
     });
 
     test('reports a month by day, model and stage', () async {
@@ -280,13 +304,15 @@ void main() {
 
   group('neuron ledger', () {
     test('reserves under the soft stop and settles', () async {
-      Future<int?> reserve(int neurons) => store.reserveNeurons(
-        runId: 'run-1',
-        stage: 'audit_quotes',
-        modelId: '@cf/meta/x',
-        worstCase: neurons,
-        dayCap: 8000,
-      );
+      Future<int?> reserve(int neurons) async =>
+          (await store.checkAndReserveNeurons(
+            runId: 'run-1',
+            stage: 'audit_quotes',
+            modelId: '@cf/meta/x',
+            worstCase: neurons,
+            dayCap: 8000,
+            dailyCallCap: 100,
+          )).id;
       final id = await reserve(7000);
       expect(await reserve(1001), isNull);
       expect(await reserve(1000), isNotNull);
@@ -613,13 +639,14 @@ void main() {
 
     test('a run adds up what it spent', () async {
       await store.startRun('run-1', 'drop');
-      await store.reserveSpend(
+      await store.checkAndReserveSpend(
         runId: 'run-1',
         stage: 'triage',
         modelId: 'gemini-helium',
         worstCaseMicroUsd: 1234,
         dayCapMicroUsd: 600000,
         monthCapMicroUsd: 10000000,
+        dailyCallCap: 100,
       );
       await store.finishRun('run-1', status: 'succeeded', counts: const {});
       final row = (await cloud.sql('SELECT * FROM pipeline_runs')).single;
