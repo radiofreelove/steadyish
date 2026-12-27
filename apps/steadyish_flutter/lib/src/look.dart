@@ -30,9 +30,12 @@ final class Look {
     isStill: device.disableAnimations,
   );
 
+  /// The look around [context], or null if there is none.
+  static Look? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LookScope>()?.look;
+
   /// The look around [context].
-  static Look of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<LookScope>()!.look;
+  static Look of(BuildContext context) => maybeOf(context)!;
 
   /// Which of the four palettes.
   final PaletteId palette;

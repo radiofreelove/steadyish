@@ -49,43 +49,10 @@ String breathCss(List<ResetItem> resets) {
     for (final count in counts)
       '.bench:has(.times-$count:checked) { --breaths: $count; }',
     [
-      for (final reset in resets) ...[
+      for (final reset in resets)
         '.bench:has(#moment-${reset.id}:checked) #reset-${reset.id}',
-        '.bench:has(#moment-${reset.id}-run:checked) #reset-${reset.id}',
-      ],
     ].join(',\n'),
-    '{ display: grid; }',
-    [
-      for (final reset in resets) ...[
-        '.bench:has(#moment-${reset.id}:checked) '
-            '.stage [for="moment-${reset.id}-run"]',
-        '.bench:has(#moment-${reset.id}-run:checked) '
-            '.stage [for="moment-${reset.id}"]',
-      ],
-    ].join(',\n'),
-    '{ display: grid; }',
-    [
-      for (final reset in resets)
-        '.bench:has(#moment-${reset.id}-run:checked) '
-            '.moments > label[for="moment-${reset.id}"]',
-    ].join(',\n'),
-    '{\n'
-        '  --face: var(--key);\n'
-        '  --lit: var(--key-lit);\n'
-        '  --thick: var(--key-thick);\n'
-        '  background: var(--face);\n'
-        '  box-shadow:\n'
-        '    inset 0 2px 0 color-mix(in srgb, var(--thick) 55%, transparent),\n'
-        '    0 1px 0 var(--thick);\n'
-        '  color: var(--key-text);\n'
-        '  translate: 0 var(--size-key-travel);\n'
-        '}',
-    [
-      for (final reset in resets)
-        '.bench:has(#moment-${reset.id}-run:checked) '
-            '.moments > label[for="moment-${reset.id}"] .time',
-    ].join(',\n'),
-    '{ color: inherit; }\n',
+    '{ display: grid; }\n',
   ].join('\n');
 }
 

@@ -35,12 +35,14 @@ final class HostPacer {
   Future<void> wait(String host) async {
     final gap = gaps[host];
     if (gap == null) return;
-    final last = _last[host];
-    if (last != null) {
-      final left = gap - _now().difference(last);
-      if (left > Duration.zero) await _sleep(left);
+    final now = _now();
+    final earliest = _last[host]?.add(gap);
+    if (earliest != null && earliest.isAfter(now)) {
+      _last[host] = earliest;
+      await _sleep(earliest.difference(now));
+    } else {
+      _last[host] = now;
     }
-    _last[host] = _now();
   }
 }
 

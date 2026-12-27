@@ -8,6 +8,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 import 'breath.dart';
 import 'css.dart';
 import 'levels/lifelines_level.dart';
+import 'levels/shield_level.dart';
 import 'pages/about.dart';
 import 'pages/accessibility.dart';
 import 'pages/corrections.dart';
@@ -79,12 +80,14 @@ final class _NoOutput implements Stdout {
 String _stylesheet(SiteInputs inputs) {
   final lifelines = lifelineCss(inputs.edition.lifelines);
   final breath = breathCss(inputs.edition.resets);
+  final prompts = promptCss(inputs.edition.stillUsPrompts);
   final tokens = pruneTokenCss(inputs.tokenCss, [
     inputs.css,
     lifelines,
     breath,
+    prompts,
   ]);
-  return minifyCss('$tokens\n${inputs.css}\n$lifelines\n$breath');
+  return minifyCss('$tokens\n${inputs.css}\n$lifelines\n$breath\n$prompts');
 }
 
 String _sitemap(List<SitePage> pages, SiteInputs inputs) {

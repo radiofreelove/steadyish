@@ -683,6 +683,55 @@ void main() {
       expect(siteOtherJob, contains('id-token: write'));
       expect(siteOtherJob, contains('attestations: write'));
     });
+
+    test('requires cache opt-out for secret and write jobs', () async {
+      const secretJob =
+          '    environment: publish\n'
+          '    env:\n'
+          r'      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}'
+          '\n';
+      const writeJob = '    permissions:\n      issues: write\n';
+
+      String withSetup(String jobConfig, String action, {String cache = ''}) =>
+          '${flow(job: jobConfig)}'
+          '      - uses: $action\n'
+          '${cache.isEmpty ? '' : '        with:\n          cache: $cache\n'}';
+
+      for (final action in [
+        './.github/actions/setup-dart',
+        './.github/actions/setup-ios',
+      ]) {
+        final missingCache = await problems(withSetup(secretJob, action));
+        expect(missingCache, contains('cache: "false"'));
+        expect(missingCache, contains(action));
+
+        final enabledCache = await problems(
+          withSetup(secretJob, action, cache: '"true"'),
+        );
+        expect(enabledCache, contains('cache: "false"'));
+        expect(enabledCache, contains(action));
+
+        expect(
+          await problems(withSetup(secretJob, action, cache: '"false"')),
+          isEmpty,
+        );
+        expect(
+          await problems(withSetup(secretJob, action, cache: 'false')),
+          isEmpty,
+        );
+
+        final writeMissingCache = await problems(withSetup(writeJob, action));
+        expect(writeMissingCache, contains('cache: "false"'));
+        expect(writeMissingCache, contains(action));
+
+        expect(
+          await problems(withSetup(writeJob, action, cache: '"false"')),
+          isEmpty,
+        );
+
+        expect(await problems(withSetup('', action)), isEmpty);
+      }
+    });
   });
 
   group('fonts_and_notices_integrity', () {
