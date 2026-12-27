@@ -322,14 +322,17 @@ List<String> _links(RepoTree tree) {
           '$path:${link.line} ${link.text} $problem.',
     for (final path in tree.textFiles)
       if (!path.endsWith('.md') && !_isTest(path))
-        for (final (index, line) in tree.text(path).split('\n').indexed)
-          for (final match in _codeLink.allMatches(line))
-            if (inRepo(
-                  match[1]!.split('#').first,
-                  match[1]!.contains('#') ? match[1]!.split('#').last : null,
-                )
-                case final problem?)
-              '$path:${index + 1} ${match[1]} $problem.',
+        if (tree.text(path) case final text
+            when text.contains('radiofreelove/steadyish/') ||
+                text.contains('repositoryUrl}/'))
+          for (final (index, line) in text.split('\n').indexed)
+            for (final match in _codeLink.allMatches(line))
+              if (inRepo(
+                    match[1]!.split('#').first,
+                    match[1]!.contains('#') ? match[1]!.split('#').last : null,
+                  )
+                  case final problem?)
+                '$path:${index + 1} ${match[1]} $problem.',
   ];
 }
 
@@ -439,10 +442,10 @@ List<String> _houseStyle(RepoTree tree) {
           if (path != 'wiki/Rules-explained.md' || !block.text.startsWith('|'))
             for (final finding in RuleEngine.checkSentence(
               _withoutSummaries(block.text),
+              skip: _notForDocs,
             ))
-              if (!_notForDocs.contains(finding.rule))
-                '$path:${block.line} rule ${finding.rule.number}, '
-                    '${finding.rule.summary} ${finding.detail}',
+              '$path:${block.line} rule ${finding.rule.number}, '
+                  '${finding.rule.summary} ${finding.detail}',
     for (final path in tree.textFiles)
       if (!path.endsWith('.md') && !isListedElsewhere(path))
         if (tree.text(path) case final text
@@ -648,12 +651,31 @@ final _bannedCode = {
   ),
 };
 
+const _bannedVendorPatterns = [
+  r'firebase',
+  r'crashlytics',
+  r'google-?analytics',
+  r'googletagmanager',
+  r'\bgtag\(',
+  r'mixpanel',
+  r'amplitude[_.-](?:flutter|swift|com)',
+  r'appsflyer',
+  r'segment\.io',
+  r'sentry[_.-](?:flutter|io|cocoa)',
+  r'fonts\.g(?:oogleapis|static)\.com',
+];
+
 final _bannedVendors = RegExp(
-  r'firebase|crashlytics|google-?analytics|googletagmanager|\bgtag\('
-  r'|mixpanel|amplitude[_.-](?:flutter|swift|com)|appsflyer|segment\.io'
-  r'|sentry[_.-](?:flutter|io|cocoa)|fonts\.g(?:oogleapis|static)\.com',
+  _bannedVendorPatterns.join('|'),
   caseSensitive: false,
 );
+
+// Individual literal-prefix regexes keep Dart's Boyer-Moore search fast on
+// clean files; _bannedVendors still emits matches in exact document order.
+final _bannedVendorGates = [
+  for (final pattern in _bannedVendorPatterns)
+    RegExp(pattern, caseSensitive: false),
+];
 
 final _bannedFiles = RegExp(
   r'\.(?:m4a|wav|aac|mp3|pem|p8|p12|key|mobileprovision|keystore|jks)$'
@@ -665,28 +687,40 @@ final _bannedFiles = RegExp(
 const _selfPath = 'packages/steadyish_engine/lib/src/check/repo_checks.dart';
 
 List<String> _bannedThings(RepoTree tree) {
+  final textFiles = tree.textFiles.toSet();
   final problems = <String>[
     for (final path in tree.paths) ...[
       if (_bannedFiles.hasMatch(path)) '$path does not belong in git.',
-      if (tree.repo.file(path).lengthSync() > 1500000)
+      // UTF-8 uses at most 3 bytes per UTF-16 code unit, so cached text files
+      // at or under 500,000 code units cannot exceed the 1.5 MB byte limit.
+      if ((!textFiles.contains(path) || tree.text(path).length > 500000) &&
+          tree.repo.file(path).lengthSync() > 1500000)
         '$path is larger than 1.5 MB.',
     ],
   ];
-  for (final path in tree.textFiles) {
-    if (path == _selfPath) continue;
-    final content = tree.text(path);
-    final patterns = {
-      ..._secrets,
-      if (!path.endsWith('.md') && !_isTest(path)) ...{
-        ..._bannedCode,
-        'a vendor we do not use': _bannedVendors,
-      },
-    };
+
+  void scan(String path, String content, Map<String, RegExp> patterns) {
     for (final MapEntry(key: what, value: pattern) in patterns.entries) {
       for (final match in pattern.allMatches(content)) {
         final line =
             '\n'.allMatches(content.substring(0, match.start)).length + 1;
         problems.add('$path:$line holds $what.');
+      }
+    }
+  }
+
+  for (final path in tree.textFiles) {
+    if (path == _selfPath) continue;
+    final content = tree.text(path);
+    scan(path, content, _secrets);
+    if (!path.endsWith('.md') && !_isTest(path)) {
+      scan(path, content, _bannedCode);
+      if (_bannedVendorGates.any((gate) => gate.hasMatch(content))) {
+        for (final match in _bannedVendors.allMatches(content)) {
+          final line =
+              '\n'.allMatches(content.substring(0, match.start)).length + 1;
+          problems.add('$path:$line holds a vendor we do not use.');
+        }
       }
     }
   }

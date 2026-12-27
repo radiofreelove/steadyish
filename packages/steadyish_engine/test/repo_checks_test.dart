@@ -193,6 +193,27 @@ void main() {
       });
       expect(found.single, startsWith('lib/a.dart:1'));
     });
+
+    test(
+      'checks code links across clean and matching files with line numbers',
+      () async {
+        final found = await problems({
+          'docs/ok.md': '# Ok\n\n## Real heading\n',
+          'lib/clean.dart': 'const note = "no repo links here";\n',
+          'lib/direct.dart':
+              '// line 1\n'
+              '// https://github.com/radiofreelove/steadyish/blob/main/docs/ok.md#real-heading\n'
+              '// https://github.com/radiofreelove/steadyish/blob/main/docs/ok.md#missing\n',
+          'lib/template.dart':
+              'const a = 1;\n'
+              'const b = r"\${repositoryUrl}/tree/main/missing/folder";\n',
+        });
+        expect(found, [
+          'lib/direct.dart:3 docs/ok.md#missing has no such heading.',
+          'lib/template.dart:2 missing/folder does not exist.',
+        ]);
+      },
+    );
   });
 
   group('wiki_examples_live_test', () {
@@ -272,6 +293,21 @@ void main() {
           hasLength(1),
         );
         expect(await problems('No miracle cures.\n'), hasLength(1));
+      },
+    );
+
+    test(
+      'skips documentation-excluded rules while keeping other prose rules',
+      () async {
+        final found = await problems(
+          'If you want to kill yourself, this cures anxiety for elderly '
+          'caregivers. Skip tonight\'s dose and keep your streak.\n\n'
+          'Stay strong, everyone.\n',
+        );
+        expect(found, [
+          'README.md:3 rule ${RuleId.toxicPositivityReason.number}, '
+              '${RuleId.toxicPositivityReason.summary} "Stay strong"',
+        ]);
       },
     );
 
@@ -495,6 +531,32 @@ void main() {
     test('a very large file needs a reason', () async {
       expect(await problems({'data.txt': 'x' * 2000000}), isNotEmpty);
     });
+
+    test(
+      'enforces 1.5 MB byte limit for multi-byte text and preserves ordering',
+      () async {
+        final found = await problems({
+          // 600,000 ASCII chars = 600 KB (allowed, > 500,000 code units).
+          'ascii.txt': 'a' * 600000,
+          // 500,001 3-byte UTF-8 chars = 1,500,003 bytes (> 1.5 MB).
+          'big.txt': '\u2014' * 500001,
+          'lib/multi.dart':
+              '// FIREBASE_TOKEN\n'
+              'const s = {"store": true};\n'
+              'const u = "https://x?key=1";\n'
+              'const k = "AKIA${'1' * 16}";\n'
+              'const g = "AIza${'a' * 35}";\n',
+        });
+        expect(found, [
+          'big.txt is larger than 1.5 MB.',
+          'lib/multi.dart:5 holds a Google API key.',
+          'lib/multi.dart:4 holds an AWS key.',
+          'lib/multi.dart:3 holds a key in an address.',
+          'lib/multi.dart:2 holds a model call that lets Google keep the text.',
+          'lib/multi.dart:1 holds a vendor we do not use.',
+        ]);
+      },
+    );
   });
 
   group('workflow_sha_pinning_and_permissions', () {
