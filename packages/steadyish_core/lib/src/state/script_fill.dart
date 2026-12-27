@@ -55,6 +55,10 @@ abstract final class ScriptFill {
 
   static final _token = RegExp(r'\[(?:Name|Partner|Day)\]');
 
+  /// Placeholders still present in [text], in the order they first appear.
+  static List<ScriptToken> remainingTokens(String text) =>
+      fill(text, const {}).missing;
+
   /// Replaces each blank once. A blank with no value stays as it is, so the
   /// reader can see it.
   static FilledScript fill(String body, Map<ScriptToken, String> values) {

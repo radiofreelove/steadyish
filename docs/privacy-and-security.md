@@ -21,7 +21,7 @@ Links to programs and studies open in the browser. From there on, the other site
 | --- | --- | --- |
 | Saved programs and their status, favorite resets, today's card, names for texts, the kids switch | `Application Support/Steadyish/personal_state_v1.json` | Unreadable while the device is locked, and left out of backups |
 | Anti-rollback timestamp and digest of the newest verified guide | `Application Support/Steadyish/edition_watermark_v1.json` | Readable after the first unlock, and left out of backups |
-| Palette, text size, thumb side | The app's settings | Not personal |
+| Palette, text size, thumb side, haptics | The app's settings | Not personal |
 | The guide | `Caches/edition_cache_v1.json` | Its signature is checked again every time it is read |
 | Downloaded recordings | `Caches/audio/` | Checked against the hash in the guide. One button in Comfort deletes them. |
 

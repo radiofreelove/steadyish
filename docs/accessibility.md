@@ -23,7 +23,7 @@ Steadyish gets read at two in the morning, with one hand, by somebody who has no
 
 On every change:
 
-- The core tests compute every pair of colors that meet on a screen, 188 pairs in each of the four palettes, and refuse one below its floor.
+- The core tests compute every pair of colors that meet on a screen, 189 pairs in each of the four palettes, and refuse one below its floor.
 - The Flutter twin lays out every screen on seven devices, from a 320 x 568 phone to a 13-inch iPad and a phone on its side, at five text sizes. It fails when something runs off the edge, overlaps, gets cut off or stops growing.
 - The twin also checks headings, reading order, names of controls, and that a page behind a sheet cannot be reached.
 - On a Mac, Apple's own accessibility audit runs three times over every screen: at the usual size, at the largest text, and in the dark palette with high contrast and no motion. Our tests also measure every control and look for overlaps.

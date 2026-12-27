@@ -30,23 +30,19 @@ List<Component> wall(List<Component> children) => [
 ];
 
 /// One part of a plain page: the heading on the left, the rest beside it.
-Component part(
-  String heading,
-  List<Component> children, {
-  String? id,
-  String classes = '',
-}) => section(
-  [
-    h2([t(heading)]),
-    div(children, classes: 'part-body'),
-  ],
-  id: id,
-  classes: 'part $classes'.trimRight(),
-);
+Component part(String heading, List<Component> children, {String? id}) =>
+    section(
+      [
+        h2([t(heading)]),
+        div(children, classes: 'part-body'),
+      ],
+      id: id,
+      classes: 'part',
+    );
 
 /// A list of plain lines, links included.
-Component lines(List<String> items, {String classes = 'lines'}) =>
-    ul([for (final item in items) li(rich(item))], classes: classes);
+Component lines(List<String> items) =>
+    ul([for (final item in items) li(rich(item))], classes: 'lines');
 
 /// A radio button and its label. Only the label shows.
 List<Component> choice(
@@ -55,7 +51,6 @@ List<Component> choice(
   required List<Component> words,
   bool isChosen = false,
   String classes = '',
-  String? describedBy,
   Map<String, String> attributes = const {},
 }) => [
   Component.element(
@@ -66,7 +61,6 @@ List<Component> choice(
       'type': 'radio',
       'name': group,
       if (isChosen) 'checked': '',
-      'aria-describedby': ?describedBy,
       ...attributes,
     },
   ),
