@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// One of the app's own small drawings. VoiceOver skips it, because the words
 /// are beside it.
@@ -117,12 +118,13 @@ struct ActionKey: View {
         case tap(@MainActor () -> Void)
         /// Opens a web page, a phone call, a text or a mail draft.
         case open(String, onFailure: (@MainActor () -> Void)? = nil)
-        case share(String)
+        case share(String, onComplete: (@MainActor () -> Void)? = nil)
     }
 
     @Environment(\.look) private var look
     @Environment(\.ground) private var ground
     @Environment(\.openURL) private var openURL
+    @State private var shareTrigger = 0
 
     let title: String
     /// What VoiceOver says, if that is more than `title`.
@@ -173,8 +175,14 @@ struct ActionKey: View {
             } label: { words }
                 .accessibilityRemoveTraits(.isButton)
                 .accessibilityAddTraits(.isLink)
-        case .share(let text):
-            ShareLink(item: text) { words }
+        case .share(let text, let onComplete):
+            Button {
+                guard !ScriptFill.isBlank(text) else { return }
+                shareTrigger += 1
+            } label: { words }
+                .background {
+                    SharePresenter(text: text, trigger: shareTrigger, onComplete: onComplete)
+                }
         }
     }
 
@@ -203,6 +211,57 @@ struct ActionKey: View {
         var key = self
         key.isWide = true
         return key
+    }
+}
+
+/// Presents the system share sheet from the key's own window so iPad popovers
+/// anchor to the key and completion or dismissal always reports back.
+private struct SharePresenter: UIViewRepresentable {
+    let text: String
+    let trigger: Int
+    let onComplete: (@MainActor () -> Void)?
+
+    final class Anchor: UIView {
+        var lastTrigger = 0
+        var isPresenting = false
+
+        func present(text: String, onComplete: (@MainActor () -> Void)?) {
+            guard !isPresenting, !ScriptFill.isBlank(text) else { return }
+            var presenter = window?.rootViewController
+            while let presented = presenter?.presentedViewController {
+                presenter = presented
+            }
+            guard let presenter else {
+                onComplete?()
+                return
+            }
+            isPresenting = true
+            let controller = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+            if let popover = controller.popoverPresentationController {
+                popover.sourceView = self
+                popover.sourceRect = bounds
+            }
+            controller.completionWithItemsHandler = { [weak self] _, _, _, _ in
+                Task { @MainActor [weak self] in
+                    self?.isPresenting = false
+                    onComplete?()
+                }
+            }
+            presenter.present(controller, animated: true)
+        }
+    }
+
+    func makeUIView(context: Context) -> Anchor {
+        let anchor = Anchor()
+        anchor.isUserInteractionEnabled = false
+        anchor.backgroundColor = .clear
+        return anchor
+    }
+
+    func updateUIView(_ anchor: Anchor, context: Context) {
+        guard trigger != anchor.lastTrigger else { return }
+        anchor.lastTrigger = trigger
+        anchor.present(text: text, onComplete: onComplete)
     }
 }
 

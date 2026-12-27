@@ -377,8 +377,17 @@ enum UiText {
   /// Opens the inline editor on a text card.
   editBeforeSending('Edit before sending'),
 
+  /// Reopens the inline editor when a text card already has custom edits.
+  editText('Edit text'),
+
+  /// Exits inline editing while keeping custom edits, or dismisses the keyboard.
+  done('Done'),
+
   /// Discards inline edits and restores the template.
   resetText('Reset text'),
+
+  /// Shown when a text card draft has no text to copy or share.
+  emptyDraftNote('Add text before copying or sharing.'),
 
   /// Copies a text.
   copyText('Copy text'),

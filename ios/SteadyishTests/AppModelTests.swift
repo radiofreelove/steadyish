@@ -939,4 +939,104 @@ struct AppModelTests {
                 == ["pinned-150", "mid-130-a", "mid-130-b", "long-180"]
         )
     }
+
+    // MARK: Shield script drafts
+
+    @Test("script drafts stay in memory during the session and never persist to disk")
+    func scriptDraftsStayTransient() async throws {
+        let model = launch()
+        await model.resume()
+        let script = try #require(model.edition.shieldScripts.first { $0.body.contains("[Day]") })
+
+        model.startEditingScript(script)
+        #expect(model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == FilledScript(body: script.body, values: [:]).text)
+
+        let custom = "Custom note for [Day]"
+        model.updateScriptDraft(custom, for: script.id)
+        model.send(.selectTab(.lifelines))
+        model.send(.selectTab(.shield))
+        #expect(model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == custom)
+
+        await model.flushPersonal()
+
+        let relaunched = launch()
+        await relaunched.resume()
+        #expect(relaunched.scriptDraft(for: script.id) == nil)
+        #expect(!relaunched.isEditingScript(script.id))
+    }
+
+    @Test("Blanks updates refresh unaltered drafts and fill remaining placeholders in customized drafts")
+    func blanksSyncIntoActiveDrafts() async throws {
+        let model = launch()
+        await model.resume()
+        let script = try #require(
+            model.edition.shieldScripts.first {
+                $0.body.contains("[Partner]") && $0.body.contains("[Day]")
+            }
+        )
+
+        // Unaltered draft refreshes in full when Blanks change or clear.
+        model.send(.setFillValue(.partner, "Sam"))
+        model.startEditingScript(script)
+        let beforeDay = FilledScript(body: script.body, values: [.partner: "Sam"]).text
+        #expect(model.scriptDraft(for: script.id) == beforeDay)
+
+        model.send(.setFillValue(.day, "Tuesday"))
+        let withDay = FilledScript(body: script.body, values: [.partner: "Sam", .day: "Tuesday"]).text
+        #expect(model.scriptDraft(for: script.id) == withDay)
+        #expect(ScriptFill.remainingTokens(in: try #require(model.scriptDraft(for: script.id))).isEmpty)
+
+        model.send(.clearFillValues)
+        #expect(model.scriptDraft(for: script.id) == script.body)
+
+        // Customized draft preserves edits while replacing remaining placeholders.
+        let customized = "Quick note about [Partner] before [Day]."
+        model.updateScriptDraft(customized, for: script.id)
+        model.send(.setFillValue(.partner, "Sam"))
+        #expect(model.scriptDraft(for: script.id) == "Quick note about Sam before [Day].")
+        #expect(ScriptFill.remainingTokens(in: try #require(model.scriptDraft(for: script.id))) == [.day])
+
+        model.send(.setFillValue(.day, "Friday"))
+        #expect(model.scriptDraft(for: script.id) == "Quick note about Sam before Friday.")
+        #expect(ScriptFill.remainingTokens(in: try #require(model.scriptDraft(for: script.id))).isEmpty)
+    }
+
+    @Test("finishEditingScript keeps customized drafts, drops unmodified drafts, and resetScriptDraft reverts")
+    func finishAndResetScriptDrafts() async throws {
+        let model = launch()
+        await model.resume()
+        let script = try #require(model.edition.shieldScripts.first)
+
+        // Finishing without edits drops the redundant draft.
+        model.startEditingScript(script)
+        model.finishEditingScript(script)
+        #expect(!model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == nil)
+
+        // Finishing with custom edits keeps the draft outside edit mode.
+        model.startEditingScript(script)
+        model.updateScriptDraft("Short custom message.", for: script.id)
+        model.finishEditingScript(script)
+        #expect(!model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == "Short custom message.")
+
+        // Re-entering edit mode resumes the saved draft.
+        model.startEditingScript(script)
+        #expect(model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == "Short custom message.")
+
+        // Resetting clears both edit mode and draft.
+        model.resetScriptDraft(script.id)
+        #expect(!model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == nil)
+    }
+
+    @Test("ScriptFill.isBlank identifies empty and whitespace-only drafts")
+    func emptyDraftGuard() {
+        #expect(ScriptFill.isBlank(""))
+        #expect(ScriptFill.isBlank("   \n\t  "))
+        #expect(!ScriptFill.isBlank("Hi"))
+    }
 }

@@ -339,6 +339,7 @@ private struct Texts: View {
         return VStack(alignment: .leading, spacing: 0) {
             CardGrid(items: scripts, columns: columns, gap: Space.base) { script in
                 MessageCard(
+                    model: model,
                     script: script,
                     filled: FilledScript(body: script.body, values: values),
                     copiedID: $copiedID
@@ -418,23 +419,33 @@ private struct MessageCard: View {
     }
 
     @Environment(\.look) private var look
-    @State private var isEditing = false
-    @State private var draft = ""
+    @FocusState private var isEditorFocused: Bool
     @State private var pendingWarning: PendingAction?
 
+    let model: AppModel
     let script: ShieldScript
     let filled: FilledScript
     @Binding var copiedID: String?
 
+    private var isEditing: Bool { model.isEditingScript(script.id) }
+    private var savedDraft: String? { model.scriptDraft(for: script.id) }
+    private var hasCustomDraft: Bool { savedDraft != nil }
     private var isCopied: Bool { copiedID == script.id }
-    private var outgoingText: String { isEditing ? draft : filled.text }
+    private var outgoingText: String { savedDraft ?? filled.text }
+    private var isEmptyDraft: Bool { ScriptFill.isBlank(outgoingText) }
     private var remainingTokens: [ScriptToken] { ScriptFill.remainingTokens(in: outgoingText) }
+    private var draftBinding: Binding<String> {
+        Binding(
+            get: { model.scriptDraft(for: script.id) ?? filled.text },
+            set: { model.updateScriptDraft($0, for: script.id) }
+        )
+    }
     private var bubbleCorners: RectangleCornerRadii {
         RectangleCornerRadii(topLeading: 18, bottomLeading: 5, bottomTrailing: 18, topTrailing: 18)
     }
 
     private var warningText: String? {
-        guard !remainingTokens.isEmpty else { return nil }
+        guard !isEmptyDraft, !remainingTokens.isEmpty else { return nil }
         let list = remainingTokens.map(\.placeholder).formatted(.list(type: .and))
         return (isEditing ? UIText.stillBlankEditing : UIText.stillBlank).filling(list)
     }
@@ -451,11 +462,12 @@ private struct MessageCard: View {
                     ) {
                         if isEditing {
                             WithGround { well in
-                                TextEditor(text: $draft)
+                                TextEditor(text: draftBinding)
+                                    .focused($isEditorFocused)
                                     .scrollContentBackground(.hidden)
                                     .lettered(
                                         look.setting(
-                                            of: draft.isEmpty ? filled.text : draft,
+                                            of: outgoingText.isEmpty ? filled.text : outgoingText,
                                             in: .body,
                                             room: well.room
                                         )
@@ -464,7 +476,21 @@ private struct MessageCard: View {
                                     .tint(well.color(.accent))
                                     .frame(minHeight: look.grown(120, upTo: 220))
                                     .accessibilityLabel(script.title)
+                                    .toolbar {
+                                        ToolbarItemGroup(placement: .keyboard) {
+                                            if isEditorFocused {
+                                                Spacer()
+                                                Button(UIText.done) {
+                                                    isEditorFocused = false
+                                                }
+                                                .fontWeight(.semibold)
+                                                .tint(slab.color(.accent))
+                                            }
+                                        }
+                                    }
                             }
+                        } else if let savedDraft {
+                            MessageText(filled: FilledScript(body: savedDraft, values: [:]))
                         } else {
                             MessageText(filled: filled)
                         }
@@ -477,7 +503,9 @@ private struct MessageCard: View {
                         }
                     }
                     .padding(.top, 2)
-                    if let warningText {
+                    if isEmptyDraft {
+                        Words(UIText.emptyDraftNote, .note, .soft)
+                    } else if let warningText {
                         Words(
                             warningText,
                             pendingWarning != nil ? .strong : .note,
@@ -494,22 +522,34 @@ private struct MessageCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("script.\(script.id)")
-        .onChange(of: outgoingText) { pendingWarning = nil }
-        .onChange(of: draft) {
+        .onChange(of: outgoingText) {
+            pendingWarning = nil
             if isCopied { copiedID = nil }
         }
     }
 
-    private var editControl: some View {
+    @ViewBuilder private var editControl: some View {
+        let resetKey = ActionKey(
+            title: UIText.resetText,
+            label: "\(UIText.resetText), \(script.title)",
+            glyph: .restart,
+            action: .tap(resetEdit)
+        )
         if isEditing {
-            KeyRow(
-                main: ActionKey(
-                    title: UIText.resetText,
-                    label: "\(UIText.resetText), \(script.title)",
-                    glyph: .restart,
-                    action: .tap(resetEdit)
-                )
+            let doneKey = ActionKey(
+                title: UIText.done,
+                label: "\(UIText.done), \(script.title)",
+                isMain: true,
+                action: .tap(finishEditing)
             )
+            KeyRow(main: doneKey, other: resetKey)
+        } else if hasCustomDraft {
+            let editKey = ActionKey(
+                title: UIText.editText,
+                label: "\(UIText.editText), \(script.title)",
+                action: .tap(startEditing)
+            )
+            KeyRow(main: editKey, other: resetKey)
         } else {
             KeyRow(
                 main: ActionKey(
@@ -533,7 +573,7 @@ private struct MessageCard: View {
             : "\(UIText.copyText), \(script.title)"
 
         let shareAction: ActionKey.Action = remainingTokens.isEmpty || pendingWarning == .share
-            ? .share(outgoingText)
+            ? .share(outgoingText) { pendingWarning = nil }
             : .tap { warn(.share) }
         let shareTitle = pendingWarning == .share ? UIText.shareAnyway : UIText.shareText
         let shareLabel = "\(shareTitle), \(script.title)"
@@ -542,35 +582,40 @@ private struct MessageCard: View {
             title: copyTitle,
             label: copyLabel,
             glyph: pendingWarning == .copy ? nil : (isCopied ? .check : nil),
-            isMain: pendingWarning != .share,
+            isMain: true,
             isOn: pendingWarning == .copy ? nil : (isCopied ? true : nil),
             action: copyAction
         )
         let shareKey = ActionKey(
             title: shareTitle,
             label: shareLabel,
-            isMain: pendingWarning == .share,
+            isMain: false,
             action: shareAction
         )
-        return pendingWarning == .share
-            ? KeyRow(main: shareKey, other: copyKey)
-            : KeyRow(main: copyKey, other: shareKey)
+        return KeyRow(main: copyKey, other: shareKey)
+            .disabled(isEmptyDraft)
     }
 
     private func startEditing() {
-        draft = filled.text
-        isEditing = true
+        model.startEditingScript(script)
+        pendingWarning = nil
+    }
+
+    private func finishEditing() {
+        isEditorFocused = false
+        model.finishEditingScript(script)
         pendingWarning = nil
     }
 
     private func resetEdit() {
-        draft = ""
-        isEditing = false
+        isEditorFocused = false
+        model.resetScriptDraft(script.id)
         pendingWarning = nil
         if isCopied { copiedID = nil }
     }
 
     private func warn(_ action: PendingAction) {
+        guard !isEmptyDraft else { return }
         pendingWarning = action
         if let warningText {
             AccessibilityNotification.Announcement(warningText).post()
@@ -579,6 +624,7 @@ private struct MessageCard: View {
 
     /// Keeps the text off the shared clipboard of the reader's other devices.
     private func copy() {
+        guard !isEmptyDraft else { return }
         UIPasteboard.general.setItems(
             [[UTType.utf8PlainText.identifier: outgoingText]],
             options: [.localOnly: true]

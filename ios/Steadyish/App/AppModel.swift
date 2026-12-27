@@ -51,6 +51,10 @@ final class AppModel {
     private(set) var triage = TriageCard()
     private(set) var clearedTriage: TriageCard?
     private(set) var fillValues: [ScriptToken: String] = [:]
+    /// Transient per-script text drafts kept in memory for this session. Never persisted.
+    private(set) var scriptDrafts: [String: String] = [:]
+    /// Script IDs currently open in inline edit mode. Never persisted.
+    private(set) var editingScriptIDs: Set<String> = []
     private(set) var categories: [LifelineCategory] = []
     private(set) var categoryCounts: [LifelineCategory?: Int] = [:]
     private(set) var visibleLifelines: [Lifeline] = []
@@ -150,9 +154,69 @@ final class AppModel {
     private func apply(_ event: AppEvent, editionChanged: Bool) {
         let before = state
         state.apply(event)
+        if state.personal.fillValues != before.personal.fillValues {
+            syncScriptDrafts(from: before.personal.fillValues, to: state.personal.fillValues)
+        }
         syncSlices(from: state, editionChanged: editionChanged)
         if state.comfort != before.comfort { comfortStore.save(state.comfort) }
         if state.personal != before.personal { scheduleSave() }
+    }
+
+    // MARK: Shield script drafts
+
+    func scriptDraft(for scriptID: String) -> String? {
+        scriptDrafts[scriptID]
+    }
+
+    func isEditingScript(_ scriptID: String) -> Bool {
+        editingScriptIDs.contains(scriptID)
+    }
+
+    func startEditingScript(_ script: ShieldScript) {
+        if scriptDrafts[script.id] == nil {
+            scriptDrafts[script.id] = FilledScript(body: script.body, values: fillValues).text
+        }
+        editingScriptIDs.insert(script.id)
+    }
+
+    func updateScriptDraft(_ text: String, for scriptID: String) {
+        guard scriptDrafts[scriptID] != text else { return }
+        scriptDrafts[scriptID] = text
+    }
+
+    func finishEditingScript(_ script: ShieldScript) {
+        editingScriptIDs.remove(script.id)
+        if scriptDrafts[script.id] == FilledScript(body: script.body, values: fillValues).text {
+            scriptDrafts.removeValue(forKey: script.id)
+        }
+    }
+
+    func resetScriptDraft(_ scriptID: String) {
+        editingScriptIDs.remove(scriptID)
+        scriptDrafts.removeValue(forKey: scriptID)
+    }
+
+    private func syncScriptDrafts(
+        from previousValues: [ScriptToken: String],
+        to newValues: [ScriptToken: String]
+    ) {
+        guard !scriptDrafts.isEmpty else { return }
+        var updated = scriptDrafts
+        var changed = false
+        for script in edition.shieldScripts {
+            guard let existing = updated[script.id] else { continue }
+            let synced = ScriptFill.syncDraft(
+                existing,
+                template: script.body,
+                previousValues: previousValues,
+                newValues: newValues
+            )
+            if synced != existing {
+                updated[script.id] = synced
+                changed = true
+            }
+        }
+        if changed { scriptDrafts = updated }
     }
 
     func open(_ reset: ResetItem) {
@@ -285,6 +349,15 @@ final class AppModel {
             .applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds),
             editionChanged: true
         )
+        let validScriptIDs = Set(edition.shieldScripts.map(\.id))
+        if !scriptDrafts.isEmpty {
+            let kept = scriptDrafts.filter { validScriptIDs.contains($0.key) }
+            if kept.count != scriptDrafts.count { scriptDrafts = kept }
+        }
+        if !editingScriptIDs.isEmpty {
+            let kept = editingScriptIDs.intersection(validScriptIDs)
+            if kept != editingScriptIDs { editingScriptIDs = kept }
+        }
         if let open = openReset {
             if let same = edition.resets.first(where: { $0.id == open.id }) {
                 openReset = same
