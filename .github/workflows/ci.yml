@@ -93,10 +93,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install ruff for Python script linting
-        run: |
-          pipx install ruff
-          echo "${PIPX_BIN_DIR:-$HOME/.local/bin}" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup-ruff
       - run: bash -n tool/*.sh
       - run: shellcheck tool/*.sh
       - run: PYTHONPYCACHEPREFIX="$RUNNER_TEMP/pycache" python3 -m py_compile tool/*.py

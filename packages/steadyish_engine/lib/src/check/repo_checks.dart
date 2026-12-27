@@ -808,8 +808,12 @@ Iterable<String> _oneWorkflow(String path, YamlMap flow) sync* {
 Iterable<String> _steps(String at, Object? steps) sync* {
   if (steps is! YamlList) return;
   for (final step in steps.whereType<YamlMap>()) {
-    if ('${step['run'] ?? ''}'.contains(r'${{')) {
+    final script = '${step['run'] ?? ''}';
+    if (script.contains(r'${{')) {
       yield '$at puts an expression inside a script. Pass it through env.';
+    }
+    if (_hasUnpinnedPythonInstall(script)) {
+      yield '$at installs a Python package without a version pin or hash check.';
     }
     if ('${step['uses'] ?? ''}'.startsWith('actions/checkout@')) {
       final options = step['with'];
@@ -818,6 +822,98 @@ Iterable<String> _steps(String at, Object? steps) sync* {
       }
     }
   }
+}
+
+final _pythonInstall = RegExp(
+  r'(?:^|\s)(?:\S*/)?(?:pip3?|pipx)\s+install(?:\s|$)',
+);
+final _pinnedPythonSpec = RegExp(r'^[^=<>!~\s]+===?[^\s]+$');
+const _pythonInstallValueFlags = {
+  '-r',
+  '--requirement',
+  '-c',
+  '--constraint',
+  '-e',
+  '--editable',
+  '-t',
+  '--target',
+  '-i',
+  '--index-url',
+  '--extra-index-url',
+  '-f',
+  '--find-links',
+  '--python',
+  '--pip-args',
+  '--suffix',
+  '--platform',
+  '--python-version',
+  '--implementation',
+  '--abi',
+  '--prefix',
+  '--root',
+  '--src',
+  '--cache-dir',
+  '--config-settings',
+  '--global-option',
+  '--install-option',
+  '--proxy',
+  '--retries',
+  '--timeout',
+  '--exists-action',
+  '--trusted-host',
+  '--cert',
+  '--client-cert',
+  '--log',
+  '--report',
+};
+
+bool _hasUnpinnedPythonInstall(String script) {
+  final joined = script.replaceAll(RegExp(r'\\\r?\n'), ' ');
+  for (final raw in joined.split(RegExp(r'\r?\n|&&|\|\||;|\|'))) {
+    final segment = raw.replaceFirst(RegExp(r'(?:^|\s)#.*$'), '').trim();
+    if (segment.isEmpty) continue;
+    final match = _pythonInstall.firstMatch(segment);
+    if (match == null) continue;
+    final rest = segment.substring(match.end).trim();
+    if (rest.isEmpty) return true;
+    final tokens = rest
+        .split(RegExp(r'\s+'))
+        .map(_stripShellQuotes)
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.contains('--require-hashes')) continue;
+    var sawPackage = false;
+    var skipNext = false;
+    for (final token in tokens) {
+      if (skipNext) {
+        skipNext = false;
+        continue;
+      }
+      if (token == '-r' ||
+          token == '--requirement' ||
+          token.startsWith('--requirement=')) {
+        return true;
+      }
+      if (_pythonInstallValueFlags.contains(token)) {
+        skipNext = true;
+        continue;
+      }
+      if (token.startsWith('-')) continue;
+      sawPackage = true;
+      if (!_pinnedPythonSpec.hasMatch(token)) return true;
+    }
+    if (!sawPackage) return true;
+  }
+  return false;
+}
+
+String _stripShellQuotes(String token) {
+  if (token.length >= 2 &&
+      ((token.startsWith('"') && token.endsWith('"')) ||
+          (token.startsWith("'") && token.endsWith("'")))) {
+    return token.substring(1, token.length - 1);
+  }
+  return token;
 }
 
 YamlMap? _yaml(RepoTree tree, String path) {

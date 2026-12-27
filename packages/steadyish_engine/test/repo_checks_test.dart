@@ -683,6 +683,99 @@ void main() {
       expect(siteOtherJob, contains('id-token: write'));
       expect(siteOtherJob, contains('attestations: write'));
     });
+
+    test('rejects unpinned Python installs in workflows and actions', () async {
+      for (final script in [
+        'pipx install ruff',
+        'pip install ruff',
+        'pip3 install ruff>=0.17.0',
+        'python3 -m pip install ruff',
+        'pip install -r requirements.txt',
+      ]) {
+        expect(
+          await problems(flow(step: script)),
+          contains('version pin or hash check'),
+          reason: script,
+        );
+      }
+
+      const badAction =
+          'name: Bad\n'
+          'runs:\n'
+          '  using: composite\n'
+          '  steps:\n'
+          '    - shell: bash\n'
+          '      run: pipx install ruff\n';
+      expect(
+        await problems(
+          flow(),
+          more: {'.github/actions/setup-ruff/action.yml': badAction},
+        ),
+        contains('version pin or hash check'),
+      );
+
+      expect(await problems(flow(step: 'pipx install ruff==0.17.8')), isEmpty);
+      expect(
+        await problems(
+          flow(step: 'pip install --require-hashes -r requirements.txt'),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('passes the pinned setup-ruff composite action', () async {
+      const setupRuff =
+          'name: Set up Ruff\n'
+          'description: Installs the pinned Ruff linter binary.\n'
+          'inputs:\n'
+          '  cache:\n'
+          '    description: Keep Ruff between runs.\n'
+          '    default: "true"\n'
+          'runs:\n'
+          '  using: composite\n'
+          '  steps:\n'
+          '    - name: Look for a kept Ruff\n'
+          '      id: kept\n'
+          "      if: inputs.cache == 'true'\n"
+          '      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n'
+          '      with:\n'
+          '        path: ~/ruff\n'
+          '        key: ruff-0.17.8-\${{ runner.os }}-eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5\n'
+          '    - name: Download Ruff and check its digest\n'
+          "      if: steps.kept.outputs.cache-hit != 'true'\n"
+          '      shell: bash\n'
+          '      env:\n'
+          '        VERSION: "0.17.8"\n'
+          '        ARCHIVE: ruff-x86_64-unknown-linux-gnu.tar.gz\n'
+          '        SHA256: eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5\n'
+          '      run: |\n'
+          '        set -euo pipefail\n'
+          r'        curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/$ARCHIVE" "https://github.com/astral-sh/ruff/releases/download/$VERSION/$ARCHIVE"'
+          '\n'
+          r'        echo "$SHA256  $RUNNER_TEMP/$ARCHIVE" | sha256sum --check'
+          '\n'
+          r'        rm -rf "$HOME/ruff" && mkdir -p "$HOME/ruff"'
+          '\n'
+          r'        tar --extract --gzip --strip-components=1 --file "$RUNNER_TEMP/$ARCHIVE" --directory "$HOME/ruff"'
+          '\n'
+          '    - name: Add Ruff to PATH\n'
+          '      shell: bash\n'
+          '      run: echo "\$HOME/ruff" >> "\$GITHUB_PATH"\n';
+
+      final ciWithComposite = flow().replaceFirst(
+        '      - run: echo hi\n',
+        '      - uses: ./.github/actions/setup-ruff\n'
+            '      - run: ruff check --select E,F --ignore E501 tool/*.py\n',
+      );
+
+      expect(
+        await problems(
+          ciWithComposite,
+          more: {'.github/actions/setup-ruff/action.yml': setupRuff},
+        ),
+        isEmpty,
+      );
+    });
   });
 
   group('fonts_and_notices_integrity', () {
