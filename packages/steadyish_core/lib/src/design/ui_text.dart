@@ -94,6 +94,14 @@ enum UiText {
   /// Filters the field guide to programs currently open.
   openOnly('Open now'),
 
+  /// Filters the field guide to programs currently open, with live count.
+  openOnlyCount('Open now ({})'),
+
+  /// Shown when the edition has no confirmed open programs.
+  noConfirmedOpen(
+    'Live status is not confirmed in this edition. Check each site before applying.',
+  ),
+
   /// Name of the apply-time filter where the choices are a menu.
   applyTime('Time to apply'),
 
@@ -117,6 +125,12 @@ enum UiText {
 
   /// Heading over the status badge legend.
   statusLegend('What the labels mean'),
+
+  /// Summary above matching programs when one field guide filter is active.
+  activeFilterOne('Showing {} of {} programs · 1 filter active'),
+
+  /// Summary above matching programs when multiple field guide filters are active.
+  activeFilterMany('Showing {} of {} programs · {} filters active'),
 
   /// Shown when active filters match no programs.
   noMatchingPrograms('No programs match these filters.'),
@@ -166,11 +180,20 @@ enum UiText {
   /// Title of the saved list.
   savedTitle('Saved programs'),
 
+  /// Name of the status filter in the saved list when shown as a menu.
+  savedStatusFilter('Status'),
+
   /// Opens the saved list.
   openSaved('Saved ({})'),
 
   /// The saved list is empty.
   savedEmpty('Nothing here yet. Tap Save on a program and it will wait here.'),
+
+  /// Shown in the saved list when a status filter matches nothing.
+  noSavedMatchingFilter('No saved programs with this status.'),
+
+  /// Clears the status filter in the saved list.
+  showAllSaved('Show all saved'),
 
   /// Shown when a program is removed inside the saved list.
   removedProgram('Removed {}.'),
@@ -404,6 +427,9 @@ enum UiText {
   /// Confirms sharing a text that still has blanks.
   shareAnyway('Share anyway'),
 
+  /// The text was handed to the share sheet.
+  scriptShared('Ready to share.'),
+
   /// A blank is still empty.
   stillBlank('Still says {}. Fill it in above, or fix it after you paste.'),
 
@@ -418,6 +444,9 @@ enum UiText {
 
   /// Shows another prompt.
   anotherPrompt('Another one'),
+
+  /// Returns to the previous prompt.
+  previousPrompt('Previous'),
 
   /// Heading over the palettes.
   light('Light'),
@@ -445,6 +474,15 @@ enum UiText {
 
   /// Right thumb.
   rightThumb('Right'),
+
+  /// Heading over the haptics setting.
+  haptics('Haptics'),
+
+  /// Haptics enabled.
+  hapticsOn('On'),
+
+  /// Visual pacing without haptics.
+  hapticsOff('Visual only'),
 
   /// Heading over the audio storage.
   downloadedAudio('Downloaded audio'),

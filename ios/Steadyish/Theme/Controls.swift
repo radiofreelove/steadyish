@@ -323,7 +323,6 @@ struct ThumbRow<Rest: View, Thumb: View>: View {
 /// the text is large.
 struct ChoiceBar<Value: Hashable>: View {
     @Environment(\.look) private var look
-    @Environment(\.ground) private var ground
 
     /// Said before the choice when it is a list to open.
     let name: String
@@ -333,7 +332,11 @@ struct ChoiceBar<Value: Hashable>: View {
     let select: (Value) -> Void
 
     var body: some View {
-        if look.stacks { menu } else { keys }
+        if look.stacks {
+            ChoiceMenu(name: name, choices: choices, selection: selection, title: title, select: select)
+        } else {
+            keys
+        }
     }
 
     /// The row reaches the edges of the screen, so nobody mistakes it for a
@@ -360,8 +363,21 @@ struct ChoiceBar<Value: Hashable>: View {
             }
         }
     }
+}
 
-    private var menu: some View {
+/// Picks one of a few things from a list that opens when tapped.
+struct ChoiceMenu<Value: Hashable>: View {
+    @Environment(\.look) private var look
+    @Environment(\.ground) private var ground
+
+    /// Said before the choice by VoiceOver.
+    let name: String
+    let choices: [Value]
+    let selection: Value
+    let title: (Value) -> String
+    let select: (Value) -> Void
+
+    var body: some View {
         Menu {
             ForEach(choices, id: \.self) { choice in
                 Button { select(choice) } label: {
@@ -396,11 +412,17 @@ struct SwitchKeys<Value: Hashable>: View {
     let selection: Value
     let title: (Value) -> String
     var glyph: ((Value) -> Glyph)?
+    var accessibilityLabel: ((Value) -> String)?
     let select: (Value) -> Void
 
+    static func cellWidth(room: CGFloat, count: Int) -> CGFloat {
+        guard count > 0 else { return 0 }
+        let gaps = Space.tight * CGFloat(count - 1)
+        return (room - gaps) / CGFloat(count)
+    }
+
     var body: some View {
-        let gaps = Space.tight * CGFloat(choices.count - 1)
-        let cell = (ground.room - gaps) / CGFloat(choices.count)
+        let cell = Self.cellWidth(room: ground.room, count: choices.count)
         HStack(spacing: Space.tight) {
             ForEach(choices, id: \.self) { choice in
                 Button { select(choice) } label: {
@@ -419,7 +441,7 @@ struct SwitchKeys<Value: Hashable>: View {
                         maxHeight: .infinity
                     )
                 )
-                .accessibilityLabel(title(choice))
+                .accessibilityLabel(accessibilityLabel?(choice) ?? title(choice))
                 .accessibilityAddTraits(choice == selection ? .isSelected : [])
             }
         }

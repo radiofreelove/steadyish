@@ -413,7 +413,7 @@ private struct Blanks: View {
 }
 
 /// A text that is ready to send, in the bubble it will arrive in.
-private struct MessageCard: View {
+struct MessageCard: View {
     private enum PendingAction: Equatable {
         case copy, share
     }
@@ -433,7 +433,6 @@ private struct MessageCard: View {
     private var isCopied: Bool { copiedID == script.id }
     private var outgoingText: String { savedDraft ?? filled.text }
     private var isEmptyDraft: Bool { ScriptFill.isBlank(outgoingText) }
-    private var remainingTokens: [ScriptToken] { ScriptFill.remainingTokens(in: outgoingText) }
     private var draftBinding: Binding<String> {
         Binding(
             get: { model.scriptDraft(for: script.id) ?? filled.text },
@@ -444,13 +443,33 @@ private struct MessageCard: View {
         RectangleCornerRadii(topLeading: 18, bottomLeading: 5, bottomTrailing: 18, topTrailing: 18)
     }
 
-    private var warningText: String? {
-        guard !isEmptyDraft, !remainingTokens.isEmpty else { return nil }
-        let list = remainingTokens.map(\.placeholder).formatted(.list(type: .and))
+    static func remainingTokens(
+        filled: FilledScript,
+        isEditing: Bool,
+        draft: String
+    ) -> [ScriptToken] {
+        if isEditing {
+            return ScriptFill.remainingTokens(in: draft)
+        }
+        if filled.pieces.contains(where: { $0.filled && $0.text.contains("[") }) {
+            return ScriptFill.remainingTokens(in: filled.text)
+        }
+        return filled.missing
+    }
+
+    private func warningText(for remaining: [ScriptToken]) -> String? {
+        guard !isEmptyDraft, !remaining.isEmpty else { return nil }
+        let list = remaining.map(\.placeholder).formatted(.list(type: .and))
         return (isEditing ? UIText.stillBlankEditing : UIText.stillBlank).filling(list)
     }
 
     var body: some View {
+        let remaining = Self.remainingTokens(
+            filled: filled,
+            isEditing: isEditing || hasCustomDraft,
+            draft: outgoingText
+        )
+        let warning = warningText(for: remaining)
         Board(padding: EdgeInsets(14)) {
             WithGround { slab in
                 VStack(alignment: .leading, spacing: Space.tight) {
@@ -505,9 +524,9 @@ private struct MessageCard: View {
                     .padding(.top, 2)
                     if isEmptyDraft {
                         Words(UIText.emptyDraftNote, .note, .soft)
-                    } else if let warningText {
+                    } else if let warning {
                         Words(
-                            warningText,
+                            warning,
                             pendingWarning != nil ? .strong : .note,
                             (pendingWarning != nil || isEditing) ? .accent : .soft
                         )
@@ -516,7 +535,7 @@ private struct MessageCard: View {
                     // In a row of cards, the keys of all of them are in one line.
                     Spacer(minLength: Space.hair)
                     if isCopied { Words(AppCopy.scriptCopied, .strong, .accent).padding(.bottom, Space.hair) }
-                    keys
+                    keys(remaining: remaining, warning: warning)
                 }
             }
         }
@@ -561,10 +580,10 @@ private struct MessageCard: View {
         }
     }
 
-    private var keys: some View {
-        let copyAction: ActionKey.Action = remainingTokens.isEmpty || pendingWarning == .copy
+    private func keys(remaining: [ScriptToken], warning: String?) -> some View {
+        let copyAction: ActionKey.Action = remaining.isEmpty || pendingWarning == .copy
             ? .tap(copy)
-            : .tap { warn(.copy) }
+            : .tap { warn(.copy, warning: warning) }
         let copyTitle = pendingWarning == .copy
             ? UIText.copyAnyway
             : (isCopied ? UIText.copied : UIText.copyText)
@@ -572,9 +591,9 @@ private struct MessageCard: View {
             ? "\(UIText.copyAnyway), \(script.title)"
             : "\(UIText.copyText), \(script.title)"
 
-        let shareAction: ActionKey.Action = remainingTokens.isEmpty || pendingWarning == .share
+        let shareAction: ActionKey.Action = remaining.isEmpty || pendingWarning == .share
             ? .share(outgoingText) { pendingWarning = nil }
-            : .tap { warn(.share) }
+            : .tap { warn(.share, warning: warning) }
         let shareTitle = pendingWarning == .share ? UIText.shareAnyway : UIText.shareText
         let shareLabel = "\(shareTitle), \(script.title)"
 
@@ -614,11 +633,11 @@ private struct MessageCard: View {
         if isCopied { copiedID = nil }
     }
 
-    private func warn(_ action: PendingAction) {
+    private func warn(_ action: PendingAction, warning: String?) {
         guard !isEmptyDraft else { return }
         pendingWarning = action
-        if let warningText {
-            AccessibilityNotification.Announcement(warningText).post()
+        if let warning {
+            AccessibilityNotification.Announcement(warning).post()
         }
     }
 
@@ -635,11 +654,124 @@ private struct MessageCard: View {
     }
 }
 
+/// A pre-rendered placeholder chip bitmap and its baseline alignment offset.
+struct CachedChip {
+    let image: UIImage
+    let baselineOffset: CGFloat
+}
+
+/// Bounded main-actor cache of rendered placeholder chip bitmaps so typing in
+/// Shield blanks reuses static `[Name]`, `[Partner]`, and `[Day]` plates instead
+/// of rasterizing CoreGraphics images on every keystroke.
+@MainActor
+final class ChipCache {
+    struct Key: Hashable {
+        let word: String
+        let postscriptName: String
+        let weight: CGFloat
+        let letterWidth: CGFloat
+        let size: CGFloat
+        let fillRGB: UInt32
+        let accentRGB: UInt32
+        let displayScale: CGFloat
+    }
+
+    static let shared = ChipCache()
+    static let defaultLimit = 64
+    static let horizontalPadding: CGFloat = 7
+
+    private let limit: Int
+    private var entries: [Key: CachedChip] = [:]
+    private var insertionOrder: [Key] = []
+
+    private(set) var buildCount = 0
+
+    var count: Int { entries.count }
+
+    init(limit: Int = defaultLimit) {
+        self.limit = max(limit, 1)
+    }
+
+    func chip(
+        for word: String,
+        look: Look,
+        block: SurfacePaint,
+        room: CGFloat,
+        displayScale: CGFloat
+    ) -> CachedChip {
+        let setting = look.setting(of: word, in: .status, room: room - 2 * Self.horizontalPadding)
+        let scale = max(displayScale, 1)
+        let key = Key(
+            word: word,
+            postscriptName: setting.face.postscriptName,
+            weight: setting.weight,
+            letterWidth: setting.letterWidth,
+            size: setting.size,
+            fillRGB: block.fill,
+            accentRGB: block.accent,
+            displayScale: scale
+        )
+        if let hit = entries[key] {
+            return hit
+        }
+        buildCount += 1
+        let rendered = Self.render(
+            word: word,
+            setting: setting,
+            fillRGB: block.fill,
+            accentRGB: block.accent,
+            displayScale: scale
+        )
+        if entries.count >= limit, let oldest = insertionOrder.first {
+            insertionOrder.removeFirst()
+            entries.removeValue(forKey: oldest)
+        }
+        entries[key] = rendered
+        insertionOrder.append(key)
+        return rendered
+    }
+
+    func removeAll() {
+        entries.removeAll()
+        insertionOrder.removeAll()
+    }
+
+    static func render(
+        word: String,
+        setting: Setting,
+        fillRGB: UInt32,
+        accentRGB: UInt32,
+        displayScale: CGFloat
+    ) -> CachedChip {
+        let sides = horizontalPadding
+        let font = setting.font
+        let letters = NSAttributedString(
+            string: word,
+            attributes: [.font: font, .foregroundColor: UIColor(Color(rgb: accentRGB))]
+        )
+        let plate = CGRect(
+            x: 0,
+            y: 0,
+            width: letters.size().width.rounded(.up) + 2 * sides,
+            height: font.lineHeight.rounded(.up) + 2
+        )
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = max(displayScale, 1)
+        let picture = UIGraphicsImageRenderer(size: plate.size, format: format).image { _ in
+            UIColor(Color(rgb: fillRGB)).setFill()
+            UIBezierPath(roundedRect: plate, cornerRadius: Radius.plate).fill()
+            letters.draw(at: CGPoint(x: sides, y: 1))
+        }
+        return CachedChip(image: picture, baselineOffset: font.descender - 1)
+    }
+}
+
 /// A message with its blanks. An empty one is a dark chip nobody can overlook. A
 /// filled one is underlined, so a wrong name is easy to spot.
 private struct MessageText: View {
     @Environment(\.look) private var look
     @Environment(\.ground) private var ground
+    @Environment(\.displayScale) private var displayScale
     let filled: FilledScript
 
     var body: some View {
@@ -670,22 +802,14 @@ private struct MessageText: View {
     /// A line of text can carry a picture, but no plate behind some of its
     /// letters. So an empty blank is drawn first.
     private func chip(_ word: String) -> Text {
-        let sides: CGFloat = 7
-        let block = ground.zone.block
-        let font = look.setting(of: word, in: .status, room: ground.room - 2 * sides).font
-        let letters = NSAttributedString(
-            string: word,
-            attributes: [.font: font, .foregroundColor: UIColor(Color(rgb: block.accent))]
+        let cached = ChipCache.shared.chip(
+            for: word,
+            look: look,
+            block: ground.zone.block,
+            room: ground.room,
+            displayScale: displayScale
         )
-        let plate = CGRect(
-            x: 0, y: 0, width: letters.size().width.rounded(.up) + 2 * sides, height: font.lineHeight.rounded(.up) + 2
-        )
-        let picture = UIGraphicsImageRenderer(size: plate.size).image { _ in
-            UIColor(Color(rgb: block.fill)).setFill()
-            UIBezierPath(roundedRect: plate, cornerRadius: Radius.plate).fill()
-            letters.draw(at: CGPoint(x: sides, y: 1))
-        }
-        return Text(Image(uiImage: picture)).baselineOffset(font.descender - 1)
+        return Text(Image(uiImage: cached.image)).baselineOffset(cached.baselineOffset)
     }
 }
 
@@ -706,7 +830,13 @@ private struct StillUs: View {
             ZStack { card(prompt) }
                 .background { if !look.stacks { restOfThePile } }
                 .inset(EdgeInsets(inset))
-            KeyRow(main: ActionKey(title: UIText.anotherPrompt, glyph: .restart, isMain: true, action: .tap(skip)))
+            KeyRow(
+                main: ActionKey(title: UIText.anotherPrompt, glyph: .restart, isMain: true, action: .tap(skip)),
+                other: ActionKey(title: UIText.shareText, glyph: .share, action: .share(prompt.shareText))
+            )
+            if skipped > 0 {
+                KeyRow(main: ActionKey(title: UIText.previousPrompt, glyph: .back, action: .tap(previous)))
+            }
         }
     }
 
@@ -717,6 +847,12 @@ private struct StillUs: View {
 
     private func skip() {
         withAnimation(look.settle) { skipped += 1 }
+        AccessibilityNotification.Announcement(prompt.title).post()
+    }
+
+    private func previous() {
+        guard skipped > 0 else { return }
+        withAnimation(look.settle) { skipped -= 1 }
         AccessibilityNotification.Announcement(prompt.title).post()
     }
 
@@ -745,5 +881,12 @@ private struct StillUs: View {
             Board { Color.clear }.leaning(degrees)
         }
         .accessibilityHidden(true)
+    }
+}
+
+extension StillUsPrompt {
+    /// Plain text handed to the system share sheet.
+    var shareText: String {
+        "\(title)\n\(body)"
     }
 }

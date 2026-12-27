@@ -29,7 +29,7 @@ struct RootView: View {
                 }
             }
             // Two fingers, tapped twice, is how VoiceOver pauses anything.
-            .accessibilityAction(.magicTap) { model.player.toggle() }
+            .accessibilityAction(.magicTap) { model.handleMagicTap() }
     }
 }
 
