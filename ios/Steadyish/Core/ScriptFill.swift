@@ -11,9 +11,8 @@ struct ScriptPiece: Equatable, Sendable {
 struct FilledScript: Equatable, Sendable {
     let pieces: [ScriptPiece]
     let missing: [ScriptToken]
-
     /// The whole text, ready to copy.
-    var text: String { pieces.map(\.text).joined() }
+    let text: String
 
     /// Replaces each blank once. A blank with no value stays as it is.
     init(body: String, values: [ScriptToken: String]) {
@@ -21,6 +20,8 @@ struct FilledScript: Equatable, Sendable {
         var pieces: [ScriptPiece] = []
         var missing: [ScriptToken] = []
         var plain = ""
+        var joined = ""
+        joined.reserveCapacity(body.utf8.count)
         var rest = Substring(body)
         while let first = rest.first {
             guard first == "[",
@@ -30,22 +31,31 @@ struct FilledScript: Equatable, Sendable {
                 rest.removeFirst()
                 continue
             }
-            if !plain.isEmpty { pieces.append(ScriptPiece(text: plain)) }
+            if !plain.isEmpty {
+                pieces.append(ScriptPiece(text: plain))
+                joined.append(plain)
+            }
             plain = ""
             rest.removeFirst(token.placeholder.count)
             let value = cleaned[token] ?? ""
             if value.isEmpty, !missing.contains(token) { missing.append(token) }
+            let pieceText = value.isEmpty ? token.placeholder : value
             pieces.append(
                 ScriptPiece(
-                    text: value.isEmpty ? token.placeholder : value,
+                    text: pieceText,
                     token: token,
                     filled: !value.isEmpty
                 )
             )
+            joined.append(pieceText)
         }
-        if !plain.isEmpty { pieces.append(ScriptPiece(text: plain)) }
+        if !plain.isEmpty {
+            pieces.append(ScriptPiece(text: plain))
+            joined.append(plain)
+        }
         self.pieces = pieces
         self.missing = missing
+        self.text = joined
     }
 }
 
