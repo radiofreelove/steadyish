@@ -47,6 +47,10 @@ void main() {
 
     test('the migration runs twice without harm', () async {
       final fresh = await FakeCloud.start();
+      final d1 = D1Client(fresh, _site.cloudflare, token: 'cf-token');
+      for (final path in repo.list('migrations', suffix: '.sql')) {
+        await d1.migrate(repo.text(path));
+      }
       final tables = await fresh.sql(
         "SELECT name FROM sqlite_master WHERE type = 'table' "
         "AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -61,6 +65,23 @@ void main() {
         'pipeline_runs',
         'published_items',
         'seen_urls',
+      ]);
+      final indexes = await fresh.sql(
+        "SELECT name FROM sqlite_master WHERE type = 'index' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      );
+      expect(indexes.map((i) => i['name']), [
+        'idx_candidates_purge_due',
+        'idx_candidates_status',
+        'idx_editions_published_at',
+        'idx_neuron_day',
+        'idx_neuron_run',
+        'idx_published_items_active',
+        'idx_published_items_retired',
+        'idx_seen_urls_first_seen',
+        'idx_spend_day',
+        'idx_spend_month',
+        'idx_spend_run_stage',
       ]);
     });
 
@@ -624,6 +645,201 @@ void main() {
       await store.finishRun('run-1', status: 'succeeded', counts: const {});
       final row = (await cloud.sql('SELECT * FROM pipeline_runs')).single;
       expect(row['gemini_micro_usd'], 1234);
+    });
+  });
+
+  group('query plans', () {
+    Future<List<String>> explain(
+      String sql, [
+      List<String?> params = const [],
+    ]) async {
+      final rows = await cloud.sql('EXPLAIN QUERY PLAN $sql', params);
+      return [for (final row in rows) row['detail']! as String];
+    }
+
+    test('hot StateStore queries use secondary indexes without full scans or '
+        'temp B-tree sorts', () async {
+      final checkReadPlan = await explain(
+        'SELECT '
+        'COALESCE(SUM(CASE WHEN utc_day = ? THEN cost_micro_usd END), 0) '
+        'AS today, '
+        'COALESCE(SUM(CASE WHEN utc_month = ? THEN cost_micro_usd END), 0) '
+        'AS month, '
+        'COALESCE(SUM(CASE WHEN utc_day = ? AND stage = ? '
+        "AND status != 'refused' THEN 1 ELSE 0 END), 0) AS calls_today, "
+        'COALESCE(SUM(CASE WHEN run_id = ? AND stage = ? '
+        "AND status != 'refused' THEN 1 ELSE 0 END), 0) AS clips_in_run "
+        'FROM ai_spend_ledger WHERE utc_month = ? OR run_id = ?',
+        [
+          '2027-01-19',
+          '2027-01',
+          '2027-01-19',
+          'tts_render',
+          'run-1',
+          'tts_render',
+          '2027-01',
+          'run-1',
+        ],
+      );
+      expect(checkReadPlan, contains('MULTI-INDEX OR'));
+      expect(
+        checkReadPlan,
+        contains(contains('USING INDEX idx_spend_month (utc_month=?)')),
+      );
+      expect(
+        checkReadPlan,
+        contains(contains('USING INDEX idx_spend_run_stage (run_id=?)')),
+      );
+      expect(checkReadPlan, isNot(contains('SCAN ai_spend_ledger')));
+
+      final checkInsertPlan = await explain(
+        'INSERT INTO ai_spend_ledger (utc_month, utc_day, run_id, provider, '
+        'stage, model_id, store_flag, input_tokens, output_tokens, '
+        'thought_tokens, cost_micro_usd, status, created_at) '
+        "SELECT ?, ?, ?, 'google_gemini', ?, ?, 0, 0, 0, 0, "
+        "CAST(? AS INTEGER), 'reserved', ? "
+        'WHERE (SELECT COALESCE(SUM(cost_micro_usd), 0) '
+        'FROM ai_spend_ledger WHERE utc_day = ?) + CAST(? AS INTEGER) '
+        '<= CAST(? AS INTEGER) '
+        'AND (SELECT COALESCE(SUM(cost_micro_usd), 0) '
+        'FROM ai_spend_ledger WHERE utc_month = ?) + CAST(? AS INTEGER) '
+        '<= CAST(? AS INTEGER) '
+        'AND (SELECT COUNT(*) FROM ai_spend_ledger '
+        "WHERE utc_day = ? AND stage = ? AND status != 'refused') "
+        '< CAST(? AS INTEGER) '
+        'AND (SELECT COUNT(*) FROM ai_spend_ledger '
+        "WHERE run_id = ? AND stage = ? AND status != 'refused') "
+        '< CAST(? AS INTEGER) '
+        'RETURNING id',
+        [
+          '2027-01',
+          '2027-01-19',
+          'run-1',
+          'tts_render',
+          'gemini-3.8-flash-tts',
+          '50000',
+          '2027-01-19T12:00:00Z',
+          '2027-01-19',
+          '50000',
+          '600000',
+          '2027-01',
+          '50000',
+          '10000000',
+          '2027-01-19',
+          'tts_render',
+          '10',
+          'run-1',
+          'tts_render',
+          '3',
+        ],
+      );
+      expect(
+        checkInsertPlan,
+        contains(
+          'SEARCH ai_spend_ledger USING INDEX idx_spend_run_stage '
+          '(run_id=? AND stage=?)',
+        ),
+      );
+      expect(checkInsertPlan, isNot(contains('SCAN ai_spend_ledger')));
+
+      final callsInRunPlan = await explain(
+        'SELECT COUNT(*) AS n FROM ai_spend_ledger '
+        "WHERE run_id = ? AND stage = ? AND status != 'refused'",
+        ['run-1', 'tts_render'],
+      );
+      expect(
+        callsInRunPlan,
+        contains(
+          'SEARCH ai_spend_ledger USING INDEX idx_spend_run_stage '
+          '(run_id=? AND stage=?)',
+        ),
+      );
+      expect(callsInRunPlan, isNot(contains('SCAN ai_spend_ledger')));
+
+      final finishRunPlan = await explain(
+        'UPDATE pipeline_runs SET finished_at = ?, status = ?, '
+        'counts_json = ?, error_summary = ?, '
+        'gemini_micro_usd = (SELECT COALESCE(SUM(cost_micro_usd), 0) '
+        'FROM ai_spend_ledger WHERE ai_spend_ledger.run_id = '
+        'pipeline_runs.run_id), '
+        'workers_ai_neurons = (SELECT COALESCE(SUM(neurons_used), 0) '
+        'FROM neuron_ledger WHERE neuron_ledger.run_id = '
+        'pipeline_runs.run_id) '
+        'WHERE run_id = ?',
+        ['2027-01-19T12:00:00Z', 'succeeded', '{}', null, 'run-1'],
+      );
+      expect(
+        finishRunPlan,
+        contains(
+          'SEARCH ai_spend_ledger USING INDEX idx_spend_run_stage (run_id=?)',
+        ),
+      );
+      expect(
+        finishRunPlan,
+        contains('SEARCH neuron_ledger USING INDEX idx_neuron_run (run_id=?)'),
+      );
+      expect(finishRunPlan, isNot(contains('SCAN ai_spend_ledger')));
+      expect(finishRunPlan, isNot(contains('SCAN neuron_ledger')));
+
+      final activeCardsPlan = await explain(
+        "SELECT item_json FROM published_items WHERE status = 'active' "
+        'AND item_kind = ? AND edition_date >= ? '
+        'ORDER BY edition_date DESC, updated_at DESC, item_id',
+        ['weekly_drop', '2027-01-01'],
+      );
+      expect(
+        activeCardsPlan,
+        contains(
+          'SEARCH published_items USING INDEX idx_published_items_active '
+          '(item_kind=? AND edition_date>?)',
+        ),
+      );
+      expect(activeCardsPlan, isNot(contains('SCAN published_items')));
+      expect(activeCardsPlan, isNot(contains('USE TEMP B-TREE FOR ORDER BY')));
+
+      final retiredIdsPlan = await explain(
+        "SELECT item_id FROM published_items WHERE status = 'retired' "
+        'ORDER BY item_id',
+      );
+      expect(
+        retiredIdsPlan,
+        contains(
+          'SCAN published_items USING COVERING INDEX '
+          'idx_published_items_retired',
+        ),
+      );
+      expect(
+        retiredIdsPlan,
+        isNot(contains('sqlite_autoindex_published_items_1')),
+      );
+
+      final purgeSourceTextPlan = await explain(
+        'UPDATE candidates SET source_text = NULL, source_text_purged_at = ?, '
+        "pipeline_status = CASE pipeline_status WHEN 'pending' THEN 'rejected' "
+        'ELSE pipeline_status END '
+        "WHERE source_text IS NOT NULL AND license_tier != 'public_domain' "
+        'AND decision_at < ? RETURNING cluster_key',
+        ['2027-01-19T12:00:00Z', '2027-01-05T12:00:00Z'],
+      );
+      expect(
+        purgeSourceTextPlan,
+        contains(
+          'SEARCH candidates USING INDEX idx_candidates_purge_due '
+          '(decision_at<?)',
+        ),
+      );
+      expect(purgeSourceTextPlan, isNot(contains('SCAN candidates')));
+
+      final lastPublishedAtPlan = await explain(
+        'SELECT MAX(published_at) AS at FROM editions',
+      );
+      expect(
+        lastPublishedAtPlan,
+        contains(
+          'SEARCH editions USING COVERING INDEX idx_editions_published_at',
+        ),
+      );
+      expect(lastPublishedAtPlan, isNot(contains('SEARCH editions')));
     });
   });
 }
