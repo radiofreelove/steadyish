@@ -56,7 +56,7 @@ struct StoneRenderCacheTests {
     func cacheReuseAndInvalidation() {
         let cache = StoneCache()
         let daylight = PaletteColors.daylight.stone
-        let night = PaletteColors.night.stone
+        let evening = PaletteColors.evening.stone
 
         // Cold build for initial configuration.
         let initial = cache.assets(paint: daylight, thumbSide: .right, size: 318, displayScale: 3)
@@ -84,7 +84,7 @@ struct StoneRenderCacheTests {
 
         // Palette change rebuilds base colors and outer shadow (different shadow color),
         // while reusing step geometry and monochrome inner masks.
-        _ = cache.assets(paint: night, thumbSide: .right, size: 318, displayScale: 3)
+        _ = cache.assets(paint: evening, thumbSide: .right, size: 318, displayScale: 3)
         #expect(cache.geometryBuildCount == 1)
         #expect(cache.innerMaskBuildCount == 1)
         #expect(cache.outerShadowBuildCount == 2)
@@ -92,7 +92,7 @@ struct StoneRenderCacheTests {
 
         // Handedness change rebuilds geometry, inner masks, and outer shadow,
         // while reusing base colors.
-        _ = cache.assets(paint: night, thumbSide: .left, size: 318, displayScale: 3)
+        _ = cache.assets(paint: evening, thumbSide: .left, size: 318, displayScale: 3)
         #expect(cache.geometryBuildCount == 2)
         #expect(cache.innerMaskBuildCount == 2)
         #expect(cache.outerShadowBuildCount == 3)
@@ -100,7 +100,7 @@ struct StoneRenderCacheTests {
 
         // Size change rebuilds geometry, inner masks, and outer shadow,
         // while reusing base colors.
-        _ = cache.assets(paint: night, thumbSide: .left, size: 400, displayScale: 3)
+        _ = cache.assets(paint: evening, thumbSide: .left, size: 400, displayScale: 3)
         #expect(cache.geometryBuildCount == 3)
         #expect(cache.innerMaskBuildCount == 3)
         #expect(cache.outerShadowBuildCount == 4)
@@ -108,7 +108,7 @@ struct StoneRenderCacheTests {
 
         // Display scale change rebuilds inner masks and outer shadow,
         // while reusing geometry and base colors.
-        _ = cache.assets(paint: night, thumbSide: .left, size: 400, displayScale: 2)
+        _ = cache.assets(paint: evening, thumbSide: .left, size: 400, displayScale: 2)
         #expect(cache.geometryBuildCount == 3)
         #expect(cache.innerMaskBuildCount == 4)
         #expect(cache.outerShadowBuildCount == 5)
