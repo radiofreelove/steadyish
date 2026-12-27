@@ -712,7 +712,7 @@ void main() {
 
     test('moves the stone in the rhythm of the chosen moment', () {
       final resets = inputs.edition.resets;
-      expect(choices('moment'), hasLength(resets.length * 2));
+      expect(choices('moment'), hasLength(resets.length));
       for (final reset in resets) {
         final pattern = reset.hapticPattern;
         final rhythm = [
@@ -723,9 +723,10 @@ void main() {
           front.querySelector('#moment-${reset.id}')!.classes,
           containsAll([rhythm, 'times-${pattern.cycles}']),
         );
+        expect(front.querySelector('#moment-${reset.id}-run'), isNull);
         expect(
-          front.querySelector('#moment-${reset.id}-run')!.classes,
-          containsAll(['run', rhythm, 'times-${pattern.cycles}']),
+          front.querySelectorAll('label[for="moment-${reset.id}"]'),
+          hasLength(1),
         );
         expect(css, contains('--breath:${pattern.cycleMs}ms'));
         expect(css, contains('--breaths:${pattern.cycles}'));
@@ -772,33 +773,37 @@ void main() {
     });
 
     test('the key under the stone has a word for each state', () {
-      expect(front.querySelector('#breathe'), isNull);
+      final breathe = front.querySelector('#breathe')!;
+      expect(breathe.localName, 'input');
+      expect(breathe.attributes['type'], 'checkbox');
+      expect(breathe.attributes['name'], isNull);
+      expect(breathe.attributes['aria-label'], 'Breathing pacer');
+      expect(breathe.classes, containsAll(['unseen', 'run']));
+
       expect(
         front.querySelector('.stage-hint')!.text,
         'Tap stone or press Start',
       );
-      for (final reset in inputs.edition.resets) {
-        final startKey = front.querySelector(
-          'label.stage-key[for="moment-${reset.id}-run"]',
-        )!;
-        final stopKey = front.querySelector(
-          'label.stage-key[for="moment-${reset.id}"]',
-        )!;
-        expect(
-          startKey.querySelector('.when-off')!.text.trim(),
-          UiText.startPacer.text,
-        );
-        expect(stopKey.querySelector('.when-on')!.text, 'Stop');
-        expect(stopKey.querySelector('.when-done')!.text, 'Back to the start');
-        expect(
-          front.querySelector('label.stone-hit[for="moment-${reset.id}-run"]'),
-          isNotNull,
-        );
-        expect(
-          front.querySelector('label.stone-hit[for="moment-${reset.id}"]'),
-          isNotNull,
-        );
-      }
+      expect(
+        css,
+        contains('.bench:has(#breathe:checked) .stage-hint{visibility:hidden}'),
+      );
+
+      final stoneHits = front.querySelectorAll('label.stone-hit');
+      expect(stoneHits, hasLength(1));
+      expect(stoneHits.single.attributes['for'], 'breathe');
+      expect(stoneHits.single.attributes['aria-hidden'], 'true');
+
+      final stageKeys = front.querySelectorAll('label.stage-key');
+      expect(stageKeys, hasLength(1));
+      final stageKey = stageKeys.single;
+      expect(stageKey.attributes['for'], 'breathe');
+      expect(
+        stageKey.querySelector('.when-off')!.text.trim(),
+        UiText.startPacer.text,
+      );
+      expect(stageKey.querySelector('.when-on')!.text, 'Stop');
+      expect(stageKey.querySelector('.when-done')!.text, 'Back to the start');
     });
 
     test('writes out what a moment says, and how to breathe', () {
@@ -1049,12 +1054,12 @@ void main() {
             rule[1]!.trim(),
       ];
       expect(moving, [
-        '.bench:has(.run:checked) .words',
-        '.bench:has(.run:checked) .breaths::after',
-        '.bench:has(.run:checked) .when-on',
-        '.bench:has(.run:checked) .when-done',
+        '.bench:has(#breathe:checked) .words',
+        '.bench:has(#breathe:checked) .breaths::after',
+        '.bench:has(#breathe:checked) .when-on',
+        '.bench:has(#breathe:checked) .when-done',
       ]);
-      expect(authored, contains('.bench:has(.run:checked) .stone {'));
+      expect(authored, contains('.bench:has(#breathe:checked) .stone {'));
     });
 
     test('fluid typography scales at least 2x at 200% root text size', () {
