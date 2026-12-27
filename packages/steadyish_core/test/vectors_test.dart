@@ -531,6 +531,14 @@ void main() {
         },
         'lifelines': [for (final l in AppView.lifelines(edition, state)) l.id],
         'saved': [for (final l in AppView.savedLifelines(edition, state)) l.id],
+        'saved_filtered': [
+          for (final l in AppView.filteredSavedLifelines(edition, state)) l.id,
+        ],
+        'saved_status_counts': {
+          'all': AppView.savedLifelineCount(edition, state, null),
+          for (final p in LifelineProgress.values)
+            p.wire: AppView.savedLifelineCount(edition, state, p),
+        },
         'resets': [for (final r in AppView.resets(edition, state)) r.id],
         'caught_up': AppView.caughtUp(edition, state),
       }, c);

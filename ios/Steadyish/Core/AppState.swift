@@ -58,6 +58,8 @@ struct PersonalState: Equatable, Sendable {
     var savedLifelines: [String] = []
     /// Local progress for each saved program.
     var lifelineProgress: [String: LifelineProgress] = [:]
+    /// Private single-line note for each saved program.
+    var lifelineNotes: [String: String] = [:]
     /// Resets kept at the top, oldest first.
     var favoriteResets: [String] = []
     var readDrops: [String] = []
@@ -69,6 +71,9 @@ struct PersonalState: Equatable, Sendable {
             && lhs.savedLifelines == rhs.savedLifelines
             && lhs.savedLifelines.allSatisfy { id in
                 (lhs.lifelineProgress[id] ?? .toCheck) == (rhs.lifelineProgress[id] ?? .toCheck)
+            }
+            && lhs.savedLifelines.allSatisfy { id in
+                lhs.lifelineNotes[id] == rhs.lifelineNotes[id]
             }
             && lhs.favoriteResets == rhs.favoriteResets
             && lhs.readDrops == rhs.readDrops
@@ -87,6 +92,8 @@ struct AppState: Equatable, Sendable {
     var openOnly = false
     /// Quick apply-time filter for the Field Guide. Never persisted.
     var maxApplyTime = ApplyTimeFilter.any
+    /// Transient progress filter for the saved list, or nil for all. Never persisted.
+    var savedStatusFilter: LifelineProgress?
     var resetOrder = ResetOrder.all
     var personal = PersonalState()
     var comfort = ComfortSettings()
@@ -169,6 +176,7 @@ extension PersonalState: Codable {
         case includeKids = "include_kids"
         case savedLifelines = "saved_lifelines"
         case lifelineProgress = "lifeline_progress"
+        case lifelineNotes = "lifeline_notes"
         case favoriteResets = "favorite_resets"
         case readDrops = "read_drops"
         case triage
@@ -183,6 +191,11 @@ extension PersonalState: Codable {
         let rawProgress: [String: Readable<String>] = c.readable(.lifelineProgress) ?? [:]
         for id in savedLifelines {
             lifelineProgress[id] = rawProgress[id]?.value.flatMap(LifelineProgress.init(rawValue:)) ?? .toCheck
+        }
+        let rawNotes: [String: Readable<String>] = c.readable(.lifelineNotes) ?? [:]
+        for id in savedLifelines {
+            let line = ScriptFill.clip(rawNotes[id]?.value ?? "")
+            if !line.isBlank { lifelineNotes[id] = line }
         }
         favoriteResets = c.readableIDs(.favoriteResets)
         readDrops = c.readableIDs(.readDrops)
@@ -200,6 +213,11 @@ extension PersonalState: Codable {
         try c.encode(savedLifelines, forKey: .savedLifelines)
         let progress = savedLifelines.map { ($0, (lifelineProgress[$0] ?? .toCheck).rawValue) }
         try c.encode(Dictionary(progress, uniquingKeysWith: { first, _ in first }), forKey: .lifelineProgress)
+        let notes: [(String, String)] = savedLifelines.compactMap { id in
+            guard let note = lifelineNotes[id], !note.isBlank else { return nil }
+            return (id, note)
+        }
+        try c.encode(Dictionary(notes, uniquingKeysWith: { first, _ in first }), forKey: .lifelineNotes)
         try c.encode(favoriteResets, forKey: .favoriteResets)
         try c.encode(readDrops, forKey: .readDrops)
         try c.encode(triage, forKey: .triage)

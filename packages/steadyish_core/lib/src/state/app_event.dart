@@ -38,6 +38,10 @@ sealed class AppEvent {
       r.slug('id'),
       _one(r, 'progress', LifelineProgress.values, (v) => v.wire),
     ),
+    'set_lifeline_note': (r) => SetLifelineNote(r.slug('id'), _text(r)),
+    'select_saved_status_filter': (r) => SelectSavedStatusFilter(
+      _maybe(r, 'progress', LifelineProgress.values, (v) => v.wire),
+    ),
     'toggle_favorite_reset': (r) => ToggleFavoriteReset(r.slug('id')),
     'toggle_drop_read': (r) => ToggleDropRead(r.slug('id')),
     'edit_urgent': (r) => EditUrgent(_slot(r), _text(r)),
@@ -246,6 +250,39 @@ final class SetLifelineProgress extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'id': id, 'progress': progress.wire};
+}
+
+/// Updates the private single-line note on a saved program.
+final class SetLifelineNote extends AppEvent {
+  /// Creates the event.
+  const SetLifelineNote(this.id, this.text);
+
+  /// Saved program.
+  final String id;
+
+  /// Note text.
+  final String text;
+
+  @override
+  String get type => 'set_lifeline_note';
+
+  @override
+  Map<String, Object?> get _details => {'id': id, 'text': text};
+}
+
+/// Filters the saved list by local progress status.
+final class SelectSavedStatusFilter extends AppEvent {
+  /// Creates the event.
+  const SelectSavedStatusFilter(this.progress);
+
+  /// Status to show, or null for all saved programs.
+  final LifelineProgress? progress;
+
+  @override
+  String get type => 'select_saved_status_filter';
+
+  @override
+  Map<String, Object?> get _details => {'progress': progress?.wire};
 }
 
 /// Keeps a reset at the top, or puts it back.

@@ -432,6 +432,11 @@ struct ProgramCard: View {
                         selection: model.lifelineProgress[program.id] ?? .toCheck
                     ) { model.send(.setLifelineProgress(program.id, $0)) }
                     .inset(sides(top: Space.snug, bottom: Space.snug))
+                    ProgramNoteField(
+                        programName: program.name,
+                        value: model.lifelineNotes[program.id] ?? ""
+                    ) { model.send(.setLifelineNote(program.id, $0)) }
+                    .inset(sides(top: 0, bottom: Space.snug))
                 }
                 ProgramKeys(program: program, isSaved: isSaved) {
                     if isSaved, let onUnsave {
@@ -570,6 +575,31 @@ private struct ProgramStatusPicker: View {
         .menuStyle(.button)
         .buttonStyle(KeyStyle(paint: ground.zone.quiet, maxWidth: .infinity))
         .accessibilityLabel("\(UIText.lifelineStatus), \(programName), \(selection.label)")
+    }
+}
+
+/// Private single-line application note on a saved program.
+private struct ProgramNoteField: View {
+    let programName: String
+    let value: String
+    let onChange: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            Words(UIText.lifelineNote, .label, .soft)
+            Patch(
+                corners: RectangleCornerRadii(Radius.key),
+                padding: EdgeInsets(horizontal: Space.snug, vertical: 0)
+            ) {
+                LineField(
+                    label: "\(UIText.lifelineNote), \(programName)",
+                    hint: UIText.lifelineNoteHint,
+                    value: value,
+                    onChange: onChange
+                )
+            }
+            Words(UIText.staysHere, .note, .soft)
+        }
     }
 }
 

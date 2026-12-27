@@ -160,17 +160,32 @@ enum UiText {
   /// Heading over the local status picker on a saved program.
   lifelineStatus('Your status'),
 
+  /// Heading over the private note field on a saved program.
+  lifelineNote('Your note'),
+
+  /// Placeholder inside the private note field on a saved program.
+  lifelineNoteHint('Case number, social worker, or deadline'),
+
   /// Opens a prefilled mail draft to report a closed or broken program.
   reportProgram('Report closed or broken link'),
 
   /// Title of the saved list.
   savedTitle('Saved programs'),
 
+  /// Name of the status filter in the saved list when shown as a menu.
+  savedStatusFilter('Status'),
+
   /// Opens the saved list.
   openSaved('Saved ({})'),
 
   /// The saved list is empty.
   savedEmpty('Nothing here yet. Tap Save on a program and it will wait here.'),
+
+  /// Shown in the saved list when a status filter matches nothing.
+  noSavedMatchingFilter('No saved programs with this status.'),
+
+  /// Clears the status filter in the saved list.
+  showAllSaved('Show all saved'),
 
   /// Shown when a program is removed inside the saved list.
   removedProgram('Removed {}.'),

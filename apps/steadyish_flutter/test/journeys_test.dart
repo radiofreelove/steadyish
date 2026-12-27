@@ -78,6 +78,91 @@ void main() {
     expect(Uri.decodeComponent(mailto), contains(program.url));
   });
 
+  testWidgets(
+    'edits private notes, filters SavedSheet by status, and undoes removal with status and note intact',
+    (tester) async {
+      final stage = await Stage.open(tester, state: const AppState());
+      final visible = AppView.lifelines(guide, stage.model.state);
+      final first = visible[0];
+      final second = visible[1];
+
+      stage.model
+        ..send(ToggleSavedLifeline(first.id))
+        ..send(SetLifelineProgress(first.id, LifelineProgress.applied))
+        ..send(ToggleSavedLifeline(second.id))
+        ..send(SetLifelineProgress(second.id, LifelineProgress.waiting));
+      await tester.pump();
+
+      await stage.press(UiText.openSaved.fill([2]));
+
+      // Type a private note on the first saved program inside SavedSheet.
+      final noteField = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) =>
+              w is LineField &&
+              w.label == '${UiText.lifelineNote.text}, ${first.name}',
+        ),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(
+        noteField.last,
+        'Sarah Chen (social worker) - check Jan 4',
+      );
+      await tester.pump();
+      expect(
+        stage.model.state.personal.lifelineNotes[first.id],
+        'Sarah Chen (social worker) - check Jan 4',
+      );
+      expect(find.text(UiText.staysHere.text), findsWidgets);
+
+      // Filter by Waiting: only the second program remains visible.
+      await stage.press(
+        UiText.categoryCount.fill([LifelineProgress.waiting.label, 1]),
+      );
+      expect(find.byKey(ValueKey('saved.${second.id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('saved.${first.id}')), findsNothing);
+
+      // Filter by Not a fit (0 matches): shows calm empty state and Show all saved.
+      await stage.press(
+        UiText.categoryCount.fill([LifelineProgress.notAFit.label, 0]),
+      );
+      expect(find.text(UiText.noSavedMatchingFilter.text), findsOneWidget);
+      await stage.press(UiText.showAllSaved.text);
+      expect(find.byKey(ValueKey('saved.${first.id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('saved.${second.id}')), findsOneWidget);
+
+      // Remove the first program inside SavedSheet and tap Undo.
+      final savedCard = find.byKey(ValueKey('saved.${first.id}'));
+      final unsaveInSheet = find.descendant(
+        of: savedCard,
+        matching: find.byWidgetPredicate(
+          (w) => w is Tap && w.label == '${UiText.saved.text}, ${first.name}',
+        ),
+      );
+      tester.widget<Tap>(unsaveInSheet).onTap!();
+      await tester.pump();
+      expect(
+        stage.model.state.personal.savedLifelines,
+        isNot(contains(first.id)),
+      );
+      expect(
+        find.text(UiText.removedProgram.fill([first.name])),
+        findsOneWidget,
+      );
+
+      await stage.press(UiText.undo.text);
+      expect(stage.model.state.personal.savedLifelines, contains(first.id));
+      expect(
+        stage.model.state.personal.lifelineProgress[first.id],
+        LifelineProgress.applied,
+      );
+      expect(
+        stage.model.state.personal.lifelineNotes[first.id],
+        'Sarah Chen (social worker) - check Jan 4',
+      );
+    },
+  );
+
   testWidgets('narrows the guide, and hides what is for parents', (
     tester,
   ) async {

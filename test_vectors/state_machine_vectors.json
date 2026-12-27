@@ -10,11 +10,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -59,11 +61,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -112,11 +116,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -165,11 +171,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -226,11 +234,13 @@
         "search_query": "  rent ",
         "open_only": true,
         "max_apply_time": "ten_minutes",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -294,11 +304,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": true,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -351,11 +363,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -400,11 +414,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -453,11 +469,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": true,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -510,11 +528,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -567,6 +587,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -576,6 +597,7 @@
           "lifeline_progress": {
             "family-reach": "to_check"
           },
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -640,6 +662,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -649,6 +672,7 @@
           "lifeline_progress": {
             "dollar-for": "not_a_fit"
           },
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -692,6 +716,11 @@
           "progress": "applied"
         },
         {
+          "type": "set_lifeline_note",
+          "id": "dollar-for",
+          "text": "Called intake desk"
+        },
+        {
           "type": "toggle_saved_lifeline",
           "id": "dollar-for"
         }
@@ -702,11 +731,159 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "set, clip, and clear a lifeline note",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "set_lifeline_note",
+          "id": "not-saved",
+          "text": "Ignored"
+        },
+        {
+          "type": "set_lifeline_note",
+          "id": "dollar-for",
+          "text": "Line one\nline two\u0007 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "type": "set_lifeline_note",
+          "id": "family-reach",
+          "text": "Sarah Chen - check Jan 4"
+        },
+        {
+          "type": "set_lifeline_note",
+          "id": "family-reach",
+          "text": "   "
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "saved_status_filter": null,
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "dollar-for",
+            "family-reach"
+          ],
+          "lifeline_progress": {
+            "dollar-for": "to_check",
+            "family-reach": "to_check"
+          },
+          "lifeline_notes": {
+            "dollar-for": "Line one line two xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "filter saved programs by status",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "select_saved_status_filter",
+          "progress": "waiting"
+        },
+        {
+          "type": "select_saved_status_filter",
+          "progress": null
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "saved_status_filter": null,
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "dollar-for"
+          ],
+          "lifeline_progress": {
+            "dollar-for": "to_check"
+          },
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -751,11 +928,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [
             "sunday-dread"
           ],
@@ -810,11 +989,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [
             "two"
@@ -891,11 +1072,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -950,11 +1133,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1000,11 +1185,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1053,11 +1240,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1129,11 +1318,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1190,11 +1381,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1272,11 +1465,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1332,11 +1527,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1397,11 +1594,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1458,11 +1657,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1511,11 +1712,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1559,6 +1762,11 @@
           "progress": "waiting"
         },
         {
+          "type": "set_lifeline_note",
+          "id": "old-fund",
+          "text": "Waiting on letter"
+        },
+        {
           "type": "toggle_saved_lifeline",
           "id": "dollar-for"
         },
@@ -1566,6 +1774,11 @@
           "type": "set_lifeline_progress",
           "id": "dollar-for",
           "progress": "applied"
+        },
+        {
+          "type": "set_lifeline_note",
+          "id": "dollar-for",
+          "text": "Sent hospital bill"
         },
         {
           "type": "toggle_favorite_reset",
@@ -1596,6 +1809,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1604,6 +1818,9 @@
           ],
           "lifeline_progress": {
             "dollar-for": "applied"
+          },
+          "lifeline_notes": {
+            "dollar-for": "Sent hospital bill"
           },
           "favorite_resets": [],
           "read_drops": [
@@ -1661,11 +1878,13 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
           "saved_lifelines": [],
           "lifeline_progress": {},
+          "lifeline_notes": {},
           "favorite_resets": [],
           "read_drops": [],
           "triage": {
@@ -1705,6 +1924,7 @@
         "include_kids": false,
         "saved_lifelines": [],
         "lifeline_progress": {},
+        "lifeline_notes": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1734,6 +1954,7 @@
         "include_kids": false,
         "saved_lifelines": [],
         "lifeline_progress": {},
+        "lifeline_notes": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1791,6 +2012,7 @@
         "lifeline_progress": {
           "dollar-for": "to_check"
         },
+        "lifeline_notes": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1827,6 +2049,7 @@
         "include_kids": false,
         "saved_lifelines": [],
         "lifeline_progress": {},
+        "lifeline_notes": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1875,6 +2098,7 @@
         "include_kids": false,
         "saved_lifelines": [],
         "lifeline_progress": {},
+        "lifeline_notes": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1915,6 +2139,7 @@
           "dollar-for": "to_check",
           "family-reach": "to_check"
         },
+        "lifeline_notes": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1960,6 +2185,7 @@
           "dollar-for": "applied",
           "family-reach": "to_check"
         },
+        "lifeline_notes": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -1998,6 +2224,138 @@
         "lifeline_progress": {
           "dollar-for": "to_check"
         },
+        "lifeline_notes": {},
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    },
+    {
+      "name": "legacy saved list without notes",
+      "stored": {
+        "saved_lifelines": [
+          "dollar-for",
+          "family-reach"
+        ],
+        "lifeline_progress": {
+          "dollar-for": "applied"
+        }
+      },
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [
+          "dollar-for",
+          "family-reach"
+        ],
+        "lifeline_progress": {
+          "dollar-for": "applied",
+          "family-reach": "to_check"
+        },
+        "lifeline_notes": {},
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    },
+    {
+      "name": "damaged note values and unsaved entries",
+      "stored": {
+        "saved_lifelines": [
+          "dollar-for",
+          "family-reach"
+        ],
+        "lifeline_notes": {
+          "dollar-for": "Sarah Chen\nJan 4​",
+          "family-reach": "  ‮  ",
+          "unsaved-program": "Should drop"
+        }
+      },
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [
+          "dollar-for",
+          "family-reach"
+        ],
+        "lifeline_progress": {
+          "dollar-for": "to_check",
+          "family-reach": "to_check"
+        },
+        "lifeline_notes": {
+          "dollar-for": "Sarah Chen Jan 4"
+        },
+        "favorite_resets": [],
+        "read_drops": [],
+        "triage": {
+          "urgent": [
+            {
+              "text": "",
+              "done": false
+            },
+            {
+              "text": "",
+              "done": false
+            }
+          ],
+          "delegate": {
+            "text": "",
+            "done": false
+          },
+          "leave_undone": ""
+        },
+        "fill_values": {}
+      }
+    },
+    {
+      "name": "notes field has wrong type",
+      "stored": {
+        "saved_lifelines": [
+          "dollar-for"
+        ],
+        "lifeline_notes": "corrupted"
+      },
+      "personal": {
+        "include_kids": false,
+        "saved_lifelines": [
+          "dollar-for"
+        ],
+        "lifeline_progress": {
+          "dollar-for": "to_check"
+        },
+        "lifeline_notes": {},
         "favorite_resets": [],
         "read_drops": [],
         "triage": {
@@ -2066,6 +2424,14 @@
         "bmt-infonet"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2112,6 +2478,14 @@
         "cancer-and-careers"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2165,6 +2539,14 @@
         "pickles-group"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2216,6 +2598,14 @@
       },
       "lifelines": [],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2288,6 +2678,14 @@
         "pickles-group"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2372,6 +2770,17 @@
         "kesem",
         "dollar-for"
       ],
+      "saved_filtered": [
+        "kesem",
+        "dollar-for"
+      ],
+      "saved_status_counts": {
+        "all": 2,
+        "to_check": 2,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "sunday-dread",
         "before-sleep",
@@ -2383,6 +2792,191 @@
         "after-bad-news",
         "infusion-bay-restless",
         "guilt-about-taking-a-break",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "saved filtered by status",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "family-reach",
+          "progress": "applied"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "waiting"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "culinary-care"
+        },
+        {
+          "type": "select_saved_status_filter",
+          "progress": "waiting"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure"
+      ],
+      "category_counts": {
+        "all": 21,
+        "money_and_bills": 6,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 2,
+        "peer_low_pressure": 5
+      },
+      "lifelines": [
+        "cleaning-for-a-reason",
+        "culinary-care",
+        "take-them-a-meal",
+        "dollar-for",
+        "family-reach",
+        "patient-advocate-foundation",
+        "pan-foundation",
+        "healthwell-foundation",
+        "good-days",
+        "triage-cancer",
+        "cancer-and-careers",
+        "corporate-angel-network",
+        "acs-hope-lodge",
+        "joes-house",
+        "first-descents-caregivers",
+        "epic-experience",
+        "cactus-cancer-society",
+        "well-spouse-association",
+        "jacks-caregiver-coalition",
+        "cancercare-message-boards",
+        "bmt-infonet"
+      ],
+      "saved": [
+        "family-reach",
+        "dollar-for",
+        "culinary-care"
+      ],
+      "saved_filtered": [
+        "dollar-for"
+      ],
+      "saved_status_counts": {
+        "all": 3,
+        "to_check": 1,
+        "applied": 1,
+        "waiting": 1,
+        "not_a_fit": 0
+      },
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "saved filtered with zero matches",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "family-reach",
+          "progress": "applied"
+        },
+        {
+          "type": "select_saved_status_filter",
+          "progress": "not_a_fit"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure"
+      ],
+      "category_counts": {
+        "all": 21,
+        "money_and_bills": 6,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 2,
+        "peer_low_pressure": 5
+      },
+      "lifelines": [
+        "cleaning-for-a-reason",
+        "culinary-care",
+        "take-them-a-meal",
+        "dollar-for",
+        "family-reach",
+        "patient-advocate-foundation",
+        "pan-foundation",
+        "healthwell-foundation",
+        "good-days",
+        "triage-cancer",
+        "cancer-and-careers",
+        "corporate-angel-network",
+        "acs-hope-lodge",
+        "joes-house",
+        "first-descents-caregivers",
+        "epic-experience",
+        "cactus-cancer-society",
+        "well-spouse-association",
+        "jacks-caregiver-coalition",
+        "cancercare-message-boards",
+        "bmt-infonet"
+      ],
+      "saved": [
+        "family-reach"
+      ],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 1,
+        "to_check": 0,
+        "applied": 1,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
         "unsolicited-advice-rage",
         "first-day-home-from-hospital"
       ],
@@ -2441,6 +3035,14 @@
         "bmt-infonet"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "waiting-on-scan-results",
         "unsolicited-advice-rage",
@@ -2514,6 +3116,14 @@
         "bmt-infonet"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "snapped-over-dishes",
         "unsolicited-advice-rage",

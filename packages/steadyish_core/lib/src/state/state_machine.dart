@@ -53,6 +53,14 @@ abstract final class SteadyishStateMachine {
                 ),
               )
             : state,
+      SetLifelineNote(:final id, :final text) => _setLifelineNote(
+        state,
+        id,
+        text,
+      ),
+      SelectSavedStatusFilter(:final progress) => state.withSavedStatusFilter(
+        progress,
+      ),
       ToggleFavoriteReset(:final id) => state.copyWith(
         personal: personal.copyWith(
           favoriteResets: _toggled(personal.favoriteResets, id),
@@ -152,8 +160,10 @@ abstract final class SteadyishStateMachine {
     final wasSaved = personal.savedLifelines.contains(id);
     final saved = _toggled(personal.savedLifelines, id);
     final progress = {...personal.lifelineProgress};
+    final notes = {...personal.lifelineNotes};
     if (wasSaved) {
       progress.remove(id);
+      notes.remove(id);
     } else {
       progress[id] = LifelineProgress.toCheck;
     }
@@ -161,8 +171,22 @@ abstract final class SteadyishStateMachine {
       personal: personal.copyWith(
         savedLifelines: saved,
         lifelineProgress: progress,
+        lifelineNotes: notes,
       ),
     );
+  }
+
+  static AppState _setLifelineNote(AppState state, String id, String text) {
+    final personal = state.personal;
+    if (!personal.savedLifelines.contains(id)) return state;
+    final line = TriageItem.clip(text);
+    final notes = {...personal.lifelineNotes};
+    if (line.trim().isEmpty) {
+      notes.remove(id);
+    } else {
+      notes[id] = line;
+    }
+    return state.copyWith(personal: personal.copyWith(lifelineNotes: notes));
   }
 
   static AppState _applied(
@@ -188,6 +212,10 @@ abstract final class SteadyishStateMachine {
         lifelineProgress: {
           for (final id in saved)
             id: personal.lifelineProgress[id] ?? LifelineProgress.toCheck,
+        },
+        lifelineNotes: {
+          for (final id in saved)
+            if (personal.lifelineNotes[id] case final String note) id: note,
         },
         favoriteResets: favorites,
         readDrops: [
@@ -259,6 +287,43 @@ abstract final class AppView {
   static List<Lifeline> savedLifelines(Edition edition, AppState state) {
     final byId = {for (final l in edition.lifelines) l.id: l};
     return [for (final id in state.personal.savedLifelines) ?byId[id]];
+  }
+
+  /// Saved programs still in the edition matching [AppState.savedStatusFilter],
+  /// oldest first.
+  static List<Lifeline> filteredSavedLifelines(
+    Edition edition,
+    AppState state,
+  ) {
+    final saved = savedLifelines(edition, state);
+    final filter = state.savedStatusFilter;
+    if (filter == null) return saved;
+    return [
+      for (final l in saved)
+        if ((state.personal.lifelineProgress[l.id] ??
+                LifelineProgress.toCheck) ==
+            filter)
+          l,
+    ];
+  }
+
+  /// Number of saved programs in [edition] with [progress], or all saved
+  /// programs when null.
+  static int savedLifelineCount(
+    Edition edition,
+    AppState state,
+    LifelineProgress? progress,
+  ) {
+    final saved = savedLifelines(edition, state);
+    if (progress == null) return saved.length;
+    return saved
+        .where(
+          (l) =>
+              (state.personal.lifelineProgress[l.id] ??
+                  LifelineProgress.toCheck) ==
+              progress,
+        )
+        .length;
   }
 
   /// Resets with favorites first, ordered or filtered by duration.

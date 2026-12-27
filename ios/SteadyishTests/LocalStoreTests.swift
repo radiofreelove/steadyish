@@ -20,12 +20,13 @@ struct LocalStoreTests {
         var state = AppState()
         state.apply(.toggleSavedLifeline("dollar-for"))
         state.apply(.setLifelineProgress("dollar-for", .applied))
+        state.apply(.setLifelineNote("dollar-for", "Sarah Chen - check Jan 4"))
         state.apply(.editUrgent(slot: 0, text: "Refill the pharmacy order"))
         state.apply(.setFillValue(.name, "Dana"))
         return state.personal
     }
 
-    @Test("legacy file without lifeline_progress defaults saved programs to To check")
+    @Test("legacy file without lifeline_progress or lifeline_notes defaults cleanly")
     func legacyWithoutProgress() async throws {
         try FileManager.default.createDirectory(at: store.folder, withIntermediateDirectories: true)
         let legacy = #"{"include_kids":false,"saved_lifelines":["dollar-for"]}"#
@@ -36,6 +37,7 @@ struct LocalStoreTests {
         }
         #expect(personal.savedLifelines == ["dollar-for"])
         #expect(personal.lifelineProgress == ["dollar-for": .toCheck])
+        #expect(personal.lifelineNotes.isEmpty)
     }
 
     @Test("comes back the way it was saved")

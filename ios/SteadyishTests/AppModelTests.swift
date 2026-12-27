@@ -194,16 +194,22 @@ struct AppModelTests {
         let model = launch()
         await model.resume()
         model.send(.toggleSavedLifeline("dollar-for"))
+        model.send(.setLifelineProgress("dollar-for", .applied))
+        model.send(.setLifelineNote("dollar-for", "Sarah Chen - sent docs"))
+        model.send(.selectSavedStatusFilter(.applied))
         model.send(.editUrgent(slot: 0, text: "Call the school"))
         model.send(.setPalette(.evening))
         await model.flushPersonal()
         #expect(model.isKeeping)
         #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
+        #expect(model.savedStatusFilter == .applied)
 
         let later = launch()
         #expect(later.state.comfort.palette == .evening)
         await later.resume()
         #expect(later.state.personal == model.state.personal)
+        #expect(later.lifelineNotes == ["dollar-for": "Sarah Chen - sent docs"])
+        #expect(later.savedStatusFilter == nil)
     }
 
     @Test("clearing blanks empties all three fields and saves the cleared state")

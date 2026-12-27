@@ -414,17 +414,24 @@ private func copyLocally(_ text: String) {
 // MARK: - Saved
 
 private struct SavedSheet: View {
+    private struct RemovedProgram {
+        let program: Lifeline
+        let progress: LifelineProgress
+        let note: String
+    }
+
     @Environment(\.look) private var look
-    @State private var removed: Lifeline?
+    @State private var removed: RemovedProgram?
     let model: AppModel
 
     var body: some View {
-        let programs = model.savedLifelineItems
+        let allSaved = model.savedLifelineItems
+        let programs = model.filteredSavedLifelineItems
         VStack(alignment: .leading, spacing: Space.base) {
             if let removed {
                 Board {
                     VStack(alignment: .leading, spacing: Space.snug) {
-                        Words(removedNotice(removed), .strong)
+                        Words(removedNotice(removed.program), .strong)
                         KeyRow(
                             main: ActionKey(
                                 title: UIText.undo,
@@ -435,9 +442,38 @@ private struct SavedSheet: View {
                     }
                 }
             }
-            if programs.isEmpty { Words(UIText.savedEmpty) }
-            ForEach(programs) { program in
-                ProgramCard(model: model, program: program) { remove(program) }
+            if !allSaved.isEmpty {
+                ChoiceBar(
+                    name: UIText.savedStatusFilter,
+                    choices: [nil] + LifelineProgress.allCases.map(Optional.some),
+                    selection: model.savedStatusFilter,
+                    title: { progress in
+                        let label = progress?.label ?? UIText.allCategories
+                        let count = model.savedLifelineCount(for: progress)
+                        return UIText.categoryCount.filling(label, count)
+                    },
+                    select: { model.send(.selectSavedStatusFilter($0)) }
+                )
+            }
+            if allSaved.isEmpty {
+                Words(UIText.savedEmpty)
+            } else if programs.isEmpty {
+                Board {
+                    VStack(alignment: .leading, spacing: Space.base) {
+                        Words(UIText.noSavedMatchingFilter, .strong)
+                        KeyRow(
+                            main: ActionKey(
+                                title: UIText.showAllSaved,
+                                isMain: true,
+                                action: .tap { model.send(.selectSavedStatusFilter(nil)) }
+                            )
+                        )
+                    }
+                }
+            } else {
+                ForEach(programs) { program in
+                    ProgramCard(model: model, program: program) { remove(program) }
+                }
             }
         }
         .onDisappear { removed = nil }
@@ -448,18 +484,24 @@ private struct SavedSheet: View {
     }
 
     private func remove(_ program: Lifeline) {
+        let progress = model.lifelineProgress[program.id] ?? .toCheck
+        let note = model.lifelineNotes[program.id] ?? ""
         let notice = removedNotice(program)
         withAnimation(look.settle) {
             model.send(.toggleSavedLifeline(program.id))
-            removed = program
+            removed = RemovedProgram(program: program, progress: progress, note: note)
         }
         AccessibilityNotification.Announcement(notice).post()
     }
 
-    private func undo(_ program: Lifeline) {
+    private func undo(_ entry: RemovedProgram) {
         withAnimation(look.settle) {
-            if !model.savedLifelineIDs.contains(program.id) {
-                model.send(.toggleSavedLifeline(program.id))
+            if !model.savedLifelineIDs.contains(entry.program.id) {
+                model.send(.toggleSavedLifeline(entry.program.id))
+            }
+            model.send(.setLifelineProgress(entry.program.id, entry.progress))
+            if !entry.note.isEmpty {
+                model.send(.setLifelineNote(entry.program.id, entry.note))
             }
             removed = nil
         }

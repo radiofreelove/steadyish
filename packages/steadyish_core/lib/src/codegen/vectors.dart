@@ -1093,6 +1093,14 @@ Object? _state(Edition seed) {
       },
       'lifelines': [for (final l in AppView.lifelines(seed, state)) l.id],
       'saved': [for (final l in AppView.savedLifelines(seed, state)) l.id],
+      'saved_filtered': [
+        for (final l in AppView.filteredSavedLifelines(seed, state)) l.id,
+      ],
+      'saved_status_counts': {
+        'all': AppView.savedLifelineCount(seed, state, null),
+        for (final p in LifelineProgress.values)
+          p.wire: AppView.savedLifelineCount(seed, state, p),
+      },
       'resets': [for (final r in AppView.resets(seed, state)) r.id],
       'caught_up': AppView.caughtUp(seed, state),
     };
@@ -1162,7 +1170,21 @@ Object? _state(Edition seed) {
       one('unsaving clears progress', const [
         ToggleSavedLifeline('dollar-for'),
         SetLifelineProgress('dollar-for', LifelineProgress.applied),
+        SetLifelineNote('dollar-for', 'Called intake desk'),
         ToggleSavedLifeline('dollar-for'),
+      ]),
+      one('set, clip, and clear a lifeline note', [
+        const ToggleSavedLifeline('dollar-for'),
+        const ToggleSavedLifeline('family-reach'),
+        const SetLifelineNote('not-saved', 'Ignored'),
+        SetLifelineNote('dollar-for', 'Line one\nline two\u0007 ${'x' * 140}'),
+        const SetLifelineNote('family-reach', 'Sarah Chen - check Jan 4'),
+        const SetLifelineNote('family-reach', '   '),
+      ]),
+      one('filter saved programs by status', const [
+        ToggleSavedLifeline('dollar-for'),
+        SelectSavedStatusFilter(LifelineProgress.waiting),
+        SelectSavedStatusFilter(null),
       ]),
       one('keep a reset on top', const [ToggleFavoriteReset('sunday-dread')]),
       one('read, unread', const [
@@ -1239,8 +1261,10 @@ Object? _state(Edition seed) {
       one('a retired program', const [
         ToggleSavedLifeline('old-fund'),
         SetLifelineProgress('old-fund', LifelineProgress.waiting),
+        SetLifelineNote('old-fund', 'Waiting on letter'),
         ToggleSavedLifeline('dollar-for'),
         SetLifelineProgress('dollar-for', LifelineProgress.applied),
+        SetLifelineNote('dollar-for', 'Sent hospital bill'),
         ToggleFavoriteReset('old-reset'),
         ToggleDropRead('one'),
         ToggleDropRead('two'),
@@ -1295,6 +1319,22 @@ Object? _state(Edition seed) {
         'saved_lifelines': ['dollar-for'],
         'lifeline_progress': 'corrupted',
       }),
+      restore('legacy saved list without notes', {
+        'saved_lifelines': ['dollar-for', 'family-reach'],
+        'lifeline_progress': {'dollar-for': 'applied'},
+      }),
+      restore('damaged note values and unsaved entries', {
+        'saved_lifelines': ['dollar-for', 'family-reach'],
+        'lifeline_notes': {
+          'dollar-for': 'Sarah Chen\nJan 4\u200B',
+          'family-reach': '  \u202E  ',
+          'unsaved-program': 'Should drop',
+        },
+      }),
+      restore('notes field has wrong type', {
+        'saved_lifelines': ['dollar-for'],
+        'lifeline_notes': 'corrupted',
+      }),
     ],
     'views': [
       view('first launch', const []),
@@ -1320,6 +1360,19 @@ Object? _state(Edition seed) {
         ToggleSavedLifeline('gone'),
         ToggleFavoriteReset('sunday-dread'),
         ToggleFavoriteReset('before-sleep'),
+      ]),
+      view('saved filtered by status', const [
+        ToggleSavedLifeline('family-reach'),
+        SetLifelineProgress('family-reach', LifelineProgress.applied),
+        ToggleSavedLifeline('dollar-for'),
+        SetLifelineProgress('dollar-for', LifelineProgress.waiting),
+        ToggleSavedLifeline('culinary-care'),
+        SelectSavedStatusFilter(LifelineProgress.waiting),
+      ]),
+      view('saved filtered with zero matches', const [
+        ToggleSavedLifeline('family-reach'),
+        SetLifelineProgress('family-reach', LifelineProgress.applied),
+        SelectSavedStatusFilter(LifelineProgress.notAFit),
       ]),
       view('resets shortest first', const [
         ToggleFavoriteReset('waiting-on-scan-results'),

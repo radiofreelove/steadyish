@@ -203,6 +203,14 @@ struct SteadyishCoreParityTests {
         #expect(JSONValue.object(expectedCounts) == vector["category_counts"])
         #expect(try state.lifelines(in: edition).map(\.id) == vector["lifelines"].texts)
         #expect(try state.savedLifelines(in: edition).map(\.id) == vector["saved"].texts)
+        #expect(try state.filteredSavedLifelines(in: edition).map(\.id) == vector["saved_filtered"].texts)
+        var expectedSavedCounts: [String: JSONValue] = [
+            "all": .int(state.savedLifelineCount(for: nil, in: edition)),
+        ]
+        for progress in LifelineProgress.allCases {
+            expectedSavedCounts[progress.rawValue] = .int(state.savedLifelineCount(for: progress, in: edition))
+        }
+        #expect(JSONValue.object(expectedSavedCounts) == vector["saved_status_counts"])
         #expect(try state.resets(in: edition).map(\.id) == vector["resets"].texts)
         #expect(try state.isCaughtUp(with: edition) == vector["caught_up"].flag)
     }
@@ -256,6 +264,7 @@ private extension AppState {
                 "search_query": .string(searchQuery),
                 "open_only": .bool(openOnly),
                 "max_apply_time": .string(maxApplyTime.rawValue),
+                "saved_status_filter": savedStatusFilter.map { .string($0.rawValue) } ?? .null,
                 "reset_order": .string(resetOrder.rawValue),
                 "personal": try JSONValue(encoding: personal),
                 "comfort": try JSONValue(encoding: comfort),
@@ -284,6 +293,10 @@ private extension AppEvent {
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
         case "set_lifeline_progress":
             .setLifelineProgress(try json["id"].text, try json["progress"].named())
+        case "set_lifeline_note":
+            .setLifelineNote(try json["id"].text, try json["text"].text)
+        case "select_saved_status_filter":
+            .selectSavedStatusFilter(try optional("progress"))
         case "toggle_favorite_reset": .toggleFavoriteReset(try json["id"].text)
         case "toggle_drop_read": .toggleDropRead(try json["id"].text)
         case "edit_urgent":

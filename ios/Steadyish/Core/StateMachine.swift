@@ -12,6 +12,8 @@ enum AppEvent: Equatable, Sendable {
     case setIncludeKids(Bool)
     case toggleSavedLifeline(String)
     case setLifelineProgress(String, LifelineProgress)
+    case setLifelineNote(String, String)
+    case selectSavedStatusFilter(LifelineProgress?)
     case toggleFavoriteReset(String)
     case toggleDropRead(String)
     case editUrgent(slot: Int, text: String)
@@ -61,6 +63,7 @@ extension AppState {
             if let index = personal.savedLifelines.firstIndex(of: id) {
                 personal.savedLifelines.remove(at: index)
                 personal.lifelineProgress.removeValue(forKey: id)
+                personal.lifelineNotes.removeValue(forKey: id)
             } else {
                 personal.savedLifelines.append(id)
                 personal.lifelineProgress[id] = .toCheck
@@ -69,6 +72,16 @@ extension AppState {
             if personal.savedLifelines.contains(id) {
                 personal.lifelineProgress[id] = progress
             }
+        case .setLifelineNote(let id, let text):
+            guard personal.savedLifelines.contains(id) else { return }
+            let line = ScriptFill.clip(text)
+            if line.allSatisfy(\.isWhitespace) {
+                personal.lifelineNotes.removeValue(forKey: id)
+            } else {
+                personal.lifelineNotes[id] = line
+            }
+        case .selectSavedStatusFilter(let progress):
+            savedStatusFilter = progress
         case .toggleFavoriteReset(let id):
             personal.favoriteResets.toggle(id)
         case .toggleDropRead(let id):
@@ -107,7 +120,10 @@ extension AppState {
         case .applyEdition(let dropIDs, let retiredIDs):
             let before = personal.savedLifelines.count + personal.favoriteResets.count
             personal.savedLifelines.removeAll(where: retiredIDs.contains)
-            for id in retiredIDs { personal.lifelineProgress.removeValue(forKey: id) }
+            for id in retiredIDs {
+                personal.lifelineProgress.removeValue(forKey: id)
+                personal.lifelineNotes.removeValue(forKey: id)
+            }
             personal.favoriteResets.removeAll(where: retiredIDs.contains)
             personal.readDrops.removeAll { !dropIDs.contains($0) }
             retiredNotice += before
@@ -181,6 +197,21 @@ extension AppState {
     /// Saved programs still in the edition, oldest first.
     func savedLifelines(in edition: Edition) -> [Lifeline] {
         personal.savedLifelines.compactMap { id in edition.lifelines.first { $0.id == id } }
+    }
+
+    /// Saved programs still in the edition matching `savedStatusFilter`, oldest first.
+    func filteredSavedLifelines(in edition: Edition) -> [Lifeline] {
+        let saved = savedLifelines(in: edition)
+        guard let filter = savedStatusFilter else { return saved }
+        return saved.filter { (personal.lifelineProgress[$0.id] ?? .toCheck) == filter }
+    }
+
+    /// Number of saved programs in `edition` with `progress`, or all saved
+    /// programs when nil.
+    func savedLifelineCount(for progress: LifelineProgress?, in edition: Edition) -> Int {
+        let saved = savedLifelines(in: edition)
+        guard let progress else { return saved.count }
+        return saved.filter { (personal.lifelineProgress[$0.id] ?? .toCheck) == progress }.count
     }
 
     /// Resets with favorites first, ordered or filtered by duration.

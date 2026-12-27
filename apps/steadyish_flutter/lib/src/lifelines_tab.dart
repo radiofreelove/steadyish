@@ -601,13 +601,21 @@ final class ProgramGrid extends StatelessWidget {
 /// takes to apply, whether it is open, and the catch.
 final class ProgramCard extends StatelessWidget {
   /// Creates a card.
-  const ProgramCard({required this.model, required this.program, super.key});
+  const ProgramCard({
+    required this.model,
+    required this.program,
+    this.onUnsave,
+    super.key,
+  });
 
   /// State of the app.
   final TwinModel model;
 
   /// The program.
   final Lifeline program;
+
+  /// Custom unsave handler, used by the saved sheet to offer Undo.
+  final VoidCallback? onUnsave;
 
   static const _sides = EdgeInsets.symmetric(horizontal: 14);
 
@@ -651,7 +659,7 @@ final class ProgramCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   padded(_details(context), top: Space.hair),
-                  if (isSaved)
+                  if (isSaved) ...[
                     padded(
                       _ProgramStatusPicker(
                         programName: program.name,
@@ -665,13 +673,30 @@ final class ProgramCard extends StatelessWidget {
                       top: Space.snug,
                       bottom: Space.snug,
                     ),
+                    padded(
+                      _ProgramNoteField(
+                        programName: program.name,
+                        value:
+                            model.state.personal.lifelineNotes[program.id] ??
+                            '',
+                        onChange: (text) =>
+                            model.send(SetLifelineNote(program.id, text)),
+                      ),
+                      bottom: Space.snug,
+                    ),
+                  ],
                   padded(
                     _ProgramKeys(
                       program: program,
                       isSaved: isSaved,
                       onVisit: () => model.opened.add(program.url),
-                      onToggleSave: () =>
-                          model.send(ToggleSavedLifeline(program.id)),
+                      onToggleSave: () {
+                        if (isSaved && onUnsave != null) {
+                          onUnsave!();
+                        } else {
+                          model.send(ToggleSavedLifeline(program.id));
+                        }
+                      },
                       onShare: () => model.shared.add(_shareText(program)),
                     ),
                     top: Space.hair,
@@ -730,6 +755,39 @@ String _reportMailto(Lifeline program) {
   return 'mailto:editorial@readsteadyish.com'
       '?subject=${Uri.encodeComponent(subject)}'
       '&body=${Uri.encodeComponent(body)}';
+}
+
+/// Private single-line application note on a saved program.
+final class _ProgramNoteField extends StatelessWidget {
+  const _ProgramNoteField({
+    required this.programName,
+    required this.value,
+    required this.onChange,
+  });
+
+  final String programName;
+  final String value;
+  final ValueChanged<String> onChange;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.tight,
+    children: [
+      Words(UiText.lifelineNote.text, style: TypeStyles.label, ink: Ink.soft),
+      Patch(
+        borderRadius: BorderRadius.circular(Radii.key),
+        padding: const EdgeInsets.symmetric(horizontal: Space.snug),
+        child: LineField(
+          label: '${UiText.lifelineNote.text}, $programName',
+          hint: UiText.lifelineNoteHint.text,
+          value: value,
+          onChange: onChange,
+        ),
+      ),
+      Words(UiText.staysHere.text, style: TypeStyles.note, ink: Ink.soft),
+    ],
+  );
 }
 
 /// Local application progress on a saved program. Switches to an expandable

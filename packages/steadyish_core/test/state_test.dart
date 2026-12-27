@@ -277,6 +277,81 @@ void main() {
       },
     );
 
+    test('notes clip to 120 single-line scalars, ignore unsaved, and clear on whitespace or unsave', () {
+      final saved = _run([
+        const ToggleSavedLifeline('dollar-for'),
+        const ToggleSavedLifeline('family-reach'),
+        const SetLifelineNote('not-saved', 'Ignored'),
+        SetLifelineNote(
+          'dollar-for',
+          'Sarah Chen\ncheck Jan 4\u0007 ${'x' * 150}',
+        ),
+        const SetLifelineNote('family-reach', 'Called '),
+      ]);
+      expect(saved.personal.lifelineNotes['not-saved'], isNull);
+      expect(
+        saved.personal.lifelineNotes['dollar-for'],
+        startsWith('Sarah Chen check Jan 4 '),
+      );
+      expect(saved.personal.lifelineNotes['dollar-for']!.runes, hasLength(120));
+      expect(saved.personal.lifelineNotes['family-reach'], 'Called ');
+
+      final cleared = _run([
+        const SetLifelineNote('family-reach', '   '),
+      ], saved);
+      expect(
+        cleared.personal.lifelineNotes.containsKey('family-reach'),
+        isFalse,
+      );
+
+      final unsaved = _run([const ToggleSavedLifeline('dollar-for')], cleared);
+      expect(unsaved.personal.lifelineNotes, isEmpty);
+    });
+
+    test('saved status filter narrows saved list and reports live counts', () {
+      final edition = _seedEdition();
+      final state = _run([
+        const ToggleSavedLifeline('family-reach'),
+        const SetLifelineProgress('family-reach', LifelineProgress.applied),
+        const ToggleSavedLifeline('dollar-for'),
+        const SetLifelineProgress('dollar-for', LifelineProgress.waiting),
+        const ToggleSavedLifeline('culinary-care'),
+        const ToggleSavedLifeline('not-in-edition'),
+        const SelectSavedStatusFilter(LifelineProgress.waiting),
+      ]);
+      expect(AppView.savedLifelineCount(edition, state, null), 3);
+      expect(
+        AppView.savedLifelineCount(edition, state, LifelineProgress.toCheck),
+        1,
+      );
+      expect(
+        AppView.savedLifelineCount(edition, state, LifelineProgress.applied),
+        1,
+      );
+      expect(
+        AppView.savedLifelineCount(edition, state, LifelineProgress.waiting),
+        1,
+      );
+      expect(
+        AppView.savedLifelineCount(edition, state, LifelineProgress.notAFit),
+        0,
+      );
+      expect(AppView.filteredSavedLifelines(edition, state).map((l) => l.id), [
+        'dollar-for',
+      ]);
+      final emptyFilter = _run([
+        const SelectSavedStatusFilter(LifelineProgress.notAFit),
+      ], state);
+      expect(AppView.filteredSavedLifelines(edition, emptyFilter), isEmpty);
+      final allFilter = _run([
+        const SelectSavedStatusFilter(null),
+      ], emptyFilter);
+      expect(
+        AppView.filteredSavedLifelines(edition, allFilter).map((l) => l.id),
+        ['family-reach', 'dollar-for', 'culinary-care'],
+      );
+    });
+
     test(
       'a saved kids program stays in the saved list with the toggle off',
       () {
@@ -428,14 +503,19 @@ void main() {
       final state = _run([
         const ToggleSavedLifeline('old-fund'),
         const SetLifelineProgress('old-fund', LifelineProgress.waiting),
+        const SetLifelineNote('old-fund', 'Waiting on letter'),
         const ToggleSavedLifeline('dollar-for'),
         const SetLifelineProgress('dollar-for', LifelineProgress.applied),
+        const SetLifelineNote('dollar-for', 'Sent hospital bill'),
         const ToggleFavoriteReset('old-reset'),
         const ApplyEdition(dropIds: [], retiredIds: ['old-fund', 'old-reset']),
       ]);
       expect(state.personal.savedLifelines, ['dollar-for']);
       expect(state.personal.lifelineProgress, {
         'dollar-for': LifelineProgress.applied,
+      });
+      expect(state.personal.lifelineNotes, {
+        'dollar-for': 'Sent hospital bill',
       });
       expect(state.personal.favoriteResets, isEmpty);
       expect(state.retiredNotice, 2);
@@ -608,6 +688,7 @@ void main() {
       const SelectCategory(LifelineCategory.kidsAtHome),
       const ToggleSavedLifeline('dollar-for'),
       const SetLifelineProgress('dollar-for', LifelineProgress.applied),
+      const SetLifelineNote('dollar-for', 'Called intake desk'),
       const ToggleFavoriteReset('sunday-dread'),
       const ToggleDropRead('one'),
       const EditUrgent(0, 'Refill'),
@@ -674,6 +755,33 @@ void main() {
       },
     );
 
+    test('missing or corrupted lifeline_notes falls back to empty without losing saved programs', () {
+      final legacy = PersonalState.fromJson({
+        'saved_lifelines': ['dollar-for', 'family-reach'],
+        'lifeline_progress': {'dollar-for': 'applied'},
+      });
+      expect(legacy.savedLifelines, ['dollar-for', 'family-reach']);
+      expect(legacy.lifelineProgress['dollar-for'], LifelineProgress.applied);
+      expect(legacy.lifelineNotes, isEmpty);
+
+      final damaged = PersonalState.fromJson({
+        'saved_lifelines': ['dollar-for', 'family-reach'],
+        'lifeline_notes': {
+          'dollar-for': 'Sarah\nChen\u200B',
+          'family-reach': '   ',
+          'not-saved': 'Ignored',
+        },
+      });
+      expect(damaged.lifelineNotes, {'dollar-for': 'Sarah Chen'});
+
+      final wrongType = PersonalState.fromJson({
+        'saved_lifelines': ['dollar-for'],
+        'lifeline_notes': 42,
+      });
+      expect(wrongType.savedLifelines, ['dollar-for']);
+      expect(wrongType.lifelineNotes, isEmpty);
+    });
+
     test('nonsense restores a fresh start instead of crashing', () {
       for (final junk in [null, 7, 'x', <Object?>[], <String, Object?>{}]) {
         expect(PersonalState.fromJson(junk), const PersonalState());
@@ -704,6 +812,9 @@ void main() {
         SetIncludeKids(include: true),
         ToggleSavedLifeline('a'),
         SetLifelineProgress('a', LifelineProgress.applied),
+        SetLifelineNote('a', 'Case 42'),
+        SelectSavedStatusFilter(LifelineProgress.waiting),
+        SelectSavedStatusFilter(null),
         ToggleFavoriteReset('b'),
         ToggleDropRead('c'),
         EditUrgent(1, 'x'),

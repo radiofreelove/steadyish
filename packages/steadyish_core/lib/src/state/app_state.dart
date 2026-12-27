@@ -317,6 +317,7 @@ final class PersonalState {
     this.includeKids = false,
     this.savedLifelines = const [],
     this.lifelineProgress = const {},
+    this.lifelineNotes = const {},
     this.favoriteResets = const [],
     this.readDrops = const [],
     this.triage = const TriageCard(),
@@ -329,6 +330,7 @@ final class PersonalState {
     final map = _map(json);
     final saved = _ids(map['saved_lifelines']);
     final progress = _map(map['lifeline_progress']);
+    final notes = _map(map['lifeline_notes']);
     final fills = _map(map['fill_values']);
     return PersonalState(
       includeKids: map['include_kids'] == true,
@@ -338,6 +340,13 @@ final class PersonalState {
           id:
               _byWire(LifelineProgress.values, (v) => v.wire, progress[id]) ??
               LifelineProgress.toCheck,
+      },
+      lifelineNotes: {
+        for (final id in saved)
+          if (notes[id] case final String value)
+            if (TriageItem.clip(value) case final line
+                when line.trim().isNotEmpty)
+              id: line,
       },
       favoriteResets: _ids(map['favorite_resets']),
       readDrops: _ids(map['read_drops']),
@@ -370,6 +379,9 @@ final class PersonalState {
   /// Local progress for each saved program.
   final Map<String, LifelineProgress> lifelineProgress;
 
+  /// Private single-line note for each saved program.
+  final Map<String, String> lifelineNotes;
+
   /// Resets kept at the top, oldest first.
   final List<String> favoriteResets;
 
@@ -387,6 +399,7 @@ final class PersonalState {
     bool? includeKids,
     List<String>? savedLifelines,
     Map<String, LifelineProgress>? lifelineProgress,
+    Map<String, String>? lifelineNotes,
     List<String>? favoriteResets,
     List<String>? readDrops,
     TriageCard? triage,
@@ -395,6 +408,7 @@ final class PersonalState {
     includeKids: includeKids ?? this.includeKids,
     savedLifelines: savedLifelines ?? this.savedLifelines,
     lifelineProgress: lifelineProgress ?? this.lifelineProgress,
+    lifelineNotes: lifelineNotes ?? this.lifelineNotes,
     favoriteResets: favoriteResets ?? this.favoriteResets,
     readDrops: readDrops ?? this.readDrops,
     triage: triage ?? this.triage,
@@ -408,6 +422,12 @@ final class PersonalState {
     'lifeline_progress': {
       for (final id in savedLifelines)
         id: (lifelineProgress[id] ?? LifelineProgress.toCheck).wire,
+    },
+    'lifeline_notes': {
+      for (final id in savedLifelines)
+        if (lifelineNotes[id] case final String note
+            when note.trim().isNotEmpty)
+          id: note,
     },
     'favorite_resets': favoriteResets,
     'read_drops': readDrops,
@@ -427,6 +447,9 @@ final class PersonalState {
             (other.lifelineProgress[id] ?? LifelineProgress.toCheck) ==
             (lifelineProgress[id] ?? LifelineProgress.toCheck),
       ) &&
+      savedLifelines.every(
+        (id) => other.lifelineNotes[id] == lifelineNotes[id],
+      ) &&
       _same(other.favoriteResets, favoriteResets) &&
       _same(other.readDrops, readDrops) &&
       other.triage == triage &&
@@ -440,6 +463,7 @@ final class PersonalState {
       for (final id in savedLifelines)
         lifelineProgress[id] ?? LifelineProgress.toCheck,
     ]),
+    Object.hashAll([for (final id in savedLifelines) lifelineNotes[id]]),
     Object.hashAll(favoriteResets),
     Object.hashAll(readDrops),
     triage,
@@ -463,6 +487,7 @@ final class AppState {
     this.searchQuery = '',
     this.openOnly = false,
     this.maxApplyTime = ApplyTimeFilter.any,
+    this.savedStatusFilter,
     this.resetOrder = ResetOrder.all,
     this.personal = const PersonalState(),
     this.comfort = const ComfortSettings(),
@@ -484,6 +509,9 @@ final class AppState {
 
   /// Quick apply-time filter for the Field Guide. Never persisted.
   final ApplyTimeFilter maxApplyTime;
+
+  /// Transient progress filter for the saved list, or null for all.
+  final LifelineProgress? savedStatusFilter;
 
   /// How resets are ordered or filtered.
   final ResetOrder resetOrder;
@@ -516,6 +544,7 @@ final class AppState {
     searchQuery: searchQuery ?? this.searchQuery,
     openOnly: openOnly ?? this.openOnly,
     maxApplyTime: maxApplyTime ?? this.maxApplyTime,
+    savedStatusFilter: savedStatusFilter,
     resetOrder: resetOrder ?? this.resetOrder,
     personal: personal ?? this.personal,
     comfort: comfort ?? this.comfort,
@@ -530,12 +559,29 @@ final class AppState {
     searchQuery: searchQuery,
     openOnly: openOnly,
     maxApplyTime: maxApplyTime,
+    savedStatusFilter: savedStatusFilter,
     resetOrder: resetOrder,
     personal: personal,
     comfort: comfort,
     clearedTriage: clearedTriage,
     retiredNotice: retiredNotice,
   );
+
+  /// Returns a copy with another saved-list status filter, or null for all.
+  AppState withSavedStatusFilter(LifelineProgress? savedStatusFilter) =>
+      AppState(
+        tab: tab,
+        category: category,
+        searchQuery: searchQuery,
+        openOnly: openOnly,
+        maxApplyTime: maxApplyTime,
+        savedStatusFilter: savedStatusFilter,
+        resetOrder: resetOrder,
+        personal: personal,
+        comfort: comfort,
+        clearedTriage: clearedTriage,
+        retiredNotice: retiredNotice,
+      );
 
   /// Returns a copy with another card and undo copy.
   AppState withTriage(TriageCard triage, {TriageCard? cleared}) => AppState(
@@ -544,6 +590,7 @@ final class AppState {
     searchQuery: searchQuery,
     openOnly: openOnly,
     maxApplyTime: maxApplyTime,
+    savedStatusFilter: savedStatusFilter,
     resetOrder: resetOrder,
     personal: personal.copyWith(triage: triage),
     comfort: comfort,
@@ -558,6 +605,7 @@ final class AppState {
     'search_query': searchQuery,
     'open_only': openOnly,
     'max_apply_time': maxApplyTime.wire,
+    'saved_status_filter': savedStatusFilter?.wire,
     'reset_order': resetOrder.wire,
     'personal': personal.toJson(),
     'comfort': comfort.toJson(),

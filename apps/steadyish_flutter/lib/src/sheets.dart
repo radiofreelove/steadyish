@@ -233,14 +233,7 @@ final class SheetFrame extends StatelessWidget {
 
   // ------------------------------------------------------------------ saved
 
-  List<Widget> _saved() {
-    final programs = AppView.savedLifelines(model.edition, model.state);
-    return [
-      if (programs.isEmpty) Words(UiText.savedEmpty.text),
-      for (final program in programs)
-        ProgramCard(model: model, program: program),
-    ];
-  }
+  List<Widget> _saved() => [_SavedSheet(model: model)];
 
   // --------------------------------------------------------------- glossary
 
@@ -414,4 +407,135 @@ final class _Helpline extends StatelessWidget {
       },
     ),
   );
+}
+
+final class _RemovedProgram {
+  const _RemovedProgram({
+    required this.program,
+    required this.progress,
+    required this.note,
+  });
+
+  final Lifeline program;
+  final LifelineProgress progress;
+  final String note;
+}
+
+final class _SavedSheet extends StatefulWidget {
+  const _SavedSheet({required this.model});
+
+  final TwinModel model;
+
+  @override
+  State<_SavedSheet> createState() => _SavedSheetState();
+}
+
+final class _SavedSheetState extends State<_SavedSheet> {
+  _RemovedProgram? _removed;
+
+  void _remove(Lifeline program) {
+    final personal = widget.model.state.personal;
+    final progress =
+        personal.lifelineProgress[program.id] ?? LifelineProgress.toCheck;
+    final note = personal.lifelineNotes[program.id] ?? '';
+    widget.model.send(ToggleSavedLifeline(program.id));
+    setState(() {
+      _removed = _RemovedProgram(
+        program: program,
+        progress: progress,
+        note: note,
+      );
+    });
+  }
+
+  void _undo(_RemovedProgram entry) {
+    if (!widget.model.state.personal.savedLifelines.contains(
+      entry.program.id,
+    )) {
+      widget.model.send(ToggleSavedLifeline(entry.program.id));
+    }
+    widget.model.send(SetLifelineProgress(entry.program.id, entry.progress));
+    if (entry.note.isNotEmpty) {
+      widget.model.send(SetLifelineNote(entry.program.id, entry.note));
+    }
+    setState(() => _removed = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final model = widget.model;
+    final state = model.state;
+    final allSaved = AppView.savedLifelines(model.edition, state);
+    final programs = AppView.filteredSavedLifelines(model.edition, state);
+    final removed = _removed;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.base,
+      children: [
+        if (removed != null)
+          Board(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.snug,
+              children: [
+                Words(
+                  UiText.removedProgram.fill([removed.program.name]),
+                  style: TypeStyles.strong,
+                ),
+                KeyRow(
+                  main: ActionKey(
+                    UiText.undo.text,
+                    glyph: Glyph.restart,
+                    onTap: () => _undo(removed),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (allSaved.isNotEmpty)
+          ChoiceBar<LifelineProgress?>(
+            name: UiText.savedStatusFilter.text,
+            choices: const [null, ...LifelineProgress.values],
+            selection: state.savedStatusFilter,
+            title: (progress) => UiText.categoryCount.fill([
+              progress?.label ?? UiText.allCategories.text,
+              AppView.savedLifelineCount(model.edition, state, progress),
+            ]),
+            onSelect: (progress) =>
+                model.send(SelectSavedStatusFilter(progress)),
+          ),
+        if (allSaved.isEmpty)
+          Words(UiText.savedEmpty.text)
+        else if (programs.isEmpty)
+          Board(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.base,
+              children: [
+                Words(
+                  UiText.noSavedMatchingFilter.text,
+                  style: TypeStyles.strong,
+                ),
+                KeyRow(
+                  main: ActionKey(
+                    UiText.showAllSaved.text,
+                    isMain: true,
+                    onTap: () =>
+                        model.send(const SelectSavedStatusFilter(null)),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          for (final program in programs)
+            ProgramCard(
+              key: ValueKey('saved.${program.id}'),
+              model: model,
+              program: program,
+              onUnsave: () => _remove(program),
+            ),
+      ],
+    );
+  }
 }
