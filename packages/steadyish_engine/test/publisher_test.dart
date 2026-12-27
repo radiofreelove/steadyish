@@ -342,9 +342,7 @@ void main() {
       });
 
       cloud.calls.clear();
-      final watch = Stopwatch()..start();
       await publisher(http: delayingHttp).publish(clips);
-      watch.stop();
 
       final d1 = d1Calls();
       expect(
@@ -363,12 +361,6 @@ void main() {
       expect(readBatch, hasLength(4));
       expect(writeBatch, hasLength(13));
       expect(maxInFlight, 4);
-      // 13 files * 35ms = 455ms serially; 4-way parallel finishes ~140ms.
-      expect(
-        watch.elapsedMilliseconds,
-        lessThan(350),
-        reason: 'parallel read-back must beat serial 13 * 35ms = 455ms',
-      );
       expect((await store.audio()).length, 12);
     });
 

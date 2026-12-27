@@ -67,49 +67,6 @@ final class StateStore {
     return (today: row['today']! as int, month: row['month']! as int);
   }
 
-  /// Writes the worst case into the ledger before a call goes out.
-  ///
-  /// One statement both checks the caps and writes the row, so two runs can
-  /// never slip under a cap together. Returns null when a cap says no.
-  Future<int?> reserveSpend({
-    required String runId,
-    required String stage,
-    required String modelId,
-    required int worstCaseMicroUsd,
-    required int dayCapMicroUsd,
-    required int monthCapMicroUsd,
-  }) async {
-    final (:instant, :day, :month) = _clock();
-    final rows = await _d1.query(
-      'INSERT INTO ai_spend_ledger (utc_month, utc_day, run_id, provider, '
-      'stage, model_id, store_flag, input_tokens, output_tokens, '
-      'thought_tokens, cost_micro_usd, status, created_at) '
-      "SELECT ?, ?, ?, 'google_gemini', ?, ?, 0, 0, 0, 0, "
-      "CAST(? AS INTEGER), 'reserved', ? "
-      'WHERE (SELECT COALESCE(SUM(cost_micro_usd), 0) FROM ai_spend_ledger '
-      'WHERE utc_day = ?) + CAST(? AS INTEGER) <= CAST(? AS INTEGER) '
-      'AND (SELECT COALESCE(SUM(cost_micro_usd), 0) FROM ai_spend_ledger '
-      'WHERE utc_month = ?) + CAST(? AS INTEGER) <= CAST(? AS INTEGER) '
-      'RETURNING id',
-      [
-        month,
-        day,
-        runId,
-        stage,
-        modelId,
-        '$worstCaseMicroUsd',
-        instant,
-        day,
-        '$worstCaseMicroUsd',
-        '$dayCapMicroUsd',
-        month,
-        '$worstCaseMicroUsd',
-        '$monthCapMicroUsd',
-      ],
-    );
-    return rows.firstOrNull?['id'] as int?;
-  }
-
   /// Reads pre-flight spend counters and conditionally reserves
   /// [worstCaseMicroUsd] in one atomic D1 batch.
   ///
@@ -219,20 +176,6 @@ final class StateStore {
     ],
   );
 
-  /// Calls made today for [stage]. Refused calls do not count.
-  Future<int> callsToday(String stage) => _count(
-    'SELECT COUNT(*) AS n FROM ai_spend_ledger '
-    "WHERE utc_day = ? AND stage = ? AND status != 'refused'",
-    [_clock().day, stage],
-  );
-
-  /// Calls made in one run for [stage]. Refused calls do not count.
-  Future<int> callsInRun(String runId, String stage) => _count(
-    'SELECT COUNT(*) AS n FROM ai_spend_ledger '
-    "WHERE run_id = ? AND stage = ? AND status != 'refused'",
-    [runId, stage],
-  );
-
   /// Spending in [month], such as `2027-01`, by model and stage.
   Future<List<StageSpend>> spendByStage(String month) async => [
     for (final row in await _d1.query(
@@ -257,44 +200,6 @@ final class StateStore {
     'WHERE utc_day = ?',
     [_clock().day],
   );
-
-  /// Auditor calls made today for [stage].
-  Future<int> auditsToday(String stage) => _count(
-    'SELECT COUNT(*) AS n FROM neuron_ledger WHERE utc_day = ? AND stage = ?',
-    [_clock().day, stage],
-  );
-
-  /// Writes the worst case before an auditor call, or returns null when that
-  /// would pass [dayCap].
-  Future<int?> reserveNeurons({
-    required String runId,
-    required String stage,
-    required String modelId,
-    required int worstCase,
-    required int dayCap,
-  }) async {
-    final (:instant, :day, month: _) = _clock();
-    final rows = await _d1.query(
-      'INSERT INTO neuron_ledger (utc_day, run_id, stage, model_id, '
-      'input_tokens, output_tokens, neurons_used, created_at) '
-      'SELECT ?, ?, ?, ?, 0, 0, CAST(? AS INTEGER), ? '
-      'WHERE (SELECT COALESCE(SUM(neurons_used), 0) FROM neuron_ledger '
-      'WHERE utc_day = ?) + CAST(? AS INTEGER) <= CAST(? AS INTEGER) '
-      'RETURNING id',
-      [
-        day,
-        runId,
-        stage,
-        modelId,
-        '$worstCase',
-        instant,
-        day,
-        '$worstCase',
-        '$dayCap',
-      ],
-    );
-    return rows.firstOrNull?['id'] as int?;
-  }
 
   /// Reads pre-flight neuron counters and conditionally reserves [worstCase]
   /// in one atomic D1 batch.
@@ -477,6 +382,27 @@ final class StateStore {
 
   // ---------------------------------------------------------------- intake
 
+  /// Default statement limit per D1 batch when recording intake decisions.
+  static const maxIntakeBatchStatements = 40;
+
+  /// Loads seen links and study keys for an intake run in one D1 batch.
+  Future<IntakeState> intakeState() async {
+    final cutoff = formatWireInstant(
+      _now().subtract(const Duration(days: 180)),
+    );
+    final results = await _d1.batchQuery([
+      (
+        'SELECT canonical_url FROM seen_urls WHERE first_seen_at >= ?',
+        [cutoff],
+      ),
+      const ('SELECT cluster_key FROM candidates', []),
+    ]);
+    return (
+      seenUrls: {for (final row in results[0]) row['canonical_url']! as String},
+      studyKeys: {for (final row in results[1]) row['cluster_key']! as String},
+    );
+  }
+
   /// Links seen in the last 180 days. Older stories are stale anyway.
   Future<Set<String>> seenUrls() async {
     final cutoff = formatWireInstant(
@@ -498,40 +424,73 @@ final class StateStore {
   };
 
   /// Puts a story that passed the first gate in line for triage.
-  Future<void> queue(SourceCandidate story) {
-    final instant = _clock().instant;
-    return _d1.batch([
-      _seen(story, CandidateStatus.pending.name, null, instant),
-      (
-        'INSERT OR IGNORE INTO candidates (cluster_key, source_id, url, title, '
-            'published_on, source_text, license_tier, pipeline_status, '
-            "decision_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
-        [
-          _key(story),
-          story.sourceId,
-          story.url,
-          story.title,
-          formatWireDate(story.publishedOn),
-          // Everything a later step needs travels with the text, and goes when
-          // the text goes.
-          jsonEncode({
-            'text': story.text,
-            'publisher': story.publisher,
-            'kind': story.kind.name,
-            'types': story.publicationTypes,
-            'doi': story.doi,
-          }),
-          story.licenseTier,
-          instant,
-        ],
-      ),
-    ]);
-  }
+  Future<void> queue(SourceCandidate story) =>
+      _d1.batch(_queueStatements(story, _clock().instant));
 
   /// Remembers a story that a rule turned away, so it is not read again.
   Future<void> reject(SourceCandidate story, String reason) => _d1.batch([
     _seen(story, CandidateStatus.rejected.name, reason, _clock().instant),
   ]);
+
+  /// Writes queued and rejected intake decisions in chunked D1 batches.
+  Future<void> recordIntake(
+    List<IntakeDecision> decisions, {
+    int maxStatementsPerBatch = maxIntakeBatchStatements,
+  }) async {
+    if (decisions.isEmpty) return;
+    assert(maxStatementsPerBatch >= 2, 'a queued story needs two statements');
+    final instant = _clock().instant;
+    final chunk = <Statement>[];
+    for (final decision in decisions) {
+      final reason = decision.rejectReason;
+      final statements = reason != null
+          ? [
+              _seen(
+                decision.story,
+                CandidateStatus.rejected.name,
+                reason,
+                instant,
+              ),
+            ]
+          : _queueStatements(decision.story, instant);
+      if (chunk.length + statements.length > maxStatementsPerBatch &&
+          chunk.isNotEmpty) {
+        await _d1.batch(chunk);
+        chunk.clear();
+      }
+      chunk.addAll(statements);
+    }
+    if (chunk.isNotEmpty) {
+      await _d1.batch(chunk);
+    }
+  }
+
+  List<Statement> _queueStatements(SourceCandidate story, String instant) => [
+    _seen(story, CandidateStatus.pending.name, null, instant),
+    (
+      'INSERT OR IGNORE INTO candidates (cluster_key, source_id, url, title, '
+          'published_on, source_text, license_tier, pipeline_status, '
+          "decision_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
+      [
+        _key(story),
+        story.sourceId,
+        story.url,
+        story.title,
+        formatWireDate(story.publishedOn),
+        // Everything a later step needs travels with the text, and goes when
+        // the text goes.
+        jsonEncode({
+          'text': story.text,
+          'publisher': story.publisher,
+          'kind': story.kind.name,
+          'types': story.publicationTypes,
+          'doi': story.doi,
+        }),
+        story.licenseTier,
+        instant,
+      ],
+    ),
+  ];
 
   Statement _seen(
     SourceCandidate story,
@@ -586,6 +545,19 @@ final class StateStore {
     );
   }
 
+  static Statement _updateCandidateStatement(
+    SourceCandidate story,
+    CandidateStatus status,
+    String instant,
+  ) => (
+    'UPDATE candidates SET pipeline_status = ?, decision_at = ? '
+        'WHERE cluster_key = ?',
+    [status.name, instant, _key(story)],
+  );
+
+  /// Max candidate decisions per D1 batch (two statements each).
+  static const maxDecisionsPerBatch = 25;
+
   /// Moves a story on, and notes why.
   Future<void> decide(
     SourceCandidate story,
@@ -594,13 +566,35 @@ final class StateStore {
   }) {
     final instant = _clock().instant;
     return _d1.batch([
-      (
-        'UPDATE candidates SET pipeline_status = ?, decision_at = ? '
-            'WHERE cluster_key = ?',
-        [status.name, instant, _key(story)],
-      ),
+      _updateCandidateStatement(story, status, instant),
       _seen(story, status.name, reason, instant),
     ]);
+  }
+
+  /// Moves many stories on in chunked atomic batches with one shared timestamp.
+  Future<void> decideMany(List<CandidateDecision> decisions) async {
+    if (decisions.isEmpty) return;
+    final instant = _clock().instant;
+    for (var i = 0; i < decisions.length; i += maxDecisionsPerBatch) {
+      final end = i + maxDecisionsPerBatch < decisions.length
+          ? i + maxDecisionsPerBatch
+          : decisions.length;
+      await _d1.batch([
+        for (var j = i; j < end; j++) ...[
+          _updateCandidateStatement(
+            decisions[j].story,
+            decisions[j].status,
+            instant,
+          ),
+          _seen(
+            decisions[j].story,
+            decisions[j].status.name,
+            decisions[j].reason,
+            instant,
+          ),
+        ],
+      ]);
+    }
   }
 
   /// Deletes borrowed text 14 days after the last decision about it, and
@@ -624,17 +618,17 @@ final class StateStore {
 
   static const _cardKind = 'weekly_drop';
 
-  /// Saves a finished card.
-  Future<void> saveCard({
+  static Statement _saveCardStatement({
     required String id,
     required String editionDate,
     required Map<String, Object?> card,
     required Map<String, Object?> audit,
     required ItemStatus status,
-  }) => _d1.query(
+    required String instant,
+  }) => (
     'INSERT OR REPLACE INTO published_items (item_id, item_kind, '
-    'edition_date, item_json, audit_json, status, updated_at) '
-    'VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'edition_date, item_json, audit_json, status, updated_at) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?)',
     [
       id,
       _cardKind,
@@ -642,9 +636,55 @@ final class StateStore {
       jsonEncode(card),
       jsonEncode(audit),
       status.name,
-      _clock().instant,
+      instant,
     ],
   );
+
+  /// Saves a finished card.
+  Future<void> saveCard({
+    required String id,
+    required String editionDate,
+    required Map<String, Object?> card,
+    required Map<String, Object?> audit,
+    required ItemStatus status,
+  }) {
+    final (sql, params) = _saveCardStatement(
+      id: id,
+      editionDate: editionDate,
+      card: card,
+      audit: audit,
+      status: status,
+      instant: _clock().instant,
+    );
+    return _d1.query(sql, params);
+  }
+
+  /// Saves a finished card and records the candidate decision in one atomic
+  /// batch.
+  Future<void> saveCardAndDecide({
+    required String id,
+    required String editionDate,
+    required Map<String, Object?> card,
+    required Map<String, Object?> audit,
+    required ItemStatus itemStatus,
+    required SourceCandidate story,
+    required CandidateStatus candidateStatus,
+    String? reason,
+  }) {
+    final instant = _clock().instant;
+    return _d1.batch([
+      _saveCardStatement(
+        id: id,
+        editionDate: editionDate,
+        card: card,
+        audit: audit,
+        status: itemStatus,
+        instant: instant,
+      ),
+      _updateCandidateStatement(story, candidateStatus, instant),
+      _seen(story, candidateStatus.name, reason, instant),
+    ]);
+  }
 
   static const _activeCardsSql =
       "SELECT item_json FROM published_items WHERE status = 'active' "

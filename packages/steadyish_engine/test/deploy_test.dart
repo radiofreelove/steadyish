@@ -19,7 +19,9 @@ void main() {
 
     test('give each address its own headers', () {
       final page = site.expectedFor(Uri.parse('https://readsteadyish.com/'));
+      expect(page['content-security-policy'], contains("default-src 'none'"));
       expect(page['content-security-policy'], contains("script-src 'none'"));
+      expect(page['content-security-policy'], contains("media-src 'self'"));
       expect(page, isNot(contains('x-robots-tag')));
       expect(
         site.expectedFor(
@@ -187,18 +189,30 @@ void main() {
       var inFlight = 0;
       var maxInFlight = 0;
       final finishedOrder = <String>[];
+      final reachedCap = Completer<void>();
+      final releaseFirst = Completer<void>();
 
       final http = _InterceptingHttp(cloud, (call, next) async {
         if (call.url.path.endsWith('/workers/assets/upload')) {
           final hash = readMultipart(call).single.name;
           inFlight++;
           maxInFlight = max(maxInFlight, inFlight);
-          // Hold bucket 0 longest so it finishes last and receives 201 + JWT.
-          final delay = hash == firstHash ? 90 : 25;
-          await Future<void>.delayed(Duration(milliseconds: delay));
+          if (inFlight == 3 && !reachedCap.isCompleted) {
+            reachedCap.complete();
+          }
+          // Hold bucket 0 until the other 5 buckets finish so it receives 201 + JWT.
+          if (hash == firstHash) {
+            await releaseFirst.future;
+          } else {
+            await reachedCap.future;
+          }
           try {
             final reply = await next(call);
             finishedOrder.add(hash);
+            if (finishedOrder.length == sixFiles.length - 1 &&
+                !releaseFirst.isCompleted) {
+              releaseFirst.complete();
+            }
             return reply;
           } finally {
             inFlight--;
