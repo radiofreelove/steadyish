@@ -397,8 +397,123 @@ struct AppModelTests {
         model.stone.startWithoutHolding()
         model.player.readAloud(reset)
         #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
         model.stone.press()
         #expect(model.player.stage(for: reset) == .paused)
+    }
+
+    @Test("suppresses pacer pause announcements on audio handoff, sheets, and leaving screen")
+    func silentPauseSuppression() async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.send(.selectTab(.resets))
+        model.open(reset)
+
+        model.stone.startWithoutHolding()
+        model.handleMagicTap()
+        #expect(model.stone.stage == .paused)
+        #expect(model.stone.shouldAnnouncePause)
+
+        model.stone.startWithoutHolding()
+        model.player.readAloud(reset)
+        #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
+        model.player.stop()
+
+        model.stone.startWithoutHolding()
+        model.sheet = .comfort
+        #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
+        model.sheet = nil
+
+        model.stone.startWithoutHolding()
+        model.leaveScreen()
+        #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
+    }
+
+    @Test("Magic Tap pauses active playback or pacer first, then routes by stage and last active control")
+    func magicTapPriority() async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.send(.selectTab(.resets))
+        model.open(reset)
+
+        // Ready on open reset with no sheet starts the pacer hands-free.
+        model.handleMagicTap()
+        #expect(model.stone.stage == .running)
+        #expect(!model.stone.isHeld)
+
+        // Running pacer pauses on Magic Tap, even if focus moved or tab changed.
+        model.send(.selectTab(.lifelines))
+        model.handleMagicTap()
+        #expect(model.stone.stage == .paused)
+        #expect(model.stone.shouldAnnouncePause)
+
+        // Off the Resets tab with audio idle, Magic Tap does not restart the pacer.
+        model.handleMagicTap()
+        #expect(model.stone.stage == .paused)
+
+        // Back on the Resets tab with no sheet, Magic Tap resumes the paused pacer.
+        model.send(.selectTab(.resets))
+        model.handleMagicTap()
+        #expect(model.stone.stage == .running)
+
+        // Starting audio pauses the pacer silently; Magic Tap then toggles audio.
+        model.player.readAloud(reset)
+        #expect(model.player.isPlaying)
+        #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
+
+        model.handleMagicTap()
+        #expect(model.player.isPaused)
+        #expect(model.stone.stage == .paused)
+
+        // Audio was last active, so Magic Tap on the reset stage resumes audio rather than the pacer.
+        model.handleMagicTap()
+        #expect(model.player.isPlaying)
+        #expect(model.stone.stage == .paused)
+
+        // Switching to the pacer pauses audio; after pausing the pacer, Magic Tap resumes the pacer.
+        model.stone.startWithoutHolding()
+        #expect(model.stone.stage == .running)
+        #expect(model.player.isPaused)
+
+        model.handleMagicTap()
+        #expect(model.stone.stage == .paused)
+        #expect(model.player.isPaused)
+
+        model.handleMagicTap()
+        #expect(model.stone.stage == .running)
+        #expect(model.player.isPaused)
+
+        // With a sheet open or on another tab, Magic Tap resumes paused audio instead of starting the pacer.
+        model.sheet = .comfort
+        #expect(model.stone.stage == .paused)
+        #expect(model.player.isPaused)
+
+        model.handleMagicTap()
+        #expect(model.player.isPlaying)
+        #expect(model.stone.stage == .paused)
+
+        // Playing audio pauses on Magic Tap even from another tab.
+        model.sheet = nil
+        model.send(.selectTab(.shield))
+        model.handleMagicTap()
+        #expect(model.player.isPaused)
+
+        // Paused audio resumes on Magic Tap from another tab.
+        model.handleMagicTap()
+        #expect(model.player.isPlaying)
+
+        // Closing the reset stops both and makes Magic Tap a no-op.
+        model.closeReset()
+        model.send(.selectTab(.resets))
+        model.handleMagicTap()
+        #expect(!model.player.isPlaying && !model.player.isPaused)
+        #expect(model.stone.stage == .ready)
     }
 
     @Test("leaving a reset ends both")

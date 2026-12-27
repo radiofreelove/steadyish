@@ -219,4 +219,58 @@ struct PocketStoneTests {
         stone.press()
         #expect(starts == 1)
     }
+
+    @Test("toggleHandsFree cycles ready, running, paused, and finished cleanly")
+    func toggleHandsFreeTransitions() {
+        #expect(stone.stage == .ready)
+
+        stone.toggleHandsFree()
+        #expect(stone.stage == .running && !stone.isHeld)
+
+        clock.ms = 14_000
+        stone.toggleHandsFree()
+        #expect(stone.stage == .paused)
+        #expect(stone.shouldAnnouncePause)
+        #expect(stone.frame.breath == 2)
+
+        stone.toggleHandsFree()
+        #expect(stone.stage == .running && !stone.isHeld)
+        #expect(!stone.shouldAnnouncePause)
+        #expect(stone.frame.breath == 2)
+
+        clock.ms = 34_000
+        stone.tick()
+        #expect(stone.stage == .finished)
+        #expect(!stone.shouldAnnouncePause)
+
+        stone.toggleHandsFree()
+        #expect(stone.stage == .running && !stone.isHeld)
+        #expect(stone.frame.breath == 1)
+    }
+
+    @Test("distinguishes user pauses from silent handoff pauses")
+    func pauseAnnouncementFlag() {
+        stone.startWithoutHolding()
+        #expect(!stone.shouldAnnouncePause)
+
+        stone.pause()
+        #expect(stone.stage == .paused)
+        #expect(stone.shouldAnnouncePause)
+
+        stone.startWithoutHolding()
+        #expect(!stone.shouldAnnouncePause)
+
+        stone.pause(announce: false)
+        #expect(stone.stage == .paused)
+        #expect(!stone.shouldAnnouncePause)
+
+        stone.press()
+        stone.lift()
+        #expect(stone.stage == .paused)
+        #expect(stone.shouldAnnouncePause)
+
+        stone.rewind()
+        #expect(stone.stage == .ready)
+        #expect(!stone.shouldAnnouncePause)
+    }
 }

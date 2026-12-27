@@ -1,3 +1,4 @@
+import Accessibility
 import CoreImage
 import SwiftUI
 import UIKit
@@ -11,8 +12,10 @@ struct PocketStoneView: View {
     @Environment(\.look) private var look
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverIsOn
     @GestureState private var isTouched = false
-    let stone: PocketStoneEngine
+    let model: AppModel
     let size: CGFloat
+
+    private var stone: PocketStoneEngine { model.stone }
 
     var body: some View {
         Gliding(value: isTouched ? 1 : 0) { press in
@@ -33,10 +36,10 @@ struct PocketStoneView: View {
                 .accessibilityValue(spoken(frame))
                 .accessibilityHint(stone.hint)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAction { toggle() }
+                .accessibilityAction { stone.toggleHandsFree() }
                 .accessibilityIdentifier("pocket-stone")
                 .onChange(of: frame.phase) { _, phase in
-                    if phase == .inhale || phase == .exhale { announce(phase.word) }
+                    announce(phase.word, requiresRunning: true)
                 }
             }
         }
@@ -50,9 +53,16 @@ struct PocketStoneView: View {
         }
         .onChange(of: stone.stage) { _, stage in
             switch stage {
-            case .running: announce(stone.frame.phase.word)
-            case .finished: AccessibilityNotification.Announcement(UIText.pacerDone).post()
-            case .ready, .paused: break
+            case .running:
+                announce(stone.frame.phase.word, requiresRunning: true)
+            case .paused:
+                if stone.shouldAnnouncePause {
+                    announce(UIText.paused)
+                }
+            case .finished:
+                announce(UIText.pacerDone)
+            case .ready:
+                break
             }
         }
     }
@@ -72,18 +82,12 @@ struct PocketStoneView: View {
         return "\(word), \(stone.count(in: frame))"
     }
 
-    /// A double tap starts and pauses. Holding still works too.
-    private func toggle() {
-        switch stone.stage {
-        case .running: stone.pause()
-        case .finished: stone.startOver()
-        case .ready, .paused: stone.startWithoutHolding()
-        }
-    }
-
-    private func announce(_ word: String) {
-        guard voiceOverIsOn, stone.stage == .running else { return }
-        AccessibilityNotification.Announcement(word).post()
+    private func announce(_ word: String, requiresRunning: Bool = false) {
+        guard voiceOverIsOn, !model.player.isPlaying else { return }
+        if requiresRunning { guard stone.stage == .running else { return } }
+        var message = AttributedString(word)
+        message.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(message).post()
     }
 }
 

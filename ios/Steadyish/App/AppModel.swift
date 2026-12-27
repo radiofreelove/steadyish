@@ -30,6 +30,7 @@ struct SmallPrint: Equatable, Sendable {
 @Observable
 final class AppModel {
     enum Origin: Sendable { case bundled, downloaded }
+    private enum ActiveControl { case stone, audio }
 
     @ObservationIgnored private(set) var state = AppState()
     private(set) var tab = AppTab.lifelines
@@ -75,6 +76,7 @@ final class AppModel {
     let stone: PocketStoneEngine
     let player: AudioPlayerService
 
+    @ObservationIgnored private var lastActiveControl: ActiveControl?
     @ObservationIgnored private var watermark: Watermark
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var hasReadFiles = false
@@ -133,8 +135,14 @@ final class AppModel {
         player = AudioPlayerService(clips: fetcher, speaker: speaker, now: elapsed)
         state.comfort = comfortStore.load()
         syncSlices(from: state, editionChanged: true)
-        stone.onStart = { [weak self] in self?.player.pause() }
-        player.onStart = { [weak self] in self?.stone.pause() }
+        stone.onStart = { [weak self] in
+            self?.lastActiveControl = .stone
+            self?.player.pause()
+        }
+        player.onStart = { [weak self] in
+            self?.lastActiveControl = .audio
+            self?.stone.pause(announce: false)
+        }
     }
 
     // MARK: Events
@@ -163,7 +171,25 @@ final class AppModel {
     func closeReset() {
         player.stop()
         stone.rewind()
+        lastActiveControl = nil
         openReset = nil
+    }
+
+    /// Routes VoiceOver's two-finger double tap to whichever control is active or ready.
+    func handleMagicTap() {
+        if player.isPlaying {
+            player.pause()
+        } else if stone.stage == .running {
+            stone.pause()
+        } else if tab == .resets, openReset != nil, sheet == nil {
+            if player.isPaused, lastActiveControl == .audio {
+                player.resume()
+            } else {
+                stone.toggleHandsFree()
+            }
+        } else if player.isPaused {
+            player.resume()
+        }
     }
 
     func measureClips() async {
@@ -211,12 +237,12 @@ final class AppModel {
 
     /// The app left the screen. The motor cannot run there, a voice can.
     func leaveScreen() {
-        stone.pause()
+        stone.pause(announce: false)
     }
 
     /// A sheet covers the reset stage, so both the motor and the voice yield.
     private func pauseForSheet() {
-        stone.pause()
+        stone.pause(announce: false)
         if let openReset, player.stage(for: openReset) == .fetching {
             player.stop()
         } else if edition.resets.contains(where: { player.stage(for: $0) == .fetching }) {

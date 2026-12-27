@@ -35,6 +35,8 @@ final class PocketStoneEngine {
     private var needsThumb = true
 
     @ObservationIgnored var onStart: (@MainActor () -> Void)?
+    /// Whether the most recent transition to `.paused` should be announced to VoiceOver.
+    @ObservationIgnored private(set) var shouldAnnouncePause = false
     @ObservationIgnored private var ending: Task<Void, Never>?
     @ObservationIgnored private let motor: any HapticMotor
     @ObservationIgnored private let now: @MainActor () -> Duration
@@ -91,11 +93,20 @@ final class PocketStoneEngine {
         if stage != .running { run() }
     }
 
+    /// Starts, pauses, resumes, or restarts the pacer without a thumb.
+    func toggleHandsFree() {
+        switch stage {
+        case .running: pause()
+        case .finished: startOver()
+        case .ready, .paused: startWithoutHolding()
+        }
+    }
+
     /// Stops the clock at the start of the current breath, because nobody
     /// picks up again halfway through an exhale.
-    func pause() {
+    func pause(announce: Bool = true) {
         guard stage == .running else { return }
-        halt(at: elapsedMs / pattern.cycleMs * pattern.cycleMs, .paused)
+        halt(at: elapsedMs / pattern.cycleMs * pattern.cycleMs, .paused, announcePause: announce)
     }
 
     /// Runs again from the first breath, without a thumb.
@@ -120,6 +131,7 @@ final class PocketStoneEngine {
 
     private func run() {
         if stage == .finished { bankedMs = 0 }
+        shouldAnnouncePause = false
         startedAt = now()
         stage = .running
         keepAwake(true)
@@ -134,11 +146,12 @@ final class PocketStoneEngine {
         onStart?()
     }
 
-    private func halt(at ms: Int, _ stage: Stage) {
+    private func halt(at ms: Int, _ stage: Stage, announcePause: Bool = false) {
         ending?.cancel()
         ending = nil
         bankedMs = ms
         startedAt = nil
+        shouldAnnouncePause = stage == .paused && announcePause
         self.stage = stage
         motor.stop()
         keepAwake(false)

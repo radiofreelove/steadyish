@@ -96,6 +96,8 @@ final class AudioPlayerService {
         self.reset?.id == reset.id ? stage : .idle
     }
 
+    var isPlaying: Bool { stage == .playing }
+    var isPaused: Bool { stage == .paused }
     var position: TimeInterval { playback?.position ?? 0 }
     var duration: TimeInterval? { playback?.duration }
     var speechProgress: (current: Int, total: Int)? { playback?.speechProgress }

@@ -54,13 +54,13 @@ private struct Stage: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .room(words)
             } thumb: {
-                PocketStoneView(stone: model.stone, size: size)
+                PocketStoneView(model: model, size: size)
             }
         } else {
             let subtitleIsAbove = LayoutRules.subtitleIsAbove(height: height, scaleMilli: look.scaleMilli)
             title(room: room).padding(.bottom, Space.tight)
             if subtitleIsAbove { subtitle }
-            PocketStoneView(stone: model.stone, size: size).frame(maxWidth: .infinity)
+            PocketStoneView(model: model, size: size).frame(maxWidth: .infinity)
             PhaseWord(stone: model.stone).padding(.top, Space.hair)
             if !subtitleIsAbove { subtitle.padding(.top, Space.base) }
         }
