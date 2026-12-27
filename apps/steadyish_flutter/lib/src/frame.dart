@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
@@ -22,6 +23,7 @@ final class ZonePage extends StatelessWidget {
     required this.zone,
     required this.children,
     this.isLocked = false,
+    this.lock,
     this.bottom = Space.section,
     super.key,
   });
@@ -38,6 +40,9 @@ final class ZonePage extends StatelessWidget {
   /// Whether it holds still under a thumb that rests on it.
   final bool isLocked;
 
+  /// Live lock state that updates scroll physics without rebuilding the page.
+  final ValueListenable<bool>? lock;
+
   /// Free space at its end, besides what the dock covers.
   final double bottom;
 
@@ -52,30 +57,40 @@ final class ZonePage extends StatelessWidget {
         box.maxWidth - 2 * margin,
         LayoutRules.contentMaxPt.toDouble(),
       );
-      return SingleChildScrollView(
-        key: PageStorageKey(name),
-        physics: isLocked ? const NeverScrollableScrollPhysics() : null,
-        padding: EdgeInsets.only(
-          top: Space.tight,
-          bottom: bottom + LayoutRules.dockPt / 2,
-        ),
-        child: Center(
-          child: SizedBox(
-            width: room,
-            child: Ground(
-              zone: zone,
-              role: SurfaceRole.field,
-              room: room,
-              child: Builder(
-                builder: (context) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: children(context, box.maxHeight),
-                ),
+      final content = Center(
+        child: SizedBox(
+          width: room,
+          child: Ground(
+            zone: zone,
+            role: SurfaceRole.field,
+            room: room,
+            child: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children(context, box.maxHeight),
               ),
             ),
           ),
         ),
       );
+      Widget scroll(bool locked, Widget? child) => SingleChildScrollView(
+        key: PageStorageKey(name),
+        physics: locked ? const NeverScrollableScrollPhysics() : null,
+        padding: EdgeInsets.only(
+          top: Space.tight,
+          bottom: bottom + LayoutRules.dockPt / 2,
+        ),
+        child: child,
+      );
+      if (lock case final listenable?) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: listenable,
+          child: content,
+          builder: (context, locked, child) =>
+              scroll(isLocked || locked, child),
+        );
+      }
+      return scroll(isLocked, content);
     },
   );
 }

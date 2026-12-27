@@ -96,6 +96,13 @@ run_step "Website build (dart run steadyish_site)" \
 run_step "Website tests (dart test apps/steadyish_site)" \
   dart test apps/steadyish_site
 
+if python3 -c 'import playwright' >/dev/null 2>&1; then
+  run_step "Website text resize (python3 tool/check_text_resize.py)" \
+    python3 tool/check_text_resize.py
+else
+  printf '\n==> Skipping tool/check_text_resize.py (playwright not installed)\n'
+fi
+
 run_step "Flutter twin tests (flutter test apps/steadyish_flutter/test)" \
   flutter test apps/steadyish_flutter/test
 

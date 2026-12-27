@@ -771,8 +771,10 @@ Iterable<String> _oneWorkflow(String path, YamlMap flow) sync* {
   for (final MapEntry(key: name, value: job) in jobs.entries) {
     if (job is! YamlMap) continue;
     final at = '$path, job $name';
+    var hasWrite = job['permissions'] == 'write-all';
     if (job['permissions'] case final YamlMap extra) {
       for (final MapEntry(:key, :value) in extra.entries) {
+        if (value == 'write') hasWrite = true;
         final fine = switch ((key, value)) {
           (_, 'read') || ('issues', 'write') => true,
           ('contents', 'write') => path.endsWith('/wiki-sync.yml'),
@@ -787,7 +789,8 @@ Iterable<String> _oneWorkflow(String path, YamlMap flow) sync* {
     final minutes = job['timeout-minutes'];
     if (minutes is! int) yield '$at has no timeout-minutes.';
     final text = jsonEncode(job);
-    if (text.contains('secrets.') && job['environment'] == null) {
+    final hasSecrets = text.contains('secrets.');
+    if (hasSecrets && job['environment'] == null) {
       yield '$at uses a secret outside an environment.';
     }
     if (text.contains('secrets.GEMINI_API_KEY')) {
@@ -801,20 +804,37 @@ Iterable<String> _oneWorkflow(String path, YamlMap flow) sync* {
         yield '$at spends money and may run past 12 minutes.';
       }
     }
-    yield* _steps(at, job['steps']);
+    yield* _steps(at, job['steps'], disallowCache: hasSecrets || hasWrite);
   }
 }
 
-Iterable<String> _steps(String at, Object? steps) sync* {
+const _cachedSetupActions = {
+  './.github/actions/setup-dart',
+  './.github/actions/setup-ios',
+};
+
+Iterable<String> _steps(
+  String at,
+  Object? steps, {
+  bool disallowCache = false,
+}) sync* {
   if (steps is! YamlList) return;
   for (final step in steps.whereType<YamlMap>()) {
     if ('${step['run'] ?? ''}'.contains(r'${{')) {
       yield '$at puts an expression inside a script. Pass it through env.';
     }
-    if ('${step['uses'] ?? ''}'.startsWith('actions/checkout@')) {
+    final uses = '${step['uses'] ?? ''}';
+    if (uses.startsWith('actions/checkout@')) {
       final options = step['with'];
       if (options is! YamlMap || options['persist-credentials'] != false) {
         yield '$at checks out without persist-credentials: false.';
+      }
+    }
+    if (disallowCache && _cachedSetupActions.contains(uses)) {
+      final options = step['with'];
+      final cache = options is YamlMap ? options['cache'] : null;
+      if (cache != false && cache != 'false') {
+        yield '$at runs $uses without cache: "false".';
       }
     }
   }

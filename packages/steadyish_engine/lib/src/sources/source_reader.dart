@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:steadyish_core/steadyish_core.dart';
 import 'package:xml/xml.dart';
 
@@ -25,9 +27,18 @@ final class SourceProblem implements Exception {
 /// Everything it returns came from strangers. The source rules run next.
 final class SourceReader {
   /// Creates a reader. [today] sets the search window.
-  SourceReader(this._http, {required this.today});
+  SourceReader(
+    this._http, {
+    required this.today,
+    int maxConcurrentPages = defaultMaxConcurrentPages,
+  }) : assert(maxConcurrentPages > 0, 'maxConcurrentPages must be positive'),
+       _maxConcurrentPages = maxConcurrentPages;
+
+  /// Default cap on concurrent article page fetches per RSS feed.
+  static const defaultMaxConcurrentPages = 3;
 
   final HttpSender _http;
+  final int _maxConcurrentPages;
 
   /// The current day.
   final DateTime today;
@@ -77,14 +88,16 @@ final class SourceReader {
     Set<String> seenUrls,
   ) async {
     final feed = XmlDocument.parse((await _get(source.url)).text);
-    final out = <SourceCandidate>[];
+    final items =
+        <({String title, String link, DateTime published, String text})>[];
+    final toFetch = <int>[];
     for (final item in feed.findAllElements('item').take(source.maxItems)) {
       String field(String name) => item.getElement(name)?.innerText ?? '';
       final title = cleanText(field('title'));
       final link = field('link').trim();
       final url = Uri.tryParse(link);
       final published = parseFeedDate(field('pubDate'));
-      var text = cleanText(
+      final text = cleanText(
         item.getElement('content:encoded')?.innerText ?? field('description'),
       );
       if (title.isEmpty ||
@@ -96,22 +109,47 @@ final class SourceReader {
         continue;
       }
       if (text.length < _teaserLength) {
-        text = await _page(source, link) ?? text;
+        toFetch.add(items.length);
       }
-      out.add(
+      items.add((title: title, link: link, published: published, text: text));
+    }
+
+    if (toFetch.isNotEmpty) {
+      var nextFetch = 0;
+      final workerCount = min(_maxConcurrentPages, toFetch.length);
+
+      Future<void> worker() async {
+        while (nextFetch < toFetch.length) {
+          final index = toFetch[nextFetch++];
+          final item = items[index];
+          final fetched = await _page(source, item.link);
+          if (fetched != null) {
+            items[index] = (
+              title: item.title,
+              link: item.link,
+              published: item.published,
+              text: fetched,
+            );
+          }
+        }
+      }
+
+      await Future.wait([for (var i = 0; i < workerCount; i++) worker()]);
+    }
+
+    return [
+      for (final item in items)
         SourceCandidate(
           sourceId: source.id,
-          url: link,
-          title: title,
-          text: text,
+          url: item.link,
+          title: item.title,
+          text: item.text,
           publisher: source.publisher,
-          publishedOn: published,
+          publishedOn: item.published,
           kind: source.itemKind,
           licenseTier: source.licenseTier,
         ),
-      );
-    }
-    return out;
+    ];
   }
 
   /// Opens the story itself, but only on the feed's own site.
