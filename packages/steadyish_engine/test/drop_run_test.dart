@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
 import 'package:steadyish_core/steadyish_core.dart';
 import 'package:steadyish_engine/steadyish_engine.dart';
@@ -675,15 +677,20 @@ void main() {
       newsroom.draftOutputTokens = 3900;
       // An earlier run today used up most of the day's money.
       await store.startRun('run-0', 'drop');
-      final id = await store.reserveSpend(
+      final reservation = await store.checkAndReserveSpend(
         runId: 'run-0',
         stage: 'draft',
         modelId: 'gemini-helium',
         worstCaseMicroUsd: 540000,
         dayCapMicroUsd: 600000,
         monthCapMicroUsd: 10000000,
+        dailyCallCap: 100,
       );
-      await store.settleSpend(id!, costMicroUsd: 540000, status: 'ok');
+      await store.settleSpend(
+        reservation.id!,
+        costMicroUsd: 540000,
+        status: 'ok',
+      );
       final result = await run().write(live: true);
       expect(result.stop, SpendStop.day);
       expect(result.tally['finished'], 1);
@@ -730,6 +737,184 @@ void main() {
       for (final leak in ['caregivers', secretSentence, 'phone', 'secret']) {
         expect(log, isNot(contains(leak)));
       }
+    });
+
+    test(
+      'auditors run concurrently and finish faster than the sum of both delays',
+      () async {
+        await run().intake();
+        const delay = Duration(milliseconds: 180);
+        var inFlight = 0;
+        var maxInFlight = 0;
+        cloud.on('api.cloudflare.com', (call) async {
+          if (!call.url.path.contains('/ai/run/')) return null;
+          inFlight++;
+          maxInFlight = max(maxInFlight, inFlight);
+          try {
+            await Future<void>.delayed(delay);
+            return call.url.path.contains('llama')
+                ? workersAi(newsroom.quotes)
+                : workersAi(newsroom.safety);
+          } finally {
+            inFlight--;
+          }
+        });
+
+        final watch = Stopwatch()..start();
+        final result = await run().write(live: true);
+        watch.stop();
+
+        expect(result.tally['finished'], 1);
+        expect(
+          maxInFlight,
+          2,
+          reason: 'quotes and skepticSafety overlap in flight',
+        );
+        expect(
+          watch.elapsed,
+          lessThan(const Duration(milliseconds: 330)),
+          reason: 'wall-clock time is less than the sum of both 180ms delays',
+        );
+      },
+    );
+
+    test('SpendRefused takes precedence over AiProblem when auditors fail together', () async {
+      await run().intake();
+      // Exhaust audit_skeptic_safety daily call cap so skepticSafety throws
+      // SpendRefused while quotes fails with AiProblem.
+      final cap = repo.models.auditSkepticSafety.dailyCallCap;
+      for (var i = 0; i < cap; i++) {
+        await store.checkAndReserveNeurons(
+          runId: 'run-0',
+          stage: 'audit_skeptic_safety',
+          modelId: repo.models.auditSkepticSafety.primary.modelId,
+          worstCase: 10,
+          dayCap: repo.models.caps.dailyNeuronSoftStop,
+          dailyCallCap: cap,
+        );
+      }
+      cloud.on(
+        'api.cloudflare.com',
+        (call) =>
+            call.url.path.contains('/ai/run/') &&
+                call.url.path.contains('llama')
+            ? HttpReply(500)
+            : null,
+      );
+
+      final result = await run().write(live: true);
+      expect(result.stop, SpendStop.callsPerDay);
+      expect(result.trouble, isNull);
+      expect(await store.stories(CandidateStatus.pending), hasLength(1));
+    });
+
+    test('D1Unavailable takes precedence over AiProblem when auditors fail together', () async {
+      await run().intake();
+      cloud.on('api.cloudflare.com', (call) {
+        if (call.url.path.contains('/ai/run/') &&
+            call.url.path.contains('llama')) {
+          return HttpReply(500);
+        }
+        if (call.url.path.contains('/d1/database/') &&
+            call.body != null &&
+            utf8.decode(call.body!).contains('audit_skeptic_safety')) {
+          return HttpReply(503);
+        }
+        return null;
+      });
+
+      await expectLater(run().write(live: true), throwsA(isA<D1Unavailable>()));
+      expect(await store.stories(CandidateStatus.pending), hasLength(1));
+    });
+
+    test(
+      'both auditors failing on one card counts as one circuit breaker step',
+      () async {
+        newsroom.studies = {
+          501: 'Trial 501 for cancer caregivers',
+          502: 'Trial 502 for cancer caregivers',
+        };
+        await run().intake();
+        cloud.on(
+          'api.cloudflare.com',
+          (call) =>
+              call.url.path.contains('/ai/run/') &&
+                  newsroom.draftPrompts.length == 1
+              ? HttpReply(500)
+              : null,
+        );
+
+        final result = await run().write(live: true);
+        expect(newsroom.draftPrompts, hasLength(2));
+        expect(result.trouble, isNull);
+        expect(result.tally['finished'], 1);
+        expect(await store.stories(CandidateStatus.pending), hasLength(1));
+      },
+    );
+
+    test('expiring stale pending stories and saving audited cards use batched D1 writes', () async {
+      // Intake 5 stories that will become stale after advancing the clock.
+      newsroom
+        ..publishedOn = DateTime.utc(2026, 12, 20)
+        ..studies = {
+          for (var i = 701; i < 706; i++)
+            i: 'Stale trial $i for cancer caregivers',
+        };
+      await run().intake();
+
+      // Advance 40 days so the 5 stories exceed the 45-day study window,
+      // then intake 1 fresh story.
+      now = now.add(const Duration(days: 40));
+      newsroom
+        ..publishedOn = now.subtract(const Duration(days: 3))
+        ..studies = {801: 'Fresh trial for cancer caregivers'};
+      await run().intake();
+
+      cloud.calls.clear();
+      final result = await run().write(live: true);
+      expect(result.tally['finished'], 1);
+      for (var i = 701; i < 706; i++) {
+        expect((await seen('pon.$i'))['drop_reason'], 'freshnessStale');
+      }
+      expect((await seen('pon.801'))['status'], 'published');
+
+      final d1Calls = [
+        for (final call in cloud.calls)
+          if (call.url.path.contains('/d1/database/'))
+            jsonDecode(utf8.decode(call.body!)) as Map<String, Object?>,
+      ];
+      final expirationBatches = [
+        for (final body in d1Calls)
+          if (body['batch'] case final List<Object?> stmts
+              when stmts.length == 10 &&
+                  jsonEncode(stmts).contains('freshnessStale'))
+            stmts,
+      ];
+      final saveCardBatches = [
+        for (final body in d1Calls)
+          if (body['batch'] case final List<Object?> stmts
+              when stmts.length == 3 &&
+                  jsonEncode(stmts).contains('published_items') &&
+                  jsonEncode(stmts).contains('candidates') &&
+                  jsonEncode(stmts).contains('seen_urls'))
+            stmts,
+      ];
+      expect(
+        expirationBatches,
+        hasLength(1),
+        reason: '5 expired stories persisted in 1 batch POST instead of 5',
+      );
+      expect(
+        saveCardBatches,
+        hasLength(1),
+        reason: 'card + candidate + seen_urls persisted in 1 batch POST instead of 2',
+      );
+      // Baseline for this write() would have been:
+      // 1 activeCards + 1 pending stories + 5 decide (expired) + 2 triage
+      // (reserve/settle) + 2 draft (reserve/settle) + 4 audit (2x reserve/settle)
+      // + 1 saveCard + 1 decide = 17 D1 POSTs.
+      // With batching, 5 expired -> 1 and 2 post-audit -> 1 = 12 D1 POSTs.
+      expect(d1Calls, hasLength(12));
     });
   });
 }
