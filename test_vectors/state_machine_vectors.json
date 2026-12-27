@@ -42,6 +42,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -91,6 +92,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -144,6 +146,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -197,6 +200,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -258,6 +262,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -326,6 +331,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -383,6 +389,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -432,6 +439,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -485,6 +493,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -542,6 +551,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -603,6 +613,11 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": {
+          "id": "dollar-for",
+          "progress": "to_check",
+          "index": 0
+        },
         "retired_notice": 0
       }
     },
@@ -676,6 +691,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -734,6 +750,11 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": {
+          "id": "dollar-for",
+          "progress": "applied",
+          "index": 0
+        },
         "retired_notice": 0
       }
     },
@@ -785,6 +806,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -844,6 +866,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -923,6 +946,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -982,6 +1006,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1032,6 +1057,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1101,6 +1127,7 @@
           },
           "leave_undone": ""
         },
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1161,6 +1188,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1222,6 +1250,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1304,6 +1333,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1366,6 +1396,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1429,6 +1460,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1490,6 +1522,7 @@
           "thumb_side": "left"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1543,6 +1576,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -1634,6 +1668,7 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 2
       }
     },
@@ -1693,7 +1728,454 @@
           "thumb_side": "right"
         },
         "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
+      }
+    },
+    {
+      "name": "unsave, then undo restores progress and index",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "applied"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "family-reach",
+          "progress": "waiting"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "undo_unsave_lifeline"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "dollar-for",
+            "family-reach"
+          ],
+          "lifeline_progress": {
+            "dollar-for": "applied",
+            "family-reach": "waiting"
+          },
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "removed_lifeline": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "second unsave replaces undo snapshot",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "waiting"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "family-reach",
+          "progress": "not_a_fit"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "undo_unsave_lifeline"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "family-reach"
+          ],
+          "lifeline_progress": {
+            "family-reach": "not_a_fit"
+          },
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "removed_lifeline": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "dismiss removed lifeline clears undo snapshot",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "applied"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "dismiss_removed_lifeline"
+        },
+        {
+          "type": "undo_unsave_lifeline"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "lifeline_progress": {},
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "removed_lifeline": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "re-saving same lifeline directly clears undo snapshot",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "applied"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "family-reach",
+            "dollar-for"
+          ],
+          "lifeline_progress": {
+            "family-reach": "to_check",
+            "dollar-for": "to_check"
+          },
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "removed_lifeline": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "retiring recently unsaved lifeline clears undo snapshot",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "old-fund"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "old-fund",
+          "progress": "applied"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "old-fund"
+        },
+        {
+          "type": "apply_edition",
+          "drop_ids": [],
+          "retired_ids": [
+            "old-fund"
+          ]
+        },
+        {
+          "type": "undo_unsave_lifeline"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "lifeline_progress": {},
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "removed_lifeline": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "undo clamps index when saved list shrinks before undo",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "old-fund"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "family-reach",
+          "progress": "waiting"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "apply_edition",
+          "drop_ids": [],
+          "retired_ids": [
+            "old-fund"
+          ]
+        },
+        {
+          "type": "undo_unsave_lifeline"
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "dollar-for",
+            "family-reach"
+          ],
+          "lifeline_progress": {
+            "dollar-for": "to_check",
+            "family-reach": "waiting"
+          },
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right"
+        },
+        "cleared_triage": null,
+        "removed_lifeline": null,
+        "retired_notice": 1
       }
     }
   ],
@@ -2042,6 +2524,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -2107,6 +2592,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 1,
       "lifelines": [
         "triage-cancer",
         "cancer-and-careers"
@@ -2159,6 +2647,9 @@
         "peer_low_pressure": 5,
         "kids_at_home": 3
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 24,
+      "active_filter_count": 1,
       "lifelines": [
         "kesem",
         "bright-spot-network",
@@ -2214,6 +2705,9 @@
         "resets_and_retreats": 0,
         "peer_low_pressure": 0
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 3,
       "lifelines": [],
       "saved": [],
       "resets": [
@@ -2263,6 +2757,9 @@
         "peer_low_pressure": 5,
         "kids_at_home": 3
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 24,
+      "active_filter_count": 1,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -2345,6 +2842,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -2417,6 +2917,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -2490,6 +2993,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",

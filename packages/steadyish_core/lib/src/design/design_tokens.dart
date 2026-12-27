@@ -515,6 +515,7 @@ final class SteadyishPalette {
       yield ContrastPair('$at.sign.fill', 'dock.fill', 3);
     }
     yield* ink('dock', dock);
+    yield ContrastPair('dock.text', 'dock.lit', strict ? 7 : 4.5);
     // Whoever looks for 988 finds it before anything else.
     yield const ContrastPair('help.text', 'help.fill', 7);
     yield const ContrastPair('help.fill', 'dock.fill', 7);

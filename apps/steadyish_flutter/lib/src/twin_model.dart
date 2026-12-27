@@ -165,10 +165,16 @@ final class TwinModel extends ChangeNotifier {
   /// Creates a model that shows [edition].
   TwinModel({
     required this.edition,
-    this.state = const AppState(),
+    AppState state = const AppState(),
     this.isBundled = true,
     DateTime? today,
-  }) : today = today ?? DateTime.timestamp();
+  }) : state = state.openOnly && AppView.openLifelineCount(edition, state) == 0
+           ? SteadyishStateMachine.reduce(
+               state,
+               const SetOpenOnly(openOnly: false),
+             )
+           : state,
+       today = today ?? DateTime.timestamp();
 
   /// The field guide.
   final Edition edition;
@@ -206,19 +212,45 @@ final class TwinModel extends ChangeNotifier {
   /// Applies [event].
   void send(AppEvent event) {
     state = SteadyishStateMachine.reduce(state, event);
+    if (state.openOnly && AppView.openLifelineCount(edition, state) == 0) {
+      state = SteadyishStateMachine.reduce(
+        state,
+        const SetOpenOnly(openOnly: false),
+      );
+    }
     notifyListeners();
   }
 
   /// Switches tabs. A second tap on Resets goes back to its list.
   void select(AppTab tab) {
     if (tab == AppTab.resets && state.tab == AppTab.resets) closeReset();
+    if (state.tab == AppTab.lifelines && tab != AppTab.lifelines) {
+      send(const DismissRemovedLifeline());
+    }
     send(SelectTab(tab));
   }
 
   /// Opens or closes a sheet.
   void show(TwinSheet? next) {
+    final closingSaved = sheet == TwinSheet.saved && next != TwinSheet.saved;
     sheet = next;
+    if (closingSaved) {
+      state = SteadyishStateMachine.reduce(
+        state,
+        const DismissRemovedLifeline(),
+      );
+    }
     notifyListeners();
+  }
+
+  /// The live program waiting for Undo after an unsave, if any.
+  Lifeline? get removedProgram {
+    final removed = state.removedLifeline;
+    if (removed == null) return null;
+    for (final lifeline in edition.lifelines) {
+      if (lifeline.id == removed.id) return lifeline;
+    }
+    return null;
   }
 
   /// Opens [reset].

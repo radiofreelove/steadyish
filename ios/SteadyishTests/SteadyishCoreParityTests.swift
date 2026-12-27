@@ -201,6 +201,9 @@ struct SteadyishCoreParityTests {
             expectedCounts[category.rawValue] = .int(state.lifelineCount(for: category, in: edition))
         }
         #expect(JSONValue.object(expectedCounts) == vector["category_counts"])
+        #expect(try state.openLifelineCount(in: edition) == vector["open_lifeline_count"].whole)
+        #expect(try state.scopedLifelineCount(in: edition) == vector["scoped_lifeline_count"].whole)
+        #expect(try state.activeFilterCount == vector["active_filter_count"].whole)
         #expect(try state.lifelines(in: edition).map(\.id) == vector["lifelines"].texts)
         #expect(try state.savedLifelines(in: edition).map(\.id) == vector["saved"].texts)
         #expect(try state.resets(in: edition).map(\.id) == vector["resets"].texts)
@@ -260,6 +263,13 @@ private extension AppState {
                 "personal": try JSONValue(encoding: personal),
                 "comfort": try JSONValue(encoding: comfort),
                 "cleared_triage": try clearedTriage.map { try JSONValue(encoding: $0) } ?? .null,
+                "removed_lifeline": removedLifeline.map {
+                    .object([
+                        "id": .string($0.id),
+                        "progress": .string($0.progress.rawValue),
+                        "index": .int($0.index),
+                    ])
+                } ?? .null,
                 "retired_notice": .int(retiredNotice),
             ])
         }
@@ -282,6 +292,8 @@ private extension AppEvent {
         case "select_reset_order": .selectResetOrder(try json["order"].named())
         case "set_include_kids": .setIncludeKids(try json["include"].flag)
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
+        case "undo_unsave_lifeline": .undoUnsaveLifeline
+        case "dismiss_removed_lifeline": .dismissRemovedLifeline
         case "set_lifeline_progress":
             .setLifelineProgress(try json["id"].text, try json["progress"].named())
         case "toggle_favorite_reset": .toggleFavoriteReset(try json["id"].text)

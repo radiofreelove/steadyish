@@ -414,55 +414,18 @@ private func copyLocally(_ text: String) {
 // MARK: - Saved
 
 private struct SavedSheet: View {
-    @Environment(\.look) private var look
-    @State private var removed: Lifeline?
     let model: AppModel
 
     var body: some View {
         let programs = model.savedLifelineItems
         VStack(alignment: .leading, spacing: Space.base) {
-            if let removed {
-                Board {
-                    VStack(alignment: .leading, spacing: Space.snug) {
-                        Words(removedNotice(removed), .strong)
-                        KeyRow(
-                            main: ActionKey(
-                                title: UIText.undo,
-                                glyph: .restart,
-                                action: .tap { undo(removed) }
-                            )
-                        )
-                    }
-                }
-            }
+            RemovedProgramBanner(model: model)
             if programs.isEmpty { Words(UIText.savedEmpty) }
             ForEach(programs) { program in
-                ProgramCard(model: model, program: program) { remove(program) }
+                ProgramCard(model: model, program: program)
             }
         }
-        .onDisappear { removed = nil }
-    }
-
-    private func removedNotice(_ program: Lifeline) -> String {
-        UIText.removedProgram.filling(program.name)
-    }
-
-    private func remove(_ program: Lifeline) {
-        let notice = removedNotice(program)
-        withAnimation(look.settle) {
-            model.send(.toggleSavedLifeline(program.id))
-            removed = program
-        }
-        AccessibilityNotification.Announcement(notice).post()
-    }
-
-    private func undo(_ program: Lifeline) {
-        withAnimation(look.settle) {
-            if !model.savedLifelineIDs.contains(program.id) {
-                model.send(.toggleSavedLifeline(program.id))
-            }
-            removed = nil
-        }
+        .onDisappear { model.send(.dismissRemovedLifeline) }
     }
 }
 

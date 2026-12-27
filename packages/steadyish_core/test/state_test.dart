@@ -230,6 +230,86 @@ void main() {
       expect(state.category, isNull);
       expect(state.personal.includeKids, isTrue);
     });
+
+    test('openLifelineCount and scopedLifelineCount respect includeKids', () {
+      final seed = _seedEdition();
+      expect(AppView.openLifelineCount(seed, const AppState()), 0);
+      final withoutKids = AppView.scopedLifelineCount(seed, const AppState());
+      final withKids = AppView.scopedLifelineCount(
+        seed,
+        _run([const SetIncludeKids(include: true)]),
+      );
+      expect(withoutKids, seed.lifelines.where((l) => !l.kidsOnly).length);
+      expect(withKids, seed.lifelines.length);
+
+      final adultOpen = seed.lifelines.firstWhere((l) => !l.kidsOnly);
+      final kidsOpen = seed.lifelines.firstWhere((l) => l.kidsOnly);
+      final liveEdition = _seedEdition(
+        lifelines: [
+          for (final l in seed.lifelines)
+            if (l.id == adultOpen.id || l.id == kidsOpen.id)
+              l.withStatus(
+                status: LiveStatus.open,
+                note: 'Open now.',
+                checkedAt: DateTime.utc(2027),
+              )
+            else
+              l,
+        ],
+      );
+      expect(AppView.openLifelineCount(liveEdition, const AppState()), 1);
+      expect(
+        AppView.openLifelineCount(
+          liveEdition,
+          _run([const SetIncludeKids(include: true)]),
+        ),
+        2,
+      );
+    });
+
+    test('activeFilterCount tracks non-default transient filters only', () {
+      expect(AppView.activeFilterCount(const AppState()), 0);
+      expect(
+        AppView.activeFilterCount(_run([const SetIncludeKids(include: true)])),
+        0,
+      );
+      expect(AppView.activeFilterCount(_run([const SetSearchQuery('   ')])), 0);
+      expect(
+        AppView.activeFilterCount(_run([const SetSearchQuery('rent')])),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(_run([const SetOpenOnly(openOnly: true)])),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(
+          _run([const SetMaxApplyTime(ApplyTimeFilter.tenMinutes)]),
+        ),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(
+          _run([const SelectCategory(LifelineCategory.moneyAndBills)]),
+        ),
+        1,
+      );
+
+      final allFour = _run([
+        const SetIncludeKids(include: true),
+        const SetSearchQuery('rent'),
+        const SetOpenOnly(openOnly: true),
+        const SetMaxApplyTime(ApplyTimeFilter.twentyMinutes),
+        const SelectCategory(LifelineCategory.moneyAndBills),
+      ]);
+      expect(AppView.activeFilterCount(allFour), 4);
+      expect(
+        AppView.activeFilterCount(
+          _run([const ClearFieldGuideFilters()], allFour),
+        ),
+        0,
+      );
+    });
   });
 
   group('saving', () {
@@ -274,6 +354,117 @@ void main() {
           const ToggleSavedLifeline('dollar-for'),
         ], applied);
         expect(unsaved.personal.lifelineProgress, isEmpty);
+        expect(
+          unsaved.removedLifeline,
+          const RemovedLifeline(
+            id: 'dollar-for',
+            progress: LifelineProgress.applied,
+            index: 0,
+          ),
+        );
+      },
+    );
+
+    test('undo unsave restores exact progress and original index', () {
+      for (final progress in [
+        LifelineProgress.applied,
+        LifelineProgress.waiting,
+        LifelineProgress.notAFit,
+      ]) {
+        final saved = _run([
+          const ToggleSavedLifeline('dollar-for'),
+          SetLifelineProgress('dollar-for', progress),
+          const ToggleSavedLifeline('family-reach'),
+          const SetLifelineProgress('family-reach', LifelineProgress.toCheck),
+        ]);
+        final unsaved = _run(const [ToggleSavedLifeline('dollar-for')], saved);
+        expect(unsaved.personal.savedLifelines, ['family-reach']);
+        expect(
+          unsaved.removedLifeline,
+          RemovedLifeline(id: 'dollar-for', progress: progress, index: 0),
+        );
+        final restored = _run(const [UndoUnsaveLifeline()], unsaved);
+        expect(restored.personal.savedLifelines, [
+          'dollar-for',
+          'family-reach',
+        ]);
+        expect(restored.personal.lifelineProgress['dollar-for'], progress);
+        expect(restored.removedLifeline, isNull);
+        // Persisted PersonalState JSON never includes removed_lifeline.
+        expect(
+          unsaved.personal.toJson().containsKey('removed_lifeline'),
+          isFalse,
+        );
+      }
+    });
+
+    test(
+      'second unsave replaces snapshot, dismiss and direct re-save clear it, '
+      'and ApplyEdition clears retired snapshots or clamps index',
+      () {
+        final two = _run(const [
+          ToggleSavedLifeline('old-fund'),
+          SetLifelineProgress('old-fund', LifelineProgress.waiting),
+          ToggleSavedLifeline('dollar-for'),
+          SetLifelineProgress('dollar-for', LifelineProgress.applied),
+          ToggleSavedLifeline('family-reach'),
+          SetLifelineProgress('family-reach', LifelineProgress.notAFit),
+        ]);
+
+        // Second unsave overwrites the first snapshot.
+        final secondUnsave = _run(const [
+          ToggleSavedLifeline('dollar-for'),
+          ToggleSavedLifeline('family-reach'),
+        ], two);
+        expect(
+          secondUnsave.removedLifeline,
+          const RemovedLifeline(
+            id: 'family-reach',
+            progress: LifelineProgress.notAFit,
+            index: 1,
+          ),
+        );
+
+        // Dismiss clears snapshot so Undo is a no-op.
+        final dismissed = _run(const [
+          DismissRemovedLifeline(),
+          UndoUnsaveLifeline(),
+        ], secondUnsave);
+        expect(dismissed.removedLifeline, isNull);
+        expect(dismissed.personal.savedLifelines, ['old-fund']);
+
+        // Direct re-save of same ID clears snapshot and resets to toCheck.
+        final resaved = _run(const [
+          ToggleSavedLifeline('family-reach'),
+        ], secondUnsave);
+        expect(resaved.removedLifeline, isNull);
+        expect(resaved.personal.savedLifelines, ['old-fund', 'family-reach']);
+        expect(
+          resaved.personal.lifelineProgress['family-reach'],
+          LifelineProgress.toCheck,
+        );
+
+        // ApplyEdition retires the unsaved program and clears the snapshot.
+        final retired = _run(const [
+          ToggleSavedLifeline('old-fund'),
+          ApplyEdition(dropIds: [], retiredIds: ['old-fund']),
+          UndoUnsaveLifeline(),
+        ], two);
+        expect(retired.removedLifeline, isNull);
+        expect(retired.personal.savedLifelines, ['dollar-for', 'family-reach']);
+
+        // ApplyEdition retiring a different program shrinks the list; Undo clamps index.
+        final clamped = _run(const [
+          ToggleSavedLifeline('family-reach'),
+          ApplyEdition(dropIds: [], retiredIds: ['old-fund', 'dollar-for']),
+          UndoUnsaveLifeline(),
+        ], two);
+        expect(clamped.personal.savedLifelines, ['family-reach']);
+        expect(
+          clamped.personal.lifelineProgress['family-reach'],
+          LifelineProgress.notAFit,
+        );
+        expect(clamped.removedLifeline, isNull);
       },
     );
 
@@ -703,6 +894,8 @@ void main() {
         SelectResetOrder(ResetOrder.shortestFirst),
         SetIncludeKids(include: true),
         ToggleSavedLifeline('a'),
+        UndoUnsaveLifeline(),
+        DismissRemovedLifeline(),
         SetLifelineProgress('a', LifelineProgress.applied),
         ToggleFavoriteReset('b'),
         ToggleDropRead('c'),
@@ -795,6 +988,19 @@ void main() {
         (', see ', null, false),
         ('[Day]', ScriptToken.day, false),
       ]);
+    });
+
+    test('reports remaining tokens in order of first appearance', () {
+      expect(
+        ScriptFill.remainingTokens(
+          'Porch drop [Day] after 3 for [Partner] and [Day]',
+        ),
+        [ScriptToken.day, ScriptToken.partner],
+      );
+      expect(
+        ScriptFill.remainingTokens('Porch drop Thursday after 3 for Alex'),
+        isEmpty,
+      );
     });
 
     test('every seeded text uses only known tokens', () {

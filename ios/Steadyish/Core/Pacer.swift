@@ -58,6 +58,25 @@ extension HapticPattern {
     var cycleMs: Int { inhaleMs + topUpInhaleMs + exhaleMs + pauseMs }
 
     var totalMs: Int { cycleMs * cycles }
+
+    /// Milliseconds from `elapsedMs` until the next non-zero phase transition or `totalMs`.
+    func msUntilNextBoundary(after elapsedMs: Int) -> Int {
+        guard totalMs > 0, cycleMs > 0, elapsedMs < totalMs else { return 0 }
+        if elapsedMs < 0 {
+            let firstEnd = phases.first(where: { $0.1 > 0 })?.1 ?? totalMs
+            return min(firstEnd, totalMs) - elapsedMs
+        }
+        let cycleStart = (elapsedMs / cycleMs) * cycleMs
+        let inTurn = elapsedMs - cycleStart
+        var offset = 0
+        for (_, ms) in phases where ms > 0 {
+            offset += ms
+            if inTurn < offset {
+                return min(cycleStart + offset, totalMs) - elapsedMs
+            }
+        }
+        return max(totalMs - elapsedMs, 0)
+    }
 }
 
 /// One long, smooth vibration.

@@ -11,7 +11,10 @@ import 'tone_rules.dart';
 /// An empty list means the content passed. Nothing here calls a model.
 abstract final class RuleEngine {
   /// Rules 23 to 40 on one sentence or paragraph.
-  static List<Finding> checkSentence(String text) => ToneRules.check(text);
+  static List<Finding> checkSentence(
+    String text, {
+    Set<RuleId> skip = const {},
+  }) => ToneRules.check(text, skip: skip);
 
   /// Rules 36, 37 and 39 (long dashes, curly quotes and emoji) on one piece of
   /// text.

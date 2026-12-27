@@ -454,6 +454,43 @@ final class PersonalState {
   }
 }
 
+/// A recently unsaved program, kept in memory so one tap can bring it back
+/// at its previous position with its local progress intact.
+final class RemovedLifeline {
+  /// Creates a snapshot of an unsaved program.
+  const RemovedLifeline({
+    required this.id,
+    required this.progress,
+    required this.index,
+  });
+
+  /// Program identifier.
+  final String id;
+
+  /// Local progress before unsaving.
+  final LifelineProgress progress;
+
+  /// Position in [PersonalState.savedLifelines] before unsaving.
+  final int index;
+
+  /// Writes the snapshot for the shared test vectors.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'progress': progress.wire,
+    'index': index,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is RemovedLifeline &&
+      id == other.id &&
+      progress == other.progress &&
+      index == other.index;
+
+  @override
+  int get hashCode => Object.hash(id, progress, index);
+}
+
 /// The whole app in one value.
 final class AppState {
   /// Creates a state. The default is a first launch.
@@ -467,6 +504,7 @@ final class AppState {
     this.personal = const PersonalState(),
     this.comfort = const ComfortSettings(),
     this.clearedTriage,
+    this.removedLifeline,
     this.retiredNotice = 0,
   });
 
@@ -497,6 +535,9 @@ final class AppState {
   /// Yesterday's card, kept in memory so one tap can bring it back.
   final TriageCard? clearedTriage;
 
+  /// Most recently unsaved program, kept in memory so one tap can bring it back.
+  final RemovedLifeline? removedLifeline;
+
   /// Saved things that were retired and not yet mentioned.
   final int retiredNotice;
 
@@ -520,6 +561,7 @@ final class AppState {
     personal: personal ?? this.personal,
     comfort: comfort ?? this.comfort,
     clearedTriage: clearedTriage,
+    removedLifeline: removedLifeline,
     retiredNotice: retiredNotice ?? this.retiredNotice,
   );
 
@@ -534,6 +576,7 @@ final class AppState {
     personal: personal,
     comfort: comfort,
     clearedTriage: clearedTriage,
+    removedLifeline: removedLifeline,
     retiredNotice: retiredNotice,
   );
 
@@ -548,6 +591,22 @@ final class AppState {
     personal: personal.copyWith(triage: triage),
     comfort: comfort,
     clearedTriage: cleared,
+    removedLifeline: removedLifeline,
+    retiredNotice: retiredNotice,
+  );
+
+  /// Returns a copy with another unsave undo snapshot, or null to clear it.
+  AppState withRemovedLifeline(RemovedLifeline? removedLifeline) => AppState(
+    tab: tab,
+    category: category,
+    searchQuery: searchQuery,
+    openOnly: openOnly,
+    maxApplyTime: maxApplyTime,
+    resetOrder: resetOrder,
+    personal: personal,
+    comfort: comfort,
+    clearedTriage: clearedTriage,
+    removedLifeline: removedLifeline,
     retiredNotice: retiredNotice,
   );
 
@@ -562,6 +621,7 @@ final class AppState {
     'personal': personal.toJson(),
     'comfort': comfort.toJson(),
     'cleared_triage': clearedTriage?.toJson(),
+    'removed_lifeline': removedLifeline?.toJson(),
     'retired_notice': retiredNotice,
   };
 }

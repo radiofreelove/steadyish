@@ -31,7 +31,7 @@ The things that float above a page are flat. The dock holds the three tabs, and 
 
 ## How contrast is kept
 
-The tests in `packages/steadyish_core/test/design_test.dart` compute 188 pairs of colors in each palette and refuse one that falls below its floor. Codegen passes the same list on to Swift, which checks the colors it was really compiled with.
+The tests in `packages/steadyish_core/test/design_test.dart` compute 189 pairs of colors in each palette and refuse one that falls below its floor. Codegen passes the same list on to Swift, which checks the colors it was really compiled with.
 
 | What meets what | Floor | Lowest by day and in the evening | Lowest with more contrast |
 | --- | --- | --- | --- |

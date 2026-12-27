@@ -29,27 +29,37 @@ final class PocketStoneEngine {
 
     private(set) var stage = Stage.ready
     private(set) var pattern: HapticPattern
+    private(set) var phase: HapticPhase
+    private(set) var breath: Int
     /// Time paced before the last pause, always a whole number of breaths.
     private var bankedMs = 0
     private var startedAt: Duration?
     private var needsThumb = true
 
     @ObservationIgnored var onStart: (@MainActor () -> Void)?
+    /// Whether the most recent transition to `.paused` should be announced to VoiceOver.
+    @ObservationIgnored private(set) var shouldAnnouncePause = false
     @ObservationIgnored private var ending: Task<Void, Never>?
     @ObservationIgnored private let motor: any HapticMotor
     @ObservationIgnored private let now: @MainActor () -> Duration
     @ObservationIgnored private let keepAwake: @MainActor (Bool) -> Void
+    @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
 
     init(
         pattern: HapticPattern,
         motor: any HapticMotor,
         now: @escaping @MainActor () -> Duration,
-        keepAwake: @escaping @MainActor (Bool) -> Void
+        keepAwake: @escaping @MainActor (Bool) -> Void,
+        sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
+        let initial = PacerFrame(pattern: pattern, elapsedMs: 0)
         self.pattern = pattern
+        self.phase = initial.phase
+        self.breath = initial.breath
         self.motor = motor
         self.now = now
         self.keepAwake = keepAwake
+        self.sleep = sleep
         motor.onLost = { [weak self] in
             if self?.stage == .running { self?.playRest() }
         }
@@ -74,6 +84,7 @@ final class PocketStoneEngine {
     func load(_ pattern: HapticPattern) {
         rewind()
         self.pattern = pattern
+        syncDiscreteState()
     }
 
     func press() {
@@ -91,11 +102,20 @@ final class PocketStoneEngine {
         if stage != .running { run() }
     }
 
+    /// Starts, pauses, resumes, or restarts the pacer without a thumb.
+    func toggleHandsFree() {
+        switch stage {
+        case .running: pause()
+        case .finished: startOver()
+        case .ready, .paused: startWithoutHolding()
+        }
+    }
+
     /// Stops the clock at the start of the current breath, because nobody
     /// picks up again halfway through an exhale.
-    func pause() {
+    func pause(announce: Bool = true) {
         guard stage == .running else { return }
-        halt(at: elapsedMs / pattern.cycleMs * pattern.cycleMs, .paused)
+        halt(at: elapsedMs / pattern.cycleMs * pattern.cycleMs, .paused, announcePause: announce)
     }
 
     /// Runs again from the first breath, without a thumb.
@@ -109,24 +129,30 @@ final class PocketStoneEngine {
         halt(at: 0, .ready)
     }
 
-    /// Ends the pattern once its time is up.
+    /// Advances discrete phase and breath state on boundaries and ends the pattern once its time is up.
     func tick() {
-        if stage == .running, elapsedMs >= pattern.totalMs {
+        guard stage == .running else { return }
+        if elapsedMs >= pattern.totalMs {
             halt(at: pattern.totalMs, .finished)
+            return
         }
+        syncDiscreteState()
     }
 
     // MARK: Clock
 
     private func run() {
         if stage == .finished { bankedMs = 0 }
+        shouldAnnouncePause = false
         startedAt = now()
         stage = .running
+        syncDiscreteState()
         keepAwake(true)
         playRest()
+        let sleep = self.sleep
         ending = Task { [weak self] in
-            while let left = self?.timeLeft {
-                try? await Task.sleep(for: left)
+            while let left = self?.nextWakeDelay {
+                try? await sleep(left)
                 if Task.isCancelled { return }
                 self?.tick()
             }
@@ -134,18 +160,27 @@ final class PocketStoneEngine {
         onStart?()
     }
 
-    private func halt(at ms: Int, _ stage: Stage) {
+    private func halt(at ms: Int, _ stage: Stage, announcePause: Bool = false) {
         ending?.cancel()
         ending = nil
         bankedMs = ms
         startedAt = nil
+        shouldAnnouncePause = stage == .paused && announcePause
         self.stage = stage
+        syncDiscreteState()
         motor.stop()
         keepAwake(false)
     }
 
-    private var timeLeft: Duration? {
-        stage == .running ? .milliseconds(max(pattern.totalMs - elapsedMs, 1)) : nil
+    private func syncDiscreteState() {
+        let current = frame
+        if phase != current.phase { phase = current.phase }
+        if breath != current.breath { breath = current.breath }
+    }
+
+    private var nextWakeDelay: Duration? {
+        guard stage == .running else { return nil }
+        return .milliseconds(max(pattern.msUntilNextBoundary(after: elapsedMs), 1))
     }
 
     private func playRest() {
