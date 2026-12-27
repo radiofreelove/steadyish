@@ -135,6 +135,15 @@ void main() {
       expect(sent(css), lessThan(18 * 1024));
     });
 
+    test('built HTML pages strip indented formatting newlines', () {
+      for (final path in pages.values) {
+        final html = text(path);
+        expect(html, startsWith('<!DOCTYPE html><html'), reason: path);
+        expect(html, isNot(matches(RegExp(r'\r?\n[ \t]+'))), reason: path);
+        expect(html, isNot(matches(RegExp(r'>\s*\r?\n\s*<'))), reason: path);
+      }
+    });
+
     test('the sitemap lists every page but the error page', () {
       final sitemap = text('sitemap.xml');
       for (final route in pages.keys) {

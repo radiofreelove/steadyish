@@ -7,6 +7,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 
 import 'breath.dart';
 import 'css.dart';
+import 'html_minify.dart';
 import 'levels/lifelines_level.dart';
 import 'pages/about.dart';
 import 'pages/accessibility.dart';
@@ -66,7 +67,7 @@ Future<Uint8List> _render(
   if (reply.statusCode != 200) {
     throw StateError('${page.route} did not render.');
   }
-  return utf8.encode('<!DOCTYPE html>\n${utf8.decode(reply.body)}\n');
+  return utf8.encode('<!DOCTYPE html>${minifyHtml(utf8.decode(reply.body))}');
 }
 
 /// Jaspr prints advice to add a script whenever a page has none. Having none is
