@@ -316,33 +316,49 @@ final class StoneCache {
         entries.append((key: key, value: value))
     }
 
+    private static func resolve<Key: Equatable, Value>(
+        _ key: Key,
+        local: inout [(key: Key, value: Value)],
+        shared: inout [(key: Key, value: Value)],
+        buildCount: inout Int,
+        build: () -> Value
+    ) -> Value {
+        if let hit = lookup(key, in: local) { return hit }
+        buildCount += 1
+        if let sharedHit = lookup(key, in: shared) {
+            store(sharedHit, for: key, in: &local, limit: instanceLimit)
+            return sharedHit
+        }
+        let built = build()
+        store(built, for: key, in: &shared, limit: sharedLimit)
+        store(built, for: key, in: &local, limit: instanceLimit)
+        return built
+    }
+
     private func cachedGeometry(thumbSide: ThumbSide, size: CGFloat) -> [CachedStepGeometry] {
         let key = GeometryKey(thumbSide: thumbSide, size: size)
-        if let hit = Self.lookup(key, in: cachedSteps) { return hit }
-        geometryBuildCount += 1
-        if let shared = Self.lookup(key, in: Self.sharedGeometry) {
-            Self.store(shared, for: key, in: &cachedSteps, limit: Self.instanceLimit)
-            return shared
-        }
-
-        let side: CGFloat = thumbSide == .right ? 1 : -1
-        let built = StoneShape.steps.indices.map { index -> CachedStepGeometry in
-            let step = StoneShape.step(index, thumbSide: thumbSide)
-            let edge = Path { path in
-                path.addLines(step.outline(120).map { CGPoint(x: $0.x * size, y: $0.y * size) })
-                path.closeSubpath()
+        return Self.resolve(
+            key,
+            local: &cachedSteps,
+            shared: &Self.sharedGeometry,
+            buildCount: &geometryBuildCount
+        ) {
+            let side: CGFloat = thumbSide == .right ? 1 : -1
+            return StoneShape.steps.indices.map { index -> CachedStepGeometry in
+                let step = StoneShape.step(index, thumbSide: thumbSide)
+                let edge = Path { path in
+                    path.addLines(step.outline(120).map { CGPoint(x: $0.x * size, y: $0.y * size) })
+                    path.closeSubpath()
+                }
+                let (x, y) = (step.centerX * size, step.centerY * size)
+                let (across, down) = (side * step.radiusX * size, step.radiusY * size)
+                return CachedStepGeometry(
+                    edge: edge,
+                    gradientStart: CGPoint(x: x - 0.72 * across, y: y - 0.95 * down),
+                    gradientEnd: CGPoint(x: x + 0.62 * across, y: y + 0.95 * down)
+                )
             }
-            let (x, y) = (step.centerX * size, step.centerY * size)
-            let (across, down) = (side * step.radiusX * size, step.radiusY * size)
-            return CachedStepGeometry(
-                edge: edge,
-                gradientStart: CGPoint(x: x - 0.72 * across, y: y - 0.95 * down),
-                gradientEnd: CGPoint(x: x + 0.62 * across, y: y + 0.95 * down)
-            )
         }
-        Self.store(built, for: key, in: &Self.sharedGeometry, limit: Self.sharedLimit)
-        Self.store(built, for: key, in: &cachedSteps, limit: Self.instanceLimit)
-        return built
     }
 
     private func cachedInnerMasks(
@@ -352,65 +368,58 @@ final class StoneCache {
         displayScale: CGFloat
     ) -> [CachedStepMasks?] {
         let key = MaskKey(thumbSide: thumbSide, size: size, displayScale: displayScale)
-        if let hit = Self.lookup(key, in: cachedMasks) { return hit }
-        innerMaskBuildCount += 1
-        if let shared = Self.lookup(key, in: Self.sharedMasks) {
-            Self.store(shared, for: key, in: &cachedMasks, limit: Self.instanceLimit)
-            return shared
-        }
-
-        guard size > 0 else {
-            let empty = Array<CachedStepMasks?>(repeating: nil, count: steps.count)
-            Self.store(empty, for: key, in: &Self.sharedMasks, limit: Self.sharedLimit)
-            Self.store(empty, for: key, in: &cachedMasks, limit: Self.instanceLimit)
-            return empty
-        }
-
-        let unit = size / ControlSize.stone
-        let raisedRadius = 3 * unit
-        let raisedPad = ceil(3 * raisedRadius) + 2
-        let wellRadius = 2.6 * unit
-        // Pad well masks well beyond max offset (7 * unit) + blur support (3 * 2.6 * unit)
-        // so clipped edges never expose hard seams.
-        let wellPad = ceil(max(20 * unit, 7 * unit + 3 * wellRadius + 4))
-
-        let built: [CachedStepMasks?] = steps.enumerated().map { index, step in
-            guard index > 0 else { return nil }
-            let bounds = step.edge.boundingRect
-            let raisedRect = Self.pixelAligned(bounds.insetBy(dx: -raisedPad, dy: -raisedPad), scale: displayScale)
-            let wellRect = Self.pixelAligned(bounds.insetBy(dx: -wellPad, dy: -wellPad), scale: displayScale)
-
-            guard let raised = Self.renderBlurredBitmap(
-                rect: raisedRect,
-                scale: displayScale,
-                blurRadius: raisedRadius,
-                clampToExtent: false,
-                draw: { cg in
-                    cg.setFillColor(UIColor.white.cgColor)
-                    cg.addPath(step.edge.cgPath)
-                    cg.fillPath()
-                }
-            ),
-            let well = Self.renderBlurredBitmap(
-                rect: wellRect,
-                scale: displayScale,
-                blurRadius: wellRadius,
-                clampToExtent: true,
-                draw: { cg in
-                    cg.setFillColor(UIColor.white.cgColor)
-                    cg.addRect(wellRect.insetBy(dx: -2, dy: -2))
-                    cg.addPath(step.edge.cgPath)
-                    cg.fillPath(using: .evenOdd)
-                }
-            ) else {
-                return nil
+        return Self.resolve(
+            key,
+            local: &cachedMasks,
+            shared: &Self.sharedMasks,
+            buildCount: &innerMaskBuildCount
+        ) {
+            guard size > 0 else {
+                return Array<CachedStepMasks?>(repeating: nil, count: steps.count)
             }
-            return CachedStepMasks(raised: raised, well: well)
-        }
 
-        Self.store(built, for: key, in: &Self.sharedMasks, limit: Self.sharedLimit)
-        Self.store(built, for: key, in: &cachedMasks, limit: Self.instanceLimit)
-        return built
+            let unit = size / ControlSize.stone
+            let raisedRadius = 3 * unit
+            let raisedPad = ceil(3 * raisedRadius) + 2
+            let wellRadius = 2.6 * unit
+            // Pad well masks well beyond max offset (7 * unit) + blur support (3 * 2.6 * unit)
+            // so clipped edges never expose hard seams.
+            let wellPad = ceil(max(20 * unit, 7 * unit + 3 * wellRadius + 4))
+
+            return steps.enumerated().map { index, step -> CachedStepMasks? in
+                guard index > 0 else { return nil }
+                let bounds = step.edge.boundingRect
+                let raisedRect = Self.pixelAligned(bounds.insetBy(dx: -raisedPad, dy: -raisedPad), scale: displayScale)
+                let wellRect = Self.pixelAligned(bounds.insetBy(dx: -wellPad, dy: -wellPad), scale: displayScale)
+
+                guard let raised = Self.renderBlurredBitmap(
+                    rect: raisedRect,
+                    scale: displayScale,
+                    blurRadius: raisedRadius,
+                    clampToExtent: false,
+                    draw: { cg in
+                        cg.setFillColor(UIColor.white.cgColor)
+                        cg.addPath(step.edge.cgPath)
+                        cg.fillPath()
+                    }
+                ),
+                let well = Self.renderBlurredBitmap(
+                    rect: wellRect,
+                    scale: displayScale,
+                    blurRadius: wellRadius,
+                    clampToExtent: true,
+                    draw: { cg in
+                        cg.setFillColor(UIColor.white.cgColor)
+                        cg.addRect(wellRect.insetBy(dx: -2, dy: -2))
+                        cg.addPath(step.edge.cgPath)
+                        cg.fillPath(using: .evenOdd)
+                    }
+                ) else {
+                    return nil
+                }
+                return CachedStepMasks(raised: raised, well: well)
+            }
+        }
     }
 
     private func cachedOuterShadow(
@@ -421,67 +430,58 @@ final class StoneCache {
         displayScale: CGFloat
     ) -> CachedShadowBitmap? {
         let key = OuterShadowKey(shadow: shadow, thumbSide: thumbSide, size: size, displayScale: displayScale)
-        if let hit = Self.lookup(key, in: cachedOuterShadows) { return hit }
-        outerShadowBuildCount += 1
-        if let shared = Self.lookup(key, in: Self.sharedOuterShadows) {
-            Self.store(shared, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
-            return shared
+        return Self.resolve(
+            key,
+            local: &cachedOuterShadows,
+            shared: &Self.sharedOuterShadows,
+            buildCount: &outerShadowBuildCount
+        ) {
+            guard size > 0, let outerEdge = steps.first?.edge else {
+                return nil
+            }
+
+            let unit = size / ControlSize.stone
+            let side: CGFloat = thumbSide == .right ? 1 : -1
+            let blurRadius = 9 * unit
+            let pad = ceil(3 * blurRadius) + 2
+            let renderRect = Self.pixelAligned(outerEdge.boundingRect.insetBy(dx: -pad, dy: -pad), scale: displayScale)
+            let color = Self.srgbColor(rgb: shadow, alpha: 0.55)
+
+            return Self.renderBlurredBitmap(
+                rect: renderRect,
+                scale: displayScale,
+                blurRadius: blurRadius,
+                clampToExtent: false
+            ) { cg in
+                cg.setFillColor(color)
+                cg.addPath(outerEdge.cgPath)
+                cg.fillPath()
+            }.map { bitmap in
+                CachedShadowBitmap(
+                    image: bitmap.image,
+                    rect: bitmap.rect.offsetBy(dx: side * 5 * unit, dy: 17 * unit),
+                    scale: bitmap.scale
+                )
+            }
         }
-
-        guard size > 0, let outerEdge = steps.first?.edge else {
-            Self.store(nil, for: key, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
-            Self.store(nil, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
-            return nil
-        }
-
-        let unit = size / ControlSize.stone
-        let side: CGFloat = thumbSide == .right ? 1 : -1
-        let blurRadius = 9 * unit
-        let pad = ceil(3 * blurRadius) + 2
-        let renderRect = Self.pixelAligned(outerEdge.boundingRect.insetBy(dx: -pad, dy: -pad), scale: displayScale)
-        let color = Self.srgbColor(rgb: shadow, alpha: 0.55)
-
-        let built = Self.renderBlurredBitmap(
-            rect: renderRect,
-            scale: displayScale,
-            blurRadius: blurRadius,
-            clampToExtent: false
-        ) { cg in
-            cg.setFillColor(color)
-            cg.addPath(outerEdge.cgPath)
-            cg.fillPath()
-        }.map { bitmap in
-            CachedShadowBitmap(
-                image: bitmap.image,
-                rect: bitmap.rect.offsetBy(dx: side * 5 * unit, dy: 17 * unit),
-                scale: bitmap.scale
-            )
-        }
-
-        Self.store(built, for: key, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
-        Self.store(built, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
-        return built
     }
 
     private func cachedBaseColors(for paint: StonePaint) -> [StepBaseColors] {
-        if let hit = Self.lookup(paint, in: cachedBaseColors) { return hit }
-        baseColorsBuildCount += 1
-        if let shared = Self.lookup(paint, in: Self.sharedBaseColors) {
-            Self.store(shared, for: paint, in: &cachedBaseColors, limit: Self.instanceLimit)
-            return shared
+        Self.resolve(
+            paint,
+            local: &cachedBaseColors,
+            shared: &Self.sharedBaseColors,
+            buildCount: &baseColorsBuildCount
+        ) {
+            let last = CGFloat(StoneShape.steps.count - 1)
+            return StoneShape.steps.indices.map { index -> StepBaseColors in
+                let depth = CGFloat(index) / last
+                return StepBaseColors(
+                    cold: Color.mix(paint.coldRim, paint.coldCore, depth),
+                    warm: Color.mix(paint.warmRim, paint.warmCore, depth)
+                )
+            }
         }
-
-        let last = CGFloat(StoneShape.steps.count - 1)
-        let built = StoneShape.steps.indices.map { index -> StepBaseColors in
-            let depth = CGFloat(index) / last
-            return StepBaseColors(
-                cold: Color.mix(paint.coldRim, paint.coldCore, depth),
-                warm: Color.mix(paint.warmRim, paint.warmCore, depth)
-            )
-        }
-        Self.store(built, for: paint, in: &Self.sharedBaseColors, limit: Self.sharedLimit)
-        Self.store(built, for: paint, in: &cachedBaseColors, limit: Self.instanceLimit)
-        return built
     }
 
     private static func pixelAligned(_ rect: CGRect, scale: CGFloat) -> CGRect {
