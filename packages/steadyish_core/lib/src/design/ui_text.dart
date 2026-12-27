@@ -94,6 +94,14 @@ enum UiText {
   /// Filters the field guide to programs currently open.
   openOnly('Open now'),
 
+  /// Filters the field guide to programs currently open, with live count.
+  openOnlyCount('Open now ({})'),
+
+  /// Shown when the edition has no confirmed open programs.
+  noConfirmedOpen(
+    'Live status is not confirmed in this edition. Check each site before applying.',
+  ),
+
   /// Name of the apply-time filter where the choices are a menu.
   applyTime('Time to apply'),
 
@@ -117,6 +125,12 @@ enum UiText {
 
   /// Heading over the status badge legend.
   statusLegend('What the labels mean'),
+
+  /// Summary above matching programs when one field guide filter is active.
+  activeFilterOne('Showing {} of {} programs · 1 filter active'),
+
+  /// Summary above matching programs when multiple field guide filters are active.
+  activeFilterMany('Showing {} of {} programs · {} filters active'),
 
   /// Shown when active filters match no programs.
   noMatchingPrograms('No programs match these filters.'),

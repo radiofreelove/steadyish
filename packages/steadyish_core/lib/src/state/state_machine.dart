@@ -235,6 +235,31 @@ abstract final class AppView {
     return matching.where((l) => l.category == category).length;
   }
 
+  /// Number of programs in scope (respecting kids visibility) with confirmed
+  /// open status.
+  static int openLifelineCount(Edition edition, AppState state) => edition
+      .lifelines
+      .where(
+        (l) =>
+            (!l.kidsOnly || state.personal.includeKids) &&
+            l.liveStatus == LiveStatus.open,
+      )
+      .length;
+
+  /// Total number of programs in scope (respecting kids visibility) before
+  /// transient Field Guide filters.
+  static int scopedLifelineCount(Edition edition, AppState state) => edition
+      .lifelines
+      .where((l) => !l.kidsOnly || state.personal.includeKids)
+      .length;
+
+  /// Number of non-default transient Field Guide filters currently active.
+  static int activeFilterCount(AppState state) =>
+      (state.searchQuery.trim().isNotEmpty ? 1 : 0) +
+      (state.openOnly ? 1 : 0) +
+      (state.maxApplyTime != ApplyTimeFilter.any ? 1 : 0) +
+      (state.category != null ? 1 : 0);
+
   static List<Lifeline> _matchingBaseFilters(Edition edition, AppState state) {
     final needle = state.searchQuery.trim().toLowerCase();
     final maxMinutes = state.maxApplyTime.maxMinutes;

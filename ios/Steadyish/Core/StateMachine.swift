@@ -159,6 +159,30 @@ extension AppState {
         return matching.filter { $0.category == category }.count
     }
 
+    /// Number of programs in scope (respecting kids visibility) with confirmed
+    /// open status.
+    func openLifelineCount(in edition: Edition) -> Int {
+        edition.lifelines.filter { lifeline in
+            (!lifeline.kidsOnly || personal.includeKids) && lifeline.liveStatus == .open
+        }.count
+    }
+
+    /// Total number of programs in scope (respecting kids visibility) before
+    /// transient Field Guide filters.
+    func scopedLifelineCount(in edition: Edition) -> Int {
+        edition.lifelines.filter { lifeline in
+            !lifeline.kidsOnly || personal.includeKids
+        }.count
+    }
+
+    /// Number of non-default transient Field Guide filters currently active.
+    var activeFilterCount: Int {
+        (!searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 1 : 0)
+            + (openOnly ? 1 : 0)
+            + (maxApplyTime != .any ? 1 : 0)
+            + (category != nil ? 1 : 0)
+    }
+
     private func lifelinesMatchingBaseFilters(in edition: Edition) -> [Lifeline] {
         let needle = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let maxMinutes = maxApplyTime.maxMinutes

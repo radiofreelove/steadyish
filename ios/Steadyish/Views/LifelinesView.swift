@@ -257,7 +257,7 @@ private struct FieldGuide: View {
                 onChange: { model.send(.setSearchQuery($0)) },
                 onClear: { model.send(.setSearchQuery("")) }
             )
-            quickFilters
+            applyTimeFilter
             ChoiceBar(
                 name: UIText.category,
                 choices: [nil] + model.categories.map(Optional.some),
@@ -277,6 +277,17 @@ private struct FieldGuide: View {
                     LatchRow(label: AppCopy.kidsToggleLabel, isOn: includesKids) {
                         model.send(.setIncludeKids(!includesKids))
                     }
+                    if model.openLifelineCount > 0 {
+                        let openOnly = model.openOnly
+                        LatchRow(
+                            label: UIText.openOnlyCount.filling(model.openLifelineCount),
+                            isOn: openOnly
+                        ) {
+                            model.send(.setOpenOnly(!openOnly))
+                        }
+                    } else {
+                        Words(UIText.noConfirmedOpen, .note, .soft)
+                    }
                 }
             }
             if programs.isEmpty {
@@ -293,6 +304,9 @@ private struct FieldGuide: View {
                     }
                 }
             } else {
+                if model.activeFilterCount > 0 {
+                    activeFilterBar(shown: programs.count)
+                }
                 LazyVStack(alignment: .leading, spacing: 0) {
                     CardGrid(items: programs, columns: columns, gap: Space.base) {
                         ProgramCard(model: model, program: $0)
@@ -302,16 +316,9 @@ private struct FieldGuide: View {
         }
     }
 
-    @ViewBuilder private var quickFilters: some View {
-        let openOnly = model.openOnly
-        let openKey = ActionKey(
-            title: UIText.openOnly,
-            glyph: openOnly ? .check : nil,
-            isOn: openOnly,
-            action: .tap { model.send(.setOpenOnly(!openOnly)) }
-        )
-        if look.stacks {
-            openKey.wide()
+    private var applyTimeFilter: some View {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            Words(UIText.applyTime, .label, .soft)
             ChoiceBar(
                 name: UIText.applyTime,
                 choices: ApplyTimeFilter.allCases,
@@ -319,24 +326,32 @@ private struct FieldGuide: View {
                 title: \.label,
                 select: { model.send(.setMaxApplyTime($0)) }
             )
-        } else {
-            ScrollView(.horizontal) {
-                HStack(spacing: Space.tight) {
-                    openKey
-                    ForEach(ApplyTimeFilter.allCases, id: \.self) { choice in
-                        let isSelected = model.maxApplyTime == choice
-                        ActionKey(
-                            title: choice.label,
-                            glyph: isSelected ? .check : nil,
-                            isOn: isSelected,
-                            action: .tap { model.send(.setMaxApplyTime(choice)) }
-                        )
-                    }
-                }
-                .padding(.horizontal, Space.base)
+        }
+    }
+
+    @ViewBuilder private func activeFilterBar(shown: Int) -> some View {
+        let count = model.activeFilterCount
+        let summary = count == 1
+            ? UIText.activeFilterOne.filling(shown, model.scopedLifelineCount)
+            : UIText.activeFilterMany.filling(shown, model.scopedLifelineCount, count)
+        let clearKey = ActionKey(
+            title: UIText.clearFilters,
+            action: .tap { model.send(.clearFieldGuideFilters) }
+        )
+        let clearWidth = clearKey.width(look, room: ground.room)
+        if look.stacks || clearWidth + Space.tight + 100 > ground.room {
+            VStack(alignment: .leading, spacing: Space.tight) {
+                Words(summary, .note)
+                clearKey.wide()
             }
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, -Space.base)
+        } else {
+            ThumbRow {
+                Words(summary, .note)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .room(ground.room - clearWidth - Space.tight)
+            } thumb: {
+                clearKey.fixedSize(horizontal: true, vertical: false)
+            }
         }
     }
 

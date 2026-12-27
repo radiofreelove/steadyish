@@ -1091,6 +1091,9 @@ Object? _state(Edition seed) {
         for (final v in categories)
           v.wire: AppView.lifelineCount(seed, state, v),
       },
+      'open_lifeline_count': AppView.openLifelineCount(seed, state),
+      'scoped_lifeline_count': AppView.scopedLifelineCount(seed, state),
+      'active_filter_count': AppView.activeFilterCount(state),
       'lifelines': [for (final l in AppView.lifelines(seed, state)) l.id],
       'saved': [for (final l in AppView.savedLifelines(seed, state)) l.id],
       'resets': [for (final r in AppView.resets(seed, state)) r.id],

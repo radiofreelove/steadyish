@@ -557,6 +557,9 @@ struct AppModelTests {
         watch("fillValues") { _ = model.fillValues }
         watch("categories") { _ = model.categories }
         watch("categoryCounts") { _ = model.categoryCounts }
+        watch("openLifelineCount") { _ = model.openLifelineCount }
+        watch("scopedLifelineCount") { _ = model.scopedLifelineCount }
+        watch("activeFilterCount") { _ = model.activeFilterCount }
         watch("visibleLifelines") { _ = model.visibleLifelines }
         watch("savedLifelineItems") { _ = model.savedLifelineItems }
         watch("orderedResets") { _ = model.orderedResets }
@@ -589,6 +592,9 @@ struct AppModelTests {
         for cat in LifelineCategory.allCases {
             #expect(model.lifelineCount(for: cat) == model.state.lifelineCount(for: cat, in: model.edition))
         }
+        #expect(model.openLifelineCount == model.state.openLifelineCount(in: model.edition))
+        #expect(model.scopedLifelineCount == model.state.scopedLifelineCount(in: model.edition))
+        #expect(model.activeFilterCount == model.state.activeFilterCount)
         #expect(model.visibleLifelines == model.state.lifelines(in: model.edition))
         #expect(model.savedLifelineItems == model.state.savedLifelines(in: model.edition))
         #expect(model.orderedResets == model.state.resets(in: model.edition))
@@ -757,6 +763,35 @@ struct AppModelTests {
         #expect(state.maxApplyTime == .any)
         #expect(state.category == nil)
         #expect(state.personal.includeKids)
+        #expect(state.activeFilterCount == 0)
+    }
+
+    @Test("openOnly resets when a new edition has zero confirmed open programs")
+    func openOnlyResetsOnZeroOpenEdition() async throws {
+        try await publish { edition in
+            var programs = edition["lifelines"] as? [[String: Any]] ?? []
+            if let index = programs.firstIndex(where: { ($0["kids_only"] as? Bool) == false }) {
+                programs[index]["live_status"] = "open"
+            }
+            edition["lifelines"] = programs
+        }
+        let model = launch()
+        await model.resume()
+        #expect(model.openLifelineCount == 1)
+
+        model.send(.setOpenOnly(true))
+        #expect(model.openOnly)
+        #expect(model.activeFilterCount == 1)
+        #expect(model.visibleLifelines.count == 1)
+
+        // Adopting a newer edition with zero open programs resets openOnly instead of stranding the user.
+        try await publish(hoursAgo: 0)
+        clock.now += 86400
+        await model.resume()
+        #expect(model.openLifelineCount == 0)
+        #expect(!model.openOnly)
+        #expect(model.activeFilterCount == 0)
+        #expect(!model.visibleLifelines.isEmpty)
     }
 
     @Test("field guide search and filters stay transient and are never saved to disk")

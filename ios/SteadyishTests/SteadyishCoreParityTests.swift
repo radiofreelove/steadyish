@@ -201,6 +201,9 @@ struct SteadyishCoreParityTests {
             expectedCounts[category.rawValue] = .int(state.lifelineCount(for: category, in: edition))
         }
         #expect(JSONValue.object(expectedCounts) == vector["category_counts"])
+        #expect(try state.openLifelineCount(in: edition) == vector["open_lifeline_count"].whole)
+        #expect(try state.scopedLifelineCount(in: edition) == vector["scoped_lifeline_count"].whole)
+        #expect(try state.activeFilterCount == vector["active_filter_count"].whole)
         #expect(try state.lifelines(in: edition).map(\.id) == vector["lifelines"].texts)
         #expect(try state.savedLifelines(in: edition).map(\.id) == vector["saved"].texts)
         #expect(try state.resets(in: edition).map(\.id) == vector["resets"].texts)

@@ -2042,6 +2042,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -2107,6 +2110,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 1,
       "lifelines": [
         "triage-cancer",
         "cancer-and-careers"
@@ -2159,6 +2165,9 @@
         "peer_low_pressure": 5,
         "kids_at_home": 3
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 24,
+      "active_filter_count": 1,
       "lifelines": [
         "kesem",
         "bright-spot-network",
@@ -2214,6 +2223,9 @@
         "resets_and_retreats": 0,
         "peer_low_pressure": 0
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 3,
       "lifelines": [],
       "saved": [],
       "resets": [
@@ -2263,6 +2275,9 @@
         "peer_low_pressure": 5,
         "kids_at_home": 3
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 24,
+      "active_filter_count": 1,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -2345,6 +2360,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -2417,6 +2435,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",
@@ -2490,6 +2511,9 @@
         "resets_and_retreats": 2,
         "peer_low_pressure": 5
       },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
       "lifelines": [
         "cleaning-for-a-reason",
         "culinary-care",

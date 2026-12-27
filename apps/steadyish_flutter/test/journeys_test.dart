@@ -107,9 +107,14 @@ void main() {
   });
 
   testWidgets(
-    'searches, filters by status and apply time, and clears filters',
+    'searches, filters by apply time with inline clear bar, and hides Open now on seed edition',
     (tester) async {
       final stage = await Stage.open(tester, state: const AppState());
+      expect(find.text(UiText.applyTime.text), findsOneWidget);
+      expect(find.text(UiText.noConfirmedOpen.text), findsOneWidget);
+      expect(find.text(UiText.openOnly.text), findsNothing);
+      expect(find.text(UiText.clearFilters.text), findsNothing);
+
       final searchField = find.descendant(
         of: find.byWidgetPredicate(
           (w) => w is LineField && w.label == UiText.searchPrograms.text,
@@ -124,16 +129,96 @@ void main() {
       for (final card in cards) {
         expect(card.program.applyMinutes, lessThanOrEqualTo(10));
       }
+      final scopedTotal = AppView.scopedLifelineCount(guide, stage.model.state);
+      expect(
+        find.text(UiText.activeFilterMany.fill([cards.length, scopedTotal, 2])),
+        findsOneWidget,
+      );
+      expect(find.text(UiText.clearFilters.text), findsOneWidget);
 
       await stage.unfold(UiText.statusLegend.text);
       for (final status in LiveStatus.values) {
         expect(find.text(status.meaning), findsOneWidget);
       }
 
-      await stage.press(UiText.openOnly.text);
+      // One tap on the inline Clear filters bar resets all filters while matches exist.
+      await stage.press(UiText.clearFilters.text);
+      expect(stage.model.state.searchQuery, isEmpty);
+      expect(stage.model.state.maxApplyTime, ApplyTimeFilter.any);
+      expect(find.text(UiText.clearFilters.text), findsNothing);
+      expect(find.byType(ProgramCard), findsWidgets);
+
+      // Empty-state board still surfaces Clear filters when zero programs match.
+      await tester.enterText(searchField, 'zzzznotaprogram');
+      await tester.pump();
       expect(find.text(UiText.noMatchingPrograms.text), findsOneWidget);
       await stage.press(UiText.clearFilters.text);
       expect(find.byType(ProgramCard), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'shows Open now as a LatchRow switch when live open programs exist',
+    (tester) async {
+      final adultOpen = guide.lifelines.firstWhere((l) => !l.kidsOnly);
+      final kidsOpen = guide.lifelines.firstWhere((l) => l.kidsOnly);
+      final liveGuide = Edition(
+        editionDate: guide.editionDate,
+        publishedAt: guide.publishedAt,
+        weeklyDrop: guide.weeklyDrop,
+        lifelines: [
+          for (final l in guide.lifelines)
+            if (l.id == adultOpen.id || l.id == kidsOpen.id)
+              l.withStatus(
+                status: LiveStatus.open,
+                note: 'Confirmed open.',
+                checkedAt: DateTime.utc(2027),
+              )
+            else
+              l,
+        ],
+        resets: guide.resets,
+        shieldScripts: guide.shieldScripts,
+        stillUsPrompts: guide.stillUsPrompts,
+        crisisHelplines: guide.crisisHelplines,
+        retiredIds: guide.retiredIds,
+      );
+
+      final handle = tester.ensureSemantics();
+      final stage = await Stage.open(
+        tester,
+        edition: liveGuide,
+        state: const AppState(),
+      );
+      expect(find.text(UiText.noConfirmedOpen.text), findsNothing);
+      final openOneLabel = UiText.openOnlyCount.fill([1]);
+      expect(find.widgetWithText(LatchRow, openOneLabel), findsOneWidget);
+      final switchNode = tester.getSemantics(
+        find.widgetWithText(LatchRow, openOneLabel),
+      );
+      expect(switchNode.flagsCollection.isToggled, isNotNull);
+
+      await stage.press(openOneLabel);
+      expect(stage.model.state.openOnly, isTrue);
+      expect(find.byType(ProgramCard), findsOneWidget);
+      final scopedTotal = AppView.scopedLifelineCount(
+        liveGuide,
+        stage.model.state,
+      );
+      expect(
+        find.text(UiText.activeFilterOne.fill([1, scopedTotal])),
+        findsOneWidget,
+      );
+      await stage.press(UiText.clearFilters.text);
+      expect(stage.model.state.openOnly, isFalse);
+
+      // Enabling kids updates the Open now count to 2.
+      await stage.press(AppCopy.kidsToggleLabel);
+      expect(
+        find.widgetWithText(LatchRow, UiText.openOnlyCount.fill([2])),
+        findsOneWidget,
+      );
+      handle.dispose();
     },
   );
   testWidgets('orders resets by duration and shows full subtitles', (

@@ -53,6 +53,9 @@ final class AppModel {
     private(set) var fillValues: [ScriptToken: String] = [:]
     private(set) var categories: [LifelineCategory] = []
     private(set) var categoryCounts: [LifelineCategory?: Int] = [:]
+    private(set) var openLifelineCount = 0
+    private(set) var scopedLifelineCount = 0
+    private(set) var activeFilterCount = 0
     private(set) var visibleLifelines: [Lifeline] = []
     private(set) var savedLifelineItems: [Lifeline] = []
     private(set) var orderedResets: [ResetItem] = []
@@ -150,6 +153,9 @@ final class AppModel {
     private func apply(_ event: AppEvent, editionChanged: Bool) {
         let before = state
         state.apply(event)
+        if state.openOnly, state.openLifelineCount(in: edition) == 0 {
+            state.apply(.setOpenOnly(false))
+        }
         syncSlices(from: state, editionChanged: editionChanged)
         if state.comfort != before.comfort { comfortStore.save(state.comfort) }
         if state.personal != before.personal { scheduleSave() }
@@ -389,6 +395,10 @@ final class AppModel {
         if includeKidsChanged || editionChanged {
             let nextCategories = next.categories
             if categories != nextCategories { categories = nextCategories }
+            let nextOpenCount = next.openLifelineCount(in: edition)
+            if openLifelineCount != nextOpenCount { openLifelineCount = nextOpenCount }
+            let nextScopedCount = next.scopedLifelineCount(in: edition)
+            if scopedLifelineCount != nextScopedCount { scopedLifelineCount = nextScopedCount }
         }
         if filterChanged {
             var nextCounts: [LifelineCategory?: Int] = [nil: next.lifelineCount(for: nil, in: edition)]
@@ -398,6 +408,8 @@ final class AppModel {
             if categoryCounts != nextCounts { categoryCounts = nextCounts }
         }
         if filterChanged || categoryChanged {
+            let nextActiveFilters = next.activeFilterCount
+            if activeFilterCount != nextActiveFilters { activeFilterCount = nextActiveFilters }
             let nextVisibleLifelines = next.lifelines(in: edition)
             if visibleLifelines != nextVisibleLifelines { visibleLifelines = nextVisibleLifelines }
         }

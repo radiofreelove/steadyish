@@ -230,6 +230,86 @@ void main() {
       expect(state.category, isNull);
       expect(state.personal.includeKids, isTrue);
     });
+
+    test('openLifelineCount and scopedLifelineCount respect includeKids', () {
+      final seed = _seedEdition();
+      expect(AppView.openLifelineCount(seed, const AppState()), 0);
+      final withoutKids = AppView.scopedLifelineCount(seed, const AppState());
+      final withKids = AppView.scopedLifelineCount(
+        seed,
+        _run([const SetIncludeKids(include: true)]),
+      );
+      expect(withoutKids, seed.lifelines.where((l) => !l.kidsOnly).length);
+      expect(withKids, seed.lifelines.length);
+
+      final adultOpen = seed.lifelines.firstWhere((l) => !l.kidsOnly);
+      final kidsOpen = seed.lifelines.firstWhere((l) => l.kidsOnly);
+      final liveEdition = _seedEdition(
+        lifelines: [
+          for (final l in seed.lifelines)
+            if (l.id == adultOpen.id || l.id == kidsOpen.id)
+              l.withStatus(
+                status: LiveStatus.open,
+                note: 'Open now.',
+                checkedAt: DateTime.utc(2027),
+              )
+            else
+              l,
+        ],
+      );
+      expect(AppView.openLifelineCount(liveEdition, const AppState()), 1);
+      expect(
+        AppView.openLifelineCount(
+          liveEdition,
+          _run([const SetIncludeKids(include: true)]),
+        ),
+        2,
+      );
+    });
+
+    test('activeFilterCount tracks non-default transient filters only', () {
+      expect(AppView.activeFilterCount(const AppState()), 0);
+      expect(
+        AppView.activeFilterCount(_run([const SetIncludeKids(include: true)])),
+        0,
+      );
+      expect(AppView.activeFilterCount(_run([const SetSearchQuery('   ')])), 0);
+      expect(
+        AppView.activeFilterCount(_run([const SetSearchQuery('rent')])),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(_run([const SetOpenOnly(openOnly: true)])),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(
+          _run([const SetMaxApplyTime(ApplyTimeFilter.tenMinutes)]),
+        ),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(
+          _run([const SelectCategory(LifelineCategory.moneyAndBills)]),
+        ),
+        1,
+      );
+
+      final allFour = _run([
+        const SetIncludeKids(include: true),
+        const SetSearchQuery('rent'),
+        const SetOpenOnly(openOnly: true),
+        const SetMaxApplyTime(ApplyTimeFilter.twentyMinutes),
+        const SelectCategory(LifelineCategory.moneyAndBills),
+      ]);
+      expect(AppView.activeFilterCount(allFour), 4);
+      expect(
+        AppView.activeFilterCount(
+          _run([const ClearFieldGuideFilters()], allFour),
+        ),
+        0,
+      );
+    });
   });
 
   group('saving', () {
