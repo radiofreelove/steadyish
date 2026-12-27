@@ -169,61 +169,113 @@ final class PageShell extends StatelessComponent {
     attributes: {if (route == page.route) 'aria-current': 'page'},
   );
 
-  Component _header() => header([
-    a(
-      [const Wordmark()],
-      href: '/',
-      classes: 'home',
-      attributes: {if (page.route == '/') 'aria-current': 'page'},
-    ),
-    nav(
-      [
-        for (final MapEntry(:key, :value) in _navigation.entries)
-          _navLink(key, value),
-      ],
-      classes: 'tray',
-      attributes: const {'aria-label': 'Main'},
-    ),
-    a(
-      [t(UiText.crisisShort.text)],
-      href: '/support#crisis',
-      classes: 'help',
-      attributes: const {
-        'aria-label': '${AppCopy.crisisLinkLabel} Call or text 988.',
-      },
-    ),
-  ], classes: 'top');
-
-  Component _footer() => footer([
-    div([
-      div([
-        a(
-          [t(UiText.crisisShort.text)],
-          href: '/support#crisis',
-          classes: 'foot-number',
-          attributes: const {'tabindex': '-1', 'aria-hidden': 'true'},
-        ),
-        div([
-          p([
-            a([t(AppCopy.crisisLinkLabel)], href: '/support#crisis'),
-          ], classes: 'foot-title'),
-          para('${AppCopy.crisisPrimary}.'),
-          para('${AppCopy.crisisSecondary}.'),
-        ]),
-      ], classes: 'foot-help'),
+  Component _header() {
+    final [lifeline, helpline] = inputs.edition.crisisHelplines;
+    final helplineTel = 'tel:+1${helpline.phoneOrSms.replaceAll('-', '')}';
+    return header([
+      a(
+        [const Wordmark()],
+        href: '/',
+        classes: 'home',
+        attributes: {if (page.route == '/') 'aria-current': 'page'},
+      ),
       nav(
         [
-          for (final MapEntry(:key, :value) in {
-            ..._navigation,
-            ..._smallPrint,
-          }.entries)
+          for (final MapEntry(:key, :value) in _navigation.entries)
             _navLink(key, value),
-          a([t('Code on GitHub')], href: inputs.site.repositoryUrl),
         ],
-        classes: 'foot-nav',
-        attributes: const {'aria-label': 'Everything else'},
+        classes: 'tray',
+        attributes: const {'aria-label': 'Main'},
       ),
-      para(AppCopy.disclaimer, classes: 'foot-note'),
-    ], classes: 'wall'),
-  ], classes: 'foot house');
+      details([
+        summary(
+          [t(UiText.crisisShort.text)],
+          classes: 'help',
+          attributes: const {
+            'aria-label': '${AppCopy.crisisLinkLabel} Call or text 988.',
+          },
+        ),
+        div([
+          p([t(AppCopy.crisisLinkLabel)], classes: 'help-title'),
+          para('${lifeline.availability}.', classes: 'help-note'),
+          div([
+            a(
+              [const Mark(Glyph.phone), t(UiText.call988.text)],
+              href: 'tel:${lifeline.phoneOrSms}',
+              classes: 'key',
+            ),
+            a(
+              [t(UiText.text988.text)],
+              href: 'sms:${lifeline.phoneOrSms}',
+              classes: 'key key-quiet',
+            ),
+            a(
+              [t(UiText.callHelpline.text)],
+              href: helplineTel,
+              classes: 'key key-quiet',
+            ),
+          ], classes: 'keys'),
+          para(
+            '${helpline.name}. ${helpline.availability}.',
+            classes: 'help-note',
+          ),
+          a([t('More crisis options on Support')], href: '/support#crisis'),
+        ], classes: 'help-panel house'),
+      ], classes: 'help-menu'),
+    ], classes: 'top');
+  }
+
+  Component _footer() {
+    final [lifeline, helpline] = inputs.edition.crisisHelplines;
+    final helplineTel = 'tel:+1${helpline.phoneOrSms.replaceAll('-', '')}';
+    return footer([
+      div([
+        div([
+          a(
+            [t(UiText.crisisShort.text)],
+            href: '/support#crisis',
+            classes: 'foot-number',
+            attributes: const {'tabindex': '-1', 'aria-hidden': 'true'},
+          ),
+          div([
+            p([
+              a([t(AppCopy.crisisLinkLabel)], href: '/support#crisis'),
+            ], classes: 'foot-title'),
+            para('${AppCopy.crisisPrimary}.'),
+            para('${AppCopy.crisisSecondary}.'),
+            div([
+              a(
+                [const Mark(Glyph.phone), t(UiText.call988.text)],
+                href: 'tel:${lifeline.phoneOrSms}',
+                classes: 'key',
+              ),
+              a(
+                [t(UiText.text988.text)],
+                href: 'sms:${lifeline.phoneOrSms}',
+                classes: 'key key-quiet',
+              ),
+              a(
+                [t(UiText.callHelpline.text)],
+                href: helplineTel,
+                classes: 'key key-quiet',
+              ),
+            ], classes: 'keys'),
+          ]),
+        ], classes: 'foot-help'),
+        nav(
+          [
+            for (final MapEntry(:key, :value) in {
+              ..._navigation,
+              ..._smallPrint,
+            }.entries)
+              _navLink(key, value),
+            a([t('Code on GitHub')], href: inputs.site.repositoryUrl),
+          ],
+          classes: 'foot-nav',
+          attributes: const {'aria-label': 'Everything else'},
+        ),
+        para(AppCopy.disclaimer, classes: 'foot-note'),
+      ], classes: 'wall'),
+    ], classes: 'foot house');
+  }
 }

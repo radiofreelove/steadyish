@@ -396,10 +396,37 @@ void main() {
     });
 
     onEveryPage('offers a person and says what this is not', (route, page) {
+      final menu = page.querySelector('body > header details.help-menu')!;
+      expect(menu.querySelector('summary.help')!.text, contains('988'));
+      final panel = menu.querySelector('.help-panel')!;
       final footer = page.querySelector('body > footer')!;
+      final footerKeys = footer.querySelector('.foot-help .keys')!;
       expect(footer.text, contains('988'), reason: route);
       expect(footer.text, contains(AppCopy.disclaimer), reason: route);
-      expect(footer.querySelector('a[href="/support#crisis"]'), isNotNull);
+      for (final href in [
+        'tel:988',
+        'sms:988',
+        'tel:+18887939355',
+        '/support#crisis',
+      ]) {
+        expect(
+          panel.querySelector('a[href="$href"]'),
+          isNotNull,
+          reason: '$route header $href',
+        );
+      }
+      expect(
+        footer.querySelector('a[href="/support#crisis"]'),
+        isNotNull,
+        reason: '$route footer /support#crisis',
+      );
+      for (final href in ['tel:988', 'sms:988', 'tel:+18887939355']) {
+        expect(
+          footerKeys.querySelector('a[href="$href"]'),
+          isNotNull,
+          reason: '$route footer $href',
+        );
+      }
     });
 
     onEveryPage('the copy obeys its own rules', (route, page) {
