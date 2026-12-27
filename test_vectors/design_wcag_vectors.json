@@ -1551,6 +1551,15 @@
     },
     {
       "palette": "daylight",
+      "foreground": "dock.text",
+      "background": "dock.lit",
+      "foreground_color": "#F9E6D0",
+      "background_color": "#6A4C58",
+      "ratio_centi": 619,
+      "minimum": 4.5
+    },
+    {
+      "palette": "daylight",
       "foreground": "help.text",
       "background": "help.fill",
       "foreground_color": "#24110C",
@@ -3249,6 +3258,15 @@
       "background_color": "#120B10",
       "ratio_centi": 442,
       "minimum": 3.0
+    },
+    {
+      "palette": "evening",
+      "foreground": "dock.text",
+      "background": "dock.lit",
+      "foreground_color": "#F6E4D2",
+      "background_color": "#4B3641",
+      "ratio_centi": 890,
+      "minimum": 4.5
     },
     {
       "palette": "evening",
@@ -4953,6 +4971,15 @@
     },
     {
       "palette": "daylight_high_contrast",
+      "foreground": "dock.text",
+      "background": "dock.lit",
+      "foreground_color": "#FFF3E3",
+      "background_color": "#5C4350",
+      "ratio_centi": 808,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
       "foreground": "help.text",
       "background": "help.fill",
       "foreground_color": "#12070D",
@@ -6651,6 +6678,15 @@
       "background_color": "#070406",
       "ratio_centi": 755,
       "minimum": 4.5
+    },
+    {
+      "palette": "evening_high_contrast",
+      "foreground": "dock.text",
+      "background": "dock.lit",
+      "foreground_color": "#FFF6EA",
+      "background_color": "#5C4350",
+      "ratio_centi": 826,
+      "minimum": 7.0
     },
     {
       "palette": "evening_high_contrast",

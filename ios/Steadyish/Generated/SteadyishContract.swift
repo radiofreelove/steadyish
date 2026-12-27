@@ -740,8 +740,11 @@ enum UIText {
     static let lifelineStatus = "Your status"
     static let reportProgram = "Report closed or broken link"
     static let savedTitle = "Saved programs"
+    static let savedStatusFilter = "Status"
     static let openSaved = "Saved ({})"
     static let savedEmpty = "Nothing here yet. Tap Save on a program and it will wait here."
+    static let noSavedMatchingFilter = "No saved programs with this status."
+    static let showAllSaved = "Show all saved"
     static let removedProgram = "Removed {}."
     static let noScore = "Nothing here keeps score."
     static let resetsLead = "Pick the moment you are in. Each one takes one to three minutes."
@@ -807,17 +810,22 @@ enum UIText {
     static let partnerName = "Your partner's name"
     static let whichDay = "Which day"
     static let editBeforeSending = "Edit before sending"
+    static let editText = "Edit text"
+    static let done = "Done"
     static let resetText = "Reset text"
+    static let emptyDraftNote = "Add text before copying or sharing."
     static let copyText = "Copy text"
     static let copyAnyway = "Copy anyway"
     static let copied = "Copied"
     static let shareText = "Share"
     static let shareAnyway = "Share anyway"
+    static let scriptShared = "Ready to share."
     static let stillBlank = "Still says {}. Fill it in above, or fix it after you paste."
     static let stillBlankEditing = "Still says {}. Fill it in above or edit here."
     static let stillUsTitle = "Still us"
     static let stillUsLead = "Five minutes off-topic. Medical words are banned."
     static let anotherPrompt = "Another one"
+    static let previousPrompt = "Previous"
     static let light = "Light"
     static let matchDevice = "Match this device"
     static let textSize = "Text size"
@@ -827,6 +835,9 @@ enum UIText {
     static let thumbSide = "Thumb side"
     static let leftThumb = "Left"
     static let rightThumb = "Right"
+    static let haptics = "Haptics"
+    static let hapticsOn = "On"
+    static let hapticsOff = "Visual only"
     static let downloadedAudio = "Downloaded audio"
     static let audioStorage = "{} MB on this device"
     static let clearAudio = "Clear downloaded audio"
@@ -1202,7 +1213,7 @@ extension PaletteColors {
             sign: KeyPaint(fill: 0xFF9A78, text: 0x1C0603, lit: 0xFFD8C6, thick: 0x651704),
             isDark: true
         ),
-        dock: SurfacePaint(fill: 0x180C12, low: 0x180C12, lit: 0xB79FAA, thick: 0x180C12, text: 0xFFF3E3, soft: 0xF0DCD3, accent: 0xFFD08A, edge: 0xB79FAA),
+        dock: SurfacePaint(fill: 0x180C12, low: 0x180C12, lit: 0x5C4350, thick: 0x180C12, text: 0xFFF3E3, soft: 0xF0DCD3, accent: 0xFFD08A, edge: 0xB79FAA),
         help: PlatePaint(fill: 0xFFF1DB, text: 0x12070D),
         focus: FocusPaint(ring: 0x12070D, halo: 0xFFFBF5),
         status: StatusPaint(
@@ -1255,7 +1266,7 @@ extension PaletteColors {
             sign: KeyPaint(fill: 0xFF9F80, text: 0x1C0603, lit: 0xFFDCCD, thick: 0xA84222),
             isDark: true
         ),
-        dock: SurfacePaint(fill: 0x070406, low: 0x070406, lit: 0xB0979F, thick: 0x070406, text: 0xFFF6EA, soft: 0xE9D7D1, accent: 0xFFD29A, edge: 0xB0979F),
+        dock: SurfacePaint(fill: 0x070406, low: 0x070406, lit: 0x5C4350, thick: 0x070406, text: 0xFFF6EA, soft: 0xE9D7D1, accent: 0xFFD29A, edge: 0xB0979F),
         help: PlatePaint(fill: 0xFFEBCF, text: 0x12070D),
         focus: FocusPaint(ring: 0xFFFBF5, halo: 0x0C0609),
         status: StatusPaint(

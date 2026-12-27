@@ -180,11 +180,20 @@ enum UiText {
   /// Title of the saved list.
   savedTitle('Saved programs'),
 
+  /// Name of the status filter in the saved list when shown as a menu.
+  savedStatusFilter('Status'),
+
   /// Opens the saved list.
   openSaved('Saved ({})'),
 
   /// The saved list is empty.
   savedEmpty('Nothing here yet. Tap Save on a program and it will wait here.'),
+
+  /// Shown in the saved list when a status filter matches nothing.
+  noSavedMatchingFilter('No saved programs with this status.'),
+
+  /// Clears the status filter in the saved list.
+  showAllSaved('Show all saved'),
 
   /// Shown when a program is removed inside the saved list.
   removedProgram('Removed {}.'),
@@ -391,8 +400,17 @@ enum UiText {
   /// Opens the inline editor on a text card.
   editBeforeSending('Edit before sending'),
 
+  /// Reopens the inline editor when a text card already has custom edits.
+  editText('Edit text'),
+
+  /// Exits inline editing while keeping custom edits, or dismisses the keyboard.
+  done('Done'),
+
   /// Discards inline edits and restores the template.
   resetText('Reset text'),
+
+  /// Shown when a text card draft has no text to copy or share.
+  emptyDraftNote('Add text before copying or sharing.'),
 
   /// Copies a text.
   copyText('Copy text'),
@@ -409,6 +427,9 @@ enum UiText {
   /// Confirms sharing a text that still has blanks.
   shareAnyway('Share anyway'),
 
+  /// The text was handed to the share sheet.
+  scriptShared('Ready to share.'),
+
   /// A blank is still empty.
   stillBlank('Still says {}. Fill it in above, or fix it after you paste.'),
 
@@ -423,6 +444,9 @@ enum UiText {
 
   /// Shows another prompt.
   anotherPrompt('Another one'),
+
+  /// Returns to the previous prompt.
+  previousPrompt('Previous'),
 
   /// Heading over the palettes.
   light('Light'),
@@ -450,6 +474,15 @@ enum UiText {
 
   /// Right thumb.
   rightThumb('Right'),
+
+  /// Heading over the haptics setting.
+  haptics('Haptics'),
+
+  /// Haptics enabled.
+  hapticsOn('On'),
+
+  /// Visual pacing without haptics.
+  hapticsOff('Visual only'),
 
   /// Heading over the audio storage.
   downloadedAudio('Downloaded audio'),

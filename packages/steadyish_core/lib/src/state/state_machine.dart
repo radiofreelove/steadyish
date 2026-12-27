@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../enums/wire_enums.dart';
 import '../model/edition.dart';
 import 'app_event.dart';
@@ -42,6 +44,8 @@ abstract final class SteadyishStateMachine {
             )
             .copyWith(personal: personal.copyWith(includeKids: include)),
       ToggleSavedLifeline(:final id) => _toggleSavedLifeline(state, id),
+      UndoUnsaveLifeline() => _undoUnsaveLifeline(state),
+      DismissRemovedLifeline() => state.withRemovedLifeline(null),
       SetLifelineProgress(:final id, :final progress) =>
         personal.savedLifelines.contains(id)
             ? state.copyWith(
@@ -53,6 +57,9 @@ abstract final class SteadyishStateMachine {
                 ),
               )
             : state,
+      SelectSavedStatusFilter(:final progress) => state.withSavedStatusFilter(
+        progress,
+      ),
       ToggleFavoriteReset(:final id) => state.copyWith(
         personal: personal.copyWith(
           favoriteResets: _toggled(personal.favoriteResets, id),
@@ -127,6 +134,9 @@ abstract final class SteadyishStateMachine {
       SetThumbSide(:final side) => state.copyWith(
         comfort: state.comfort.copyWith(thumbSide: side),
       ),
+      SetHapticsEnabled(:final enabled) => state.copyWith(
+        comfort: state.comfort.copyWith(hapticsEnabled: enabled),
+      ),
       ApplyEdition(:final dropIds, :final retiredIds) => _applied(
         state,
         dropIds.toSet(),
@@ -149,20 +159,55 @@ abstract final class SteadyishStateMachine {
 
   static AppState _toggleSavedLifeline(AppState state, String id) {
     final personal = state.personal;
-    final wasSaved = personal.savedLifelines.contains(id);
+    final index = personal.savedLifelines.indexOf(id);
+    final wasSaved = index != -1;
     final saved = _toggled(personal.savedLifelines, id);
     final progress = {...personal.lifelineProgress};
+    final RemovedLifeline? removedLifeline;
     if (wasSaved) {
-      progress.remove(id);
+      final priorProgress = progress.remove(id) ?? LifelineProgress.toCheck;
+      removedLifeline = RemovedLifeline(
+        id: id,
+        progress: priorProgress,
+        index: index,
+      );
     } else {
       progress[id] = LifelineProgress.toCheck;
+      removedLifeline = state.removedLifeline?.id == id
+          ? null
+          : state.removedLifeline;
     }
-    return state.copyWith(
-      personal: personal.copyWith(
-        savedLifelines: saved,
-        lifelineProgress: progress,
-      ),
-    );
+    return state
+        .copyWith(
+          personal: personal.copyWith(
+            savedLifelines: saved,
+            lifelineProgress: progress,
+          ),
+        )
+        .withRemovedLifeline(removedLifeline);
+  }
+
+  static AppState _undoUnsaveLifeline(AppState state) {
+    final removed = state.removedLifeline;
+    if (removed == null) return state;
+    final personal = state.personal;
+    final saved = [...personal.savedLifelines];
+    if (!saved.contains(removed.id)) {
+      final insertAt = math.min(math.max(removed.index, 0), saved.length);
+      saved.insert(insertAt, removed.id);
+    }
+    final progress = {
+      ...personal.lifelineProgress,
+      removed.id: removed.progress,
+    };
+    return state
+        .copyWith(
+          personal: personal.copyWith(
+            savedLifelines: saved,
+            lifelineProgress: progress,
+          ),
+        )
+        .withRemovedLifeline(null);
   }
 
   static AppState _applied(
@@ -182,21 +227,28 @@ abstract final class SteadyishStateMachine {
         saved.length +
         personal.favoriteResets.length -
         favorites.length;
-    return state.copyWith(
-      personal: personal.copyWith(
-        savedLifelines: saved,
-        lifelineProgress: {
-          for (final id in saved)
-            id: personal.lifelineProgress[id] ?? LifelineProgress.toCheck,
-        },
-        favoriteResets: favorites,
-        readDrops: [
-          for (final id in personal.readDrops)
-            if (dropIds.contains(id)) id,
-        ],
-      ),
-      retiredNotice: state.retiredNotice + lost,
-    );
+    final removedLifeline =
+        state.removedLifeline != null &&
+            retired.contains(state.removedLifeline!.id)
+        ? null
+        : state.removedLifeline;
+    return state
+        .copyWith(
+          personal: personal.copyWith(
+            savedLifelines: saved,
+            lifelineProgress: {
+              for (final id in saved)
+                id: personal.lifelineProgress[id] ?? LifelineProgress.toCheck,
+            },
+            favoriteResets: favorites,
+            readDrops: [
+              for (final id in personal.readDrops)
+                if (dropIds.contains(id)) id,
+            ],
+          ),
+          retiredNotice: state.retiredNotice + lost,
+        )
+        .withRemovedLifeline(removedLifeline);
   }
 }
 
@@ -284,6 +336,43 @@ abstract final class AppView {
   static List<Lifeline> savedLifelines(Edition edition, AppState state) {
     final byId = {for (final l in edition.lifelines) l.id: l};
     return [for (final id in state.personal.savedLifelines) ?byId[id]];
+  }
+
+  /// Saved programs still in the edition matching [AppState.savedStatusFilter],
+  /// oldest first.
+  static List<Lifeline> filteredSavedLifelines(
+    Edition edition,
+    AppState state,
+  ) {
+    final saved = savedLifelines(edition, state);
+    final filter = state.savedStatusFilter;
+    if (filter == null) return saved;
+    return [
+      for (final l in saved)
+        if ((state.personal.lifelineProgress[l.id] ??
+                LifelineProgress.toCheck) ==
+            filter)
+          l,
+    ];
+  }
+
+  /// Number of saved programs in [edition] with [progress], or all saved
+  /// programs when null.
+  static int savedLifelineCount(
+    Edition edition,
+    AppState state,
+    LifelineProgress? progress,
+  ) {
+    final saved = savedLifelines(edition, state);
+    if (progress == null) return saved.length;
+    return saved
+        .where(
+          (l) =>
+              (state.personal.lifelineProgress[l.id] ??
+                  LifelineProgress.toCheck) ==
+              progress,
+        )
+        .length;
   }
 
   /// Resets with favorites first, ordered or filtered by duration.

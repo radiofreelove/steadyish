@@ -1035,7 +1035,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
     dock: SurfaceColors(
       fill: Color(0xFF180C12),
       low: Color(0xFF180C12),
-      lit: Color(0xFFB79FAA),
+      lit: Color(0xFF5C4350),
       thick: Color(0xFF180C12),
       text: Color(0xFFFFF3E3),
       soft: Color(0xFFF0DCD3),
@@ -1312,7 +1312,7 @@ const steadyishPalettes = <PaletteId, PaletteColors>{
     dock: SurfaceColors(
       fill: Color(0xFF070406),
       low: Color(0xFF070406),
-      lit: Color(0xFFB0979F),
+      lit: Color(0xFF5C4350),
       thick: Color(0xFF070406),
       text: Color(0xFFFFF6EA),
       soft: Color(0xFFE9D7D1),

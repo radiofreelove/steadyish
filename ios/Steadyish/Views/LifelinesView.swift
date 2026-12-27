@@ -28,6 +28,11 @@ struct LifelinesView: View {
             }
             FieldGuide(model: model).padding(.top, Space.section)
         }
+        .onChange(of: model.tab) { previous, next in
+            if previous == .lifelines && next != .lifelines {
+                model.send(.dismissRemovedLifeline)
+            }
+        }
     }
 
     @MainActor
@@ -290,6 +295,7 @@ private struct FieldGuide: View {
                     }
                 }
             }
+            RemovedProgramBanner(model: model)
             if programs.isEmpty {
                 Board {
                     VStack(alignment: .leading, spacing: Space.base) {
@@ -420,12 +426,40 @@ private struct StatusLegend: View {
     }
 }
 
+/// Inline notice offering one-tap Undo for the most recently unsaved program.
+struct RemovedProgramBanner: View {
+    @Environment(\.look) private var look
+    let model: AppModel
+
+    var body: some View {
+        if let removed = model.removedLifeline,
+           let program = model.edition.lifelines.first(where: { $0.id == removed.id }) {
+            Board {
+                VStack(alignment: .leading, spacing: Space.snug) {
+                    Words(UIText.removedProgram.filling(program.name), .strong)
+                    KeyRow(
+                        main: ActionKey(
+                            title: UIText.undo,
+                            glyph: .restart,
+                            action: .tap {
+                                withAnimation(look.settle) {
+                                    model.send(.undoUnsaveLifeline)
+                                }
+                            }
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
 /// One program. Three things can be read from across the room: how long it takes
 /// to apply, whether it is open, and the catch.
 struct ProgramCard: View {
+    @Environment(\.look) private var look
     let model: AppModel
     let program: Lifeline
-    var onUnsave: (@MainActor () -> Void)?
 
     private static let side: CGFloat = 14
 
@@ -449,8 +483,11 @@ struct ProgramCard: View {
                     .inset(sides(top: Space.snug, bottom: Space.snug))
                 }
                 ProgramKeys(program: program, isSaved: isSaved) {
-                    if isSaved, let onUnsave {
-                        onUnsave()
+                    if isSaved {
+                        withAnimation(look.settle) {
+                            model.send(.toggleSavedLifeline(program.id))
+                        }
+                        AccessibilityNotification.Announcement(UIText.removedProgram.filling(program.name)).post()
                     } else {
                         model.send(.toggleSavedLifeline(program.id))
                     }
@@ -519,72 +556,33 @@ private struct ProgramStatusPicker: View {
 
     let programName: String
     let selection: LifelineProgress
-    let select: @MainActor (LifelineProgress) -> Void
+    let select: (LifelineProgress) -> Void
 
     private var cell: CGFloat {
-        let choices = LifelineProgress.allCases
-        let gaps = Space.tight * CGFloat(choices.count - 1)
-        return (ground.room - gaps) / CGFloat(choices.count)
+        SwitchKeys<LifelineProgress>.cellWidth(room: ground.room, count: LifelineProgress.allCases.count)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.tight) {
             Words(UIText.lifelineStatus, .label, .soft)
             if look.stacks || cell < ControlSize.utility {
-                menu
-            } else {
-                keys
-            }
-        }
-    }
-
-    private var keys: some View {
-        let choices = LifelineProgress.allCases
-        let cellWidth = cell
-        return HStack(spacing: Space.tight) {
-            ForEach(choices, id: \.self) { choice in
-                Button { select(choice) } label: {
-                    Words(choice.label, .label, isCentered: true)
-                        .room(cellWidth - 2 * Space.hair)
-                }
-                .buttonStyle(
-                    KeyStyle(
-                        paint: ground.zone.quiet,
-                        isOn: choice == selection,
-                        padding: EdgeInsets(horizontal: Space.hair, vertical: Space.tight),
-                        maxWidth: .infinity,
-                        maxHeight: .infinity
-                    )
+                ChoiceMenu(
+                    name: "\(UIText.lifelineStatus), \(programName)",
+                    choices: LifelineProgress.allCases,
+                    selection: selection,
+                    title: \.label,
+                    select: select
                 )
-                .accessibilityLabel("\(UIText.lifelineStatus), \(choice.label), \(programName)")
-                .accessibilityAddTraits(choice == selection ? .isSelected : [])
+            } else {
+                SwitchKeys(
+                    choices: LifelineProgress.allCases,
+                    selection: selection,
+                    title: \.label,
+                    accessibilityLabel: { "\(UIText.lifelineStatus), \($0.label), \(programName)" },
+                    select: select
+                )
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var menu: some View {
-        Menu {
-            ForEach(LifelineProgress.allCases, id: \.self) { choice in
-                Button { select(choice) } label: {
-                    if choice == selection {
-                        Label(choice.label, systemImage: "checkmark")
-                    } else {
-                        Text(choice.label)
-                    }
-                }
-            }
-        } label: {
-            let mark = look.grown(22, upTo: 48)
-            HStack(spacing: Space.tight) {
-                GlyphIcon(.choose, size: mark)
-                Words(selection.label, .control, isCentered: true)
-            }
-            .room(ground.room - 2 * Space.base - mark - Space.tight)
-        }
-        .menuStyle(.button)
-        .buttonStyle(KeyStyle(paint: ground.zone.quiet, maxWidth: .infinity))
-        .accessibilityLabel("\(UIText.lifelineStatus), \(programName), \(selection.label)")
     }
 }
 
