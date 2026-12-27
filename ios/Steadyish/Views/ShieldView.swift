@@ -660,7 +660,13 @@ private struct StillUs: View {
             ZStack { card(prompt) }
                 .background { if !look.stacks { restOfThePile } }
                 .inset(EdgeInsets(inset))
-            KeyRow(main: ActionKey(title: UIText.anotherPrompt, glyph: .restart, isMain: true, action: .tap(skip)))
+            KeyRow(
+                main: ActionKey(title: UIText.anotherPrompt, glyph: .restart, isMain: true, action: .tap(skip)),
+                other: ActionKey(title: UIText.shareText, glyph: .share, action: .share(prompt.shareText))
+            )
+            if skipped > 0 {
+                KeyRow(main: ActionKey(title: UIText.previousPrompt, glyph: .back, action: .tap(previous)))
+            }
         }
     }
 
@@ -671,6 +677,12 @@ private struct StillUs: View {
 
     private func skip() {
         withAnimation(look.settle) { skipped += 1 }
+        AccessibilityNotification.Announcement(prompt.title).post()
+    }
+
+    private func previous() {
+        guard skipped > 0 else { return }
+        withAnimation(look.settle) { skipped -= 1 }
         AccessibilityNotification.Announcement(prompt.title).post()
     }
 
@@ -699,5 +711,12 @@ private struct StillUs: View {
             Board { Color.clear }.leaning(degrees)
         }
         .accessibilityHidden(true)
+    }
+}
+
+extension StillUsPrompt {
+    /// Plain text handed to the system share sheet.
+    var shareText: String {
+        "\(title)\n\(body)"
     }
 }

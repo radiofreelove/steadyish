@@ -748,7 +748,23 @@ final class _StillUsState extends State<_StillUs> {
             isMain: true,
             onTap: () => setState(() => _skipped++),
           ),
+          other: ActionKey(
+            UiText.shareText.text,
+            glyph: Glyph.share,
+            onTap: () =>
+                widget.model.shared.add('${prompt.title}\n${prompt.body}'),
+          ),
         ),
+        if (_skipped > 0)
+          KeyRow(
+            main: ActionKey(
+              UiText.previousPrompt.text,
+              glyph: Glyph.back,
+              onTap: () => setState(() {
+                if (_skipped > 0) _skipped--;
+              }),
+            ),
+          ),
       ],
     );
   }

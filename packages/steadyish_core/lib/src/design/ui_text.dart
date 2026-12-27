@@ -410,6 +410,9 @@ enum UiText {
   /// Shows another prompt.
   anotherPrompt('Another one'),
 
+  /// Returns to the previous prompt.
+  previousPrompt('Previous'),
+
   /// Heading over the palettes.
   light('Light'),
 

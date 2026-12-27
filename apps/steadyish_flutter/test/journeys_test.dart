@@ -302,12 +302,19 @@ void main() {
   testWidgets('skips a question that is no good today', (tester) async {
     final stage = await Stage.open(tester, state: const AppState());
     await stage.shield(UiText.stillUsTitle);
-    String title() => guide.stillUsPrompts
-        .map((p) => p.title)
-        .firstWhere((t) => find.text(t).evaluate().isNotEmpty);
-    final first = title();
+    StillUsPrompt current() => guide.stillUsPrompts.firstWhere(
+      (p) => find.text(p.title).evaluate().isNotEmpty,
+    );
+    final first = current();
+    expect(stage.named(UiText.previousPrompt.text), findsNothing);
+    await stage.press(UiText.shareText.text);
+    expect(stage.model.shared.single, '${first.title}\n${first.body}');
     await stage.press(UiText.anotherPrompt.text);
-    expect(title(), isNot(first));
+    expect(current().title, isNot(first.title));
+    expect(stage.named(UiText.previousPrompt.text), findsOneWidget);
+    await stage.press(UiText.previousPrompt.text);
+    expect(current().title, first.title);
+    expect(stage.named(UiText.previousPrompt.text), findsNothing);
   });
 
   testWidgets('comfort settings change the page at once', (tester) async {

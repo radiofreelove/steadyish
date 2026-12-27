@@ -814,6 +814,7 @@ enum UIText {
     static let stillUsTitle = "Still us"
     static let stillUsLead = "Five minutes off-topic. Medical words are banned."
     static let anotherPrompt = "Another one"
+    static let previousPrompt = "Previous"
     static let light = "Light"
     static let matchDevice = "Match this device"
     static let textSize = "Text size"
