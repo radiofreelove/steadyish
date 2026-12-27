@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart';
@@ -174,5 +176,129 @@ void main() {
     test('refuses an empty set of files', () async {
       await expectLater(deploy(only: const []), throwsArgumentError);
     });
+
+    test('uploads multiple buckets concurrently up to cap 3 and handles '
+        'out-of-order 202 and 201 completion JWT responses', () async {
+      final sixFiles = [
+        for (var i = 0; i < 6; i++)
+          AssetFile('/page-$i.html', _bytes('<h1>Page $i</h1>')),
+      ];
+      final firstHash = sixFiles.first.hash;
+      var inFlight = 0;
+      var maxInFlight = 0;
+      final finishedOrder = <String>[];
+
+      final http = _InterceptingHttp(cloud, (call, next) async {
+        if (call.url.path.endsWith('/workers/assets/upload')) {
+          final hash = readMultipart(call).single.name;
+          inFlight++;
+          maxInFlight = max(maxInFlight, inFlight);
+          // Hold bucket 0 longest so it finishes last and receives 201 + JWT.
+          final delay = hash == firstHash ? 90 : 25;
+          await Future<void>.delayed(Duration(milliseconds: delay));
+          try {
+            final reply = await next(call);
+            finishedOrder.add(hash);
+            return reply;
+          } finally {
+            inFlight--;
+          }
+        }
+        return next(call);
+      });
+
+      final parallelDeployer = CloudflareDeployer(
+        http,
+        repo.site.cloudflare,
+        token: 'cf-secret',
+        sleep: (_) async {},
+      );
+
+      await parallelDeployer.deploy(
+        worker: 'steadyish-site',
+        files: sixFiles,
+        headers: '/*\n  X-Test: yes\n',
+      );
+
+      expect(maxInFlight, 3);
+      expect(
+        finishedOrder.last,
+        firstHash,
+        reason: 'bucket 0 finished last and returned the 201 completion JWT',
+      );
+      expect(workers.live['steadyish-site']!.files, hasLength(6));
+    });
+
+    test('retries transient 503 errors per bucket under concurrency', () async {
+      final fourFiles = [
+        for (var i = 0; i < 4; i++)
+          AssetFile('/item-$i.html', _bytes('<h1>Item $i</h1>')),
+      ];
+      final flakyHash = fourFiles[1].hash;
+      var flakyAttempts = 0;
+
+      final http = _InterceptingHttp(cloud, (call, next) async {
+        if (call.url.path.endsWith('/workers/assets/upload')) {
+          final hash = readMultipart(call).single.name;
+          if (hash == flakyHash) {
+            flakyAttempts++;
+            if (flakyAttempts <= 2) {
+              return jsonReply({'success': false}, status: 503);
+            }
+          }
+        }
+        return next(call);
+      });
+
+      final parallelDeployer = CloudflareDeployer(
+        http,
+        repo.site.cloudflare,
+        token: 'cf-secret',
+        sleep: (_) async {},
+      );
+      await parallelDeployer.deploy(
+        worker: 'steadyish-site',
+        files: fourFiles,
+        headers: '/*\n  X-Test: yes\n',
+      );
+      expect(flakyAttempts, 3);
+      expect(workers.live['steadyish-site']!.files, hasLength(4));
+    });
+
+    test(
+      'reuses cached base64Text without double-encoding on upload',
+      () async {
+        final original = Uint8List.fromList(utf8.encode('<h1>Cached</h1>'));
+        final file = AssetFile('/cached.html', original);
+        final expectedBase64 = base64Encode(original);
+
+        // Access hash first to trigger the single base64Encode(bytes) call.
+        expect(file.hash, hasLength(32));
+        expect(file.base64Text, expectedBase64);
+        expect(identical(file.base64Text, file.base64Text), isTrue);
+
+        // Mutate underlying bytes; upload must still use cached base64Text.
+        original.fillRange(0, original.length, 0);
+        await deploy(only: [file]);
+        expect(
+          utf8.decode(workers.live['steadyish-site']!.files['/cached.html']!),
+          '<h1>Cached</h1>',
+        );
+      },
+    );
   });
+}
+
+final class _InterceptingHttp implements HttpSender {
+  _InterceptingHttp(this._inner, this._handler);
+
+  final HttpSender _inner;
+  final Future<HttpReply> Function(
+    HttpCall call,
+    Future<HttpReply> Function(HttpCall) next,
+  )
+  _handler;
+
+  @override
+  Future<HttpReply> send(HttpCall call) => _handler(call, _inner.send);
 }

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:steadyish_core/steadyish_core.dart';
@@ -37,11 +39,15 @@ void main() {
     await store.seedLifelines(repo.seed.lifelines, repo.watchPlans);
   });
 
-  EditionPublisher publisher({Ed25519Signer? withSigner}) => EditionPublisher(
-    http: cloud,
+  EditionPublisher publisher({
+    Ed25519Signer? withSigner,
+    HttpSender? http,
+    int maxConcurrency = EditionPublisher.defaultMaxConcurrency,
+  }) => EditionPublisher(
+    http: http ?? cloud,
     store: store,
     deployer: CloudflareDeployer(
-      cloud,
+      http ?? cloud,
       _site.cloudflare,
       token: 'cf-secret',
       sleep: (_) async {},
@@ -52,6 +58,7 @@ void main() {
     log: RunLog(lines.add),
     now: () => now,
     sleep: (_) async {},
+    maxConcurrency: maxConcurrency,
   );
 
   Clip clipFor(ResetItem reset, {String? transcript, int size = 2000}) {
@@ -302,4 +309,180 @@ void main() {
       );
     });
   });
+
+  group('bounded concurrency and D1 batching', () {
+    List<Clip> allClips() => [
+      for (final reset in repo.seed.resets) clipFor(reset, size: 1024),
+    ];
+
+    List<HttpCall> d1Calls() => [
+      for (final call in cloud.calls)
+        if (call.url.path.contains('/d1/database/')) call,
+    ];
+
+    test('publish batches 4 D1 reads into 1 and 13 D1 writes into 1 while '
+        'bounding read-back checks to 4 in flight', () async {
+      final clips = allClips();
+      expect(clips, hasLength(12));
+
+      var inFlight = 0;
+      var maxInFlight = 0;
+      final delayingHttp = _InterceptingHttp(cloud, (call, next) async {
+        if (call.url.host == 'readsteadyish.com' && call.method == 'GET') {
+          inFlight++;
+          maxInFlight = max(maxInFlight, inFlight);
+          await Future<void>.delayed(const Duration(milliseconds: 35));
+          try {
+            return await next(call);
+          } finally {
+            inFlight--;
+          }
+        }
+        return next(call);
+      });
+
+      cloud.calls.clear();
+      final watch = Stopwatch()..start();
+      await publisher(http: delayingHttp).publish(clips);
+      watch.stop();
+
+      final d1 = d1Calls();
+      expect(
+        d1,
+        hasLength(2),
+        reason: '1 batched snapshot read + 1 atomic edition+audio write',
+      );
+      final readBatch =
+          (jsonDecode(utf8.decode(d1[0].body!))
+                  as Map<String, Object?>)['batch']!
+              as List<Object?>;
+      final writeBatch =
+          (jsonDecode(utf8.decode(d1[1].body!))
+                  as Map<String, Object?>)['batch']!
+              as List<Object?>;
+      expect(readBatch, hasLength(4));
+      expect(writeBatch, hasLength(13));
+      expect(maxInFlight, 4);
+      // 13 files * 35ms = 455ms serially; 4-way parallel finishes ~140ms.
+      expect(
+        watch.elapsedMilliseconds,
+        lessThan(350),
+        reason: 'parallel read-back must beat serial 13 * 35ms = 455ms',
+      );
+      expect((await store.audio()).length, 12);
+    });
+
+    test(
+      'liveClips bounds clip downloads to 4, preserves order, batches D1 sync '
+      'writes, and beats serial latency',
+      () async {
+        final clips = allClips();
+        await publisher().publish(clips);
+        // Wipe audio_assets so every clip is discovered from the live edition.
+        await cloud.sql('DELETE FROM audio_assets');
+
+        var inFlight = 0;
+        var maxInFlight = 0;
+        final clipOrder = [for (final c in clips) c.record.toAsset().url];
+        final delayingHttp = _InterceptingHttp(cloud, (call, next) async {
+          final index = clipOrder.indexOf('${call.url}');
+          if (index != -1) {
+            inFlight++;
+            maxInFlight = max(maxInFlight, inFlight);
+            // Reverse-ordered delays to prove output order still matches input.
+            await Future<void>.delayed(
+              Duration(milliseconds: 30 + (clips.length - index) * 2),
+            );
+            try {
+              return await next(call);
+            } finally {
+              inFlight--;
+            }
+          }
+          return next(call);
+        });
+
+        cloud.calls.clear();
+        final watch = Stopwatch()..start();
+        final fetched = await publisher(http: delayingHttp).liveClips();
+        watch.stop();
+
+        expect(
+          [for (final c in fetched) c.record.resetId],
+          [for (final c in clips) c.record.resetId],
+        );
+        expect(maxInFlight, 4);
+        // 12 clips * >=32ms >= 384ms serially; 4-way parallel ~140ms.
+        expect(
+          watch.elapsedMilliseconds,
+          lessThan(300),
+          reason: 'parallel clip downloads must beat serial execution',
+        );
+
+        final d1 = d1Calls();
+        expect(
+          d1,
+          hasLength(2),
+          reason: '1 SELECT audio_assets + 1 batched 12-clip sync write',
+        );
+        final syncBatch =
+            (jsonDecode(utf8.decode(d1[1].body!))
+                    as Map<String, Object?>)['batch']!
+                as List<Object?>;
+        expect(syncBatch, hasLength(12));
+        expect((await store.audio()).length, 12);
+      },
+    );
+
+    test('liveClips with skipGone preserves order, logs gone clips, and only '
+        'saves intact synced clips in one batch', () async {
+      final clips = allClips().take(5).toList();
+      await publisher().publish(clips);
+      await cloud.sql('DELETE FROM audio_assets');
+
+      final missingUrl = clips[2].record.toAsset().url;
+      final http = _InterceptingHttp(cloud, (call, next) async {
+        if ('${call.url}' == missingUrl) {
+          return HttpReply(404, url: call.url);
+        }
+        return next(call);
+      });
+
+      lines.clear();
+      cloud.calls.clear();
+      final fetched = await publisher(http: http).liveClips(skipGone: true);
+
+      expect(
+        [for (final c in fetched) c.record.resetId],
+        [
+          clips[0].record.resetId,
+          clips[1].record.resetId,
+          clips[3].record.resetId,
+          clips[4].record.resetId,
+        ],
+      );
+      expect(lines, ['clip_gone id=${clips[2].record.resetId}']);
+      final d1 = d1Calls();
+      expect(d1, hasLength(2));
+      final syncBatch =
+          (jsonDecode(utf8.decode(d1[1].body!))
+                  as Map<String, Object?>)['batch']!
+              as List<Object?>;
+      expect(syncBatch, hasLength(4));
+    });
+  });
+}
+
+final class _InterceptingHttp implements HttpSender {
+  _InterceptingHttp(this._inner, this._handler);
+
+  final HttpSender _inner;
+  final Future<HttpReply> Function(
+    HttpCall call,
+    Future<HttpReply> Function(HttpCall) next,
+  )
+  _handler;
+
+  @override
+  Future<HttpReply> send(HttpCall call) => _handler(call, _inner.send);
 }

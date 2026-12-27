@@ -581,6 +581,34 @@ void main() {
       expect(row['filename'], 'sunday-dread.bbbbbbbbbbbb.m4a');
       expect((await store.audio())['sunday-dread']!.sha256, 'b' * 64);
     });
+
+    test('saveAudios writes multiple clips in one D1 batch', () async {
+      AudioRecord clip(String id, String hex) => AudioRecord(
+        resetId: id,
+        sha256: hex * 64,
+        bytes: 800000,
+        durationSeconds: 90,
+        voiceId: 'steadyish-dry-warm-v1',
+        transcriptSha256: 'd' * 64,
+      );
+      cloud.calls.clear();
+      await store.saveAudios(const []);
+      expect(cloud.calls, isEmpty);
+
+      await store.saveAudios([
+        clip('reset-a', 'a'),
+        clip('reset-b', 'b'),
+        clip('reset-c', 'c'),
+      ]);
+      expect(cloud.calls, hasLength(1));
+      final body = jsonDecode(
+        utf8.decode(cloud.calls.single.body!),
+      ) as Map<String, Object?>;
+      expect(body['batch'], hasLength(3));
+      final stored = await store.audio();
+      expect(stored.keys, unorderedEquals(['reset-a', 'reset-b', 'reset-c']));
+      expect(stored['reset-b']!.sha256, 'b' * 64);
+    });
   });
 
   group('editions and runs', () {
@@ -595,6 +623,111 @@ void main() {
       );
       expect(await store.lastPublishedAt(), _noon);
     });
+
+    test(
+      'publishSnapshot matches the four individual queries in one D1 POST',
+      () async {
+        await store.seedLifelines(repo.seed.lifelines, repo.watchPlans);
+        await store.saveLifelineState(
+          'dollar-for',
+          LifelineState(
+            status: LiveStatus.open,
+            note: 'Open now.',
+            failures: 0,
+            lastCheckedAt: _noon,
+          ),
+        );
+        await store.retire('kesem');
+        await store.saveCard(
+          id: 'recent-card',
+          editionDate: '2027-01-19',
+          card: const {'id': 'recent-card'},
+          audit: const {},
+          status: ItemStatus.active,
+        );
+        await store.saveCard(
+          id: 'stale-card',
+          editionDate: '2027-01-01',
+          card: const {'id': 'stale-card'},
+          audit: const {},
+          status: ItemStatus.active,
+        );
+        await store.saveEdition(
+          editionDate: '2027-01-18',
+          publishedAt: _noon.subtract(const Duration(days: 1)),
+          keyId: '2027-01',
+          payloadSha256: 'e' * 64,
+          envelope: '{}',
+        );
+
+        cloud.calls.clear();
+        final snapshot = await store.publishSnapshot(cardsSince: '2027-01-13');
+        expect(cloud.calls, hasLength(1));
+        final body = jsonDecode(
+          utf8.decode(cloud.calls.single.body!),
+        ) as Map<String, Object?>;
+        expect(body['batch'], hasLength(4));
+
+        expect(snapshot.lastPublishedAt, await store.lastPublishedAt());
+        expect(snapshot.retiredIds, await store.retiredIds());
+        expect(
+          snapshot.lifelineStates.keys,
+          (await store.lifelineStates()).keys,
+        );
+        final expectedStates = await store.lifelineStates();
+        for (final id in expectedStates.keys) {
+          final actual = snapshot.lifelineStates[id]!;
+          final expected = expectedStates[id]!;
+          expect(
+            (actual.status, actual.note, actual.failures, actual.lastCheckedAt),
+            (
+              expected.status,
+              expected.note,
+              expected.failures,
+              expected.lastCheckedAt,
+            ),
+          );
+        }
+        expect(
+          snapshot.activeCards,
+          await store.activeCards(since: '2027-01-13'),
+        );
+      },
+    );
+
+    test(
+      'savePublishedEdition writes all audio records and edition in one POST',
+      () async {
+        final clips = [
+          for (var i = 0; i < 12; i++)
+            AudioRecord(
+              resetId: 'reset-$i',
+              sha256: i.toRadixString(16).padLeft(64, '0'),
+              bytes: 500000 + i,
+              durationSeconds: 120,
+              voiceId: 'steadyish-dry-warm-v1',
+              transcriptSha256: 'f' * 64,
+            ),
+        ];
+
+        cloud.calls.clear();
+        await store.savePublishedEdition(
+          clips: clips,
+          editionDate: '2027-01-19',
+          publishedAt: _noon,
+          keyId: '2027-01',
+          payloadSha256: 'a' * 64,
+          envelope: '{"ok":true}',
+        );
+        expect(cloud.calls, hasLength(1));
+        final body = jsonDecode(
+          utf8.decode(cloud.calls.single.body!),
+        ) as Map<String, Object?>;
+        expect(body['batch'], hasLength(13));
+        expect((await store.audio()).length, 12);
+        expect(await store.lastPublishedAt(), _noon);
+      },
+    );
 
     test('records how a run ended', () async {
       await store.startRun('run-1', 'drop');

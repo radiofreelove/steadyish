@@ -15,6 +15,14 @@ typedef SpendReservation = ({
 /// Pre-flight neuron counters and optional reservation id from one batch.
 typedef NeuronReservation = ({int usedToday, int auditsToday, int? id});
 
+/// State needed to assemble and verify a new edition, read in one D1 batch.
+typedef PublishSnapshot = ({
+  DateTime? lastPublishedAt,
+  List<String> retiredIds,
+  Map<String, LifelineState> lifelineStates,
+  List<Map<String, Object?>> activeCards,
+});
+
 /// One line of a spend report.
 final class StageSpend {
   /// Creates a line.

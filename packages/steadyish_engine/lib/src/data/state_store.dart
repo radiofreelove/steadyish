@@ -422,12 +422,14 @@ final class StateStore {
     ]);
   }
 
-  /// What live checks learned, by program.
-  Future<Map<String, LifelineState>> lifelineStates() async => {
-    for (final row in await _d1.query(
+  static const _lifelineStatesSql =
       'SELECT id, live_status, status_note, consecutive_fetch_failures, '
-      'last_checked_at FROM lifelines',
-    ))
+      'last_checked_at FROM lifelines';
+
+  static Map<String, LifelineState> _parseLifelineStates(
+    List<Map<String, Object?>> rows,
+  ) => {
+    for (final row in rows)
       row['id']! as String: LifelineState(
         status: readWire(
           JsonReader(row, 'lifelines'),
@@ -439,6 +441,10 @@ final class StateStore {
         lastCheckedAt: DateTime.parse(row['last_checked_at']! as String),
       ),
   };
+
+  /// What live checks learned, by program.
+  Future<Map<String, LifelineState>> lifelineStates() async =>
+      _parseLifelineStates(await _d1.query(_lifelineStatesSql));
 
   static const _updateLifelineSql =
       'UPDATE lifelines SET live_status = ?, status_note = ?, '
@@ -640,18 +646,23 @@ final class StateStore {
     ],
   );
 
+  static const _activeCardsSql =
+      "SELECT item_json FROM published_items WHERE status = 'active' "
+      'AND item_kind = ? AND edition_date >= ? '
+      'ORDER BY edition_date DESC, updated_at DESC, item_id';
+
+  static List<Map<String, Object?>> _parseActiveCards(
+    List<Map<String, Object?>> rows,
+  ) => [
+    for (final row in rows)
+      jsonDecode(row['item_json']! as String) as Map<String, Object?>,
+  ];
+
   /// Active cards from [since] on, newest first.
   Future<List<Map<String, Object?>>> activeCards({
     required String since,
-  }) async => [
-    for (final row in await _d1.query(
-      "SELECT item_json FROM published_items WHERE status = 'active' "
-      'AND item_kind = ? AND edition_date >= ? '
-      'ORDER BY edition_date DESC, updated_at DESC, item_id',
-      [_cardKind, since],
-    ))
-      jsonDecode(row['item_json']! as String) as Map<String, Object?>,
-  ];
+  }) async =>
+      _parseActiveCards(await _d1.query(_activeCardsSql, [_cardKind, since]));
 
   /// The active card with this id, or null.
   Future<Map<String, Object?>?> card(String id) async {
@@ -697,14 +708,17 @@ final class StateStore {
     );
   }
 
-  /// Every retired id.
-  Future<List<String>> retiredIds() async => [
-    for (final row in await _d1.query(
+  static const _retiredIdsSql =
       "SELECT item_id FROM published_items WHERE status = 'retired' "
-      'ORDER BY item_id',
-    ))
-      row['item_id']! as String,
+      'ORDER BY item_id';
+
+  static List<String> _parseRetiredIds(List<Map<String, Object?>> rows) => [
+    for (final row in rows) row['item_id']! as String,
   ];
+
+  /// Every retired id.
+  Future<List<String>> retiredIds() async =>
+      _parseRetiredIds(await _d1.query(_retiredIdsSql));
 
   // ----------------------------------------------------------------- audio
 
@@ -714,17 +728,19 @@ final class StateStore {
       row['reset_id']! as String: AudioRecord.fromRow(row),
   };
 
-  /// Saves a clip. A new recording replaces the old one.
-  Future<void> saveAudio(AudioRecord clip) => _d1.query(
-    'INSERT INTO audio_assets (clip_id, reset_id, version, sha256, filename, '
-    'bytes, duration_seconds, voice_id, transcript_sha256, uploaded_at) '
-    'VALUES (?, ?, 1, ?, ?, CAST(? AS INTEGER), CAST(? AS INTEGER), ?, ?, ?) '
-    'ON CONFLICT(clip_id) DO UPDATE SET version = audio_assets.version + 1, '
-    'sha256 = excluded.sha256, filename = excluded.filename, '
-    'bytes = excluded.bytes, duration_seconds = excluded.duration_seconds, '
-    'voice_id = excluded.voice_id, '
-    'transcript_sha256 = excluded.transcript_sha256, '
-    'uploaded_at = excluded.uploaded_at',
+  static const _saveAudioSql =
+      'INSERT INTO audio_assets (clip_id, reset_id, version, sha256, filename, '
+      'bytes, duration_seconds, voice_id, transcript_sha256, uploaded_at) '
+      'VALUES (?, ?, 1, ?, ?, CAST(? AS INTEGER), CAST(? AS INTEGER), ?, ?, ?) '
+      'ON CONFLICT(clip_id) DO UPDATE SET version = audio_assets.version + 1, '
+      'sha256 = excluded.sha256, filename = excluded.filename, '
+      'bytes = excluded.bytes, duration_seconds = excluded.duration_seconds, '
+      'voice_id = excluded.voice_id, '
+      'transcript_sha256 = excluded.transcript_sha256, '
+      'uploaded_at = excluded.uploaded_at';
+
+  static Statement _saveAudioStatement(AudioRecord clip, String instant) => (
+    _saveAudioSql,
     [
       clip.resetId,
       clip.resetId,
@@ -734,33 +750,72 @@ final class StateStore {
       '${clip.durationSeconds}',
       clip.voiceId,
       clip.transcriptSha256,
-      _clock().instant,
+      instant,
     ],
   );
 
+  /// Saves a clip. A new recording replaces the old one.
+  Future<void> saveAudio(AudioRecord clip) {
+    final (sql, params) = _saveAudioStatement(clip, _clock().instant);
+    return _d1.query(sql, params);
+  }
+
+  /// Saves multiple clips in one atomic D1 batch.
+  Future<void> saveAudios(List<AudioRecord> clips) {
+    if (clips.isEmpty) return Future<void>.value();
+    final instant = _clock().instant;
+    return _d1.batch([
+      for (final clip in clips) _saveAudioStatement(clip, instant),
+    ]);
+  }
+
   // -------------------------------------------------------------- editions
 
-  /// When the newest edition went out, or null before the first one.
-  Future<DateTime?> lastPublishedAt() async {
-    final row = (await _d1.query(
-      'SELECT MAX(published_at) AS at FROM editions',
-    )).single;
-    return switch (row['at']) {
+  static const _lastPublishedAtSql =
+      'SELECT MAX(published_at) AS at FROM editions';
+
+  static DateTime? _parseLastPublishedAt(List<Map<String, Object?>> rows) {
+    if (rows.length != 1) {
+      throw const D1Unavailable('unreadable reply');
+    }
+    return switch (rows.single['at']) {
       final String at => DateTime.parse(at),
       _ => null,
     };
   }
 
-  /// Saves a signed edition.
-  Future<void> saveEdition({
+  /// When the newest edition went out, or null before the first one.
+  Future<DateTime?> lastPublishedAt() async =>
+      _parseLastPublishedAt(await _d1.query(_lastPublishedAtSql));
+
+  /// Reads all state needed to assemble and verify an edition in one D1 batch.
+  Future<PublishSnapshot> publishSnapshot({required String cardsSince}) async {
+    final results = await _d1.batchQuery([
+      (_lastPublishedAtSql, const []),
+      (_retiredIdsSql, const []),
+      (_lifelineStatesSql, const []),
+      (_activeCardsSql, [_cardKind, cardsSince]),
+    ]);
+    return (
+      lastPublishedAt: _parseLastPublishedAt(results[0]),
+      retiredIds: _parseRetiredIds(results[1]),
+      lifelineStates: _parseLifelineStates(results[2]),
+      activeCards: _parseActiveCards(results[3]),
+    );
+  }
+
+  static const _saveEditionSql =
+      'INSERT OR REPLACE INTO editions (edition_date, published_at, key_id, '
+      'payload_sha256, envelope_json) VALUES (?, ?, ?, ?, ?)';
+
+  static Statement _saveEditionStatement({
     required String editionDate,
     required DateTime publishedAt,
     required String keyId,
     required String payloadSha256,
     required String envelope,
-  }) => _d1.query(
-    'INSERT OR REPLACE INTO editions (edition_date, published_at, key_id, '
-    'payload_sha256, envelope_json) VALUES (?, ?, ?, ?, ?)',
+  }) => (
+    _saveEditionSql,
     [
       editionDate,
       formatWireInstant(publishedAt),
@@ -769,6 +824,46 @@ final class StateStore {
       envelope,
     ],
   );
+
+  /// Saves a signed edition.
+  Future<void> saveEdition({
+    required String editionDate,
+    required DateTime publishedAt,
+    required String keyId,
+    required String payloadSha256,
+    required String envelope,
+  }) {
+    final (sql, params) = _saveEditionStatement(
+      editionDate: editionDate,
+      publishedAt: publishedAt,
+      keyId: keyId,
+      payloadSha256: payloadSha256,
+      envelope: envelope,
+    );
+    return _d1.query(sql, params);
+  }
+
+  /// Saves [clips] and the signed edition together in one atomic D1 batch.
+  Future<void> savePublishedEdition({
+    required List<AudioRecord> clips,
+    required String editionDate,
+    required DateTime publishedAt,
+    required String keyId,
+    required String payloadSha256,
+    required String envelope,
+  }) {
+    final instant = _clock().instant;
+    return _d1.batch([
+      for (final clip in clips) _saveAudioStatement(clip, instant),
+      _saveEditionStatement(
+        editionDate: editionDate,
+        publishedAt: publishedAt,
+        keyId: keyId,
+        payloadSha256: payloadSha256,
+        envelope: envelope,
+      ),
+    ]);
+  }
 
   Future<int> _count(String sql, List<String?> params) async =>
       (await _d1.query(sql, params)).single['n']! as int;
