@@ -848,19 +848,46 @@ void main() {
       }
     });
 
-    test('leads from each prompt to the next, all the way round', () {
+    test('leads from each prompt to the next and back, all the way round', () {
       final prompts = inputs.edition.stillUsPrompts;
-      final ids = [for (final prompt in prompts) 'prompt-${prompt.id}'];
+      final radioIds = [for (final prompt in prompts) 'prompt-${prompt.id}'];
+      final cardIds = [
+        for (final prompt in prompts) 'prompt-card-${prompt.id}',
+      ];
+      final radios = choices('prompt');
+      expect(radios.map((radio) => radio.id), radioIds);
+      expect(radios.first.attributes, contains('checked'));
+      expect(radios.map((radio) => radio.nextElementSibling!.text), [
+        for (var i = 1; i <= prompts.length; i++) '$i',
+      ]);
+
       final cards = front.querySelectorAll('.prompts > article.prompt');
-      expect(cards.map((card) => card.id), ids);
-      expect(choices('prompt'), isEmpty);
+      expect(cards.map((card) => card.id), cardIds);
       for (final (i, prompt) in prompts.indexed) {
+        expect(
+          css,
+          contains('#prompt-${prompt.id}:checked) #prompt-card-${prompt.id}'),
+        );
         final card = cards[i];
+        expect(card.querySelector('a'), isNull);
+        expect(
+          card.querySelector('.prompt-count')!.text,
+          '${i + 1} of ${prompts.length}',
+        );
         expect(card.querySelector('h4')!.text, prompt.title);
         expect(card.text, contains(prompt.body));
-        final link = card.querySelector('a.key')!;
-        expect(link.text, UiText.anotherPrompt.text);
-        expect(link.attributes['href'], '#${ids[(i + 1) % ids.length]}');
+        final controls = card.querySelectorAll('.prompt-foot > label.key');
+        expect(controls, hasLength(2));
+        expect(controls[0].text, 'Previous');
+        expect(
+          controls[0].attributes['for'],
+          radioIds[(i - 1 + prompts.length) % prompts.length],
+        );
+        expect(controls[1].text, UiText.anotherPrompt.text);
+        expect(
+          controls[1].attributes['for'],
+          radioIds[(i + 1) % prompts.length],
+        );
       }
     });
 
@@ -970,6 +997,7 @@ void main() {
         ('/', 'fieldset.index'),
         ('/', 'fieldset.moments'),
         ('/', 'fieldset.kinds'),
+        ('/', 'fieldset.prompt-choices'),
         ('/field-guide', 'fieldset.filter'),
       ]) {
         final page = documents[route]!;
