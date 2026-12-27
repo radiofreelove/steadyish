@@ -471,6 +471,27 @@ final class StateStore {
 
   // ---------------------------------------------------------------- intake
 
+  /// Default statement limit per D1 batch when recording intake decisions.
+  static const maxIntakeBatchStatements = 40;
+
+  /// Loads seen links and study keys for an intake run in one D1 batch.
+  Future<IntakeState> intakeState() async {
+    final cutoff = formatWireInstant(
+      _now().subtract(const Duration(days: 180)),
+    );
+    final results = await _d1.batchQuery([
+      (
+        'SELECT canonical_url FROM seen_urls WHERE first_seen_at >= ?',
+        [cutoff],
+      ),
+      const ('SELECT cluster_key FROM candidates', []),
+    ]);
+    return (
+      seenUrls: {for (final row in results[0]) row['canonical_url']! as String},
+      studyKeys: {for (final row in results[1]) row['cluster_key']! as String},
+    );
+  }
+
   /// Links seen in the last 180 days. Older stories are stale anyway.
   Future<Set<String>> seenUrls() async {
     final cutoff = formatWireInstant(
@@ -492,40 +513,73 @@ final class StateStore {
   };
 
   /// Puts a story that passed the first gate in line for triage.
-  Future<void> queue(SourceCandidate story) {
-    final instant = _clock().instant;
-    return _d1.batch([
-      _seen(story, CandidateStatus.pending.name, null, instant),
-      (
-        'INSERT OR IGNORE INTO candidates (cluster_key, source_id, url, title, '
-            'published_on, source_text, license_tier, pipeline_status, '
-            "decision_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
-        [
-          _key(story),
-          story.sourceId,
-          story.url,
-          story.title,
-          formatWireDate(story.publishedOn),
-          // Everything a later step needs travels with the text, and goes when
-          // the text goes.
-          jsonEncode({
-            'text': story.text,
-            'publisher': story.publisher,
-            'kind': story.kind.name,
-            'types': story.publicationTypes,
-            'doi': story.doi,
-          }),
-          story.licenseTier,
-          instant,
-        ],
-      ),
-    ]);
-  }
+  Future<void> queue(SourceCandidate story) =>
+      _d1.batch(_queueStatements(story, _clock().instant));
 
   /// Remembers a story that a rule turned away, so it is not read again.
   Future<void> reject(SourceCandidate story, String reason) => _d1.batch([
     _seen(story, CandidateStatus.rejected.name, reason, _clock().instant),
   ]);
+
+  /// Writes queued and rejected intake decisions in chunked D1 batches.
+  Future<void> recordIntake(
+    List<IntakeDecision> decisions, {
+    int maxStatementsPerBatch = maxIntakeBatchStatements,
+  }) async {
+    if (decisions.isEmpty) return;
+    assert(maxStatementsPerBatch >= 2, 'a queued story needs two statements');
+    final instant = _clock().instant;
+    final chunk = <Statement>[];
+    for (final decision in decisions) {
+      final reason = decision.rejectReason;
+      final statements = reason != null
+          ? [
+              _seen(
+                decision.story,
+                CandidateStatus.rejected.name,
+                reason,
+                instant,
+              ),
+            ]
+          : _queueStatements(decision.story, instant);
+      if (chunk.length + statements.length > maxStatementsPerBatch &&
+          chunk.isNotEmpty) {
+        await _d1.batch(chunk);
+        chunk.clear();
+      }
+      chunk.addAll(statements);
+    }
+    if (chunk.isNotEmpty) {
+      await _d1.batch(chunk);
+    }
+  }
+
+  List<Statement> _queueStatements(SourceCandidate story, String instant) => [
+    _seen(story, CandidateStatus.pending.name, null, instant),
+    (
+      'INSERT OR IGNORE INTO candidates (cluster_key, source_id, url, title, '
+          'published_on, source_text, license_tier, pipeline_status, '
+          "decision_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
+      [
+        _key(story),
+        story.sourceId,
+        story.url,
+        story.title,
+        formatWireDate(story.publishedOn),
+        // Everything a later step needs travels with the text, and goes when
+        // the text goes.
+        jsonEncode({
+          'text': story.text,
+          'publisher': story.publisher,
+          'kind': story.kind.name,
+          'types': story.publicationTypes,
+          'doi': story.doi,
+        }),
+        story.licenseTier,
+        instant,
+      ],
+    ),
+  ];
 
   Statement _seen(
     SourceCandidate story,

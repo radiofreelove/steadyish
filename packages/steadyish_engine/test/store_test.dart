@@ -513,6 +513,104 @@ void main() {
       expect(row['source_text_purged_at'], isNotNull);
       expect(row['pipeline_status'], 'rejected', reason: 'nothing to check');
     });
+
+    test('intakeState loads seenUrls and studyKeys in one D1 call', () async {
+      await store.queue(study('queued-one'));
+      await store.reject(study('rejected-one'), 'freshnessStale');
+      // Insert a stale seen_urls row older than 180 days to verify cutoff.
+      await cloud.sql(
+        "INSERT INTO seen_urls (url_hash, source_id, canonical_url, "
+        "first_seen_at, status, drop_reason) VALUES ('old-hash', 'pubmed', "
+        "'https://pubmed.ncbi.nlm.nih.gov/ancient', '2026-01-01T00:00:00Z', "
+        "'rejected', 'freshnessStale')",
+      );
+
+      final expectedSeen = await store.seenUrls();
+      final expectedKeys = await store.studyKeys();
+
+      cloud.calls.clear();
+      final state = await store.intakeState();
+      expect(cloud.calls, hasLength(1));
+      expect(state.seenUrls, expectedSeen);
+      expect(state.studyKeys, expectedKeys);
+      expect(
+        state.seenUrls,
+        isNot(contains('https://pubmed.ncbi.nlm.nih.gov/ancient')),
+      );
+    });
+
+    test('recordIntake writes identical rows as queue and reject in chunked batches', () async {
+      final serialCloud = await FakeCloud.start();
+      final serialStore = StateStore(
+        D1Client(serialCloud, _site.cloudflare, token: 'cf-token'),
+        now: () => _noon,
+      );
+
+      final decisions = <IntakeDecision>[
+        for (var i = 0; i < 25; i++)
+          if (i % 5 == 0)
+            IntakeDecision.reject(study('story-$i'), 'freshnessStale')
+          else
+            IntakeDecision.queue(study('story-$i')),
+      ];
+
+      for (final decision in decisions) {
+        if (decision.rejectReason case final reason?) {
+          await serialStore.reject(decision.story, reason);
+        } else {
+          await serialStore.queue(decision.story);
+        }
+      }
+
+      cloud.calls.clear();
+      // 20 queued (40 statements) + 5 rejected (5 statements) = 45 statements
+      // -> 2 D1 calls at the default 40-statement limit.
+      await store.recordIntake(decisions);
+      expect(cloud.calls, hasLength(2));
+      expect(serialCloud.calls, hasLength(25));
+
+      final serialSeen = await serialCloud.sql(
+        'SELECT * FROM seen_urls ORDER BY url_hash',
+      );
+      final batchedSeen = await cloud.sql(
+        'SELECT * FROM seen_urls ORDER BY url_hash',
+      );
+      expect(batchedSeen, serialSeen);
+
+      final serialCandidates = await serialCloud.sql(
+        'SELECT * FROM candidates ORDER BY cluster_key',
+      );
+      final batchedCandidates = await cloud.sql(
+        'SELECT * FROM candidates ORDER BY cluster_key',
+      );
+      expect(batchedCandidates, serialCandidates);
+
+      // Empty list makes zero D1 calls.
+      cloud.calls.clear();
+      await store.recordIntake(const []);
+      expect(cloud.calls, isEmpty);
+    });
+
+    test('recordIntake chunks 105 queued stories into 6 D1 calls', () async {
+      final decisions = [
+        for (var i = 0; i < 105; i++) IntakeDecision.queue(study('bulk-$i')),
+      ];
+      cloud.calls.clear();
+      await store.recordIntake(decisions);
+      expect(cloud.calls, hasLength(6));
+      for (final call in cloud.calls) {
+        final body =
+            jsonDecode(utf8.decode(call.body!)) as Map<String, Object?>;
+        final batch = body['batch']! as List<Object?>;
+        expect(
+          batch.length,
+          lessThanOrEqualTo(StateStore.maxIntakeBatchStatements),
+        );
+        // Every queued story contributes 2 statements and is never split.
+        expect(batch.length.isEven, isTrue);
+      }
+      expect(await store.studyKeys(), hasLength(105));
+    });
   });
 
   group('cards', () {

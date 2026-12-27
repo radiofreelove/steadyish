@@ -15,6 +15,24 @@ typedef SpendReservation = ({
 /// Pre-flight neuron counters and optional reservation id from one batch.
 typedef NeuronReservation = ({int usedToday, int auditsToday, int? id});
 
+/// Deduplication state loaded at the start of an intake run.
+typedef IntakeState = ({Set<String> seenUrls, Set<String> studyKeys});
+
+/// One intake decision ready to be written in a batch.
+final class IntakeDecision {
+  /// Queues [story] for triage.
+  const IntakeDecision.queue(this.story) : rejectReason = null;
+
+  /// Turns [story] away for [rejectReason].
+  const IntakeDecision.reject(this.story, String this.rejectReason);
+
+  /// Story that was checked.
+  final SourceCandidate story;
+
+  /// Why the story was turned away, or null when it is queued.
+  final String? rejectReason;
+}
+
 /// One line of a spend report.
 final class StageSpend {
   /// Creates a line.
