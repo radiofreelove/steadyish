@@ -516,21 +516,27 @@ enum UiText {
   /// Texts 988.
   text988('Text 988'),
 
+  /// Opens direct online chat for a helpline.
+  chatOnline('Chat online'),
+
   /// Opens the 988 website.
   open988Site('Open 988lifeline.org'),
 
   /// Shown when the device cannot place a 988 call.
   call988Failed(
-    'This device cannot place calls. 988 is copied, or open 988lifeline.org.',
+    'This device cannot place calls. 988 is copied, or chat online at 988lifeline.org.',
   ),
 
   /// Shown when the device cannot send a 988 text.
   text988Failed(
-    'This device cannot send texts. 988 is copied, or open 988lifeline.org.',
+    'This device cannot send texts. 988 is copied, or chat online at 988lifeline.org.',
   ),
 
   /// Calls the cancer helpline.
   callHelpline('Call 888-793-9355'),
+
+  /// Texts a helpline.
+  textHelpline('Text {}'),
 
   /// Opens a helpline website.
   openWebsite('Open website'),
@@ -538,6 +544,16 @@ enum UiText {
   /// Shown when the device cannot place a helpline call.
   callHelplineFailed(
     'This device cannot place calls. {} is copied, or open the website.',
+  ),
+
+  /// Shown when the device cannot send a helpline text.
+  textHelplineFailed(
+    'This device cannot send texts. {} is copied, or open the website.',
+  ),
+
+  /// Shown when the device cannot send a helpline text and online chat exists.
+  textHelplineChatFailed(
+    'This device cannot send texts. {} is copied, or use Chat online.',
   ),
 
   /// Why the card is always there.

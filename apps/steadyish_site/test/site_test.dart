@@ -569,8 +569,26 @@ void main() {
       final crisis = support.getElementById('crisis')!;
       expect(crisis.text, contains(AppCopy.crisisPrimary));
       expect(crisis.text, contains(AppCopy.crisisSecondary));
-      for (final href in ['tel:988', 'sms:988', 'tel:+18887939355']) {
-        expect(crisis.querySelector('a[href="$href"]'), isNotNull);
+      expect(crisis.text, contains('Crisis Text Line'));
+      expect(
+        crisis.text,
+        contains(
+          '988 is for any rough night or emotional distress, not only suicide.',
+        ),
+      );
+      for (final href in [
+        'tel:988',
+        'sms:988',
+        'https://988lifeline.org/chat/',
+        'sms:741741&body=HOME',
+        'https://www.crisistextline.org/',
+        'tel:+18887939355',
+      ]) {
+        expect(
+          crisis.querySelector('a[href="$href"]'),
+          isNotNull,
+          reason: href,
+        );
       }
       expect(
         support.querySelectorAll('main h2').first.parent!.id,

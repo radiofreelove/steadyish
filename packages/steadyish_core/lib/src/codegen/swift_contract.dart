@@ -380,7 +380,23 @@ void _glossary(StringBuffer out) {
       ..writeln('        actionLabel: ${swiftString(line.actionLabel)},')
       ..writeln('        phoneOrSms: ${swiftString(line.phoneOrSms)},')
       ..writeln('        url: ${swiftString(line.url)},')
-      ..writeln('        availability: ${swiftString(line.availability)}')
+      ..writeln('        availability: ${swiftString(line.availability)},')
+      ..writeln(
+        '        chatUrl: '
+        '${line.chatUrl == null ? 'nil' : swiftString(line.chatUrl!)},',
+      )
+      ..writeln(
+        '        supportsSms: '
+        '${line.supportsSms == null ? 'nil' : '${line.supportsSms}'},',
+      )
+      ..writeln(
+        '        smsBody: '
+        '${line.smsBody == null ? 'nil' : swiftString(line.smsBody!)},',
+      )
+      ..writeln(
+        '        reassurance: '
+        '${line.reassurance == null ? 'nil' : swiftString(line.reassurance!)}',
+      )
       ..writeln('    ),');
   }
   out

@@ -75,6 +75,25 @@ struct SteadyishCoreParityTests {
         #expect(try verified.watermark.payloadSHA256 == file["payload_sha256"].text)
     }
 
+    @Test("legacy five-field version 1 crisis helplines still decode")
+    func legacyFiveFieldCrisisHelpline() throws {
+        let legacyJSON = Data("""
+        {
+          "name": "988 Suicide & Crisis Lifeline",
+          "action_label": "Call or text 988",
+          "phone_or_sms": "988",
+          "url": "https://988lifeline.org",
+          "availability": "Free, confidential, 24/7 (US)"
+        }
+        """.utf8)
+        let line = try JSONDecoder().decode(CrisisHelpline.self, from: legacyJSON)
+        #expect(line.phoneOrSms == "988")
+        #expect(line.chatUrl == nil)
+        #expect(line.supportsSms == nil)
+        #expect(line.smsBody == nil)
+        #expect(line.reassurance == nil)
+    }
+
     @Test("bad envelopes", arguments: try VectorFile.invalidEditions.cases("envelopes"))
     func invalidEnvelope(_ vector: VectorCase) throws {
         let file = try VectorFile.invalidEditions.load()

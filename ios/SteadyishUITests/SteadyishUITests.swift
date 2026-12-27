@@ -13,10 +13,10 @@ final class ReaderJourneyTests: XCTestCase {
             // It stays in reach however far somebody has scrolled.
             reader.scroll(Aim(across: reader.look().area, isUp: false))
             reader.openHelp()
-            for words in ["988", "888-793-9355", UIText.emergency] {
+            for words in ["988", "741741", "888-793-9355", UIText.emergency] {
                 XCTAssertTrue(reader.sheet.staticTexts[words].exists, "\(words), from \(stop.rawValue)")
             }
-            for link in [UIText.call988, UIText.text988, UIText.open988Site, UIText.call911] {
+            for link in [UIText.call988, UIText.text988, UIText.chatOnline, UIText.open988Site, UIText.call911, "Text 741741"] {
                 XCTAssertTrue(reader.sheet.links[link].exists, "\(link), from \(stop.rawValue)")
             }
             reader.closeSheet()

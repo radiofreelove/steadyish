@@ -61,6 +61,10 @@ final class JsonReader {
     return value;
   }
 
+  /// Reads a non-blank string that may be null or absent.
+  String? optionalString(String key, {int maxLength = 6000}) =>
+      _map[key] == null ? null : string(key, maxLength: maxLength);
+
   /// Reads a string that must equal [expected].
   String constant(String key, String expected) {
     final value = string(key);
@@ -85,6 +89,9 @@ final class JsonReader {
     return value;
   }
 
+  /// Reads a boolean that may be null or absent.
+  bool? optionalBoolean(String key) => _map[key] == null ? null : boolean(key);
+
   /// Reads a lower-case slug such as `cleaning-for-a-reason`.
   String slug(String key) {
     final value = string(key, maxLength: 80);
@@ -108,6 +115,10 @@ final class JsonReader {
     if (!ok) throw error(key, 'expected a plain https link');
     return value;
   }
+
+  /// Reads an https link that may be null or absent.
+  String? optionalHttpsUrl(String key) =>
+      _map[key] == null ? null : httpsUrl(key);
 
   /// Reads a real calendar day written as `YYYY-MM-DD`.
   String date(String key) {

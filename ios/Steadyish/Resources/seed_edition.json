@@ -774,14 +774,33 @@
       "action_label": "Call or text 988",
       "phone_or_sms": "988",
       "url": "https://988lifeline.org",
-      "availability": "Free, confidential, 24/7, English & Spanish (US)"
+      "availability": "Free, confidential, 24/7, English & Spanish (US)",
+      "chat_url": "https://988lifeline.org/chat/",
+      "supports_sms": true,
+      "sms_body": null,
+      "reassurance": "988 is for any rough night or emotional distress, not only suicide."
+    },
+    {
+      "name": "Crisis Text Line",
+      "action_label": "Text 741741",
+      "phone_or_sms": "741741",
+      "url": "https://www.crisistextline.org/",
+      "availability": "Free, confidential, 24/7 text support for any tough moment (US)",
+      "chat_url": "https://www.crisistextline.org/",
+      "supports_sms": true,
+      "sms_body": "HOME",
+      "reassurance": null
     },
     {
       "name": "Cancer Support Helpline",
       "action_label": "Call 888-793-9355",
       "phone_or_sms": "888-793-9355",
       "url": "https://www.cancersupportcommunity.org/cancer-support-helpline",
-      "availability": "Free. Weekdays, 9 AM to 9 PM Eastern, not overnight (US)"
+      "availability": "Free. Weekdays, 9 AM to 9 PM Eastern, not overnight (US)",
+      "chat_url": null,
+      "supports_sms": false,
+      "sms_body": null,
+      "reassurance": null
     }
   ],
   "retired_ids": []

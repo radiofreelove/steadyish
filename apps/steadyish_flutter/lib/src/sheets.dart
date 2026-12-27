@@ -204,32 +204,98 @@ final class SheetFrame extends StatelessWidget {
   List<Widget> _crisis() => [
     for (final (index, line) in model.edition.crisisHelplines.indexed) ...[
       if (index == 1) Words(UiText.emergency.text, style: TypeStyles.lead),
-      _Helpline(
-        line: line,
-        keys: line.phoneOrSms == UiText.crisisShort.text
-            ? KeyRow(
-                main: ActionKey(
-                  UiText.call988.text,
-                  glyph: Glyph.phone,
-                  isMain: true,
-                  isLink: true,
-                  onTap: () => model.opened.add('tel:988'),
-                ),
-                other: _link(UiText.text988.text, 'sms:988'),
-              )
-            : KeyRow(
-                main: ActionKey(
-                  UiText.callHelpline.text,
-                  glyph: Glyph.phone,
-                  isMain: true,
-                  isLink: true,
-                  onTap: () => model.opened.add('tel:${line.phoneOrSms}'),
-                ),
-              ),
-      ),
+      _Helpline(line: line, keys: _helplineKeys(line)),
     ],
     Words(UiText.crisisOffline.text, style: TypeStyles.note, ink: Ink.soft),
   ];
+
+  Widget _helplineKeys(CrisisHelpline line) {
+    final isCrisisLine = line.phoneOrSms == WireLimits.crisisNumber;
+    final supportsSms = line.supportsSms ?? isCrisisLine;
+    final lowerAction = line.actionLabel.toLowerCase();
+    final isTextOnly =
+        supportsSms &&
+        !isCrisisLine &&
+        lowerAction.contains('text') &&
+        !lowerAction.contains('call');
+    final smsHref = line.smsBody == null
+        ? 'sms:${line.phoneOrSms}'
+        : 'sms:${line.phoneOrSms}&body=${Uri.encodeComponent(line.smsBody!)}';
+    final chatUrl = line.chatUrl;
+    final chatLabel = isCrisisLine
+        ? null
+        : '${UiText.chatOnline.text}, ${line.name}';
+    if (isTextOnly) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.tight,
+        children: [
+          KeyRow(
+            main: ActionKey(
+              line.actionLabel,
+              isMain: true,
+              isLink: true,
+              onTap: () => model.opened.add(smsHref),
+            ),
+            other: chatUrl == null
+                ? null
+                : ActionKey(
+                    UiText.chatOnline.text,
+                    label: chatLabel,
+                    isLink: true,
+                    onTap: () => model.opened.add(chatUrl),
+                  ),
+          ),
+          if (chatUrl == null || chatUrl != line.url)
+            ActionKey(
+              UiText.openWebsite.text,
+              label: '${UiText.openWebsite.text}, ${line.name}',
+              isLink: true,
+              onTap: () => model.opened.add(line.url),
+            ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.tight,
+      children: [
+        KeyRow(
+          main: ActionKey(
+            isCrisisLine ? UiText.call988.text : line.actionLabel,
+            glyph: Glyph.phone,
+            isMain: true,
+            isLink: true,
+            onTap: () => model.opened.add('tel:${line.phoneOrSms}'),
+          ),
+          other: supportsSms
+              ? _link(
+                  isCrisisLine
+                      ? UiText.text988.text
+                      : UiText.textHelpline.fill([line.phoneOrSms]),
+                  smsHref,
+                )
+              : null,
+        ),
+        if (chatUrl != null)
+          ActionKey(
+            UiText.chatOnline.text,
+            label: chatLabel,
+            isLink: true,
+            onTap: () => model.opened.add(chatUrl),
+          ),
+        if (isCrisisLine || chatUrl != line.url)
+          ActionKey(
+            isCrisisLine ? UiText.open988Site.text : UiText.openWebsite.text,
+            label: isCrisisLine
+                ? null
+                : '${UiText.openWebsite.text}, ${line.name}',
+            isLink: true,
+            onTap: () => model.opened.add(line.url),
+          ),
+      ],
+    );
+  }
 
   // ------------------------------------------------------------------ saved
 
@@ -390,6 +456,7 @@ final class _Helpline extends StatelessWidget {
           children: [
             Words(line.name, style: TypeStyles.card, isHeading: true),
             Words(line.availability, ink: Ink.soft),
+            if (line.reassurance case final reassurance?) Words(reassurance),
           ],
         );
         final number = Semantics(

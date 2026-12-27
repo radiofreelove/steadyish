@@ -569,6 +569,10 @@ final class CrisisHelpline {
     required this.phoneOrSms,
     required this.url,
     required this.availability,
+    this.chatUrl,
+    this.supportsSms,
+    this.smsBody,
+    this.reassurance,
   });
 
   /// Reads a helpline.
@@ -583,6 +587,10 @@ final class CrisisHelpline {
       phoneOrSms: phone,
       url: r.httpsUrl('url'),
       availability: r.string('availability', maxLength: 200),
+      chatUrl: r.optionalHttpsUrl('chat_url'),
+      supportsSms: r.optionalBoolean('supports_sms'),
+      smsBody: r.optionalString('sms_body', maxLength: 80),
+      reassurance: r.optionalString('reassurance', maxLength: 240),
     );
   }
 
@@ -601,6 +609,18 @@ final class CrisisHelpline {
   /// Hours, cost and place.
   final String availability;
 
+  /// Direct online chat link, if the line offers one.
+  final String? chatUrl;
+
+  /// Whether the number accepts SMS texts.
+  final bool? supportsSms;
+
+  /// Optional prefilled SMS keyword or body.
+  final String? smsBody;
+
+  /// Calm reassurance line shown below availability.
+  final String? reassurance;
+
   /// Writes the wire form.
   Map<String, Object?> toJson() => {
     'name': name,
@@ -608,6 +628,10 @@ final class CrisisHelpline {
     'phone_or_sms': phoneOrSms,
     'url': url,
     'availability': availability,
+    'chat_url': chatUrl,
+    'supports_sms': supportsSms,
+    'sms_body': smsBody,
+    'reassurance': reassurance,
   };
 }
 

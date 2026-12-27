@@ -106,8 +106,8 @@ final String _payload =
     {"id": "fake-trip-48h", "title": "Fake 48-hour getaway", "body": "Pick one city and only talk about what we eat first.", "minutes": 5}
   ],
   "crisis_helplines": [
-    {"name": "988 Suicide & Crisis Lifeline", "action_label": "Call or text 988", "phone_or_sms": "988", "url": "https://988lifeline.org", "availability": "Free, confidential, 24/7 (US)"},
-    {"name": "Cancer Support Helpline", "action_label": "Call 888-793-9355", "phone_or_sms": "888-793-9355", "url": "https://www.cancersupportcommunity.org/cancer-support-helpline", "availability": "Free (US)"}
+    {"name": "988 Suicide & Crisis Lifeline", "action_label": "Call or text 988", "phone_or_sms": "988", "url": "https://988lifeline.org", "availability": "Free, confidential, 24/7 (US)", "chat_url": "https://988lifeline.org/chat/", "supports_sms": true, "sms_body": null, "reassurance": "988 is for any rough night or emotional distress, not only suicide."},
+    {"name": "Cancer Support Helpline", "action_label": "Call 888-793-9355", "phone_or_sms": "888-793-9355", "url": "https://www.cancersupportcommunity.org/cancer-support-helpline", "availability": "Free (US)", "chat_url": null, "supports_sms": false, "sms_body": null, "reassurance": null}
   ],
   "retired_ids": ["old-program"]
 }

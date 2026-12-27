@@ -542,6 +542,10 @@ struct CrisisHelpline: Equatable, Sendable {
     let phoneOrSms: String
     let url: String
     let availability: String
+    let chatUrl: String?
+    let supportsSms: Bool?
+    let smsBody: String?
+    let reassurance: String?
 
     enum CodingKeys: String, CodingKey {
         case name
@@ -549,6 +553,10 @@ struct CrisisHelpline: Equatable, Sendable {
         case phoneOrSms = "phone_or_sms"
         case url
         case availability
+        case chatUrl = "chat_url"
+        case supportsSms = "supports_sms"
+        case smsBody = "sms_body"
+        case reassurance
     }
 }
 
@@ -560,6 +568,10 @@ extension CrisisHelpline: Codable {
         phoneOrSms = try c.phone(.phoneOrSms)
         url = try c.link(.url)
         availability = try c.text(.availability, max: 200)
+        chatUrl = try c.optionalLink(.chatUrl)
+        supportsSms = try c.optionalFlag(.supportsSms)
+        smsBody = try c.optionalText(.smsBody, max: 80)
+        reassurance = try c.optionalText(.reassurance, max: 240)
     }
 }
 
@@ -846,12 +858,16 @@ enum UIText {
     static let call911Failed = "This device cannot place calls. Dial 911 from a phone."
     static let call988 = "Call 988"
     static let text988 = "Text 988"
+    static let chatOnline = "Chat online"
     static let open988Site = "Open 988lifeline.org"
-    static let call988Failed = "This device cannot place calls. 988 is copied, or open 988lifeline.org."
-    static let text988Failed = "This device cannot send texts. 988 is copied, or open 988lifeline.org."
+    static let call988Failed = "This device cannot place calls. 988 is copied, or chat online at 988lifeline.org."
+    static let text988Failed = "This device cannot send texts. 988 is copied, or chat online at 988lifeline.org."
     static let callHelpline = "Call 888-793-9355"
+    static let textHelpline = "Text {}"
     static let openWebsite = "Open website"
     static let callHelplineFailed = "This device cannot place calls. {} is copied, or open the website."
+    static let textHelplineFailed = "This device cannot send texts. {} is copied, or open the website."
+    static let textHelplineChatFailed = "This device cannot send texts. {} is copied, or use Chat online."
     static let crisisOffline = "This card is built into the app, so it opens with no signal."
     static let glossaryTitle = "Why these might help"
     static let glossaryLead = "Six ideas with studies behind them, and what those studies cannot tell you."
@@ -913,14 +929,33 @@ let builtInHelplines: [CrisisHelpline] = [
         actionLabel: "Call or text 988",
         phoneOrSms: "988",
         url: "https://988lifeline.org",
-        availability: "Free, confidential, 24/7, English & Spanish (US)"
+        availability: "Free, confidential, 24/7, English & Spanish (US)",
+        chatUrl: "https://988lifeline.org/chat/",
+        supportsSms: true,
+        smsBody: nil,
+        reassurance: "988 is for any rough night or emotional distress, not only suicide."
+    ),
+    CrisisHelpline(
+        name: "Crisis Text Line",
+        actionLabel: "Text 741741",
+        phoneOrSms: "741741",
+        url: "https://www.crisistextline.org/",
+        availability: "Free, confidential, 24/7 text support for any tough moment (US)",
+        chatUrl: "https://www.crisistextline.org/",
+        supportsSms: true,
+        smsBody: "HOME",
+        reassurance: nil
     ),
     CrisisHelpline(
         name: "Cancer Support Helpline",
         actionLabel: "Call 888-793-9355",
         phoneOrSms: "888-793-9355",
         url: "https://www.cancersupportcommunity.org/cancer-support-helpline",
-        availability: "Free. Weekdays, 9 AM to 9 PM Eastern, not overnight (US)"
+        availability: "Free. Weekdays, 9 AM to 9 PM Eastern, not overnight (US)",
+        chatUrl: nil,
+        supportsSms: false,
+        smsBody: nil,
+        reassurance: nil
     ),
 ]
 

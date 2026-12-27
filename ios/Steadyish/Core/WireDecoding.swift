@@ -16,6 +16,16 @@ extension KeyedDecodingContainer {
         return value
     }
 
+    func optionalText(_ key: Key, max: Int) throws -> String? {
+        guard try contains(key) && !decodeNil(forKey: key) else { return nil }
+        return try text(key, max: max)
+    }
+
+    func optionalFlag(_ key: Key) throws -> Bool? {
+        guard try contains(key) && !decodeNil(forKey: key) else { return nil }
+        return try decode(Bool.self, forKey: key)
+    }
+
     func constant(_ key: Key, _ expected: String) throws -> String {
         let value = try decode(String.self, forKey: key)
         guard value == expected else { throw broken(key, "expected \(expected)") }
@@ -59,6 +69,11 @@ extension KeyedDecodingContainer {
         let value = try text(key, max: 2048)
         guard WireRules.isPlainLink(value) else { throw broken(key, "not a plain https link") }
         return value
+    }
+
+    func optionalLink(_ key: Key) throws -> String? {
+        guard try contains(key) && !decodeNil(forKey: key) else { return nil }
+        return try link(key)
     }
 
     func day(_ key: Key) throws -> String {

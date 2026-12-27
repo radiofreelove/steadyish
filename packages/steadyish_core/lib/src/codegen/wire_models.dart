@@ -11,11 +11,19 @@ final class WireField {
   WireField.text(String wire, int max)
     : this(wire, 'String', 'text(.{}, max: $max)');
 
+  /// Optional free text up to [max] characters.
+  WireField.optionalText(String wire, int max)
+    : this(wire, 'String?', 'optionalText(.{}, max: $max)');
+
   /// Lower-case words joined by hyphens.
   const WireField.slug(String wire) : this(wire, 'String', 'slug(.{})');
 
   /// A plain https link.
   const WireField.link(String wire) : this(wire, 'String', 'link(.{})');
+
+  /// An optional plain https link.
+  const WireField.optionalLink(String wire)
+    : this(wire, 'String?', 'optionalLink(.{})');
 
   /// A calendar day.
   const WireField.day(String wire) : this(wire, 'String', 'day(.{})');
@@ -30,6 +38,10 @@ final class WireField {
   /// True or false.
   const WireField.flag(String wire)
     : this(wire, 'Bool', 'decode(Bool.self, forKey: .{})');
+
+  /// An optional true or false flag.
+  const WireField.optionalFlag(String wire)
+    : this(wire, 'Bool?', 'optionalFlag(.{})');
 
   /// A frozen name or a nested object of type [type].
   WireField.value(String wire, String type)
@@ -185,6 +197,10 @@ final List<WireModel> wireModels = [
     const WireField('phone_or_sms', 'String', 'phone(.{})'),
     const WireField.link('url'),
     WireField.text('availability', 200),
+    const WireField.optionalLink('chat_url'),
+    const WireField.optionalFlag('supports_sms'),
+    WireField.optionalText('sms_body', 80),
+    WireField.optionalText('reassurance', 240),
   ]),
   WireModel('Edition', 'Everything the app shows, in one signed document.', [
     WireField.constant('format', WireLimits.editionFormat),

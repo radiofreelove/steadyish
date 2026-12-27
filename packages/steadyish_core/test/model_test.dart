@@ -172,6 +172,59 @@ void main() {
       ];
       expect(() => Edition.fromJson(json), _failsAt(r'$.crisis_helplines'));
     });
+
+    test('decodes legacy five-field version 1 crisis helplines', () {
+      final json = sampleEditionJson();
+      json['crisis_helplines'] = [
+        {
+          'name': '988 Suicide & Crisis Lifeline',
+          'action_label': 'Call or text 988',
+          'phone_or_sms': '988',
+          'url': 'https://988lifeline.org',
+          'availability': 'Free, confidential, 24/7 (US)',
+        },
+        {
+          'name': 'Cancer Support Helpline',
+          'action_label': 'Call 888-793-9355',
+          'phone_or_sms': '888-793-9355',
+          'url':
+              'https://www.cancersupportcommunity.org/cancer-support-helpline',
+          'availability': 'Free (US)',
+        },
+      ];
+      final edition = Edition.fromJson(json);
+      expect(edition.crisisHelplines, hasLength(2));
+      for (final line in edition.crisisHelplines) {
+        expect(line.chatUrl, isNull);
+        expect(line.supportsSms, isNull);
+        expect(line.smsBody, isNull);
+        expect(line.reassurance, isNull);
+      }
+    });
+
+    test('validates optional crisis helpline fields when present', () {
+      final badChat = sampleEditionJson();
+      firstOf(badChat, 'crisis_helplines')['chat_url'] =
+          'http://988lifeline.org/chat/';
+      expect(
+        () => Edition.fromJson(badChat),
+        _failsAt(r'$.crisis_helplines[0].chat_url'),
+      );
+
+      final badSmsFlag = sampleEditionJson();
+      firstOf(badSmsFlag, 'crisis_helplines')['supports_sms'] = 'yes';
+      expect(
+        () => Edition.fromJson(badSmsFlag),
+        _failsAt(r'$.crisis_helplines[0].supports_sms'),
+      );
+
+      final blankReassurance = sampleEditionJson();
+      firstOf(blankReassurance, 'crisis_helplines')['reassurance'] = '   ';
+      expect(
+        () => Edition.fromJson(blankReassurance),
+        _failsAt(r'$.crisis_helplines[0].reassurance'),
+      );
+    });
   });
 
   group('copies', () {

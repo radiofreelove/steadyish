@@ -346,36 +346,96 @@ private struct HelplineCard: View {
         VStack(alignment: .leading, spacing: Space.hair) {
             Words(line.name, .card, isHeading: true)
             Words(line.availability, .body, .soft)
+            if let reassurance = line.reassurance {
+                Words(reassurance, .body)
+            }
         }
     }
 
     private var keys: some View {
         let isCrisisLine = line.phoneOrSms == WireLimits.crisisNumber
+        let supportsSms = line.supportsSms ?? isCrisisLine
+        let isTextOnly = supportsSms
+            && !isCrisisLine
+            && line.actionLabel.localizedCaseInsensitiveContains("text")
+            && !line.actionLabel.localizedCaseInsensitiveContains("call")
         let callFailureMessage = isCrisisLine
             ? UIText.call988Failed
             : UIText.callHelplineFailed.filling(line.phoneOrSms)
-        return VStack(alignment: .leading, spacing: Space.tight) {
-            KeyRow(
-                main: ActionKey(
-                    title: isCrisisLine ? UIText.call988 : line.actionLabel,
-                    glyph: .phone,
-                    isMain: true,
-                    action: .open("tel:\(line.phoneOrSms)", onFailure: { showFallback(callFailureMessage) })
-                ),
-                other: isCrisisLine
-                    ? ActionKey(
-                        title: UIText.text988,
-                        action: .open("sms:\(line.phoneOrSms)", onFailure: { showFallback(UIText.text988Failed) })
-                    )
-                    : nil
-            )
-            ActionKey(
-                title: isCrisisLine ? UIText.open988Site : UIText.openWebsite,
-                label: isCrisisLine ? nil : "\(UIText.openWebsite), \(line.name)",
-                isWide: true,
-                action: .open(line.url)
-            )
+        let textFailureMessage: String = if isCrisisLine {
+            UIText.text988Failed
+        } else if line.chatUrl != nil {
+            UIText.textHelplineChatFailed.filling(line.phoneOrSms)
+        } else {
+            UIText.textHelplineFailed.filling(line.phoneOrSms)
         }
+        let chatLabel: String? = isCrisisLine ? nil : "\(UIText.chatOnline), \(line.name)"
+        return VStack(alignment: .leading, spacing: Space.tight) {
+            if isTextOnly {
+                KeyRow(
+                    main: ActionKey(
+                        title: line.actionLabel,
+                        isMain: true,
+                        action: .open(smsURL(for: line), onFailure: { showFallback(textFailureMessage) })
+                    ),
+                    other: line.chatUrl.map { chatUrl in
+                        ActionKey(
+                            title: UIText.chatOnline,
+                            label: chatLabel,
+                            action: .open(chatUrl)
+                        )
+                    }
+                )
+                if line.chatUrl == nil || line.chatUrl != line.url {
+                    ActionKey(
+                        title: UIText.openWebsite,
+                        label: "\(UIText.openWebsite), \(line.name)",
+                        isWide: true,
+                        action: .open(line.url)
+                    )
+                }
+            } else {
+                KeyRow(
+                    main: ActionKey(
+                        title: isCrisisLine ? UIText.call988 : line.actionLabel,
+                        glyph: .phone,
+                        isMain: true,
+                        action: .open("tel:\(line.phoneOrSms)", onFailure: { showFallback(callFailureMessage) })
+                    ),
+                    other: supportsSms
+                        ? ActionKey(
+                            title: isCrisisLine ? UIText.text988 : UIText.textHelpline.filling(line.phoneOrSms),
+                            action: .open(smsURL(for: line), onFailure: { showFallback(textFailureMessage) })
+                        )
+                        : nil
+                )
+                if let chatUrl = line.chatUrl {
+                    ActionKey(
+                        title: UIText.chatOnline,
+                        label: chatLabel,
+                        isWide: true,
+                        action: .open(chatUrl)
+                    )
+                }
+                if isCrisisLine || line.chatUrl != line.url {
+                    ActionKey(
+                        title: isCrisisLine ? UIText.open988Site : UIText.openWebsite,
+                        label: isCrisisLine ? nil : "\(UIText.openWebsite), \(line.name)",
+                        isWide: true,
+                        action: .open(line.url)
+                    )
+                }
+            }
+        }
+    }
+
+    private func smsURL(for line: CrisisHelpline) -> String {
+        guard let body = line.smsBody,
+              let encoded = body.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+        else {
+            return "sms:\(line.phoneOrSms)"
+        }
+        return "sms:\(line.phoneOrSms)&body=\(encoded)"
     }
 
     @ViewBuilder private var fallback: some View {

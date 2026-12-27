@@ -146,10 +146,21 @@ void main() {
   });
 
   group('crisis card', () {
-    test('has both numbers and is honest about the hours', () {
-      expect(crisisHelplines.map((l) => l.phoneOrSms), ['988', '888-793-9355']);
+    test('has 988, 24/7 text support, and honest weekday helpline hours', () {
+      expect(crisisHelplines.map((l) => l.phoneOrSms), [
+        '988',
+        '741741',
+        '888-793-9355',
+      ]);
       expect(crisisHelplines.first.availability, contains('24/7'));
+      expect(crisisHelplines.first.chatUrl, 'https://988lifeline.org/chat/');
+      expect(crisisHelplines.first.supportsSms, isTrue);
+      expect(crisisHelplines.first.reassurance, isNotNull);
+      expect(crisisHelplines[1].availability, contains('24/7'));
+      expect(crisisHelplines[1].supportsSms, isTrue);
+      expect(crisisHelplines[1].smsBody, 'HOME');
       expect(crisisHelplines.last.availability, contains('not overnight'));
+      expect(crisisHelplines.last.supportsSms, isFalse);
       expect(
         edition.crisisHelplines.map((l) => l.toJson()),
         crisisHelplines.map((l) => l.toJson()),

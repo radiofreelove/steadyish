@@ -10,49 +10,22 @@ import '../site_page.dart';
 /// People first, then questions about the app.
 SitePage supportPage(SiteInputs inputs) {
   final site = inputs.site;
-  final [lifeline, helpline] = inputs.edition.crisisHelplines;
+  final helplines = inputs.edition.crisisHelplines;
   String mail(String address) => '[$address](mailto:$address)';
   return SitePage(
     route: '/support',
     title: 'Support, and a real human right now',
     description:
-        'Call or text 988 at any hour, or the Cancer Support Helpline on '
-        'weekdays. Below that, answers about the Steadyish app and site.',
+        'Call, text, or chat with 988 day or night, text 741741, or call the '
+        'Cancer Support Helpline on weekdays. Below that, answers about '
+        'Steadyish.',
     type: 'ContactPage',
     body: wall([
       const PaintedTitle(['Support'], paint: 'support'),
       section(
         [
           h2([t(AppCopy.crisisLinkLabel)]),
-          div([
-            p([t(UiText.crisisShort.text)], classes: 'giant'),
-            para('${AppCopy.crisisPrimary}.'),
-            div([
-              a(
-                [const Mark(Glyph.phone), t(UiText.call988.text)],
-                href: 'tel:988',
-                classes: 'key',
-              ),
-              a(
-                [t(UiText.text988.text)],
-                href: 'sms:988',
-                classes: 'key key-quiet',
-              ),
-              a([t('Chat at 988lifeline.org')], href: lifeline.url),
-            ], classes: 'keys'),
-          ], classes: 'block helpline'),
-          div([
-            p([t(helpline.phoneOrSms)], classes: 'giant giant-long'),
-            para('${AppCopy.crisisSecondary}. Weekdays, 9 AM to 9 PM Eastern.'),
-            div([
-              a(
-                [t(UiText.callHelpline.text)],
-                href: 'tel:+1${helpline.phoneOrSms.replaceAll('-', '')}',
-                classes: 'key',
-              ),
-              a([t('About the helpline')], href: helpline.url),
-            ], classes: 'keys'),
-          ], classes: 'block helpline'),
+          for (final line in helplines) _helplineBlock(line),
           para(UiText.emergency.text, classes: 'lead'),
         ],
         id: 'crisis',
@@ -110,3 +83,77 @@ List<Component> _answer(String question, String answer) => [
   h3([t(question)]),
   para(answer),
 ];
+
+Component _helplineBlock(CrisisHelpline line) {
+  final isCrisisLine = line.phoneOrSms == WireLimits.crisisNumber;
+  final isCancerHelpline = line.phoneOrSms == WireLimits.cancerHelplineNumber;
+  final supportsSms = line.supportsSms ?? isCrisisLine;
+  final lowerAction = line.actionLabel.toLowerCase();
+  final isTextOnly =
+      supportsSms &&
+      !isCrisisLine &&
+      lowerAction.contains('text') &&
+      !lowerAction.contains('call');
+  final smsHref = line.smsBody == null
+      ? 'sms:${line.phoneOrSms}'
+      : 'sms:${line.phoneOrSms}&body=${Uri.encodeComponent(line.smsBody!)}';
+  final telDigits = line.phoneOrSms.replaceAll('-', '');
+  final telHref = telDigits.length == 10
+      ? 'tel:+1$telDigits'
+      : 'tel:$telDigits';
+  final summary = isCrisisLine
+      ? '${AppCopy.crisisPrimary}.'
+      : isCancerHelpline
+      ? '${AppCopy.crisisSecondary}. Weekdays, 9 AM to 9 PM Eastern.'
+      : '${line.name}. ${line.availability}.';
+  final keys = <Component>[
+    if (isTextOnly) ...[
+      a([t(line.actionLabel)], href: smsHref, classes: 'key'),
+      if (line.chatUrl case final chatUrl?)
+        a([t(UiText.chatOnline.text)], href: chatUrl, classes: 'key key-quiet'),
+      if (line.chatUrl == null || line.chatUrl != line.url)
+        a([t('About the helpline')], href: line.url),
+    ] else ...[
+      a(
+        [
+          if (isCrisisLine) const Mark(Glyph.phone),
+          t(
+            isCrisisLine
+                ? UiText.call988.text
+                : isCancerHelpline
+                ? UiText.callHelpline.text
+                : line.actionLabel,
+          ),
+        ],
+        href: telHref,
+        classes: 'key',
+      ),
+      if (supportsSms)
+        a(
+          [
+            t(
+              isCrisisLine
+                  ? UiText.text988.text
+                  : UiText.textHelpline.fill([line.phoneOrSms]),
+            ),
+          ],
+          href: smsHref,
+          classes: 'key key-quiet',
+        ),
+      if (line.chatUrl case final chatUrl?)
+        a([t(UiText.chatOnline.text)], href: chatUrl),
+      if (!isCrisisLine || line.chatUrl == null)
+        a([
+          t(isCrisisLine ? 'Chat at 988lifeline.org' : 'About the helpline'),
+        ], href: line.url),
+    ],
+  ];
+  return div([
+    p([
+      t(isCrisisLine ? UiText.crisisShort.text : line.phoneOrSms),
+    ], classes: line.phoneOrSms.length <= 4 ? 'giant' : 'giant giant-long'),
+    para(summary),
+    if (line.reassurance case final reassurance?) para(reassurance),
+    div(keys, classes: 'keys'),
+  ], classes: 'block helpline');
+}

@@ -17,12 +17,23 @@ struct BundleTests {
     @Test("built-in crisis helplines carry verified web links")
     func crisisHelplineLinks() {
         let helplines = Edition.bundled.crisisHelplines
-        #expect(helplines.count >= 2)
+        #expect(helplines.count >= 3)
+        let crisis = helplines.first { $0.phoneOrSms == WireLimits.crisisNumber }
+        #expect(crisis?.chatUrl == "https://988lifeline.org/chat/")
+        #expect(crisis?.reassurance != nil)
+        #expect(helplines.contains { $0.phoneOrSms != WireLimits.crisisNumber && $0.supportsSms == true })
         for line in helplines {
             let url = URL(string: line.url)
             #expect(url?.scheme == "https", "\(line.name)")
             #expect(url?.host() != nil, "\(line.name)")
+            if let chatUrl = line.chatUrl {
+                let chat = URL(string: chatUrl)
+                #expect(chat?.scheme == "https", "\(line.name)")
+                #expect(chat?.host() != nil, "\(line.name)")
+            }
             #expect(UIText.callHelplineFailed.filling(line.phoneOrSms).contains(line.phoneOrSms))
+            #expect(UIText.textHelplineFailed.filling(line.phoneOrSms).contains(line.phoneOrSms))
+            #expect(UIText.textHelplineChatFailed.filling(line.phoneOrSms).contains(line.phoneOrSms))
         }
     }
 
