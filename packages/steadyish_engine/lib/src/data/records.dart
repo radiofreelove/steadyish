@@ -15,6 +15,13 @@ typedef SpendReservation = ({
 /// Pre-flight neuron counters and optional reservation id from one batch.
 typedef NeuronReservation = ({int usedToday, int auditsToday, int? id});
 
+/// One candidate decision to persist in a batch.
+typedef CandidateDecision = ({
+  SourceCandidate story,
+  CandidateStatus status,
+  String? reason,
+});
+
 /// One line of a spend report.
 final class StageSpend {
   /// Creates a line.

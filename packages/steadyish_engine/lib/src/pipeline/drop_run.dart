@@ -9,6 +9,7 @@ import '../ai/gemini_text.dart';
 import '../ai/prompts.dart';
 import '../alerts/run_log.dart';
 import '../config/repo_files.dart';
+import '../data/d1_client.dart';
 import '../data/records.dart';
 import '../data/state_store.dart';
 import '../publish/edition_publisher.dart';
@@ -204,18 +205,22 @@ final class DropRun {
   /// Stories in line that still pass the first gate. Some grew too old.
   Future<List<SourceCandidate>> _freshStories() async {
     final fresh = <SourceCandidate>[];
+    final expired = <CandidateDecision>[];
     for (final story in await _store.stories(CandidateStatus.pending)) {
       if (fresh.length == maxTriaged) break;
       final findings = SourceRules.check(story, today: _now());
       if (findings.isEmpty) {
         fresh.add(story);
       } else {
-        await _store.decide(
-          story,
-          CandidateStatus.rejected,
+        expired.add((
+          story: story,
+          status: CandidateStatus.rejected,
           reason: findings.first.rule.name,
-        );
+        ));
       }
+    }
+    if (expired.isNotEmpty) {
+      await _store.decideMany(expired);
     }
     return fresh;
   }
@@ -361,12 +366,23 @@ final class DropRun {
       ])
         field: json[field],
     });
-    final verdicts = [
-      await breaker.run(() => _auditors.quotes(keeper.story, words)),
-      await breaker.run(() => _auditors.skepticSafety(keeper.story, words)),
-    ];
+    final verdicts = await breaker.run(() async {
+      final quotesFuture = _settleAudit(
+        () => _auditors.quotes(keeper.story, words),
+      );
+      final safetyFuture = _settleAudit(
+        () => _auditors.skepticSafety(keeper.story, words),
+      );
+      final quotes = await quotesFuture;
+      final safety = await safetyFuture;
+      if (quotes.error != null || safety.error != null) {
+        final chosen = _pickAuditorFailure(quotes, safety);
+        Error.throwWithStackTrace(chosen.error!, chosen.stack!);
+      }
+      return [quotes.verdict!, safety.verdict!];
+    });
     final passed = AssemblyRules.checkConsensus(verdicts).isEmpty;
-    await _store.saveCard(
+    await _store.saveCardAndDecide(
       id: card.id,
       editionDate: formatWireDate(_now()),
       card: {
@@ -397,15 +413,13 @@ final class DropRun {
             },
         ],
       },
-      status: !passed
+      itemStatus: !passed
           ? ItemStatus.quarantined
           : live
           ? ItemStatus.active
           : ItemStatus.shadow,
-    );
-    await _store.decide(
-      keeper.story,
-      !passed
+      story: keeper.story,
+      candidateStatus: !passed
           ? CandidateStatus.quarantined
           : live
           ? CandidateStatus.published
@@ -415,7 +429,42 @@ final class DropRun {
     _log.event('audited', {'id': card.id, 'passed': passed});
     return passed;
   }
+
+  static Future<_SettledAudit> _settleAudit(
+    Future<AuditVerdict> Function() run,
+  ) async {
+    try {
+      return (verdict: await run(), error: null, stack: null);
+    } catch (error, stack) {
+      return (verdict: null, error: error, stack: stack);
+    }
+  }
+
+  static _SettledAudit _pickAuditorFailure(
+    _SettledAudit quotes,
+    _SettledAudit safety,
+  ) {
+    if (quotes.error == null) return safety;
+    if (safety.error == null) return quotes;
+    return _auditErrorPriority(quotes.error!) <=
+            _auditErrorPriority(safety.error!)
+        ? quotes
+        : safety;
+  }
+
+  static int _auditErrorPriority(Object error) => switch (error) {
+    D1Unavailable() => 0,
+    SpendRefused() => 1,
+    AiProblem() => 3,
+    _ => 2,
+  };
 }
+
+typedef _SettledAudit = ({
+  AuditVerdict? verdict,
+  Object? error,
+  StackTrace? stack,
+});
 
 typedef _Keeper = ({SourceCandidate story, int usefulness, DropKind kind});
 

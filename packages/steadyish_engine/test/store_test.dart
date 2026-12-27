@@ -492,6 +492,59 @@ void main() {
       expect((row['status'], row['drop_reason']), ('rejected', 'triage'));
     });
 
+    test('decideMany batches decisions with one shared timestamp and chunks large lists', () async {
+      cloud.calls.clear();
+      await store.decideMany(const []);
+      expect(cloud.calls, isEmpty);
+
+      final stories = [for (var i = 0; i < 30; i++) study('batch-$i')];
+      for (final s in stories) {
+        await store.queue(s);
+      }
+
+      var ticks = 0;
+      final tickingStore = StateStore(
+        D1Client(cloud, _site.cloudflare, token: 'cf-token'),
+        now: () => _noon.add(Duration(seconds: ticks++)),
+      );
+      cloud.calls.clear();
+      await tickingStore.decideMany([
+        for (final s in stories)
+          (
+            story: s,
+            status: CandidateStatus.rejected,
+            reason: 'freshnessStale',
+          ),
+      ]);
+
+      expect(ticks, 1, reason: 'clock snapshotted once across chunks');
+      expect(cloud.calls, hasLength(2));
+      final firstBody =
+          jsonDecode(utf8.decode(cloud.calls[0].body!)) as Map<String, Object?>;
+      final secondBody =
+          jsonDecode(utf8.decode(cloud.calls[1].body!)) as Map<String, Object?>;
+      expect(firstBody['batch'], hasLength(50));
+      expect(secondBody['batch'], hasLength(10));
+
+      expect(await store.stories(CandidateStatus.pending), isEmpty);
+      final candidateRows = await cloud.sql(
+        'SELECT pipeline_status, decision_at FROM candidates',
+      );
+      expect(candidateRows, hasLength(30));
+      expect(candidateRows.map((r) => r['pipeline_status']).toSet(), {
+        'rejected',
+      });
+      expect(candidateRows.map((r) => r['decision_at']).toSet(), {
+        formatWireInstant(_noon),
+      });
+      final seenRows = await cloud.sql(
+        'SELECT status, drop_reason FROM seen_urls',
+      );
+      expect(seenRows, hasLength(30));
+      expect(seenRows.map((r) => r['status']).toSet(), {'rejected'});
+      expect(seenRows.map((r) => r['drop_reason']).toSet(), {'freshnessStale'});
+    });
+
     test('purges borrowed text after 14 days and keeps public text', () async {
       await store.queue(study('old'));
       await store.queue(study('public', tier: 'public_domain'));
@@ -561,6 +614,97 @@ void main() {
       await store.replaceCard('one', {'id': 'one', 'skeptic_note': 'Fixed.'});
       expect((await store.card('one'))!['skeptic_note'], 'Fixed.');
       expect(await store.card('unknown'), isNull);
+    });
+
+    test('saveCardAndDecide commits all three tables in one POST and rolls back on failure', () async {
+      SourceCandidate candidate(String title) => SourceCandidate(
+        sourceId: 'pubmed',
+        url: 'https://pubmed.ncbi.nlm.nih.gov/$title/',
+        title: title,
+        publishedOn: DateTime.utc(2027, 1, 10),
+        text: 'An abstract.',
+        publisher: 'Cancer Nursing',
+        kind: SourceKind.study,
+        publicationTypes: const ['Randomized Controlled Trial'],
+        licenseTier: 'abstract_only',
+      );
+
+      final s1 = candidate('card-one');
+      await store.queue(s1);
+      cloud.calls.clear();
+
+      await store.saveCardAndDecide(
+        id: 'drop-1',
+        editionDate: '2027-01-19',
+        card: const {'id': 'drop-1'},
+        audit: const {'prompts': <String, String>{}},
+        itemStatus: ItemStatus.active,
+        story: s1,
+        candidateStatus: CandidateStatus.published,
+      );
+
+      expect(cloud.calls, hasLength(1));
+      final body = jsonDecode(
+        utf8.decode(cloud.calls.single.body!),
+      ) as Map<String, Object?>;
+      expect(body['batch'], hasLength(3));
+
+      final itemRow = (await cloud.sql(
+        "SELECT status, updated_at FROM published_items WHERE item_id = 'drop-1'",
+      )).single;
+      final candidateRow = (await cloud.sql(
+        "SELECT pipeline_status, decision_at FROM candidates WHERE title = 'card-one'",
+      )).single;
+      final seenRow = (await cloud.sql(
+        "SELECT status, drop_reason FROM seen_urls WHERE canonical_url LIKE '%card-one%'",
+      )).single;
+      expect(itemRow['status'], 'active');
+      expect(candidateRow['pipeline_status'], 'published');
+      expect(seenRow['status'], 'published');
+      expect(seenRow['drop_reason'], isNull);
+      expect(itemRow['updated_at'], candidateRow['decision_at']);
+
+      // Fail the third statement (seen_urls upsert) and verify all three
+      // tables roll back atomically.
+      final s2 = candidate('card-two');
+      await store.queue(s2);
+      await cloud.sql(
+        'CREATE TRIGGER fail_seen_update BEFORE UPDATE ON seen_urls '
+        "BEGIN SELECT RAISE(ABORT, 'simulated failure'); END",
+      );
+      cloud.calls.clear();
+
+      await expectLater(
+        store.saveCardAndDecide(
+          id: 'drop-2',
+          editionDate: '2027-01-19',
+          card: const {'id': 'drop-2'},
+          audit: const {'prompts': <String, String>{}},
+          itemStatus: ItemStatus.active,
+          story: s2,
+          candidateStatus: CandidateStatus.published,
+        ),
+        throwsA(isA<D1Unavailable>()),
+      );
+      expect(cloud.calls, hasLength(1));
+      expect(
+        await cloud.sql(
+          "SELECT * FROM published_items WHERE item_id = 'drop-2'",
+        ),
+        isEmpty,
+      );
+      expect(
+        (await cloud.sql(
+          "SELECT pipeline_status FROM candidates WHERE title = 'card-two'",
+        )).single['pipeline_status'],
+        'pending',
+      );
+      expect(
+        (await cloud.sql(
+          "SELECT status FROM seen_urls WHERE canonical_url LIKE '%card-two%'",
+        )).single['status'],
+        'pending',
+      );
     });
   });
 

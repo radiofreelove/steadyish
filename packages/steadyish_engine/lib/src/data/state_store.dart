@@ -580,6 +580,19 @@ final class StateStore {
     );
   }
 
+  static Statement _updateCandidateStatement(
+    SourceCandidate story,
+    CandidateStatus status,
+    String instant,
+  ) => (
+    'UPDATE candidates SET pipeline_status = ?, decision_at = ? '
+        'WHERE cluster_key = ?',
+    [status.name, instant, _key(story)],
+  );
+
+  /// Max candidate decisions per D1 batch (two statements each).
+  static const maxDecisionsPerBatch = 25;
+
   /// Moves a story on, and notes why.
   Future<void> decide(
     SourceCandidate story,
@@ -588,13 +601,35 @@ final class StateStore {
   }) {
     final instant = _clock().instant;
     return _d1.batch([
-      (
-        'UPDATE candidates SET pipeline_status = ?, decision_at = ? '
-            'WHERE cluster_key = ?',
-        [status.name, instant, _key(story)],
-      ),
+      _updateCandidateStatement(story, status, instant),
       _seen(story, status.name, reason, instant),
     ]);
+  }
+
+  /// Moves many stories on in chunked atomic batches with one shared timestamp.
+  Future<void> decideMany(List<CandidateDecision> decisions) async {
+    if (decisions.isEmpty) return;
+    final instant = _clock().instant;
+    for (var i = 0; i < decisions.length; i += maxDecisionsPerBatch) {
+      final end = i + maxDecisionsPerBatch < decisions.length
+          ? i + maxDecisionsPerBatch
+          : decisions.length;
+      await _d1.batch([
+        for (var j = i; j < end; j++) ...[
+          _updateCandidateStatement(
+            decisions[j].story,
+            decisions[j].status,
+            instant,
+          ),
+          _seen(
+            decisions[j].story,
+            decisions[j].status.name,
+            decisions[j].reason,
+            instant,
+          ),
+        ],
+      ]);
+    }
   }
 
   /// Deletes borrowed text 14 days after the last decision about it, and
@@ -618,17 +653,17 @@ final class StateStore {
 
   static const _cardKind = 'weekly_drop';
 
-  /// Saves a finished card.
-  Future<void> saveCard({
+  static Statement _saveCardStatement({
     required String id,
     required String editionDate,
     required Map<String, Object?> card,
     required Map<String, Object?> audit,
     required ItemStatus status,
-  }) => _d1.query(
+    required String instant,
+  }) => (
     'INSERT OR REPLACE INTO published_items (item_id, item_kind, '
-    'edition_date, item_json, audit_json, status, updated_at) '
-    'VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'edition_date, item_json, audit_json, status, updated_at) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?)',
     [
       id,
       _cardKind,
@@ -636,9 +671,55 @@ final class StateStore {
       jsonEncode(card),
       jsonEncode(audit),
       status.name,
-      _clock().instant,
+      instant,
     ],
   );
+
+  /// Saves a finished card.
+  Future<void> saveCard({
+    required String id,
+    required String editionDate,
+    required Map<String, Object?> card,
+    required Map<String, Object?> audit,
+    required ItemStatus status,
+  }) {
+    final (sql, params) = _saveCardStatement(
+      id: id,
+      editionDate: editionDate,
+      card: card,
+      audit: audit,
+      status: status,
+      instant: _clock().instant,
+    );
+    return _d1.query(sql, params);
+  }
+
+  /// Saves a finished card and records the candidate decision in one atomic
+  /// batch.
+  Future<void> saveCardAndDecide({
+    required String id,
+    required String editionDate,
+    required Map<String, Object?> card,
+    required Map<String, Object?> audit,
+    required ItemStatus itemStatus,
+    required SourceCandidate story,
+    required CandidateStatus candidateStatus,
+    String? reason,
+  }) {
+    final instant = _clock().instant;
+    return _d1.batch([
+      _saveCardStatement(
+        id: id,
+        editionDate: editionDate,
+        card: card,
+        audit: audit,
+        status: itemStatus,
+        instant: instant,
+      ),
+      _updateCandidateStatement(story, candidateStatus, instant),
+      _seen(story, candidateStatus.name, reason, instant),
+    ]);
+  }
 
   /// Active cards from [since] on, newest first.
   Future<List<Map<String, Object?>>> activeCards({
