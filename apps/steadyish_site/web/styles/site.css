@@ -1218,6 +1218,43 @@ a:hover {
   font-size: var(--type-status-size);
 }
 
+.script > figure {
+  display: grid;
+  gap: var(--space-snug);
+  width: 100%;
+  margin: 0.25rem 0;
+  padding: var(--space-snug) var(--space-base);
+  border: 1px solid color-mix(in srgb, var(--block-edge) 45%, transparent);
+  border-radius: var(--radius-key);
+  background: var(--block-thick);
+  color: var(--block-text);
+}
+
+.script > figure > figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-hair) var(--space-snug);
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--type-note-size);
+  font-weight: var(--type-strong-weight);
+  line-height: var(--type-strong-line);
+}
+
+.script > figure > figcaption > .stamp {
+  color: var(--block-accent);
+  font-size: var(--type-status-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.script audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--size-utility);
+  color-scheme: dark;
+}
+
 .script > .catch-label {
   margin-top: 0.5rem;
   color: var(--block-accent);
@@ -2170,6 +2207,7 @@ tbody td {
   .key,
   .slab,
   .block,
+  .script > figure,
   .status {
     border: 2px solid;
   }

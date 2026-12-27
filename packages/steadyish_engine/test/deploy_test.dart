@@ -17,7 +17,9 @@ void main() {
 
     test('give each address its own headers', () {
       final page = site.expectedFor(Uri.parse('https://readsteadyish.com/'));
+      expect(page['content-security-policy'], contains("default-src 'none'"));
       expect(page['content-security-policy'], contains("script-src 'none'"));
+      expect(page['content-security-policy'], contains("media-src 'self'"));
       expect(page, isNot(contains('x-robots-tag')));
       expect(
         site.expectedFor(

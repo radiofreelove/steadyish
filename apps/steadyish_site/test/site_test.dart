@@ -338,6 +338,11 @@ void main() {
           continue;
         }
         final path = uri.path.isEmpty ? route : uri.path;
+        if (element.localName == 'source' &&
+            element.attributes.containsKey('src') &&
+            _sameOriginAudioPath.hasMatch(path)) {
+          continue;
+        }
         expect(routes, contains(path), reason: where);
         if (uri.hasFragment) {
           final there = parse(text(routes[path]!));
@@ -828,7 +833,105 @@ void main() {
         front.querySelector('#reset-before-sleep')!.text,
         contains('In for 3.5 seconds, out for 7, rest for 1.5.'),
       );
+      expect(front.querySelectorAll('.script audio'), isEmpty);
+      expect(front.querySelectorAll('.script > figure'), isEmpty);
     });
+
+    test(
+      'renders an inline audio player when a reset carries a clip',
+      () async {
+        final digest = 'a' * 64;
+        final resetsWithAudio = [
+          for (final reset in inputs.edition.resets)
+            reset.withAudio(
+              AudioAsset(
+                url: AudioAsset.urlFor(clipId: reset.id, sha256: digest),
+                sha256: digest,
+                durationSeconds: reset.durationSeconds,
+                bytes: 320000,
+                voiceId: 'steadyish-voice',
+                codec: WireLimits.audioCodec,
+              ),
+            ),
+        ];
+        final liveFiles = await buildSite(
+          inputs.withEdition(
+            inputs.seed.toEdition(
+              publishedAt: DateTime.utc(2027, 1, 20),
+              resets: resetsWithAudio,
+            ),
+          ),
+        );
+        expect(
+          gzip.encode(liveFiles['index.html']!).length,
+          lessThan(30 * 1024),
+        );
+        final liveCss = liveFiles.keys.singleWhere((p) => p.endsWith('.css'));
+        expect(gzip.encode(liveFiles[liveCss]!).length, lessThan(18 * 1024));
+
+        final liveDoc = parse(utf8.decode(liveFiles['index.html']!));
+        expect(
+          liveDoc.querySelectorAll('script, style, iframe, form'),
+          isEmpty,
+        );
+        for (final element in liveDoc.querySelectorAll('[src]')) {
+          final target = element.attributes['src']!;
+          final uri = Uri.parse(target);
+          expect(uri.hasScheme, isFalse, reason: target);
+          expect(
+            liveFiles.containsKey(uri.path.substring(1)) ||
+                (element.localName == 'source' &&
+                    _sameOriginAudioPath.hasMatch(uri.path)),
+            isTrue,
+            reason: target,
+          );
+        }
+        expect(
+          RuleEngine.checkSentence('Listen to this reset')
+              .map((f) => f.rule.name),
+          isEmpty,
+        );
+
+        for (final reset in resetsWithAudio) {
+          final card = liveDoc.getElementById('reset-${reset.id}')!;
+          final children = card.children;
+          final stampIndex = children.indexWhere(
+            (e) => e.classes.contains('stamp'),
+          );
+          final figureIndex = children.indexWhere(
+            (e) => e.localName == 'figure',
+          );
+          final detailsIndex = children.indexWhere(
+            (e) => e.localName == 'details',
+          );
+          expect(figureIndex, greaterThan(stampIndex), reason: reset.id);
+          expect(detailsIndex, greaterThan(figureIndex), reason: reset.id);
+
+          final figure = children[figureIndex];
+          final caption = figure.querySelector('figcaption')!;
+          expect(caption.text, contains('Listen to this reset'));
+          final expectedDuration =
+              '${reset.durationSeconds ~/ 60}:'
+              '${(reset.durationSeconds % 60).toString().padLeft(2, '0')}';
+          expect(
+            caption.querySelector('.stamp')!.text,
+            expectedDuration,
+            reason: reset.id,
+          );
+
+          final audio = figure.querySelector('audio')!;
+          expect(audio.attributes, contains('controls'));
+          expect(audio.attributes['preload'], 'none');
+          expect(audio.attributes['aria-label'], 'Listen to ${reset.title}');
+
+          final source = audio.querySelector('source')!;
+          final src = source.attributes['src']!;
+          expect(src, '/audio/v1/${reset.id}.${digest.substring(0, 12)}.m4a');
+          expect(_sameOriginAudioPath.hasMatch(src), isTrue);
+          expect(source.attributes['type'], 'audio/mp4');
+        }
+      },
+    );
 
     test('shows all the texts by what they are for, blanks marked', () {
       final scripts = inputs.edition.shieldScripts;
@@ -1133,6 +1236,11 @@ void main() {
     });
   });
 }
+
+/// Same-origin path for a spoken Reset recording under `/audio/v1/`.
+final _sameOriginAudioPath = RegExp(
+  r'^/audio/v1/[a-z0-9-]+\.[0-9a-f]{12}\.m4a$',
+);
 
 /// [css] without the blocks that start with [opening].
 String _withoutBlocks(String css, String opening) {

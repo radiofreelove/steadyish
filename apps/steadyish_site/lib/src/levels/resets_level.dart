@@ -132,6 +132,7 @@ final class ResetsLevel extends StatelessComponent {
       h3([t(reset.title)]),
       p([t(reset.subtitle)], classes: 'lead'),
       p([t(breathInWords(reset.hapticPattern))], classes: 'stamp'),
+      if (reset.audio case final audio?) _audioPlayer(reset, audio),
       details([
         summary([t(UiText.transcript.text), const Mark(Glyph.down)]),
         for (final words in reset.paragraphs) para(words),
@@ -145,4 +146,40 @@ final class ResetsLevel extends StatelessComponent {
     id: 'reset-${reset.id}',
     classes: 'script',
   );
+
+  static Component _audioPlayer(
+    ResetItem reset,
+    AudioAsset audio,
+  ) => Component.element(
+    tag: 'figure',
+    children: [
+      Component.element(
+        tag: 'figcaption',
+        children: [
+          span([t('Listen to this reset')]),
+          span([t(_formatDuration(audio.durationSeconds))], classes: 'stamp'),
+        ],
+      ),
+      Component.element(
+        tag: 'audio',
+        attributes: {
+          'controls': '',
+          'preload': 'none',
+          'aria-label': 'Listen to ${reset.title}',
+        },
+        children: [
+          Component.element(
+            tag: 'source',
+            attributes: {'src': Uri.parse(audio.url).path, 'type': 'audio/mp4'},
+          ),
+        ],
+      ),
+    ],
+  );
+
+  static String _formatDuration(int seconds) {
+    final minutes = seconds ~/ 60;
+    final remainder = seconds % 60;
+    return '$minutes:${remainder.toString().padLeft(2, '0')}';
+  }
 }
