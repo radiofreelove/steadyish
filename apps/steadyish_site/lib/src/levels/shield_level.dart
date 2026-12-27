@@ -70,11 +70,33 @@ final class ShieldLevel extends StatelessComponent {
             h3([t(UiText.stillUsTitle.text)], id: 'still-us-heading'),
             para(UiText.stillUsLead.text, classes: 'lead'),
           ]),
-          section(
-            [for (final (i, prompt) in prompts.indexed) _prompt(i, prompt)],
-            classes: 'prompts',
-            attributes: const {'aria-labelledby': 'still-us-heading'},
-          ),
+          div([
+            choiceGroup(
+              label: [t('Still us prompts')],
+              noteId: 'prompts-note',
+              note: 'Choosing a prompt updates the card below.',
+              classes: 'choices prompt-choices',
+              children: [
+                for (final (i, prompt) in prompts.indexed)
+                  ...choice(
+                    'prompt',
+                    'prompt-${prompt.id}',
+                    words: [t('${i + 1}')],
+                    isChosen: i == 0,
+                    attributes: {
+                      'aria-label':
+                          'Prompt ${i + 1} of ${prompts.length}: '
+                          '${prompt.title}',
+                    },
+                  ),
+              ],
+            ),
+            section(
+              [for (final (i, prompt) in prompts.indexed) _prompt(i, prompt)],
+              classes: 'prompts',
+              attributes: const {'aria-labelledby': 'still-us-heading'},
+            ),
+          ], classes: 'prompt-deck'),
         ], classes: 'still-us'),
       ], classes: 'wall'),
     ],
@@ -82,21 +104,50 @@ final class ShieldLevel extends StatelessComponent {
     classes: 'level shield',
   );
 
-  /// The key on each card links to the next one.
-  Component _prompt(int index, StillUsPrompt prompt) => article(
-    [
-      BigTime.minutes(prompt.minutes),
-      h4([t(prompt.title)]),
-      p([t(prompt.body)]),
-      a(
-        [t(UiText.anotherPrompt.text)],
-        href: '#prompt-${prompts[(index + 1) % prompts.length].id}',
-        classes: 'key',
-      ),
-    ],
-    id: 'prompt-${prompt.id}',
-    classes: 'slab prompt',
-  );
+  /// One prompt card with its position indicator and previous/next controls.
+  Component _prompt(int index, StillUsPrompt prompt) {
+    final previous = prompts[(index - 1 + prompts.length) % prompts.length];
+    final next = prompts[(index + 1) % prompts.length];
+    return article(
+      [
+        div([
+          BigTime.minutes(prompt.minutes),
+          p([
+            t('${index + 1} of ${prompts.length}'),
+          ], classes: 'stamp prompt-count'),
+        ], classes: 'prompt-head'),
+        h4([t(prompt.title)]),
+        p([t(prompt.body)]),
+        div([
+          label(
+            [t('Previous')],
+            htmlFor: 'prompt-${previous.id}',
+            classes: 'key key-quiet',
+          ),
+          label(
+            [t(UiText.anotherPrompt.text)],
+            htmlFor: 'prompt-${next.id}',
+            classes: 'key',
+          ),
+        ], classes: 'prompt-foot'),
+      ],
+      id: 'prompt-card-${prompt.id}',
+      classes: 'slab prompt',
+    );
+  }
 
   static String _slug(ScriptCategory kind) => kind.wire.replaceAll('_', '-');
 }
+
+/// The part of the stylesheet that matches each Still us prompt radio button
+/// to its sibling prompt card.
+String promptCss(List<StillUsPrompt> prompts) => [
+  '/* Written from the prompts in the edition. */',
+  '@supports selector(:has(a)) {',
+  [
+    for (final prompt in prompts)
+      '  .still-us:has(#prompt-${prompt.id}:checked) #prompt-card-${prompt.id}',
+  ].join(',\n'),
+  '  { display: grid; }',
+  '}\n',
+].join('\n');

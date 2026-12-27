@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:steadyish_engine/steadyish_engine.dart';
@@ -147,4 +149,86 @@ void main() {
     );
     expect(calls, 12);
   });
+
+  test('checks all 28 canonical and preview URLs concurrently up to cap 4 and '
+      'beats serial latency', () async {
+    final fullSite = Directory.systemTemp.createTempSync('steadyish_28');
+    addTearDown(() => fullSite.deleteSync(recursive: true));
+    void write(String path, String text) => File('${fullSite.path}/$path')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(text);
+
+    // 9 HTML pages (checked on both canonical and preview = 18 checks)
+    write('index.html', '<h1>Home</h1>');
+    write('404.html', '<h1>Not found</h1>');
+    for (var i = 1; i <= 7; i++) {
+      write('page-$i.html', '<h1>Page $i</h1>');
+    }
+    // 10 static assets (checked on canonical = 10 checks; total = 28)
+    for (var i = 1; i <= 10; i++) {
+      write('assets/style-$i.css', 'body { opacity: $i; }');
+    }
+
+    var inFlight = 0;
+    var maxInFlight = 0;
+    var getCount = 0;
+    final delayingHttp = _InterceptingHttp(world.cloud, (call, next) async {
+      if (call.method == 'GET' &&
+          (call.url.host == 'readsteadyish.com' ||
+              call.url.host == 'preview.readsteadyish.com')) {
+        getCount++;
+        inFlight++;
+        maxInFlight = max(maxInFlight, inFlight);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        try {
+          return await next(call);
+        } finally {
+          inFlight--;
+        }
+      }
+      return next(call);
+    });
+
+    final lines = <String>[];
+    final deployer = SiteDeployer(
+      http: delayingHttp,
+      deployer: CloudflareDeployer(
+        delayingHttp,
+        repo.site.cloudflare,
+        token: 'cf-secret',
+        sleep: (_) async {},
+      ),
+      repo: repo,
+      log: RunLog(lines.add),
+      sleep: (_) async {},
+    );
+
+    final watch = Stopwatch()..start();
+    await deployer.deploy(fullSite);
+    watch.stop();
+
+    expect(getCount, 28);
+    expect(maxInFlight, 4);
+    // 28 * 30ms = 840ms serially; 4-way parallel finishes ~210ms.
+    expect(
+      watch.elapsedMilliseconds,
+      lessThan(550),
+      reason: 'parallel site checks must beat serial 28 * 30ms = 840ms',
+    );
+    expect(lines, ['site_live files=19 pages=9']);
+  });
+}
+
+final class _InterceptingHttp implements HttpSender {
+  _InterceptingHttp(this._inner, this._handler);
+
+  final HttpSender _inner;
+  final Future<HttpReply> Function(
+    HttpCall call,
+    Future<HttpReply> Function(HttpCall) next,
+  )
+  _handler;
+
+  @override
+  Future<HttpReply> send(HttpCall call) => _handler(call, _inner.send);
 }

@@ -68,7 +68,7 @@ git config core.hooksPath .githooks
 ./tool/check.sh
 ```
 
-`./tool/check.sh` runs `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos`, `dart run steadyish_engine codegen --check`, `dart run steadyish_engine check`, `dart run steadyish_engine check-sentence --example`, `dart run steadyish_engine wiki-export`, `./tool/api_docs.sh`, `dart test`, `dart run steadyish_site`, `dart test apps/steadyish_site`, `flutter test apps/steadyish_flutter/test`, `bash -n tool/*.sh`, `python3 -m py_compile tool/*.py`, and (when installed) `shellcheck tool/*.sh` and `ruff check --select E,F --ignore E501 tool/*.py`.
+`./tool/check.sh` runs `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos`, `dart run steadyish_engine codegen --check`, `dart run steadyish_engine check`, `dart run steadyish_engine check-sentence --example`, `dart run steadyish_engine wiki-export`, `./tool/api_docs.sh`, `dart test`, `dart run steadyish_site`, `dart test apps/steadyish_site`, `flutter test apps/steadyish_flutter/test`, `for script in tool/*.sh .githooks/*; do bash -n "$script"; done`, `python3 -m py_compile tool/*.py`, and (when installed) `python3 tool/check_text_resize.py` (needs Python Playwright and Chromium), `shellcheck tool/*.sh .githooks/*`, and `ruff check --select E,F --ignore E501 tool/*.py`.
 
 Then open a pull request and wait for `All checks` and, when the app is involved, `iOS checks`. Never push to `main`. Never merge with a red check.
 

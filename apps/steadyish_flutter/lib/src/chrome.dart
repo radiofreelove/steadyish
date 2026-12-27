@@ -98,6 +98,7 @@ final class FlatTap extends StatelessWidget {
     required this.onTap,
     required this.builder,
     this.isSelected,
+    this.focusRadius = Radii.key,
     super.key,
   });
 
@@ -113,11 +114,15 @@ final class FlatTap extends StatelessWidget {
   /// Whether it is the chosen one, if it can be.
   final bool? isSelected;
 
+  /// Corners of the focus ring.
+  final double focusRadius;
+
   @override
   Widget build(BuildContext context) => Tap(
     label: label,
     onTap: onTap,
     isSelected: isSelected,
+    focusRadius: focusRadius,
     builder: (context, isPressed) => AnimatedScale(
       scale: isPressed ? 0.95 : 1,
       duration: Look.of(context).answer,
@@ -204,6 +209,7 @@ final class HelpPill extends StatelessWidget {
     return FlatTap(
       label: '${UiText.crisisShort.text}. ${AppCopy.crisisLinkLabel}',
       onTap: onTap,
+      focusRadius: Sizes.utility / 2,
       builder: (context, _) => Container(
         width: Sizes.helpPill,
         height: Sizes.utility,
@@ -422,6 +428,7 @@ final class _DockTab extends StatelessWidget {
       label: title,
       isSelected: isOpen,
       onTap: onTap,
+      focusRadius: Radii.dockTab,
       builder: (context, isPressed) {
         final color = isOpen
             ? zoneOf(tab, colors).sign.text

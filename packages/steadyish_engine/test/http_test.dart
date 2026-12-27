@@ -589,5 +589,72 @@ void main() {
       await pacer.wait('example.org');
       expect(waits, [const Duration(milliseconds: 250)]);
     });
+
+    test(
+      'enforces minimum gap across concurrent callers to the same host',
+      () async {
+        const gap = Duration(seconds: 1);
+        final start = DateTime.utc(2027);
+        var now = start;
+        final scheduled = <({DateTime wakeAt, Completer<void> done})>[];
+        final waits = <Duration>[];
+        final dispatches = <DateTime>[];
+
+        final pacer = HostPacer(
+          {'api.crossref.org': gap},
+          now: () => now,
+          sleep: (d) {
+            waits.add(d);
+            final completer = Completer<void>();
+            scheduled.add((wakeAt: now.add(d), done: completer));
+            return completer.future;
+          },
+        );
+
+        Future<void> call(String host) async {
+          await pacer.wait(host);
+          dispatches.add(now);
+        }
+
+        // Launch four concurrent callers to the same paced host plus one to an
+        // unpaced host.
+        final futures = [
+          call('api.crossref.org'),
+          call('api.crossref.org'),
+          call('api.crossref.org'),
+          call('api.crossref.org'),
+        ];
+        var otherDone = false;
+        final other = pacer.wait('example.org').then((_) => otherDone = true);
+
+        // Let the first paced caller and the unpaced caller complete.
+        await Future<void>.delayed(Duration.zero);
+        expect(otherDone, isTrue);
+        await other;
+        expect(dispatches, [start]);
+        expect(waits, [
+          const Duration(seconds: 1),
+          const Duration(seconds: 2),
+          const Duration(seconds: 3),
+        ]);
+
+        // Advance the simulated clock through each scheduled wakeup in order.
+        scheduled.sort((a, b) => a.wakeAt.compareTo(b.wakeAt));
+        for (final entry in scheduled) {
+          now = entry.wakeAt;
+          entry.done.complete();
+          await Future<void>.delayed(Duration.zero);
+        }
+        await Future.wait(futures);
+
+        expect(dispatches, hasLength(4));
+        for (var i = 1; i < dispatches.length; i++) {
+          expect(
+            dispatches[i].difference(dispatches[i - 1]),
+            greaterThanOrEqualTo(gap),
+          );
+        }
+      },
+    );
   });
 }
