@@ -57,6 +57,9 @@ abstract final class SteadyishStateMachine {
                 ),
               )
             : state,
+      SelectSavedStatusFilter(:final progress) => state.withSavedStatusFilter(
+        progress,
+      ),
       ToggleFavoriteReset(:final id) => state.copyWith(
         personal: personal.copyWith(
           favoriteResets: _toggled(personal.favoriteResets, id),
@@ -130,6 +133,9 @@ abstract final class SteadyishStateMachine {
             : state,
       SetThumbSide(:final side) => state.copyWith(
         comfort: state.comfort.copyWith(thumbSide: side),
+      ),
+      SetHapticsEnabled(:final enabled) => state.copyWith(
+        comfort: state.comfort.copyWith(hapticsEnabled: enabled),
       ),
       ApplyEdition(:final dropIds, :final retiredIds) => _applied(
         state,
@@ -281,6 +287,31 @@ abstract final class AppView {
     return matching.where((l) => l.category == category).length;
   }
 
+  /// Number of programs in scope (respecting kids visibility) with confirmed
+  /// open status.
+  static int openLifelineCount(Edition edition, AppState state) => edition
+      .lifelines
+      .where(
+        (l) =>
+            (!l.kidsOnly || state.personal.includeKids) &&
+            l.liveStatus == LiveStatus.open,
+      )
+      .length;
+
+  /// Total number of programs in scope (respecting kids visibility) before
+  /// transient Field Guide filters.
+  static int scopedLifelineCount(Edition edition, AppState state) => edition
+      .lifelines
+      .where((l) => !l.kidsOnly || state.personal.includeKids)
+      .length;
+
+  /// Number of non-default transient Field Guide filters currently active.
+  static int activeFilterCount(AppState state) =>
+      (state.searchQuery.trim().isNotEmpty ? 1 : 0) +
+      (state.openOnly ? 1 : 0) +
+      (state.maxApplyTime != ApplyTimeFilter.any ? 1 : 0) +
+      (state.category != null ? 1 : 0);
+
   static List<Lifeline> _matchingBaseFilters(Edition edition, AppState state) {
     final needle = state.searchQuery.trim().toLowerCase();
     final maxMinutes = state.maxApplyTime.maxMinutes;
@@ -305,6 +336,43 @@ abstract final class AppView {
   static List<Lifeline> savedLifelines(Edition edition, AppState state) {
     final byId = {for (final l in edition.lifelines) l.id: l};
     return [for (final id in state.personal.savedLifelines) ?byId[id]];
+  }
+
+  /// Saved programs still in the edition matching [AppState.savedStatusFilter],
+  /// oldest first.
+  static List<Lifeline> filteredSavedLifelines(
+    Edition edition,
+    AppState state,
+  ) {
+    final saved = savedLifelines(edition, state);
+    final filter = state.savedStatusFilter;
+    if (filter == null) return saved;
+    return [
+      for (final l in saved)
+        if ((state.personal.lifelineProgress[l.id] ??
+                LifelineProgress.toCheck) ==
+            filter)
+          l,
+    ];
+  }
+
+  /// Number of saved programs in [edition] with [progress], or all saved
+  /// programs when null.
+  static int savedLifelineCount(
+    Edition edition,
+    AppState state,
+    LifelineProgress? progress,
+  ) {
+    final saved = savedLifelines(edition, state);
+    if (progress == null) return saved.length;
+    return saved
+        .where(
+          (l) =>
+              (state.personal.lifelineProgress[l.id] ??
+                  LifelineProgress.toCheck) ==
+              progress,
+        )
+        .length;
   }
 
   /// Resets with favorites first, ordered or filtered by duration.

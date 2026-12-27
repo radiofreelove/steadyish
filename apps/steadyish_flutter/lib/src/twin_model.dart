@@ -3,7 +3,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 
 /// Pages that open on top.
 enum TwinSheet {
-  /// Light, text size and thumb side.
+  /// Light, text size, thumb side and haptics.
   comfort,
 
   /// What this is and who made it.
@@ -165,10 +165,16 @@ final class TwinModel extends ChangeNotifier {
   /// Creates a model that shows [edition].
   TwinModel({
     required this.edition,
-    this.state = const AppState(),
+    AppState state = const AppState(),
     this.isBundled = true,
     DateTime? today,
-  }) : today = today ?? DateTime.timestamp();
+  }) : state = state.openOnly && AppView.openLifelineCount(edition, state) == 0
+           ? SteadyishStateMachine.reduce(
+               state,
+               const SetOpenOnly(openOnly: false),
+             )
+           : state,
+       today = today ?? DateTime.timestamp();
 
   /// The field guide.
   final Edition edition;
@@ -206,6 +212,12 @@ final class TwinModel extends ChangeNotifier {
   /// Applies [event].
   void send(AppEvent event) {
     state = SteadyishStateMachine.reduce(state, event);
+    if (state.openOnly && AppView.openLifelineCount(edition, state) == 0) {
+      state = SteadyishStateMachine.reduce(
+        state,
+        const SetOpenOnly(openOnly: false),
+      );
+    }
     notifyListeners();
   }
 

@@ -262,7 +262,7 @@ private struct FieldGuide: View {
                 onChange: { model.send(.setSearchQuery($0)) },
                 onClear: { model.send(.setSearchQuery("")) }
             )
-            quickFilters
+            applyTimeFilter
             ChoiceBar(
                 name: UIText.category,
                 choices: [nil] + model.categories.map(Optional.some),
@@ -282,6 +282,17 @@ private struct FieldGuide: View {
                     LatchRow(label: AppCopy.kidsToggleLabel, isOn: includesKids) {
                         model.send(.setIncludeKids(!includesKids))
                     }
+                    if model.openLifelineCount > 0 {
+                        let openOnly = model.openOnly
+                        LatchRow(
+                            label: UIText.openOnlyCount.filling(model.openLifelineCount),
+                            isOn: openOnly
+                        ) {
+                            model.send(.setOpenOnly(!openOnly))
+                        }
+                    } else {
+                        Words(UIText.noConfirmedOpen, .note, .soft)
+                    }
                 }
             }
             RemovedProgramBanner(model: model)
@@ -299,6 +310,9 @@ private struct FieldGuide: View {
                     }
                 }
             } else {
+                if model.activeFilterCount > 0 {
+                    activeFilterBar(shown: programs.count)
+                }
                 LazyVStack(alignment: .leading, spacing: 0) {
                     CardGrid(items: programs, columns: columns, gap: Space.base) {
                         ProgramCard(model: model, program: $0)
@@ -308,16 +322,9 @@ private struct FieldGuide: View {
         }
     }
 
-    @ViewBuilder private var quickFilters: some View {
-        let openOnly = model.openOnly
-        let openKey = ActionKey(
-            title: UIText.openOnly,
-            glyph: openOnly ? .check : nil,
-            isOn: openOnly,
-            action: .tap { model.send(.setOpenOnly(!openOnly)) }
-        )
-        if look.stacks {
-            openKey.wide()
+    private var applyTimeFilter: some View {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            Words(UIText.applyTime, .label, .soft)
             ChoiceBar(
                 name: UIText.applyTime,
                 choices: ApplyTimeFilter.allCases,
@@ -325,24 +332,32 @@ private struct FieldGuide: View {
                 title: \.label,
                 select: { model.send(.setMaxApplyTime($0)) }
             )
-        } else {
-            ScrollView(.horizontal) {
-                HStack(spacing: Space.tight) {
-                    openKey
-                    ForEach(ApplyTimeFilter.allCases, id: \.self) { choice in
-                        let isSelected = model.maxApplyTime == choice
-                        ActionKey(
-                            title: choice.label,
-                            glyph: isSelected ? .check : nil,
-                            isOn: isSelected,
-                            action: .tap { model.send(.setMaxApplyTime(choice)) }
-                        )
-                    }
-                }
-                .padding(.horizontal, Space.base)
+        }
+    }
+
+    @ViewBuilder private func activeFilterBar(shown: Int) -> some View {
+        let count = model.activeFilterCount
+        let summary = count == 1
+            ? UIText.activeFilterOne.filling(shown, model.scopedLifelineCount)
+            : UIText.activeFilterMany.filling(shown, model.scopedLifelineCount, count)
+        let clearKey = ActionKey(
+            title: UIText.clearFilters,
+            action: .tap { model.send(.clearFieldGuideFilters) }
+        )
+        let clearWidth = clearKey.width(look, room: ground.room)
+        if look.stacks || clearWidth + Space.tight + 100 > ground.room {
+            VStack(alignment: .leading, spacing: Space.tight) {
+                Words(summary, .note)
+                clearKey.wide()
             }
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, -Space.base)
+        } else {
+            ThumbRow {
+                Words(summary, .note)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .room(ground.room - clearWidth - Space.tight)
+            } thumb: {
+                clearKey.fixedSize(horizontal: true, vertical: false)
+            }
         }
     }
 
@@ -541,72 +556,33 @@ private struct ProgramStatusPicker: View {
 
     let programName: String
     let selection: LifelineProgress
-    let select: @MainActor (LifelineProgress) -> Void
+    let select: (LifelineProgress) -> Void
 
     private var cell: CGFloat {
-        let choices = LifelineProgress.allCases
-        let gaps = Space.tight * CGFloat(choices.count - 1)
-        return (ground.room - gaps) / CGFloat(choices.count)
+        SwitchKeys<LifelineProgress>.cellWidth(room: ground.room, count: LifelineProgress.allCases.count)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.tight) {
             Words(UIText.lifelineStatus, .label, .soft)
             if look.stacks || cell < ControlSize.utility {
-                menu
-            } else {
-                keys
-            }
-        }
-    }
-
-    private var keys: some View {
-        let choices = LifelineProgress.allCases
-        let cellWidth = cell
-        return HStack(spacing: Space.tight) {
-            ForEach(choices, id: \.self) { choice in
-                Button { select(choice) } label: {
-                    Words(choice.label, .label, isCentered: true)
-                        .room(cellWidth - 2 * Space.hair)
-                }
-                .buttonStyle(
-                    KeyStyle(
-                        paint: ground.zone.quiet,
-                        isOn: choice == selection,
-                        padding: EdgeInsets(horizontal: Space.hair, vertical: Space.tight),
-                        maxWidth: .infinity,
-                        maxHeight: .infinity
-                    )
+                ChoiceMenu(
+                    name: "\(UIText.lifelineStatus), \(programName)",
+                    choices: LifelineProgress.allCases,
+                    selection: selection,
+                    title: \.label,
+                    select: select
                 )
-                .accessibilityLabel("\(UIText.lifelineStatus), \(choice.label), \(programName)")
-                .accessibilityAddTraits(choice == selection ? .isSelected : [])
+            } else {
+                SwitchKeys(
+                    choices: LifelineProgress.allCases,
+                    selection: selection,
+                    title: \.label,
+                    accessibilityLabel: { "\(UIText.lifelineStatus), \($0.label), \(programName)" },
+                    select: select
+                )
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var menu: some View {
-        Menu {
-            ForEach(LifelineProgress.allCases, id: \.self) { choice in
-                Button { select(choice) } label: {
-                    if choice == selection {
-                        Label(choice.label, systemImage: "checkmark")
-                    } else {
-                        Text(choice.label)
-                    }
-                }
-            }
-        } label: {
-            let mark = look.grown(22, upTo: 48)
-            HStack(spacing: Space.tight) {
-                GlyphIcon(.choose, size: mark)
-                Words(selection.label, .control, isCentered: true)
-            }
-            .room(ground.room - 2 * Space.base - mark - Space.tight)
-        }
-        .menuStyle(.button)
-        .buttonStyle(KeyStyle(paint: ground.zone.quiet, maxWidth: .infinity))
-        .accessibilityLabel("\(UIText.lifelineStatus), \(programName), \(selection.label)")
     }
 }
 

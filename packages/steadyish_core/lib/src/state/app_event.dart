@@ -40,6 +40,9 @@ sealed class AppEvent {
       r.slug('id'),
       _one(r, 'progress', LifelineProgress.values, (v) => v.wire),
     ),
+    'select_saved_status_filter': (r) => SelectSavedStatusFilter(
+      _maybe(r, 'progress', LifelineProgress.values, (v) => v.wire),
+    ),
     'toggle_favorite_reset': (r) => ToggleFavoriteReset(r.slug('id')),
     'toggle_drop_read': (r) => ToggleDropRead(r.slug('id')),
     'edit_urgent': (r) => EditUrgent(_slot(r), _text(r)),
@@ -59,6 +62,8 @@ sealed class AppEvent {
     'set_scale': (r) => SetScale(r.integer('scale_milli', min: 0, max: 100000)),
     'set_thumb_side': (r) =>
         SetThumbSide(_one(r, 'side', ThumbSide.values, (v) => v.wire)),
+    'set_haptics_enabled': (r) =>
+        SetHapticsEnabled(enabled: r.boolean('enabled')),
     'apply_edition': (r) => ApplyEdition(
       dropIds: r.strings('drop_ids'),
       retiredIds: r.strings('retired_ids'),
@@ -268,6 +273,21 @@ final class SetLifelineProgress extends AppEvent {
   Map<String, Object?> get _details => {'id': id, 'progress': progress.wire};
 }
 
+/// Filters the saved list by local progress status.
+final class SelectSavedStatusFilter extends AppEvent {
+  /// Creates the event.
+  const SelectSavedStatusFilter(this.progress);
+
+  /// Status to show, or null for all saved programs.
+  final LifelineProgress? progress;
+
+  @override
+  String get type => 'select_saved_status_filter';
+
+  @override
+  Map<String, Object?> get _details => {'progress': progress?.wire};
+}
+
 /// Keeps a reset at the top, or puts it back.
 final class ToggleFavoriteReset extends AppEvent {
   /// Creates the event.
@@ -458,6 +478,21 @@ final class SetThumbSide extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'side': side.wire};
+}
+
+/// Turns Pocket Stone haptics on or off.
+final class SetHapticsEnabled extends AppEvent {
+  /// Creates the event.
+  const SetHapticsEnabled({required this.enabled});
+
+  /// Whether haptics are enabled.
+  final bool enabled;
+
+  @override
+  String get type => 'set_haptics_enabled';
+
+  @override
+  Map<String, Object?> get _details => {'enabled': enabled};
 }
 
 /// A new checked edition is on the device.

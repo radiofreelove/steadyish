@@ -230,6 +230,86 @@ void main() {
       expect(state.category, isNull);
       expect(state.personal.includeKids, isTrue);
     });
+
+    test('openLifelineCount and scopedLifelineCount respect includeKids', () {
+      final seed = _seedEdition();
+      expect(AppView.openLifelineCount(seed, const AppState()), 0);
+      final withoutKids = AppView.scopedLifelineCount(seed, const AppState());
+      final withKids = AppView.scopedLifelineCount(
+        seed,
+        _run([const SetIncludeKids(include: true)]),
+      );
+      expect(withoutKids, seed.lifelines.where((l) => !l.kidsOnly).length);
+      expect(withKids, seed.lifelines.length);
+
+      final adultOpen = seed.lifelines.firstWhere((l) => !l.kidsOnly);
+      final kidsOpen = seed.lifelines.firstWhere((l) => l.kidsOnly);
+      final liveEdition = _seedEdition(
+        lifelines: [
+          for (final l in seed.lifelines)
+            if (l.id == adultOpen.id || l.id == kidsOpen.id)
+              l.withStatus(
+                status: LiveStatus.open,
+                note: 'Open now.',
+                checkedAt: DateTime.utc(2027),
+              )
+            else
+              l,
+        ],
+      );
+      expect(AppView.openLifelineCount(liveEdition, const AppState()), 1);
+      expect(
+        AppView.openLifelineCount(
+          liveEdition,
+          _run([const SetIncludeKids(include: true)]),
+        ),
+        2,
+      );
+    });
+
+    test('activeFilterCount tracks non-default transient filters only', () {
+      expect(AppView.activeFilterCount(const AppState()), 0);
+      expect(
+        AppView.activeFilterCount(_run([const SetIncludeKids(include: true)])),
+        0,
+      );
+      expect(AppView.activeFilterCount(_run([const SetSearchQuery('   ')])), 0);
+      expect(
+        AppView.activeFilterCount(_run([const SetSearchQuery('rent')])),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(_run([const SetOpenOnly(openOnly: true)])),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(
+          _run([const SetMaxApplyTime(ApplyTimeFilter.tenMinutes)]),
+        ),
+        1,
+      );
+      expect(
+        AppView.activeFilterCount(
+          _run([const SelectCategory(LifelineCategory.moneyAndBills)]),
+        ),
+        1,
+      );
+
+      final allFour = _run([
+        const SetIncludeKids(include: true),
+        const SetSearchQuery('rent'),
+        const SetOpenOnly(openOnly: true),
+        const SetMaxApplyTime(ApplyTimeFilter.twentyMinutes),
+        const SelectCategory(LifelineCategory.moneyAndBills),
+      ]);
+      expect(AppView.activeFilterCount(allFour), 4);
+      expect(
+        AppView.activeFilterCount(
+          _run([const ClearFieldGuideFilters()], allFour),
+        ),
+        0,
+      );
+    });
   });
 
   group('saving', () {
@@ -285,6 +365,49 @@ void main() {
       },
     );
 
+    test('saved status filter narrows saved list and reports live counts', () {
+      final edition = _seedEdition();
+      final state = _run([
+        const ToggleSavedLifeline('family-reach'),
+        const SetLifelineProgress('family-reach', LifelineProgress.applied),
+        const ToggleSavedLifeline('dollar-for'),
+        const SetLifelineProgress('dollar-for', LifelineProgress.waiting),
+        const ToggleSavedLifeline('culinary-care'),
+        const ToggleSavedLifeline('not-in-edition'),
+        const SelectSavedStatusFilter(LifelineProgress.waiting),
+      ]);
+      expect(AppView.savedLifelineCount(edition, state, null), 3);
+      expect(
+        AppView.savedLifelineCount(edition, state, LifelineProgress.toCheck),
+        1,
+      );
+      expect(
+        AppView.savedLifelineCount(edition, state, LifelineProgress.applied),
+        1,
+      );
+      expect(
+        AppView.savedLifelineCount(edition, state, LifelineProgress.waiting),
+        1,
+      );
+      expect(
+        AppView.savedLifelineCount(edition, state, LifelineProgress.notAFit),
+        0,
+      );
+      expect(AppView.filteredSavedLifelines(edition, state).map((l) => l.id), [
+        'dollar-for',
+      ]);
+      final emptyFilter = _run([
+        const SelectSavedStatusFilter(LifelineProgress.notAFit),
+      ], state);
+      expect(AppView.filteredSavedLifelines(edition, emptyFilter), isEmpty);
+      final allFilter = _run([
+        const SelectSavedStatusFilter(null),
+      ], emptyFilter);
+      expect(
+        AppView.filteredSavedLifelines(edition, allFilter).map((l) => l.id),
+        ['family-reach', 'dollar-for', 'culinary-care'],
+      );
+    });
     test('undo unsave restores exact progress and original index', () {
       for (final progress in [
         LifelineProgress.applied,
@@ -710,6 +833,23 @@ void main() {
         ThumbSide.left,
       );
     });
+
+    test('turns haptics off and back on, and palette changes keep it', () {
+      const start = AppState();
+      expect(start.comfort.hapticsEnabled, isTrue);
+      final muted = _run([
+        const SetHapticsEnabled(enabled: false),
+        const SetPalette(PaletteId.evening),
+      ], start);
+      expect(muted.comfort.hapticsEnabled, isFalse);
+      expect(muted.comfort.palette, PaletteId.evening);
+      expect(
+        _run([
+          const SetHapticsEnabled(enabled: true),
+        ], muted).comfort.hapticsEnabled,
+        isTrue,
+      );
+    });
   });
 
   group('storage', () {
@@ -729,6 +869,7 @@ void main() {
       const SetPalette(PaletteId.evening),
       const SetScale(1400),
       const SetThumbSide(ThumbSide.left),
+      const SetHapticsEnabled(enabled: false),
     ]);
 
     test('round trips personal state and comfort separately', () {
@@ -797,8 +938,27 @@ void main() {
         'palette',
         'scale_milli',
         'thumb_side',
+        'haptics_enabled',
       ]);
     });
+
+    test(
+      'legacy comfort payload without haptics_enabled defaults haptics on',
+      () {
+        final legacy = ComfortSettings.fromJson({
+          'palette': 'evening',
+          'scale_milli': 1200,
+          'thumb_side': 'left',
+        });
+        expect(legacy.palette, PaletteId.evening);
+        expect(legacy.scaleMilli, 1200);
+        expect(legacy.thumbSide, ThumbSide.left);
+        expect(legacy.hapticsEnabled, isTrue);
+
+        final damaged = ComfortSettings.fromJson({'haptics_enabled': 'nope'});
+        expect(damaged.hapticsEnabled, isTrue);
+      },
+    );
   });
 
   group('events', () {
@@ -817,6 +977,8 @@ void main() {
         UndoUnsaveLifeline(),
         DismissRemovedLifeline(),
         SetLifelineProgress('a', LifelineProgress.applied),
+        SelectSavedStatusFilter(LifelineProgress.waiting),
+        SelectSavedStatusFilter(null),
         ToggleFavoriteReset('b'),
         ToggleDropRead('c'),
         EditUrgent(1, 'x'),
@@ -832,6 +994,7 @@ void main() {
         SetPalette(null),
         SetScale(1200),
         SetThumbSide(ThumbSide.left),
+        SetHapticsEnabled(enabled: false),
         ApplyEdition(dropIds: ['a'], retiredIds: ['b']),
         DismissRetiredNotice(),
       ];
@@ -908,6 +1071,19 @@ void main() {
         (', see ', null, false),
         ('[Day]', ScriptToken.day, false),
       ]);
+    });
+
+    test('reports remaining tokens in order of first appearance', () {
+      expect(
+        ScriptFill.remainingTokens(
+          'Porch drop [Day] after 3 for [Partner] and [Day]',
+        ),
+        [ScriptToken.day, ScriptToken.partner],
+      );
+      expect(
+        ScriptFill.remainingTokens('Porch drop Thursday after 3 for Alex'),
+        isEmpty,
+      );
     });
 
     test('every seeded text uses only known tokens', () {

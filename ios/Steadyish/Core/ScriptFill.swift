@@ -11,9 +11,8 @@ struct ScriptPiece: Equatable, Sendable {
 struct FilledScript: Equatable, Sendable {
     let pieces: [ScriptPiece]
     let missing: [ScriptToken]
-
     /// The whole text, ready to copy.
-    var text: String { pieces.map(\.text).joined() }
+    let text: String
 
     /// Replaces each blank once. A blank with no value stays as it is.
     init(body: String, values: [ScriptToken: String]) {
@@ -21,6 +20,8 @@ struct FilledScript: Equatable, Sendable {
         var pieces: [ScriptPiece] = []
         var missing: [ScriptToken] = []
         var plain = ""
+        var joined = ""
+        joined.reserveCapacity(body.utf8.count)
         var rest = Substring(body)
         while let first = rest.first {
             guard first == "[",
@@ -30,30 +31,62 @@ struct FilledScript: Equatable, Sendable {
                 rest.removeFirst()
                 continue
             }
-            if !plain.isEmpty { pieces.append(ScriptPiece(text: plain)) }
+            if !plain.isEmpty {
+                pieces.append(ScriptPiece(text: plain))
+                joined.append(plain)
+            }
             plain = ""
             rest.removeFirst(token.placeholder.count)
             let value = cleaned[token] ?? ""
             if value.isEmpty, !missing.contains(token) { missing.append(token) }
+            let pieceText = value.isEmpty ? token.placeholder : value
             pieces.append(
                 ScriptPiece(
-                    text: value.isEmpty ? token.placeholder : value,
+                    text: pieceText,
                     token: token,
                     filled: !value.isEmpty
                 )
             )
+            joined.append(pieceText)
         }
-        if !plain.isEmpty { pieces.append(ScriptPiece(text: plain)) }
+        if !plain.isEmpty {
+            pieces.append(ScriptPiece(text: plain))
+            joined.append(plain)
+        }
         self.pieces = pieces
         self.missing = missing
+        self.text = joined
     }
 }
 
 /// Cleans what a person typed.
 enum ScriptFill {
+    /// Whether `text` has no non-whitespace characters left to copy or share.
+    static func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// Placeholders still present in `text`, in order of first appearance.
     static func remainingTokens(in text: String) -> [ScriptToken] {
         FilledScript(body: text, values: [:]).missing
+    }
+
+    /// Syncs updated `Blanks` values into an active draft.
+    ///
+    /// If the reader has not altered the filled template, refreshes the full
+    /// draft from `template`. Otherwise replaces only placeholders that remain
+    /// in `draft`, leaving custom edits intact.
+    static func syncDraft(
+        _ draft: String,
+        template: String,
+        previousValues: [ScriptToken: String],
+        newValues: [ScriptToken: String]
+    ) -> String {
+        let previousFilled = FilledScript(body: template, values: previousValues).text
+        if draft == previousFilled {
+            return FilledScript(body: template, values: newValues).text
+        }
+        return FilledScript(body: draft, values: newValues).text
     }
 
     /// Folds spaces, drops invisible characters and cuts to forty characters.

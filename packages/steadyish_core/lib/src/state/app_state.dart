@@ -101,25 +101,28 @@ enum LifelineProgress {
   final String label;
 }
 
-/// How the app looks. Nothing in here is personal.
+/// How the app looks and feels. Nothing in here is personal.
 final class ComfortSettings {
   /// Creates settings.
   const ComfortSettings({
     this.palette,
     this.scaleMilli = 1000,
     this.thumbSide = ThumbSide.right,
+    this.hapticsEnabled = true,
   });
 
   /// Restores settings, using the default for anything damaged.
   factory ComfortSettings.fromJson(Object? json) {
     final map = _map(json);
     final scale = map['scale_milli'];
+    final haptics = map['haptics_enabled'];
     return ComfortSettings(
       palette: _byWire(PaletteId.values, (v) => v.wire, map['palette']),
       scaleMilli: scale is int && scales.contains(scale) ? scale : 1000,
       thumbSide:
           _byWire(ThumbSide.values, (v) => v.wire, map['thumb_side']) ??
           ThumbSide.right,
+      hapticsEnabled: haptics is bool ? haptics : true,
     );
   }
 
@@ -135,6 +138,9 @@ final class ComfortSettings {
   /// Side for one-handed controls.
   final ThumbSide thumbSide;
 
+  /// Whether Pocket Stone resets vibrate on devices with a haptic motor.
+  final bool hapticsEnabled;
+
   /// Picks the palette to draw. If the device asks for more contrast, a
   /// chosen palette gets its high-contrast twin.
   PaletteId resolvePalette({
@@ -149,18 +155,23 @@ final class ComfortSettings {
   }
 
   /// Returns a copy with some values replaced.
-  ComfortSettings copyWith({int? scaleMilli, ThumbSide? thumbSide}) =>
-      ComfortSettings(
-        palette: palette,
-        scaleMilli: scaleMilli ?? this.scaleMilli,
-        thumbSide: thumbSide ?? this.thumbSide,
-      );
+  ComfortSettings copyWith({
+    int? scaleMilli,
+    ThumbSide? thumbSide,
+    bool? hapticsEnabled,
+  }) => ComfortSettings(
+    palette: palette,
+    scaleMilli: scaleMilli ?? this.scaleMilli,
+    thumbSide: thumbSide ?? this.thumbSide,
+    hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+  );
 
   /// Returns a copy with another palette, or null to match the device.
   ComfortSettings withPalette(PaletteId? palette) => ComfortSettings(
     palette: palette,
     scaleMilli: scaleMilli,
     thumbSide: thumbSide,
+    hapticsEnabled: hapticsEnabled,
   );
 
   /// Writes the storage form.
@@ -168,6 +179,7 @@ final class ComfortSettings {
     'palette': palette?.wire,
     'scale_milli': scaleMilli,
     'thumb_side': thumbSide.wire,
+    'haptics_enabled': hapticsEnabled,
   };
 
   @override
@@ -175,10 +187,12 @@ final class ComfortSettings {
       other is ComfortSettings &&
       other.palette == palette &&
       other.scaleMilli == scaleMilli &&
-      other.thumbSide == thumbSide;
+      other.thumbSide == thumbSide &&
+      other.hapticsEnabled == hapticsEnabled;
 
   @override
-  int get hashCode => Object.hash(palette, scaleMilli, thumbSide);
+  int get hashCode =>
+      Object.hash(palette, scaleMilli, thumbSide, hapticsEnabled);
 }
 
 /// One line on today's card.
@@ -500,6 +514,7 @@ final class AppState {
     this.searchQuery = '',
     this.openOnly = false,
     this.maxApplyTime = ApplyTimeFilter.any,
+    this.savedStatusFilter,
     this.resetOrder = ResetOrder.all,
     this.personal = const PersonalState(),
     this.comfort = const ComfortSettings(),
@@ -523,13 +538,16 @@ final class AppState {
   /// Quick apply-time filter for the Field Guide. Never persisted.
   final ApplyTimeFilter maxApplyTime;
 
+  /// Transient progress filter for the saved list, or null for all. Never persisted.
+  final LifelineProgress? savedStatusFilter;
+
   /// How resets are ordered or filtered.
   final ResetOrder resetOrder;
 
   /// Saved and typed things.
   final PersonalState personal;
 
-  /// How the app looks.
+  /// How the app looks and feels.
   final ComfortSettings comfort;
 
   /// Yesterday's card, kept in memory so one tap can bring it back.
@@ -557,6 +575,7 @@ final class AppState {
     searchQuery: searchQuery ?? this.searchQuery,
     openOnly: openOnly ?? this.openOnly,
     maxApplyTime: maxApplyTime ?? this.maxApplyTime,
+    savedStatusFilter: savedStatusFilter,
     resetOrder: resetOrder ?? this.resetOrder,
     personal: personal ?? this.personal,
     comfort: comfort ?? this.comfort,
@@ -572,6 +591,7 @@ final class AppState {
     searchQuery: searchQuery,
     openOnly: openOnly,
     maxApplyTime: maxApplyTime,
+    savedStatusFilter: savedStatusFilter,
     resetOrder: resetOrder,
     personal: personal,
     comfort: comfort,
@@ -580,6 +600,23 @@ final class AppState {
     retiredNotice: retiredNotice,
   );
 
+  /// Returns a copy with another saved-list status filter, or null for all.
+  AppState withSavedStatusFilter(LifelineProgress? savedStatusFilter) =>
+      AppState(
+        tab: tab,
+        category: category,
+        searchQuery: searchQuery,
+        openOnly: openOnly,
+        maxApplyTime: maxApplyTime,
+        savedStatusFilter: savedStatusFilter,
+        resetOrder: resetOrder,
+        personal: personal,
+        comfort: comfort,
+        clearedTriage: clearedTriage,
+        removedLifeline: removedLifeline,
+        retiredNotice: retiredNotice,
+      );
+
   /// Returns a copy with another card and undo copy.
   AppState withTriage(TriageCard triage, {TriageCard? cleared}) => AppState(
     tab: tab,
@@ -587,6 +624,7 @@ final class AppState {
     searchQuery: searchQuery,
     openOnly: openOnly,
     maxApplyTime: maxApplyTime,
+    savedStatusFilter: savedStatusFilter,
     resetOrder: resetOrder,
     personal: personal.copyWith(triage: triage),
     comfort: comfort,
@@ -602,6 +640,7 @@ final class AppState {
     searchQuery: searchQuery,
     openOnly: openOnly,
     maxApplyTime: maxApplyTime,
+    savedStatusFilter: savedStatusFilter,
     resetOrder: resetOrder,
     personal: personal,
     comfort: comfort,
@@ -617,6 +656,7 @@ final class AppState {
     'search_query': searchQuery,
     'open_only': openOnly,
     'max_apply_time': maxApplyTime.wire,
+    'saved_status_filter': savedStatusFilter?.wire,
     'reset_order': resetOrder.wire,
     'personal': personal.toJson(),
     'comfort': comfort.toJson(),

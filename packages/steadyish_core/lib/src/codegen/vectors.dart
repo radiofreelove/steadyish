@@ -1091,8 +1091,19 @@ Object? _state(Edition seed) {
         for (final v in categories)
           v.wire: AppView.lifelineCount(seed, state, v),
       },
+      'open_lifeline_count': AppView.openLifelineCount(seed, state),
+      'scoped_lifeline_count': AppView.scopedLifelineCount(seed, state),
+      'active_filter_count': AppView.activeFilterCount(state),
       'lifelines': [for (final l in AppView.lifelines(seed, state)) l.id],
       'saved': [for (final l in AppView.savedLifelines(seed, state)) l.id],
+      'saved_filtered': [
+        for (final l in AppView.filteredSavedLifelines(seed, state)) l.id,
+      ],
+      'saved_status_counts': {
+        'all': AppView.savedLifelineCount(seed, state, null),
+        for (final p in LifelineProgress.values)
+          p.wire: AppView.savedLifelineCount(seed, state, p),
+      },
       'resets': [for (final r in AppView.resets(seed, state)) r.id],
       'caught_up': AppView.caughtUp(seed, state),
     };
@@ -1164,6 +1175,11 @@ Object? _state(Edition seed) {
         SetLifelineProgress('dollar-for', LifelineProgress.applied),
         ToggleSavedLifeline('dollar-for'),
       ]),
+      one('filter saved programs by status', const [
+        ToggleSavedLifeline('dollar-for'),
+        SelectSavedStatusFilter(LifelineProgress.waiting),
+        SelectSavedStatusFilter(null),
+      ]),
       one('keep a reset on top', const [ToggleFavoriteReset('sunday-dread')]),
       one('read, unread', const [
         ToggleDropRead('one'),
@@ -1231,6 +1247,11 @@ Object? _state(Edition seed) {
         SetScale(1400),
         SetScale(5000),
         SetThumbSide(ThumbSide.left),
+        SetHapticsEnabled(enabled: false),
+      ]),
+      one('toggle haptics', const [
+        SetHapticsEnabled(enabled: false),
+        SetHapticsEnabled(enabled: true),
       ]),
       one('back to the device palette', const [
         SetPalette(PaletteId.evening),
@@ -1367,6 +1388,19 @@ Object? _state(Edition seed) {
         ToggleSavedLifeline('gone'),
         ToggleFavoriteReset('sunday-dread'),
         ToggleFavoriteReset('before-sleep'),
+      ]),
+      view('saved filtered by status', const [
+        ToggleSavedLifeline('family-reach'),
+        SetLifelineProgress('family-reach', LifelineProgress.applied),
+        ToggleSavedLifeline('dollar-for'),
+        SetLifelineProgress('dollar-for', LifelineProgress.waiting),
+        ToggleSavedLifeline('culinary-care'),
+        SelectSavedStatusFilter(LifelineProgress.waiting),
+      ]),
+      view('saved filtered with zero matches', const [
+        ToggleSavedLifeline('family-reach'),
+        SetLifelineProgress('family-reach', LifelineProgress.applied),
+        SelectSavedStatusFilter(LifelineProgress.notAFit),
       ]),
       view('resets shortest first', const [
         ToggleFavoriteReset('waiting-on-scan-results'),

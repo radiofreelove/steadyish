@@ -14,6 +14,7 @@ enum AppEvent: Equatable, Sendable {
     case undoUnsaveLifeline
     case dismissRemovedLifeline
     case setLifelineProgress(String, LifelineProgress)
+    case selectSavedStatusFilter(LifelineProgress?)
     case toggleFavoriteReset(String)
     case toggleDropRead(String)
     case editUrgent(slot: Int, text: String)
@@ -28,6 +29,7 @@ enum AppEvent: Equatable, Sendable {
     case setPalette(PaletteID?)
     case setScale(Int)
     case setThumbSide(ThumbSide)
+    case setHapticsEnabled(Bool)
     case applyEdition(dropIDs: [String], retiredIDs: [String])
     case dismissRetiredNotice
 }
@@ -83,6 +85,8 @@ extension AppState {
             if personal.savedLifelines.contains(id) {
                 personal.lifelineProgress[id] = progress
             }
+        case .selectSavedStatusFilter(let progress):
+            savedStatusFilter = progress
         case .toggleFavoriteReset(let id):
             personal.favoriteResets.toggle(id)
         case .toggleDropRead(let id):
@@ -118,6 +122,8 @@ extension AppState {
             if WireLimits.comfortScales.contains(scale) { comfort.scaleMilli = scale }
         case .setThumbSide(let side):
             comfort.thumbSide = side
+        case .setHapticsEnabled(let enabled):
+            comfort.hapticsEnabled = enabled
         case .applyEdition(let dropIDs, let retiredIDs):
             let before = personal.savedLifelines.count + personal.favoriteResets.count
             personal.savedLifelines.removeAll(where: retiredIDs.contains)
@@ -152,12 +158,97 @@ extension AppState {
     }
 }
 
+/// Pre-lowercased searchable text fields for one `Lifeline`.
+///
+/// Each field stays separate so queries cannot match across field boundaries.
+struct LifelineSearchFields: Equatable, Sendable {
+    let name: String
+    let tagline: String
+    let whatItActuallyIs: String
+    let whoReallyQualifies: String
+    let theCatch: String
+
+    init(_ lifeline: Lifeline) {
+        name = lifeline.name.lowercased()
+        tagline = lifeline.tagline.lowercased()
+        whatItActuallyIs = lifeline.whatItActuallyIs.lowercased()
+        whoReallyQualifies = lifeline.whoReallyQualifies.lowercased()
+        theCatch = lifeline.theCatch.lowercased()
+    }
+
+    func matches(needle: String) -> Bool {
+        name.contains(needle)
+            || tagline.contains(needle)
+            || whatItActuallyIs.contains(needle)
+            || whoReallyQualifies.contains(needle)
+            || theCatch.contains(needle)
+    }
+}
+
+/// Counts and visible lifelines computed in a single pass over an edition.
+struct FieldGuideResults: Equatable, Sendable {
+    let categoryCounts: [LifelineCategory?: Int]
+    let visibleLifelines: [Lifeline]
+}
+
 // MARK: - What the state shows from an edition
 
 extension AppState {
     /// Categories offered as filters.
     var categories: [LifelineCategory] {
         LifelineCategory.allCases.filter { $0 != .kidsAtHome || personal.includeKids }
+    }
+
+    /// Computes all category counts and visible lifelines (paused ones last)
+    /// in a single pass over `edition.lifelines`.
+    func fieldGuideResults(
+        in edition: Edition,
+        searchIndex: [LifelineSearchFields]? = nil
+    ) -> FieldGuideResults {
+        let needle = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let maxMinutes = maxApplyTime.maxMinutes
+        let validIndex = searchIndex?.count == edition.lifelines.count ? searchIndex : nil
+
+        var counts: [LifelineCategory?: Int] = [nil: 0]
+        counts.reserveCapacity(LifelineCategory.allCases.count + 1)
+        for cat in LifelineCategory.allCases {
+            counts[cat] = 0
+        }
+
+        var active: [Lifeline] = []
+        var paused: [Lifeline] = []
+
+        for (index, lifeline) in edition.lifelines.enumerated() {
+            if lifeline.kidsOnly && !personal.includeKids { continue }
+            if openOnly && lifeline.liveStatus != .open { continue }
+            if let maxMinutes, lifeline.applyMinutes > maxMinutes { continue }
+
+            if !needle.isEmpty {
+                let matched: Bool
+                if let validIndex {
+                    matched = validIndex[index].matches(needle: needle)
+                } else {
+                    matched = Self.matchesQuery(lifeline, needle: needle)
+                }
+                if !matched { continue }
+            }
+
+            counts[nil, default: 0] += 1
+            counts[lifeline.category, default: 0] += 1
+
+            if category == nil || lifeline.category == category {
+                if lifeline.liveStatus == .paused {
+                    paused.append(lifeline)
+                } else {
+                    active.append(lifeline)
+                }
+            }
+        }
+
+        return FieldGuideResults(
+            categoryCounts: counts,
+            visibleLifelines: active + paused
+        )
     }
 
     /// Programs that match the filters, paused ones last.
@@ -174,6 +265,30 @@ extension AppState {
         let matching = lifelinesMatchingBaseFilters(in: edition)
         guard let category else { return matching.count }
         return matching.filter { $0.category == category }.count
+    }
+
+    /// Number of programs in scope (respecting kids visibility) with confirmed
+    /// open status.
+    func openLifelineCount(in edition: Edition) -> Int {
+        edition.lifelines.filter { lifeline in
+            (!lifeline.kidsOnly || personal.includeKids) && lifeline.liveStatus == .open
+        }.count
+    }
+
+    /// Total number of programs in scope (respecting kids visibility) before
+    /// transient Field Guide filters.
+    func scopedLifelineCount(in edition: Edition) -> Int {
+        edition.lifelines.filter { lifeline in
+            !lifeline.kidsOnly || personal.includeKids
+        }.count
+    }
+
+    /// Number of non-default transient Field Guide filters currently active.
+    var activeFilterCount: Int {
+        (!searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 1 : 0)
+            + (openOnly ? 1 : 0)
+            + (maxApplyTime != .any ? 1 : 0)
+            + (category != nil ? 1 : 0)
     }
 
     private func lifelinesMatchingBaseFilters(in edition: Edition) -> [Lifeline] {
@@ -198,6 +313,21 @@ extension AppState {
     /// Saved programs still in the edition, oldest first.
     func savedLifelines(in edition: Edition) -> [Lifeline] {
         personal.savedLifelines.compactMap { id in edition.lifelines.first { $0.id == id } }
+    }
+
+    /// Saved programs still in the edition matching `savedStatusFilter`, oldest first.
+    func filteredSavedLifelines(in edition: Edition) -> [Lifeline] {
+        let saved = savedLifelines(in: edition)
+        guard let filter = savedStatusFilter else { return saved }
+        return saved.filter { (personal.lifelineProgress[$0.id] ?? .toCheck) == filter }
+    }
+
+    /// Number of saved programs in `edition` with `progress`, or all saved
+    /// programs when nil.
+    func savedLifelineCount(for progress: LifelineProgress?, in edition: Edition) -> Int {
+        let saved = savedLifelines(in: edition)
+        guard let progress else { return saved.count }
+        return saved.filter { (personal.lifelineProgress[$0.id] ?? .toCheck) == progress }.count
     }
 
     /// Resets with favorites first, ordered or filtered by duration.
