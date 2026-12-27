@@ -519,7 +519,7 @@ void main() {
       await store.reject(study('rejected-one'), 'freshnessStale');
       // Insert a stale seen_urls row older than 180 days to verify cutoff.
       await cloud.sql(
-        "INSERT INTO seen_urls (url_hash, source_id, canonical_url, "
+        'INSERT INTO seen_urls (url_hash, source_id, canonical_url, '
         "first_seen_at, status, drop_reason) VALUES ('old-hash', 'pubmed', "
         "'https://pubmed.ncbi.nlm.nih.gov/ancient', '2026-01-01T00:00:00Z', "
         "'rejected', 'freshnessStale')",
