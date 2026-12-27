@@ -177,7 +177,11 @@ private final class OversizedHeaderProtocol: URLProtocol, @unchecked Sendable {
             url: url,
             statusCode: 200,
             httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Length": "10000"]
+            headerFields: [
+                "Content-Type": "application/json",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Length": "10000",
+            ]
         ) else { return }
         client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     }
