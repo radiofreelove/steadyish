@@ -560,7 +560,7 @@
     :root {
       --dock: light-dark(#180C12, #070406);
       --dock-low: light-dark(#180C12, #070406);
-      --dock-lit: light-dark(#B79FAA, #B0979F);
+      --dock-lit: #5C4350;
       --dock-thick: light-dark(#180C12, #070406);
       --dock-text: light-dark(#FFF3E3, #FFF6EA);
       --dock-soft: light-dark(#F0DCD3, #E9D7D1);

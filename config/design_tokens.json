@@ -152,7 +152,7 @@
           "sign": {"fill": "#FF9A78", "text": "#1C0603", "lit": "#FFD8C6", "thick": "#651704"}
         }
       },
-      "dock": {"fill": "#180C12", "lit": "#B79FAA", "text": "#FFF3E3", "soft": "#F0DCD3", "accent": "#FFD08A", "edge": "#B79FAA"},
+      "dock": {"fill": "#180C12", "lit": "#5C4350", "text": "#FFF3E3", "soft": "#F0DCD3", "accent": "#FFD08A", "edge": "#B79FAA"},
       "help": {"fill": "#FFF1DB", "text": "#12070D"},
       "focus": {"ring": "#12070D", "halo": "#FFFBF5"},
       "status": {
@@ -207,7 +207,7 @@
           "sign": {"fill": "#FF9F80", "text": "#1C0603", "lit": "#FFDCCD", "thick": "#A84222"}
         }
       },
-      "dock": {"fill": "#070406", "lit": "#B0979F", "text": "#FFF6EA", "soft": "#E9D7D1", "accent": "#FFD29A", "edge": "#B0979F"},
+      "dock": {"fill": "#070406", "lit": "#5C4350", "text": "#FFF6EA", "soft": "#E9D7D1", "accent": "#FFD29A", "edge": "#B0979F"},
       "help": {"fill": "#FFEBCF", "text": "#12070D"},
       "focus": {"ring": "#FFFBF5", "halo": "#0C0609"},
       "status": {
