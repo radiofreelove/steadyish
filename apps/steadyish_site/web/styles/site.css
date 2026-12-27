@@ -2281,3 +2281,300 @@ tbody td {
     visibility: visible;
   }
 }
+
+/* Print */
+
+@page {
+  margin: 0.6in;
+}
+
+@media print {
+  :root,
+  :root:has(#light-evening:checked) {
+    color-scheme: light;
+  }
+
+  body {
+    min-height: auto;
+    background: Canvas;
+    color: CanvasText;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  .slab,
+  .block,
+  .catch,
+  .plate,
+  .status,
+  .foot,
+  .key,
+  .ish {
+    background: transparent;
+    box-shadow: none;
+    color: CanvasText;
+  }
+
+  .skip,
+  .top .tray,
+  .help,
+  .filter,
+  .drop,
+  .foot-nav {
+    display: none;
+  }
+
+  .top {
+    padding: 0 0 0.75rem;
+  }
+
+  .home {
+    padding-block: 0;
+  }
+
+  .wordmark {
+    font-size: 13pt;
+  }
+
+  .ish {
+    margin-left: 0;
+    padding: 0;
+    border-radius: 0;
+    transform: none;
+  }
+
+  .wall {
+    container-type: normal;
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .guide {
+    padding-block: 0;
+  }
+
+  .painted {
+    margin: 0 0 0.5rem;
+    font-size: 26pt;
+    line-height: 1.05;
+  }
+
+  .painted > span {
+    margin-left: 0;
+    font-stretch: 100%;
+  }
+
+  .lead {
+    max-width: none;
+    font-size: 10.5pt;
+  }
+
+  .guide-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .statuses {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--slab-edge);
+  }
+
+  .statuses > h2 {
+    font-size: 11pt;
+  }
+
+  .statuses > dl {
+    gap: 0.35rem 0.75rem;
+    font-size: 8.5pt;
+  }
+
+  .group {
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+
+  .group > h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid currentColor;
+    font-size: 14pt;
+    line-height: 1.2;
+  }
+
+  .dossier {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    overflow: visible;
+    border: 1px solid currentColor;
+    border-radius: 0;
+  }
+
+  .dossier-full {
+    grid-template-columns: 5.5rem minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0.625rem 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .dossier-full > .plate {
+    grid-area: 1 / 1;
+    align-self: start;
+    width: auto;
+    padding: 0.5rem 0.375rem;
+    border: 1px solid currentColor;
+  }
+
+  .dossier-full > .plate > .number {
+    font-size: 1.5rem;
+  }
+
+  .dossier-full > .dossier-body {
+    display: block;
+    grid-area: 1 / 2;
+    padding: 0;
+  }
+
+  .dossier-full > .dossier-body > :is(h2, h3) {
+    padding: 0;
+    font-size: 12pt;
+    line-height: 1.2;
+  }
+
+  .dossier-full > .dossier-body > :not(h2, h3) {
+    margin-inline: 0;
+  }
+
+  .dossier-full > .dossier-body > .status {
+    margin-top: 0.3rem;
+  }
+
+  .status {
+    padding: 0.15rem 0.4rem;
+    border: 1px solid currentColor;
+    border-radius: 0;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+  }
+
+  .dossier-line {
+    margin-top: 0.35rem;
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+
+  .dossier dl {
+    margin-block: 0.35rem 0;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--slab-edge);
+    font-size: 8.5pt;
+    line-height: 1.35;
+  }
+
+  .dossier dt {
+    margin-top: 0.3rem;
+    color: CanvasText;
+    font-family: var(--mono);
+    font-size: 7.5pt;
+    text-transform: uppercase;
+  }
+
+  .dossier-full > .catch {
+    grid-area: 1 / 3;
+    align-self: start;
+    gap: 0.25rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--slab-edge);
+    font-size: 8.5pt;
+    line-height: 1.35;
+  }
+
+  .catch-label {
+    color: CanvasText;
+    font-family: var(--mono);
+    font-size: 7.5pt;
+    text-transform: uppercase;
+  }
+
+  .dossier-note,
+  .catch > .dossier-note {
+    color: CanvasText;
+    font-size: 8pt;
+    line-height: 1.3;
+  }
+
+  .dossier-full > .dossier-foot {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 0 0;
+    border-top: 1px solid var(--slab-edge);
+  }
+
+  .dossier-foot > a.key {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-family: var(--mono);
+    font-size: 8pt;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+
+  .dossier-foot > a.key[href^="http"]::after {
+    content: " (" attr(href) ")";
+    overflow-wrap: anywhere;
+  }
+
+  .guide > .onward {
+    margin-top: 1rem;
+    font-size: 8.5pt;
+  }
+
+  .foot {
+    margin-top: 1.25rem;
+    padding-block: 0.75rem 0;
+    border-top: 1px solid currentColor;
+  }
+
+  .foot > .wall {
+    gap: 0.5rem;
+  }
+
+  .foot-help {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+  }
+
+  .foot-help > div {
+    gap: 0.2rem;
+  }
+
+  .foot-number {
+    margin-left: 0;
+    color: CanvasText;
+    font-size: 16pt;
+    font-stretch: 100%;
+    line-height: 1;
+  }
+
+  .foot-title {
+    font-size: 10.5pt;
+    line-height: 1.2;
+  }
+
+  .foot-note {
+    color: CanvasText;
+    font-size: 8pt;
+  }
+}
+

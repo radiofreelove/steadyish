@@ -1131,6 +1131,31 @@ void main() {
         );
       }
     });
+
+    test('prints the field guide cleanly with full application URLs', () {
+      expect(css, contains('@page{'));
+      expect(css, contains('@media print{'));
+      final printBlock = _blockBody(css, '@media print{');
+      expect(printBlock, contains('color-scheme:light'));
+      expect(
+        printBlock,
+        contains(
+          '.skip,.top .tray,.help,.filter,.drop,.foot-nav{display:none}',
+        ),
+      );
+      expect(printBlock, contains('.dossier{break-inside:avoid;'));
+      expect(printBlock, contains('.statuses{break-inside:avoid;'));
+      expect(printBlock, contains('.group>h2{break-after:avoid;'));
+      expect(
+        printBlock,
+        contains(
+          '.dossier-foot>a.key[href^="http"]::after{'
+          'content:" (" attr(href) ")";overflow-wrap:anywhere}',
+        ),
+      );
+      final cssPath = files.keys.singleWhere((p) => p.endsWith('.css'));
+      expect(gzip.encode(files[cssPath]!).length, lessThan(18 * 1024));
+    });
   });
 }
 
