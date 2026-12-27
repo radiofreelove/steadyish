@@ -95,7 +95,8 @@ String lifelineCss(List<Lifeline> programs) => [
   '@supports selector(:has(a)) {',
   [
     for (final program in programs)
-      '  .lifelines-grid:has(#program-${program.id}:checked) #case-${program.id}',
+      '  .lifelines-grid:not(:has(.case:target)):has(#program-${program.id}:checked) '
+          '#case-${program.id}',
   ].join(',\n'),
   '  { display: block; }',
   '}\n',

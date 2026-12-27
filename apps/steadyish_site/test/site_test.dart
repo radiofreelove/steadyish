@@ -402,6 +402,34 @@ void main() {
       expect(footer.querySelector('a[href="/support#crisis"]'), isNotNull);
     });
 
+    onEveryPage('links to all three pillars in header and footer navigation', (
+      route,
+      page,
+    ) {
+      const expectedHrefs = [
+        '/field-guide',
+        '/#resets',
+        '/#shield',
+        '/methodology',
+        '/about',
+        '/support',
+      ];
+      final headerHrefs = [
+        for (final link in page.querySelectorAll('header nav.tray > a'))
+          link.attributes['href'],
+      ];
+      final footerHrefs = [
+        for (final link in page.querySelectorAll('footer nav.foot-nav > a'))
+          link.attributes['href'],
+      ];
+      expect(headerHrefs, expectedHrefs, reason: route);
+      expect(
+        footerHrefs.take(expectedHrefs.length),
+        expectedHrefs,
+        reason: route,
+      );
+    });
+
     onEveryPage('the copy obeys its own rules', (route, page) {
       final copy = page.clone(true);
       // Boundary texts and the rule list have to be able to name the nonsense.
@@ -586,6 +614,30 @@ void main() {
       expect(titles, ['A closed fund', 'A wrong age limit']);
       expect(page.body!.text, contains('March 1, 2027'));
     });
+
+    test('404 offers all three pillars, the front page, and 988 support', () {
+      final page = documents['/404.html']!;
+      final cards = page.querySelectorAll('.recovery-cards > a.recovery-card');
+      expect(cards, hasLength(3));
+      expect(cards.map((card) => card.attributes['href']), [
+        '/field-guide',
+        '/#resets',
+        '/#shield',
+      ]);
+      expect(cards.map((card) => card.classes), [
+        contains('lifelines'),
+        contains('resets'),
+        contains('shield'),
+      ]);
+      expect(cards.map((card) => card.querySelector('h2')!.text), [
+        'Field guide',
+        'Resets',
+        'Shield',
+      ]);
+      final main = page.querySelector('main')!;
+      expect(main.querySelector('a[href="/"]'), isNotNull);
+      expect(main.querySelector('a[href="/support#crisis"]'), isNotNull);
+    });
   });
 
   group('the front page', () {
@@ -655,7 +707,14 @@ void main() {
         final card = front.querySelector('#case-${program.id}')!;
         expect(
           css,
-          contains('#program-${program.id}:checked) #case-${program.id}'),
+          contains(
+            '.lifelines-grid:not(:has(.case:target)):has(#program-${program.id}:checked) #case-${program.id}',
+          ),
+        );
+        expect(
+          card.querySelector('a[href="#case-${program.id}"]'),
+          isNotNull,
+          reason: program.id,
         );
         for (final words in [
           program.name,
@@ -806,7 +865,20 @@ void main() {
         final card = front.querySelector('#reset-${reset.id}')!;
         expect(
           css,
-          contains('#moment-${reset.id}:checked) #reset-${reset.id}'),
+          contains(
+            '.bench:not(:has(.script:target)):has(#moment-${reset.id}:checked) #reset-${reset.id}',
+          ),
+        );
+        expect(
+          css,
+          contains(
+            '.bench:not(:has(.script:target)):has(#moment-${reset.id}-run:checked) #reset-${reset.id}',
+          ),
+        );
+        expect(
+          card.querySelector('a[href="#reset-${reset.id}"]'),
+          isNotNull,
+          reason: reset.id,
         );
         for (final words in [
           reset.title,
@@ -1103,6 +1175,19 @@ void main() {
                 'for $value',
           );
         }
+      }
+    });
+
+    test('reveals targeted lifeline and reset panels below the 988 pill', () {
+      expect(css, contains('.cases>.case:target{display:block}'));
+      expect(css, contains('.scripts>.script:target{display:grid}'));
+      for (final selector in ['.case', '.script']) {
+        final bodies = _ruleBodies(authored, selector);
+        expect(
+          bodies.any((b) => b.contains('scroll-margin-top:')),
+          isTrue,
+          reason: '$selector should set scroll-margin-top',
+        );
       }
     });
 

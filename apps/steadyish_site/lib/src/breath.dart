@@ -50,8 +50,10 @@ String breathCss(List<ResetItem> resets) {
       '.bench:has(.times-$count:checked) { --breaths: $count; }',
     [
       for (final reset in resets) ...[
-        '.bench:has(#moment-${reset.id}:checked) #reset-${reset.id}',
-        '.bench:has(#moment-${reset.id}-run:checked) #reset-${reset.id}',
+        '.bench:not(:has(.script:target)):has(#moment-${reset.id}:checked) '
+            '#reset-${reset.id}',
+        '.bench:not(:has(.script:target)):has(#moment-${reset.id}-run:checked) '
+            '#reset-${reset.id}',
       ],
     ].join(',\n'),
     '{ display: grid; }',

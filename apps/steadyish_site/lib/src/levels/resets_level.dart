@@ -138,9 +138,10 @@ final class ResetsLevel extends StatelessComponent {
       ]),
       p([t(UiText.skepticNote.text)], classes: 'catch-label'),
       para(reset.skepticNote),
-      p([
+      div([
         a([t(UiText.seeStudy.text)], href: reset.citationUrl),
-      ]),
+        a([t('Link to this reset')], href: '#reset-${reset.id}'),
+      ], classes: 'script-foot'),
     ],
     id: 'reset-${reset.id}',
     classes: 'script',

@@ -50,6 +50,8 @@ final class SitePage {
 
 const _navigation = {
   '/field-guide': 'Field guide',
+  '/#resets': 'Resets',
+  '/#shield': 'Shield',
   '/methodology': 'How we check',
   '/about': 'About',
   '/support': 'Support',

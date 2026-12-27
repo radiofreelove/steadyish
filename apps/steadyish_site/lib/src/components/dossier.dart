@@ -67,13 +67,16 @@ final class Dossier extends StatelessComponent {
           href: program.url,
           classes: 'key',
         ),
-        if (_isFull)
+        if (_isFull) ...[
           p([
             t('Last checked '),
             timeOf(program.lastCheckedAt),
-          ], classes: 'dossier-note')
-        else
+          ], classes: 'dossier-note'),
+          a([t('Link to this program')], href: '#${program.id}'),
+        ] else ...[
           a([t('The whole entry')], href: '/field-guide#${program.id}'),
+          a([t('Link to this program')], href: '#case-${program.id}'),
+        ],
       ], classes: 'dossier-foot'),
     ],
     id: _isFull ? program.id : null,
