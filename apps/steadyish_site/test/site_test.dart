@@ -1026,16 +1026,46 @@ void main() {
       }
     });
 
-    test('mobile lifeline dossier headings stay in the accessibility tree', () {
+    test('mobile lifeline dossiers keep visible headings and plates above a bounded list', () {
       final mobileBlock = RegExp(
-        r'@media \(max-width: 999\.98px\)\s*\{([\s\S]*?)\n\}',
+        r'@media \(max-width: (?:999|619)\.98px\)\s*\{([\s\S]*?)\n\}',
       ).allMatches(authored).map((m) => m[1]!).join('\n');
+      final plateRule = RegExp(
+        r'\.case\s*>\s*\.dossier\s*>\s*\.plate\s*\{([^}]*)\}',
+      ).firstMatch(mobileBlock);
+      if (plateRule != null) {
+        expect(plateRule[1], isNot(contains('display: none')));
+      }
       final headingRule = RegExp(
         r'\.case\s+\.dossier-body\s*>\s*h3\s*\{([^}]*)\}',
       ).firstMatch(mobileBlock);
-      expect(headingRule, isNotNull);
-      expect(headingRule![1], isNot(contains('display: none')));
-      expect(headingRule[1], contains('clip-path: inset(50%)'));
+      if (headingRule != null) {
+        expect(headingRule[1], isNot(contains('display: none')));
+        expect(headingRule[1], isNot(contains('clip-path: inset(50%)')));
+      }
+
+      final belowWideBlock = RegExp(
+        r'@media \(max-width: 999\.98px\)\s*\{([\s\S]*?)\n\}',
+      ).allMatches(authored).map((m) => m[1]!).join('\n');
+      final mobileFloorsRule = RegExp(r'\.floors\s*\{([^}]*)\}')
+          .firstMatch(belowWideBlock);
+      expect(mobileFloorsRule, isNotNull);
+      expect(mobileFloorsRule![1], contains('overflow-y: auto'));
+      expect(mobileFloorsRule[1], contains('max-height:'));
+
+      final desktopBlock = RegExp(
+        r'@media \(min-width: 1000px\)\s*\{([\s\S]*?)\n\}',
+      ).allMatches(authored).map((m) => m[1]!).join('\n');
+      final desktopFloorsRule = RegExp(r'\.floors\s*\{([^}]*)\}')
+          .firstMatch(desktopBlock);
+      expect(desktopFloorsRule, isNotNull);
+      expect(desktopFloorsRule![1], contains('display: contents'));
+
+      final front = documents['/']!;
+      final floors = front.querySelector('fieldset.index > .floors');
+      expect(floors, isNotNull);
+      expect(floors!.querySelector('legend'), isNull);
+      expect(floors.querySelectorAll('.floor'), hasLength(6));
     });
 
     test('with less motion the words keep time and the stone holds still', () {
