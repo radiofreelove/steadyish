@@ -383,6 +383,7 @@ final class ChoiceBar<T> extends StatefulWidget {
     required this.selection,
     required this.title,
     required this.onSelect,
+    this.label,
     super.key,
   });
 
@@ -397,6 +398,9 @@ final class ChoiceBar<T> extends StatefulWidget {
 
   /// Words for a choice.
   final String Function(T) title;
+
+  /// What a screen reader says for a choice, if that is more than [title].
+  final String Function(T)? label;
 
   /// Called with the new choice.
   final ValueChanged<T> onSelect;
@@ -414,6 +418,7 @@ final class _ChoiceBarState<T> extends State<ChoiceBar<T>> {
       for (final choice in widget.choices)
         ActionKey(
           widget.title(choice),
+          label: widget.label?.call(choice),
           isOn: choice == widget.selection,
           onTap: () {
             setState(() => _isOpen = false);
@@ -454,6 +459,7 @@ final class SwitchKeys<T> extends StatelessWidget {
     required this.selection,
     required this.title,
     required this.onSelect,
+    this.label,
     this.glyph,
     super.key,
   });
@@ -466,6 +472,9 @@ final class SwitchKeys<T> extends StatelessWidget {
 
   /// Words for a part.
   final String Function(T) title;
+
+  /// What a screen reader says for a part, if that is more than [title].
+  final String Function(T)? label;
 
   /// Drawing for a part.
   final Glyph Function(T)? glyph;
@@ -487,7 +496,7 @@ final class SwitchKeys<T> extends StatelessWidget {
           for (final choice in choices)
             Expanded(
               child: Tap(
-                label: title(choice),
+                label: label?.call(choice) ?? title(choice),
                 isSelected: choice == selection,
                 onTap: () => onSelect(choice),
                 builder: (context, isPressed) => KeyCap(
