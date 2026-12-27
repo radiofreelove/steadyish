@@ -554,6 +554,7 @@ struct AppModelTests {
         watch("favoriteResetIDs") { _ = model.favoriteResetIDs }
         watch("triage") { _ = model.triage }
         watch("clearedTriage") { _ = model.clearedTriage }
+        watch("removedLifeline") { _ = model.removedLifeline }
         watch("fillValues") { _ = model.fillValues }
         watch("categories") { _ = model.categories }
         watch("categoryCounts") { _ = model.categoryCounts }
@@ -583,6 +584,7 @@ struct AppModelTests {
         #expect(model.favoriteResetIDs == Set(model.state.personal.favoriteResets))
         #expect(model.triage == model.state.personal.triage)
         #expect(model.clearedTriage == model.state.clearedTriage)
+        #expect(model.removedLifeline == model.state.removedLifeline)
         #expect(model.fillValues == model.state.personal.fillValues)
         #expect(model.categories == model.state.categories)
         #expect(model.lifelineCount(for: nil) == model.state.lifelineCount(for: nil, in: model.edition))
@@ -629,6 +631,30 @@ struct AppModelTests {
         }
         #expect(saveHit == ["savedLifelines", "savedLifelineIDs", "lifelineProgress", "savedLifelineItems"])
 
+        let unsaveHit = notifiedSlices(of: model) {
+            model.send(.toggleSavedLifeline("dollar-for"))
+        }
+        #expect(
+            unsaveHit == [
+                "savedLifelines", "savedLifelineIDs", "lifelineProgress", "savedLifelineItems", "removedLifeline",
+            ]
+        )
+
+        let undoHit = notifiedSlices(of: model) {
+            model.send(.undoUnsaveLifeline)
+        }
+        #expect(
+            undoHit == [
+                "savedLifelines", "savedLifelineIDs", "lifelineProgress", "savedLifelineItems", "removedLifeline",
+            ]
+        )
+
+        model.send(.toggleSavedLifeline("dollar-for"))
+        let dismissHit = notifiedSlices(of: model) {
+            model.send(.dismissRemovedLifeline)
+        }
+        #expect(dismissHit == ["removedLifeline"])
+
         let resetID = model.edition.resets[1].id
         let pinHit = notifiedSlices(of: model) {
             model.send(.toggleFavoriteReset(resetID))
@@ -661,6 +687,12 @@ struct AppModelTests {
             .setMaxApplyTime(.tenMinutes),
             .clearFieldGuideFilters,
             .setIncludeKids(false),
+            .toggleSavedLifeline("dollar-for"),
+            .setLifelineProgress("dollar-for", .applied),
+            .toggleSavedLifeline("dollar-for"),
+            .undoUnsaveLifeline,
+            .toggleSavedLifeline("dollar-for"),
+            .dismissRemovedLifeline,
             .toggleSavedLifeline("dollar-for"),
             .setLifelineProgress("dollar-for", .applied),
             .toggleFavoriteReset(model.edition.resets[1].id),

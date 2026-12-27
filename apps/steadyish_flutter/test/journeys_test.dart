@@ -6,6 +6,7 @@ import 'package:steadyish_flutter/src/generated/design_tokens.g.dart';
 import 'package:steadyish_flutter/src/lettering.dart';
 import 'package:steadyish_flutter/src/lifelines_tab.dart';
 import 'package:steadyish_flutter/src/pocket_stone.dart';
+import 'package:steadyish_flutter/src/sheets.dart';
 import 'package:steadyish_flutter/src/surfaces.dart';
 import 'package:steadyish_flutter/steadyish_flutter.dart';
 
@@ -77,6 +78,80 @@ void main() {
     expect(Uri.decodeComponent(mailto), contains(program.id));
     expect(Uri.decodeComponent(mailto), contains(program.url));
   });
+
+  testWidgets(
+    'unsaving in Saved sheet or Field Guide shows Undo that restores progress and order',
+    (tester) async {
+      final programs = AppView.lifelines(guide, const AppState());
+      final first = programs[0];
+      final second = programs[1];
+      final initialState = SteadyishStateMachine.reduce(
+        SteadyishStateMachine.reduce(
+          SteadyishStateMachine.reduce(
+            SteadyishStateMachine.reduce(
+              const AppState(),
+              ToggleSavedLifeline(first.id),
+            ),
+            SetLifelineProgress(first.id, LifelineProgress.applied),
+          ),
+          ToggleSavedLifeline(second.id),
+        ),
+        SetLifelineProgress(second.id, LifelineProgress.waiting),
+      );
+      final stage = await Stage.open(tester, state: initialState);
+
+      // 1. Unsave first program in Saved sheet and Undo -> restores index 0 & Applied.
+      await stage.press(UiText.openSaved.fill([2]));
+      await stage.press('${UiText.saved.text}, ${first.name}');
+      expect(
+        find.descendant(
+          of: find.byType(SheetFrame),
+          matching: find.text(UiText.removedProgram.fill([first.name])),
+        ),
+        findsOneWidget,
+      );
+      expect(stage.model.state.personal.savedLifelines, [second.id]);
+      await stage.press(UiText.undo.text);
+      expect(find.text(UiText.removedProgram.fill([first.name])), findsNothing);
+      expect(stage.model.state.personal.savedLifelines, [first.id, second.id]);
+      expect(
+        stage.model.state.personal.lifelineProgress[first.id],
+        LifelineProgress.applied,
+      );
+
+      // 2. Unsave in Saved sheet then close sheet -> clears Undo banner.
+      await stage.press('${UiText.saved.text}, ${first.name}');
+      expect(
+        find.descendant(
+          of: find.byType(SheetFrame),
+          matching: find.text(UiText.removedProgram.fill([first.name])),
+        ),
+        findsOneWidget,
+      );
+      await stage.press(UiText.close.text);
+      expect(stage.model.state.removedLifeline, isNull);
+      expect(find.text(UiText.removedProgram.fill([first.name])), findsNothing);
+
+      // 3. Unsave second program in Field Guide and Undo -> restores Waiting & order.
+      await stage.press('${UiText.saved.text}, ${second.name}');
+      expect(
+        find.text(UiText.removedProgram.fill([second.name])),
+        findsOneWidget,
+      );
+      await stage.press(UiText.undo.text);
+      expect(stage.model.state.personal.savedLifelines, [second.id]);
+      expect(
+        stage.model.state.personal.lifelineProgress[second.id],
+        LifelineProgress.waiting,
+      );
+
+      // 4. Unsave in Field Guide then switch away from Lifelines -> clears Undo banner.
+      await stage.press('${UiText.saved.text}, ${second.name}');
+      expect(stage.model.state.removedLifeline?.id, second.id);
+      await stage.tab(AppTab.resets);
+      expect(stage.model.state.removedLifeline, isNull);
+    },
+  );
 
   testWidgets('narrows the guide, and hides what is for parents', (
     tester,

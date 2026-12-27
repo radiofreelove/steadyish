@@ -28,6 +28,11 @@ struct LifelinesView: View {
             }
             FieldGuide(model: model).padding(.top, Space.section)
         }
+        .onChange(of: model.tab) { previous, next in
+            if previous == .lifelines && next != .lifelines {
+                model.send(.dismissRemovedLifeline)
+            }
+        }
     }
 
     @MainActor
@@ -279,6 +284,7 @@ private struct FieldGuide: View {
                     }
                 }
             }
+            RemovedProgramBanner(model: model)
             if programs.isEmpty {
                 Board {
                     VStack(alignment: .leading, spacing: Space.base) {
@@ -405,12 +411,40 @@ private struct StatusLegend: View {
     }
 }
 
+/// Inline notice offering one-tap Undo for the most recently unsaved program.
+struct RemovedProgramBanner: View {
+    @Environment(\.look) private var look
+    let model: AppModel
+
+    var body: some View {
+        if let removed = model.removedLifeline,
+           let program = model.edition.lifelines.first(where: { $0.id == removed.id }) {
+            Board {
+                VStack(alignment: .leading, spacing: Space.snug) {
+                    Words(UIText.removedProgram.filling(program.name), .strong)
+                    KeyRow(
+                        main: ActionKey(
+                            title: UIText.undo,
+                            glyph: .restart,
+                            action: .tap {
+                                withAnimation(look.settle) {
+                                    model.send(.undoUnsaveLifeline)
+                                }
+                            }
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
 /// One program. Three things can be read from across the room: how long it takes
 /// to apply, whether it is open, and the catch.
 struct ProgramCard: View {
+    @Environment(\.look) private var look
     let model: AppModel
     let program: Lifeline
-    var onUnsave: (@MainActor () -> Void)?
 
     private static let side: CGFloat = 14
 
@@ -434,8 +468,11 @@ struct ProgramCard: View {
                     .inset(sides(top: Space.snug, bottom: Space.snug))
                 }
                 ProgramKeys(program: program, isSaved: isSaved) {
-                    if isSaved, let onUnsave {
-                        onUnsave()
+                    if isSaved {
+                        withAnimation(look.settle) {
+                            model.send(.toggleSavedLifeline(program.id))
+                        }
+                        AccessibilityNotification.Announcement(UIText.removedProgram.filling(program.name)).post()
                     } else {
                         model.send(.toggleSavedLifeline(program.id))
                     }

@@ -50,6 +50,7 @@ final class AppModel {
     private(set) var favoriteResetIDs: Set<String> = []
     private(set) var triage = TriageCard()
     private(set) var clearedTriage: TriageCard?
+    private(set) var removedLifeline: RemovedLifeline?
     private(set) var fillValues: [ScriptToken: String] = [:]
     private(set) var categories: [LifelineCategory] = []
     private(set) var categoryCounts: [LifelineCategory?: Int] = [:]
@@ -69,6 +70,7 @@ final class AppModel {
     var sheet: AppSheet? {
         didSet {
             if sheet != nil { pauseForSheet() }
+            if oldValue == .saved && sheet != .saved { send(.dismissRemovedLifeline) }
         }
     }
 
@@ -381,6 +383,7 @@ final class AppModel {
 
         if triage != next.personal.triage { triage = next.personal.triage }
         if clearedTriage != next.clearedTriage { clearedTriage = next.clearedTriage }
+        if removedLifeline != next.removedLifeline { removedLifeline = next.removedLifeline }
         if fillValues != next.personal.fillValues { fillValues = next.personal.fillValues }
 
         let filterChanged =

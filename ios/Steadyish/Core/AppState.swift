@@ -77,6 +77,14 @@ struct PersonalState: Equatable, Sendable {
     }
 }
 
+/// A recently unsaved program, kept in memory so one tap can bring it back
+/// at its previous position with its local progress intact.
+struct RemovedLifeline: Equatable, Sendable {
+    let id: String
+    let progress: LifelineProgress
+    let index: Int
+}
+
 /// The whole app in one value.
 struct AppState: Equatable, Sendable {
     var tab = AppTab.lifelines
@@ -92,6 +100,8 @@ struct AppState: Equatable, Sendable {
     var comfort = ComfortSettings()
     /// Yesterday's card, kept in memory so one tap can bring it back.
     var clearedTriage: TriageCard?
+    /// Most recently unsaved program, kept in memory so one tap can bring it back.
+    var removedLifeline: RemovedLifeline?
     /// Saved things that were retired and not yet mentioned.
     var retiredNotice = 0
 }

@@ -11,6 +11,8 @@ enum AppEvent: Equatable, Sendable {
     case selectResetOrder(ResetOrder)
     case setIncludeKids(Bool)
     case toggleSavedLifeline(String)
+    case undoUnsaveLifeline
+    case dismissRemovedLifeline
     case setLifelineProgress(String, LifelineProgress)
     case toggleFavoriteReset(String)
     case toggleDropRead(String)
@@ -59,12 +61,24 @@ extension AppState {
             if !include, category == .kidsAtHome { category = nil }
         case .toggleSavedLifeline(let id):
             if let index = personal.savedLifelines.firstIndex(of: id) {
+                let priorProgress = personal.lifelineProgress.removeValue(forKey: id) ?? .toCheck
                 personal.savedLifelines.remove(at: index)
-                personal.lifelineProgress.removeValue(forKey: id)
+                removedLifeline = RemovedLifeline(id: id, progress: priorProgress, index: index)
             } else {
                 personal.savedLifelines.append(id)
                 personal.lifelineProgress[id] = .toCheck
+                if removedLifeline?.id == id { removedLifeline = nil }
             }
+        case .undoUnsaveLifeline:
+            guard let removed = removedLifeline else { return }
+            if !personal.savedLifelines.contains(removed.id) {
+                let insertAt = min(max(removed.index, 0), personal.savedLifelines.count)
+                personal.savedLifelines.insert(removed.id, at: insertAt)
+            }
+            personal.lifelineProgress[removed.id] = removed.progress
+            removedLifeline = nil
+        case .dismissRemovedLifeline:
+            removedLifeline = nil
         case .setLifelineProgress(let id, let progress):
             if personal.savedLifelines.contains(id) {
                 personal.lifelineProgress[id] = progress
@@ -108,6 +122,9 @@ extension AppState {
             let before = personal.savedLifelines.count + personal.favoriteResets.count
             personal.savedLifelines.removeAll(where: retiredIDs.contains)
             for id in retiredIDs { personal.lifelineProgress.removeValue(forKey: id) }
+            if let removed = removedLifeline, retiredIDs.contains(removed.id) {
+                removedLifeline = nil
+            }
             personal.favoriteResets.removeAll(where: retiredIDs.contains)
             personal.readDrops.removeAll { !dropIDs.contains($0) }
             retiredNotice += before

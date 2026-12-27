@@ -34,6 +34,8 @@ sealed class AppEvent {
         SelectResetOrder(_one(r, 'order', ResetOrder.values, (v) => v.wire)),
     'set_include_kids': (r) => SetIncludeKids(include: r.boolean('include')),
     'toggle_saved_lifeline': (r) => ToggleSavedLifeline(r.slug('id')),
+    'undo_unsave_lifeline': (_) => const UndoUnsaveLifeline(),
+    'dismiss_removed_lifeline': (_) => const DismissRemovedLifeline(),
     'set_lifeline_progress': (r) => SetLifelineProgress(
       r.slug('id'),
       _one(r, 'progress', LifelineProgress.values, (v) => v.wire),
@@ -228,6 +230,24 @@ final class ToggleSavedLifeline extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'id': id};
+}
+
+/// Restores the most recently unsaved program with its prior progress and order.
+final class UndoUnsaveLifeline extends AppEvent {
+  /// Creates the event.
+  const UndoUnsaveLifeline();
+
+  @override
+  String get type => 'undo_unsave_lifeline';
+}
+
+/// Clears the transient unsave undo snapshot.
+final class DismissRemovedLifeline extends AppEvent {
+  /// Creates the event.
+  const DismissRemovedLifeline();
+
+  @override
+  String get type => 'dismiss_removed_lifeline';
 }
 
 /// Updates the local status of a saved program.

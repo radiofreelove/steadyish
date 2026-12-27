@@ -260,6 +260,13 @@ private extension AppState {
                 "personal": try JSONValue(encoding: personal),
                 "comfort": try JSONValue(encoding: comfort),
                 "cleared_triage": try clearedTriage.map { try JSONValue(encoding: $0) } ?? .null,
+                "removed_lifeline": removedLifeline.map {
+                    .object([
+                        "id": .string($0.id),
+                        "progress": .string($0.progress.rawValue),
+                        "index": .int($0.index),
+                    ])
+                } ?? .null,
                 "retired_notice": .int(retiredNotice),
             ])
         }
@@ -282,6 +289,8 @@ private extension AppEvent {
         case "select_reset_order": .selectResetOrder(try json["order"].named())
         case "set_include_kids": .setIncludeKids(try json["include"].flag)
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
+        case "undo_unsave_lifeline": .undoUnsaveLifeline
+        case "dismiss_removed_lifeline": .dismissRemovedLifeline
         case "set_lifeline_progress":
             .setLifelineProgress(try json["id"].text, try json["progress"].named())
         case "toggle_favorite_reset": .toggleFavoriteReset(try json["id"].text)

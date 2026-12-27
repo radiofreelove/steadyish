@@ -176,13 +176,33 @@ final class TwinModel extends ChangeNotifier {
   /// Switches tabs. A second tap on Resets goes back to its list.
   void select(AppTab tab) {
     if (tab == AppTab.resets && state.tab == AppTab.resets) closeReset();
+    if (state.tab == AppTab.lifelines && tab != AppTab.lifelines) {
+      send(const DismissRemovedLifeline());
+    }
     send(SelectTab(tab));
   }
 
   /// Opens or closes a sheet.
   void show(TwinSheet? next) {
+    final closingSaved = sheet == TwinSheet.saved && next != TwinSheet.saved;
     sheet = next;
+    if (closingSaved) {
+      state = SteadyishStateMachine.reduce(
+        state,
+        const DismissRemovedLifeline(),
+      );
+    }
     notifyListeners();
+  }
+
+  /// The live program waiting for Undo after an unsave, if any.
+  Lifeline? get removedProgram {
+    final removed = state.removedLifeline;
+    if (removed == null) return null;
+    for (final lifeline in edition.lifelines) {
+      if (lifeline.id == removed.id) return lifeline;
+    }
+    return null;
   }
 
   /// Opens [reset].

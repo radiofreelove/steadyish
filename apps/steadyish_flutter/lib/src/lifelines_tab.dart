@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
@@ -410,6 +412,8 @@ final class _FieldGuide extends StatelessWidget {
             ),
           ),
         ),
+        if (model.removedProgram case final removed?)
+          RemovedProgramBanner(model: model, program: removed),
         if (programs.isEmpty)
           Board(
             child: Builder(
@@ -565,6 +569,43 @@ final class _StatusLegend extends StatelessWidget {
   );
 }
 
+/// Inline notice offering one-tap Undo for the most recently unsaved program.
+final class RemovedProgramBanner extends StatelessWidget {
+  /// Creates the notice.
+  const RemovedProgramBanner({
+    required this.model,
+    required this.program,
+    super.key,
+  });
+
+  /// State of the app.
+  final TwinModel model;
+
+  /// Program that was just unsaved.
+  final Lifeline program;
+
+  @override
+  Widget build(BuildContext context) => Board(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.snug,
+      children: [
+        Words(
+          UiText.removedProgram.fill([program.name]),
+          style: TypeStyles.strong,
+        ),
+        KeyRow(
+          main: ActionKey(
+            UiText.undo.text,
+            glyph: Glyph.restart,
+            onTap: () => model.send(const UndoUnsaveLifeline()),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Program cards in as many columns as fit.
 final class ProgramGrid extends StatelessWidget {
   /// Creates a grid.
@@ -670,8 +711,18 @@ final class ProgramCard extends StatelessWidget {
                       program: program,
                       isSaved: isSaved,
                       onVisit: () => model.opened.add(program.url),
-                      onToggleSave: () =>
-                          model.send(ToggleSavedLifeline(program.id)),
+                      onToggleSave: () {
+                        model.send(ToggleSavedLifeline(program.id));
+                        if (isSaved) {
+                          unawaited(
+                            SemanticsService.sendAnnouncement(
+                              View.of(context),
+                              UiText.removedProgram.fill([program.name]),
+                              Directionality.of(context),
+                            ),
+                          );
+                        }
+                      },
                       onShare: () => model.shared.add(_shareText(program)),
                     ),
                     top: Space.hair,

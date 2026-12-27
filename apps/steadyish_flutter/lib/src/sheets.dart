@@ -235,7 +235,9 @@ final class SheetFrame extends StatelessWidget {
 
   List<Widget> _saved() {
     final programs = AppView.savedLifelines(model.edition, model.state);
+    final removed = model.removedProgram;
     return [
+      if (removed != null) RemovedProgramBanner(model: model, program: removed),
       if (programs.isEmpty) Words(UiText.savedEmpty.text),
       for (final program in programs)
         ProgramCard(model: model, program: program),
