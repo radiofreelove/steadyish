@@ -39,8 +39,8 @@ dart test
 dart run steadyish_site
 dart test apps/steadyish_site
 flutter test apps/steadyish_flutter/test
-bash -n tool/*.sh
-shellcheck tool/*.sh
+for script in tool/*.sh .githooks/*; do bash -n "$script"; done
+shellcheck tool/*.sh .githooks/*
 PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m py_compile tool/*.py
 ruff check --select E,F --ignore E501 tool/*.py
 ```

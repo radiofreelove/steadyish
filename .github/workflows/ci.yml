@@ -97,8 +97,11 @@ jobs:
         run: |
           pipx install ruff
           echo "${PIPX_BIN_DIR:-$HOME/.local/bin}" >> "$GITHUB_PATH"
-      - run: bash -n tool/*.sh
-      - run: shellcheck tool/*.sh
+      - run: |
+          for script in tool/*.sh .githooks/*; do
+            bash -n "$script"
+          done
+      - run: shellcheck tool/*.sh .githooks/*
       - run: PYTHONPYCACHEPREFIX="$RUNNER_TEMP/pycache" python3 -m py_compile tool/*.py
       - run: ruff check --select E,F --ignore E501 tool/*.py
 
