@@ -337,6 +337,7 @@ final class _StageKey extends StatelessWidget {
     return FlatTap(
       label: label ?? title,
       onTap: onTap,
+      focusRadius: Radii.dockTab,
       builder: (context, isPressed) => Container(
         constraints: const BoxConstraints(
           minWidth: Sizes.dockTab,
