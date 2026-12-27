@@ -280,23 +280,271 @@ void main() {
     final script = guide.shieldScripts.firstWhere(
       (s) => s.body.contains(ScriptToken.partner.placeholder),
     );
-    await tester.enterText(
-      find.descendant(
-        of: find.byWidgetPredicate(
-          (w) => w is LineField && w.label == UiText.partnerName.text,
+    Future<void> fillBlank(UiText label, String value) async {
+      await tester.enterText(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is LineField && w.label == label.text,
+          ),
+          matching: find.byType(EditableText),
         ),
-        matching: find.byType(EditableText),
-      ),
-      'Robin',
-    );
-    await tester.pump();
+        value,
+      );
+      await tester.pump();
+    }
+
+    await fillBlank(UiText.partnerName, 'Robin');
+    await fillBlank(UiText.whichDay, 'Thursday');
     await stage.press('${UiText.copyText.text}, ${script.title}');
     expect(stage.model.copied.single, contains('Robin'));
+    expect(stage.model.copied.single, contains('Thursday'));
     expect(
       stage.model.copied.single,
       isNot(contains(ScriptToken.partner.placeholder)),
     );
     expect(find.text(AppCopy.scriptCopied), findsOneWidget);
+  });
+
+  testWidgets('shares a filled text and shows confirmation', (tester) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.shield(UiText.partTexts);
+    final script = guide.shieldScripts.firstWhere(
+      (s) => s.body.contains(ScriptToken.partner.placeholder),
+    );
+    stage.model
+      ..send(const SetFillValue(ScriptToken.partner, 'Robin'))
+      ..send(const SetFillValue(ScriptToken.day, 'Thursday'));
+    await tester.pump();
+    await stage.press('${UiText.shareText.text}, ${script.title}');
+    expect(stage.model.shared.single, contains('Robin'));
+    expect(stage.model.shared.single, contains('Thursday'));
+    expect(find.text(UiText.scriptShared.text), findsOneWidget);
+  });
+
+  testWidgets(
+    'guards unfilled blanks on Copy and Share without swapping key slots',
+    (tester) async {
+      final stage = await Stage.open(
+        tester,
+        state: const AppState(),
+        height: tall,
+      );
+      await stage.shield(UiText.partTexts);
+      final script = guide.shieldScripts.firstWhere(
+        (s) => s.body.contains(ScriptToken.partner.placeholder),
+      );
+      final copyBefore = tester.getTopLeft(
+        stage.named('${UiText.copyText.text}, ${script.title}'),
+      );
+      final shareBefore = tester.getTopLeft(
+        stage.named('${UiText.shareText.text}, ${script.title}'),
+      );
+      expect(shareBefore.dx, lessThan(copyBefore.dx));
+
+      await stage.press('${UiText.copyText.text}, ${script.title}');
+      expect(stage.model.copied, isEmpty);
+      expect(
+        stage.named('${UiText.copyAnyway.text}, ${script.title}'),
+        findsOneWidget,
+      );
+
+      await stage.press('${UiText.copyAnyway.text}, ${script.title}');
+      expect(stage.model.copied, hasLength(1));
+      expect(find.text(AppCopy.scriptCopied), findsOneWidget);
+
+      await stage.press('${UiText.shareText.text}, ${script.title}');
+      expect(stage.model.shared, isEmpty);
+      final copyDuringShareWarn = tester.getTopLeft(
+        stage.named('${UiText.copyText.text}, ${script.title}'),
+      );
+      final shareDuringShareWarn = tester.getTopLeft(
+        stage.named('${UiText.shareAnyway.text}, ${script.title}'),
+      );
+      expect(
+        shareDuringShareWarn.dx,
+        lessThan(copyDuringShareWarn.dx),
+        reason: 'Copy and Share key slots must not swap',
+      );
+
+      await stage.press('${UiText.shareAnyway.text}, ${script.title}');
+      expect(stage.model.shared, hasLength(1));
+      expect(find.text(UiText.scriptShared.text), findsOneWidget);
+      expect(find.text(AppCopy.scriptCopied), findsNothing);
+    },
+  );
+
+  testWidgets('edits a text inline, updates warnings, and resets to template', (
+    tester,
+  ) async {
+    final stage = await Stage.open(
+      tester,
+      state: const AppState(),
+      height: tall,
+    );
+    await stage.shield(UiText.partTexts);
+    final script = guide.shieldScripts.firstWhere(
+      (s) => s.body.contains(ScriptToken.partner.placeholder),
+    );
+    final card = find.byKey(ValueKey('script.${script.id}'));
+
+    await stage.press('${UiText.editBeforeSending.text}, ${script.title}');
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.textContaining('Fill it in above or edit here.'),
+      ),
+      findsOneWidget,
+    );
+    final editor = find.descendant(
+      of: card,
+      matching: find.byType(EditableText),
+    );
+    expect(editor, findsOneWidget);
+
+    const edited = 'Quick update: Alex is resting and we will text Friday.';
+    await tester.enterText(editor, edited);
+    await tester.pump();
+    expect(
+      find.descendant(of: card, matching: find.textContaining('Still says')),
+      findsNothing,
+    );
+
+    await stage.press('${UiText.shareText.text}, ${script.title}');
+    expect(stage.model.shared.single, edited);
+    expect(find.text(UiText.scriptShared.text), findsOneWidget);
+
+    await stage.press('${UiText.resetText.text}, ${script.title}');
+    expect(
+      find.descendant(of: card, matching: find.byType(EditableText)),
+      findsNothing,
+    );
+    expect(find.text(UiText.scriptShared.text), findsNothing);
+    expect(
+      stage.named('${UiText.editBeforeSending.text}, ${script.title}'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'hands off an errand from Today, filters categories, and clears blanks',
+    (tester) async {
+      final stage = await Stage.open(
+        tester,
+        state: const AppState(),
+        height: tall,
+      );
+      await stage.tab(AppTab.shield);
+      await tester.enterText(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is LineField && w.label == UiText.delegateHint.text,
+          ),
+          matching: find.byType(EditableText),
+        ),
+        'Pick up groceries',
+      );
+      await tester.pump();
+
+      await stage.press(UiText.findText.text);
+      expect(
+        find.text(UiText.fromToday.fill(['Pick up groceries'])),
+        findsOneWidget,
+      );
+      final errandScript = guide.shieldScripts.firstWhere(
+        (s) => s.category == ScriptCategory.concreteErrandDelegation,
+      );
+      final otherScript = guide.shieldScripts.firstWhere(
+        (s) => s.category != ScriptCategory.concreteErrandDelegation,
+      );
+      expect(find.byKey(ValueKey('script.${errandScript.id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('script.${otherScript.id}')), findsNothing);
+
+      await stage.press(UiText.allCategories.text);
+      expect(
+        find.text(UiText.fromToday.fill(['Pick up groceries'])),
+        findsNothing,
+      );
+      expect(find.byKey(ValueKey('script.${otherScript.id}')), findsOneWidget);
+
+      expect(stage.named(UiText.clearBlanks.text), findsNothing);
+      await tester.enterText(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is LineField && w.label == UiText.theirName.text,
+          ),
+          matching: find.byType(EditableText),
+        ),
+        'Sam',
+      );
+      await tester.pump();
+      expect(stage.named(UiText.clearBlanks.text), findsOneWidget);
+
+      final noBlankScript = guide.shieldScripts.firstWhere(
+        (s) => ScriptFill.remainingTokens(s.body).isEmpty,
+      );
+      await stage.press('${UiText.copyText.text}, ${noBlankScript.title}');
+      expect(find.text(AppCopy.scriptCopied), findsOneWidget);
+
+      await stage.press(UiText.clearBlanks.text);
+      expect(stage.model.state.personal.fillValues, isEmpty);
+      expect(stage.named(UiText.clearBlanks.text), findsNothing);
+      expect(find.text(AppCopy.scriptCopied), findsNothing);
+    },
+  );
+
+  testWidgets('hands off an errand from Today in wide tablet layout', (
+    tester,
+  ) async {
+    final stage = await Stage.open(
+      tester,
+      device: Device.tablet,
+      height: tall,
+      state: const AppState(
+        personal: PersonalState(
+          triage: TriageCard(delegate: TriageItem(text: 'Drop off soup')),
+        ),
+      ),
+    );
+    await stage.tab(AppTab.shield);
+    await stage.press(UiText.findText.text);
+    expect(find.text(UiText.fromToday.fill(['Drop off soup'])), findsOneWidget);
+    final otherScript = guide.shieldScripts.firstWhere(
+      (s) => s.category != ScriptCategory.concreteErrandDelegation,
+    );
+    expect(find.byKey(ValueKey('script.${otherScript.id}')), findsNothing);
+  });
+
+  testWidgets('Shield Texts Wave 2 controls lay out cleanly at stacked scale', (
+    tester,
+  ) async {
+    final stage = await Stage.open(
+      tester,
+      device: Device.phone,
+      height: tall,
+      textScale: 2.0,
+      state: const AppState(
+        personal: PersonalState(
+          fillValues: {ScriptToken.name: 'Sam'},
+          triage: TriageCard(delegate: TriageItem(text: 'Walk the dog')),
+        ),
+      ),
+    );
+    await stage.shield(UiText.partTexts);
+    expect(find.text(UiText.blanksTitle.text), findsOneWidget);
+    expect(stage.named(UiText.clearBlanks.text), findsOneWidget);
+    expect(layoutProblems(tester), isEmpty);
+
+    await stage.press('${UiText.category.text}, ${UiText.allCategories.text}');
+    await stage.press(ScriptCategory.concreteErrandDelegation.label);
+    expect(find.text(UiText.fromToday.fill(['Walk the dog'])), findsOneWidget);
+
+    final errandScript = guide.shieldScripts.firstWhere(
+      (s) => s.category == ScriptCategory.concreteErrandDelegation,
+    );
+    await stage.press(
+      '${UiText.editBeforeSending.text}, ${errandScript.title}',
+    );
+    expect(layoutProblems(tester), isEmpty);
   });
 
   testWidgets('skips a question that is no good today', (tester) async {

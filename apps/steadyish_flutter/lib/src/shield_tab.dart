@@ -38,6 +38,7 @@ final class ShieldTab extends StatefulWidget {
 final class _ShieldTabState extends State<ShieldTab> {
   final _texts = GlobalKey();
   var _part = _Part.today;
+  ScriptCategory? _scriptCategory;
 
   @override
   Widget build(BuildContext context) {
@@ -65,9 +66,17 @@ final class _ShieldTabState extends State<ShieldTab> {
             switch (_part) {
               _Part.today => _Today(
                 model: model,
-                onFindText: () => setState(() => _part = _Part.texts),
+                onFindText: () => setState(() {
+                  _scriptCategory = ScriptCategory.concreteErrandDelegation;
+                  _part = _Part.texts;
+                }),
               ),
-              _Part.texts => _Texts(model),
+              _Part.texts => _Texts(
+                model: model,
+                category: _scriptCategory,
+                onSelectCategory: (category) =>
+                    setState(() => _scriptCategory = category),
+              ),
               _Part.stillUs => _StillUs(model),
             },
           ],
@@ -90,10 +99,17 @@ final class _ShieldTabState extends State<ShieldTab> {
               slate,
               child: _Today(
                 model: widget.model,
-                onFindText: () => Scrollable.ensureVisible(
-                  _texts.currentContext!,
-                  duration: Look.of(context).answer,
-                ),
+                onFindText: () {
+                  setState(() {
+                    _scriptCategory = ScriptCategory.concreteErrandDelegation;
+                  });
+                  if (_texts.currentContext case final target?) {
+                    Scrollable.ensureVisible(
+                      target,
+                      duration: Look.of(context).answer,
+                    );
+                  }
+                },
               ),
             ),
           ),
@@ -104,7 +120,13 @@ final class _ShieldTabState extends State<ShieldTab> {
         ],
       ),
       const SizedBox(height: Space.section),
-      _Texts(key: _texts, widget.model),
+      _Texts(
+        key: _texts,
+        model: widget.model,
+        category: _scriptCategory,
+        onSelectCategory: (category) =>
+            setState(() => _scriptCategory = category),
+      ),
     ];
   }
 }
@@ -408,9 +430,16 @@ final class _AfterToday extends StatelessWidget {
 // -------------------------------------------------------------------- texts
 
 final class _Texts extends StatefulWidget {
-  const _Texts(this.model, {super.key});
+  const _Texts({
+    required this.model,
+    required this.category,
+    required this.onSelectCategory,
+    super.key,
+  });
 
   final TwinModel model;
+  final ScriptCategory? category;
+  final ValueChanged<ScriptCategory?> onSelectCategory;
 
   @override
   State<_Texts> createState() => _TextsState();
@@ -418,12 +447,17 @@ final class _Texts extends StatefulWidget {
 
 final class _TextsState extends State<_Texts> {
   String? _copiedId;
+  String? _sharedId;
 
   @override
   Widget build(BuildContext context) {
     final model = widget.model;
     final values = model.state.personal.fillValues;
     final scripts = model.edition.shieldScripts;
+    final delegatedItem = model.state.personal.triage.delegate.text.trim();
+    final shownCategories = widget.category == null
+        ? ScriptCategory.values
+        : [widget.category!];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.section,
@@ -435,14 +469,49 @@ final class _TextsState extends State<_Texts> {
               child: _Blanks(
                 values: values,
                 onChange: (token, text) {
-                  setState(() => _copiedId = null);
+                  setState(() {
+                    _copiedId = null;
+                    _sharedId = null;
+                  });
                   model.send(SetFillValue(token, text));
+                },
+                onClear: () {
+                  setState(() {
+                    _copiedId = null;
+                    _sharedId = null;
+                  });
+                  model.send(const ClearFillValues());
                 },
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.only(top: Space.hair),
+              child: ChoiceBar<ScriptCategory?>(
+                name: UiText.category.text,
+                choices: const [null, ...ScriptCategory.values],
+                selection: widget.category,
+                title: (c) => c?.label ?? UiText.allCategories.text,
+                onSelect: widget.onSelectCategory,
+              ),
+            ),
+            if (widget.category == ScriptCategory.concreteErrandDelegation &&
+                delegatedItem.isNotEmpty)
+              Patch(
+                role: SurfaceRole.slab,
+                borderRadius: BorderRadius.circular(Radii.key),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Words(
+                  UiText.fromToday.fill([delegatedItem]),
+                  style: TypeStyles.note,
+                  ink: Ink.soft,
+                ),
+              ),
           ],
         ),
-        for (final category in ScriptCategory.values)
+        for (final category in shownCategories)
           if (scripts.any((s) => s.category == category))
             Section(
               title: category.label,
@@ -464,9 +533,29 @@ final class _TextsState extends State<_Texts> {
                           script: script,
                           filled: ScriptFill.fill(script.body, values),
                           isCopied: script.id == _copiedId,
+                          isShared: script.id == _sharedId,
                           onCopy: (text) {
                             model.copied.add(text);
-                            setState(() => _copiedId = script.id);
+                            setState(() {
+                              _copiedId = script.id;
+                              _sharedId = null;
+                            });
+                          },
+                          onShare: (text) {
+                            model.shared.add(text);
+                            setState(() {
+                              _sharedId = script.id;
+                              _copiedId = null;
+                            });
+                          },
+                          onDraftChanged: () {
+                            if (_copiedId == script.id ||
+                                _sharedId == script.id) {
+                              setState(() {
+                                if (_copiedId == script.id) _copiedId = null;
+                                if (_sharedId == script.id) _sharedId = null;
+                              });
+                            }
                           },
                         ),
                   ],
@@ -480,15 +569,23 @@ final class _TextsState extends State<_Texts> {
 
 /// The three things that go into the texts.
 final class _Blanks extends StatelessWidget {
-  const _Blanks({required this.values, required this.onChange});
+  const _Blanks({
+    required this.values,
+    required this.onChange,
+    required this.onClear,
+  });
 
   final Map<ScriptToken, String> values;
   final void Function(ScriptToken token, String text) onChange;
+  final VoidCallback onClear;
+
+  bool get _hasValues => values.values.any((value) => value.isNotEmpty);
 
   @override
   Widget build(BuildContext context) {
+    final look = Look.of(context);
     final ground = Ground.of(context);
-    final isRow = ground.room >= 600 && !Look.of(context).stacks;
+    final isRow = ground.room >= 600 && !look.stacks;
     final cell = (ground.room - 2 * Space.base) / 3;
     final fields = [
       for (final token in ScriptToken.values)
@@ -506,6 +603,7 @@ final class _Blanks extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.base,
       children: [
+        _header(context, look, ground),
         if (isRow)
           Room(
             cell,
@@ -523,16 +621,47 @@ final class _Blanks extends StatelessWidget {
       ],
     );
   }
+
+  Widget _header(BuildContext context, Look look, Ground ground) {
+    final title = Words(
+      UiText.blanksTitle.text,
+      style: TypeStyles.card,
+      isHeading: true,
+    );
+    if (!_hasValues) return title;
+    final clearKey = ActionKey(UiText.clearBlanks.text, onTap: onClear);
+    final keyWidth = clearKey.width(context);
+    final titleRoom = ground.room - keyWidth - Space.tight;
+    if (!look.stacks && titleRoom >= 80) {
+      return Row(
+        spacing: Space.tight,
+        children: look.towardThumb([
+          Expanded(child: Room(titleRoom, child: title)),
+          SizedBox(width: keyWidth, child: clearKey),
+        ]),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.tight,
+      children: [title, clearKey],
+    );
+  }
 }
 
+enum _PendingAction { copy, share }
+
 /// A text that is ready to send, in the bubble it will arrive in.
-final class MessageCard extends StatelessWidget {
+final class MessageCard extends StatefulWidget {
   /// Creates a card.
   const MessageCard({
     required this.script,
     required this.filled,
     required this.isCopied,
     required this.onCopy,
+    required this.onShare,
+    this.isShared = false,
+    this.onDraftChanged,
     super.key,
   });
 
@@ -545,73 +674,288 @@ final class MessageCard extends StatelessWidget {
   /// Whether it is the one on the clipboard.
   final bool isCopied;
 
+  /// Whether it was just handed to the share sheet.
+  final bool isShared;
+
   /// Copies the words it is given.
   final ValueChanged<String> onCopy;
 
+  /// Shares the words it is given.
+  final ValueChanged<String> onShare;
+
+  /// Called when an inline draft changes or resets.
+  final VoidCallback? onDraftChanged;
+
   @override
-  Widget build(BuildContext context) => Board(
-    padding: const EdgeInsets.all(14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      spacing: Space.snug,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Space.tight,
-          children: [
-            Words(script.title, style: TypeStyles.card, isHeading: true),
-            Words(script.promptHint, style: TypeStyles.note, ink: Ink.soft),
-            const SizedBox(height: 2),
-            Patch(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(18),
-                topRight: Radius.circular(18),
-                bottomRight: Radius.circular(18),
-                bottomLeft: Radius.circular(5),
+  State<MessageCard> createState() => _MessageCardState();
+}
+
+final class _MessageCardState extends State<MessageCard> {
+  static const _bubbleRadius = BorderRadius.only(
+    topLeft: Radius.circular(18),
+    topRight: Radius.circular(18),
+    bottomRight: Radius.circular(18),
+    bottomLeft: Radius.circular(5),
+  );
+
+  var _isEditing = false;
+  late final _controller = TextEditingController();
+  late final _focus = FocusNode()..addListener(() => setState(() {}));
+  _PendingAction? _pendingWarning;
+
+  String get _outgoingText =>
+      _isEditing ? _controller.text : widget.filled.text;
+
+  List<ScriptToken> get _remainingTokens =>
+      ScriptFill.remainingTokens(_outgoingText);
+
+  String? get _warningText {
+    final remaining = _remainingTokens;
+    if (remaining.isEmpty) return null;
+    final list = _listed([for (final t in remaining) t.placeholder]);
+    return (_isEditing ? UiText.stillBlankEditing : UiText.stillBlank).fill([
+      list,
+    ]);
+  }
+
+  @override
+  void didUpdateWidget(MessageCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isEditing && oldWidget.filled.text != widget.filled.text) {
+      _pendingWarning = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _startEditing() {
+    setState(() {
+      _controller.text = widget.filled.text;
+      _isEditing = true;
+      _pendingWarning = null;
+    });
+  }
+
+  void _resetEdit() {
+    setState(() {
+      _controller.clear();
+      _isEditing = false;
+      _pendingWarning = null;
+    });
+    _focus.unfocus();
+    widget.onDraftChanged?.call();
+  }
+
+  void _warn(_PendingAction action) {
+    setState(() => _pendingWarning = action);
+  }
+
+  void _copy() {
+    final text = _outgoingText;
+    setState(() => _pendingWarning = null);
+    widget.onCopy(text);
+  }
+
+  void _share() {
+    final text = _outgoingText;
+    setState(() => _pendingWarning = null);
+    widget.onShare(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = _remainingTokens;
+    final warningText = _warningText;
+    final copyConfirmed =
+        remaining.isEmpty || _pendingWarning == _PendingAction.copy;
+    final shareConfirmed =
+        remaining.isEmpty || _pendingWarning == _PendingAction.share;
+    final copyTitle = _pendingWarning == _PendingAction.copy
+        ? UiText.copyAnyway.text
+        : (widget.isCopied ? UiText.copied.text : UiText.copyText.text);
+    final copyLabel = _pendingWarning == _PendingAction.copy
+        ? '${UiText.copyAnyway.text}, ${widget.script.title}'
+        : '${UiText.copyText.text}, ${widget.script.title}';
+    final shareTitle = _pendingWarning == _PendingAction.share
+        ? UiText.shareAnyway.text
+        : UiText.shareText.text;
+    final shareLabel = '$shareTitle, ${widget.script.title}';
+
+    final copyKey = ActionKey(
+      copyTitle,
+      label: copyLabel,
+      glyph: _pendingWarning == _PendingAction.copy
+          ? null
+          : (widget.isCopied ? Glyph.check : null),
+      isMain: _pendingWarning != _PendingAction.share,
+      isOn: _pendingWarning == _PendingAction.copy
+          ? null
+          : (widget.isCopied ? true : null),
+      onTap: copyConfirmed ? _copy : () => _warn(_PendingAction.copy),
+    );
+    final shareKey = ActionKey(
+      shareTitle,
+      label: shareLabel,
+      glyph: _pendingWarning == _PendingAction.share
+          ? null
+          : (widget.isShared ? Glyph.check : null),
+      isMain: _pendingWarning == _PendingAction.share,
+      isOn: _pendingWarning == _PendingAction.share
+          ? null
+          : (widget.isShared ? true : null),
+      onTap: shareConfirmed ? _share : () => _warn(_PendingAction.share),
+    );
+
+    return Board(
+      padding: const EdgeInsets.all(14),
+      child: Builder(
+        builder: (context) {
+          final slab = Ground.of(context).paint;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: Space.snug,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.tight,
+                children: [
+                  Words(
+                    widget.script.title,
+                    style: TypeStyles.card,
+                    isHeading: true,
+                  ),
+                  Words(
+                    widget.script.promptHint,
+                    style: TypeStyles.note,
+                    ink: Ink.soft,
+                  ),
+                  const SizedBox(height: 2),
+                  Container(
+                    foregroundDecoration: _isEditing
+                        ? BoxDecoration(
+                            borderRadius: _bubbleRadius,
+                            border: Border.all(color: slab.accent, width: 2),
+                          )
+                        : null,
+                    child: Patch(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      borderRadius: _bubbleRadius,
+                      child: _isEditing
+                          ? _editor(context)
+                          : MessageText(widget.filled),
+                    ),
+                  ),
+                  if (warningText != null)
+                    Semantics(
+                      liveRegion: _pendingWarning != null,
+                      child: Words(
+                        warningText,
+                        style: _pendingWarning != null
+                            ? TypeStyles.strong
+                            : TypeStyles.note,
+                        ink: (_pendingWarning != null || _isEditing)
+                            ? Ink.accent
+                            : Ink.soft,
+                      ),
+                    ),
+                  _editControl(),
+                ],
               ),
-              child: MessageText(filled),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.snug,
+                children: [
+                  if (widget.isCopied)
+                    Semantics(
+                      liveRegion: true,
+                      child: const Words(
+                        AppCopy.scriptCopied,
+                        style: TypeStyles.strong,
+                        ink: Ink.accent,
+                      ),
+                    )
+                  else if (widget.isShared)
+                    Semantics(
+                      liveRegion: true,
+                      child: Words(
+                        UiText.scriptShared.text,
+                        style: TypeStyles.strong,
+                        ink: Ink.accent,
+                      ),
+                    ),
+                  KeyRow(main: copyKey, other: shareKey),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _editor(BuildContext context) => Builder(
+    builder: (context) {
+      final look = Look.of(context);
+      final well = Ground.of(context);
+      final sample = _controller.text.isEmpty
+          ? widget.filled.text
+          : _controller.text;
+      final style = fitted(
+        sample,
+        style: TypeStyles.body,
+        room: well.room,
+        look: look,
+        color: well.paint.text,
+      );
+      return Semantics(
+        container: true,
+        label: widget.script.title,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: _focus.requestFocus,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: look.grown(120, 220)),
+            child: EditableText(
+              controller: _controller,
+              focusNode: _focus,
+              style: style,
+              cursorColor: well.paint.accent,
+              backgroundCursorColor: well.paint.edge,
+              maxLines: null,
+              onChanged: (_) {
+                setState(() => _pendingWarning = null);
+                widget.onDraftChanged?.call();
+              },
             ),
-            if (filled.missing.isNotEmpty)
-              Words(
-                UiText.stillBlank.fill([
-                  _listed([for (final t in filled.missing) t.placeholder]),
-                ]),
-                style: TypeStyles.note,
-                ink: Ink.soft,
-              ),
-          ],
+          ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Space.snug,
-          children: [
-            if (isCopied)
-              const Words(
-                AppCopy.scriptCopied,
-                style: TypeStyles.strong,
-                ink: Ink.accent,
-              ),
-            KeyRow(
-              main: ActionKey(
-                (isCopied ? UiText.copied : UiText.copyText).text,
-                label: '${UiText.copyText.text}, ${script.title}',
-                glyph: isCopied ? Glyph.check : null,
-                isMain: true,
-                isOn: isCopied ? true : null,
-                onTap: () => onCopy(filled.text),
-              ),
-              other: ActionKey(
-                UiText.shareText.text,
-                label: '${UiText.shareText.text}, ${script.title}',
-                onTap: () {},
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
+      );
+    },
+  );
+
+  Widget _editControl() => KeyRow(
+    main: _isEditing
+        ? ActionKey(
+            UiText.resetText.text,
+            label: '${UiText.resetText.text}, ${widget.script.title}',
+            glyph: Glyph.restart,
+            onTap: _resetEdit,
+          )
+        : ActionKey(
+            UiText.editBeforeSending.text,
+            label: '${UiText.editBeforeSending.text}, ${widget.script.title}',
+            onTap: _startEditing,
+          ),
   );
 
   static String _listed(List<String> items) => switch (items) {

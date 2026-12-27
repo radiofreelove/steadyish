@@ -395,6 +395,9 @@ enum UiText {
   /// Confirms sharing a text that still has blanks.
   shareAnyway('Share anyway'),
 
+  /// The text was handed to the share sheet.
+  scriptShared('Ready to share.'),
+
   /// A blank is still empty.
   stillBlank('Still says {}. Fill it in above, or fix it after you paste.'),
 

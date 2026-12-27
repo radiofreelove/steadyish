@@ -809,6 +809,7 @@ enum UIText {
     static let copied = "Copied"
     static let shareText = "Share"
     static let shareAnyway = "Share anyway"
+    static let scriptShared = "Ready to share."
     static let stillBlank = "Still says {}. Fill it in above, or fix it after you paste."
     static let stillBlankEditing = "Still says {}. Fill it in above or edit here."
     static let stillUsTitle = "Still us"

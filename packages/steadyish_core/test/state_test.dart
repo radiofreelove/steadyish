@@ -797,6 +797,19 @@ void main() {
       ]);
     });
 
+    test('reports remaining tokens in order of first appearance', () {
+      expect(
+        ScriptFill.remainingTokens(
+          'Porch drop [Day] after 3 for [Partner] and [Day]',
+        ),
+        [ScriptToken.day, ScriptToken.partner],
+      );
+      expect(
+        ScriptFill.remainingTokens('Porch drop Thursday after 3 for Alex'),
+        isEmpty,
+      );
+    });
+
     test('every seeded text uses only known tokens', () {
       final known = {for (final t in ScriptToken.values) t.placeholder};
       for (final script in _seedEdition().shieldScripts) {
