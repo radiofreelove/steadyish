@@ -59,14 +59,27 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-ios
-      - run: ./tool/ios_test.sh "iPhone 17" SteadyishTests
+      - name: Build simulator test products
+        run: ./tool/ios_test.sh --build-for-testing
+      - name: Run unit tests
+        run: ./tool/ios_test.sh --test-without-building "iPhone 17" SteadyishTests
       - run: ./tool/ios_release_check.sh
       - name: One walk through the app
         if: needs.plan.outputs.scope == 'smoke'
         run: >-
-          ./tool/ios_test.sh "iPhone 17"
+          ./tool/ios_test.sh --test-without-building "iPhone 17"
           SteadyishUITests/ReaderJourneyTests
           SteadyishUITests/AccessibilityAuditTests/testStandardText
+      - name: Pack simulator test products
+        if: needs.plan.outputs.scope == 'full'
+        run: tar -cf build/ios-test-products.tar -C build/ios/Build Products
+      - name: Upload simulator test products
+        if: needs.plan.outputs.scope == 'full'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-products
+          path: build/ios-test-products.tar
+          retention-days: 1
       - name: Keep the results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -99,13 +112,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-ios
+      - name: Download simulator test products
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-test-products
+          path: build
+      - name: Unpack simulator test products
+        run: mkdir -p build/ios/Build && tar -xf build/ios-test-products.tar -C build/ios/Build
       - name: Walk, audit and take the pictures
         env:
           DEVICE: ${{ matrix.device }}
           # xcodebuild hands this on to the tests without the prefix.
           TEST_RUNNER_STEADYISH_TEST_WINDOW: ${{ matrix.window }}
-        run: ./tool/ios_test.sh "$DEVICE" SteadyishUITests
+        run: ./tool/ios_test.sh --test-without-building "$DEVICE" SteadyishUITests
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -141,11 +160,17 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     environment: ios-release
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-ios
+        with:
+          cache: "false"
       - name: Archive, check and upload
         env:
           API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
@@ -154,3 +179,18 @@ jobs:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: ./tool/ios_testflight.sh
+      - name: Upload checksum manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-sha256sums
+          path: build/release/ios-sha256sums.txt
+          retention-days: 90
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            build/release/*.ipa
+            build/release/ios-sha256sums.txt
+      - name: Remove exported IPA
+        if: always()
+        run: rm -f build/release/*.ipa

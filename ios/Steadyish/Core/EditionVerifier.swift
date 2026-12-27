@@ -4,7 +4,7 @@ import Foundation
 extension EditionFailure: Error {}
 
 /// The last edition shown, so an older one cannot take its place.
-struct Watermark: Equatable, Sendable {
+struct Watermark: Codable, Equatable, Sendable {
     let publishedAt: Date
     let payloadSHA256: String
 }

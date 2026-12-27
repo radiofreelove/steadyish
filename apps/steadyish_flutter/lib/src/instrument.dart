@@ -444,12 +444,7 @@ final class _PartsOfABreath extends StatelessWidget {
     final now = pacer.stage == PacerStage.running ? pacer.frame.phase : null;
     final pattern = pacer.pattern;
     return _Bars([
-      for (final (phase, ms) in [
-        (HapticPhase.inhale, pattern.inhaleMs),
-        (HapticPhase.topUp, pattern.topUpInhaleMs),
-        (HapticPhase.exhale, pattern.exhaleMs),
-        (HapticPhase.pause, pattern.pauseMs),
-      ])
+      for (final (phase, ms) in pattern.phases)
         if (ms > 0) (share: ms, isLit: phase == now),
     ]);
   }

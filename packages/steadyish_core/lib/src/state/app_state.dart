@@ -1,4 +1,5 @@
 import '../design/design_tokens.dart';
+import '../design/ui_text.dart';
 import '../enums/wire_enums.dart';
 import 'script_fill.dart';
 
@@ -19,6 +20,30 @@ enum AppTab {
   final String wire;
 }
 
+/// How resets are ordered or filtered in the grid.
+enum ResetOrder {
+  /// All resets in guide order, favorites first.
+  all('all'),
+
+  /// Favorites first, then remaining resets shortest first.
+  shortestFirst('shortest_first'),
+
+  /// Resets of two minutes or less, falling back to shortest first.
+  twoMinutesOrLess('two_minutes_or_less');
+
+  const ResetOrder(this.wire);
+
+  /// Name used in test vectors.
+  final String wire;
+
+  /// The words a reader sees.
+  String get label => switch (this) {
+    all => UiText.resetOrderAll.text,
+    shortestFirst => UiText.resetOrderShortest.text,
+    twoMinutesOrLess => UiText.resetOrderTwoMinutes.text,
+  };
+}
+
 /// Which side the one-handed controls sit on.
 enum ThumbSide {
   /// Right thumb.
@@ -31,6 +56,49 @@ enum ThumbSide {
 
   /// Name used in storage and test vectors.
   final String wire;
+}
+
+/// Quick apply-time limit for the Field Guide.
+enum ApplyTimeFilter {
+  /// Show programs regardless of how long applying takes.
+  any('any', null),
+
+  /// Show programs that take 10 minutes or less.
+  tenMinutes('ten_minutes', 10),
+
+  /// Show programs that take 20 minutes or less.
+  twentyMinutes('twenty_minutes', 20);
+
+  const ApplyTimeFilter(this.wire, this.maxMinutes);
+
+  /// Name used in test vectors.
+  final String wire;
+
+  /// Upper bound on `applyMinutes`, or null for no limit.
+  final int? maxMinutes;
+}
+
+/// Where the reader is with a saved program.
+enum LifelineProgress {
+  /// Saved to look at later.
+  toCheck('to_check', 'To check'),
+
+  /// Application sent.
+  applied('applied', 'Applied'),
+
+  /// Waiting to hear back.
+  waiting('waiting', 'Waiting'),
+
+  /// Looked and moved on.
+  notAFit('not_a_fit', 'Not a fit');
+
+  const LifelineProgress(this.wire, this.label);
+
+  /// Name used in storage and test vectors.
+  final String wire;
+
+  /// The words a reader sees.
+  final String label;
 }
 
 /// How the app looks. Nothing in here is personal.
@@ -248,6 +316,7 @@ final class PersonalState {
   const PersonalState({
     this.includeKids = false,
     this.savedLifelines = const [],
+    this.lifelineProgress = const {},
     this.favoriteResets = const [],
     this.readDrops = const [],
     this.triage = const TriageCard(),
@@ -258,10 +327,18 @@ final class PersonalState {
   /// leaves the rest alone.
   factory PersonalState.fromJson(Object? json) {
     final map = _map(json);
+    final saved = _ids(map['saved_lifelines']);
+    final progress = _map(map['lifeline_progress']);
     final fills = _map(map['fill_values']);
     return PersonalState(
       includeKids: map['include_kids'] == true,
-      savedLifelines: _ids(map['saved_lifelines']),
+      savedLifelines: saved,
+      lifelineProgress: {
+        for (final id in saved)
+          id:
+              _byWire(LifelineProgress.values, (v) => v.wire, progress[id]) ??
+              LifelineProgress.toCheck,
+      },
       favoriteResets: _ids(map['favorite_resets']),
       readDrops: _ids(map['read_drops']),
       triage: TriageCard._restore(map['triage']),
@@ -290,6 +367,9 @@ final class PersonalState {
   /// Saved programs, oldest first.
   final List<String> savedLifelines;
 
+  /// Local progress for each saved program.
+  final Map<String, LifelineProgress> lifelineProgress;
+
   /// Resets kept at the top, oldest first.
   final List<String> favoriteResets;
 
@@ -306,6 +386,7 @@ final class PersonalState {
   PersonalState copyWith({
     bool? includeKids,
     List<String>? savedLifelines,
+    Map<String, LifelineProgress>? lifelineProgress,
     List<String>? favoriteResets,
     List<String>? readDrops,
     TriageCard? triage,
@@ -313,6 +394,7 @@ final class PersonalState {
   }) => PersonalState(
     includeKids: includeKids ?? this.includeKids,
     savedLifelines: savedLifelines ?? this.savedLifelines,
+    lifelineProgress: lifelineProgress ?? this.lifelineProgress,
     favoriteResets: favoriteResets ?? this.favoriteResets,
     readDrops: readDrops ?? this.readDrops,
     triage: triage ?? this.triage,
@@ -323,6 +405,10 @@ final class PersonalState {
   Map<String, Object?> toJson() => {
     'include_kids': includeKids,
     'saved_lifelines': savedLifelines,
+    'lifeline_progress': {
+      for (final id in savedLifelines)
+        id: (lifelineProgress[id] ?? LifelineProgress.toCheck).wire,
+    },
     'favorite_resets': favoriteResets,
     'read_drops': readDrops,
     'triage': triage.toJson(),
@@ -336,6 +422,11 @@ final class PersonalState {
       other is PersonalState &&
       other.includeKids == includeKids &&
       _same(other.savedLifelines, savedLifelines) &&
+      savedLifelines.every(
+        (id) =>
+            (other.lifelineProgress[id] ?? LifelineProgress.toCheck) ==
+            (lifelineProgress[id] ?? LifelineProgress.toCheck),
+      ) &&
       _same(other.favoriteResets, favoriteResets) &&
       _same(other.readDrops, readDrops) &&
       other.triage == triage &&
@@ -345,6 +436,10 @@ final class PersonalState {
   int get hashCode => Object.hash(
     includeKids,
     Object.hashAll(savedLifelines),
+    Object.hashAll([
+      for (final id in savedLifelines)
+        lifelineProgress[id] ?? LifelineProgress.toCheck,
+    ]),
     Object.hashAll(favoriteResets),
     Object.hashAll(readDrops),
     triage,
@@ -365,6 +460,10 @@ final class AppState {
   const AppState({
     this.tab = AppTab.lifelines,
     this.category,
+    this.searchQuery = '',
+    this.openOnly = false,
+    this.maxApplyTime = ApplyTimeFilter.any,
+    this.resetOrder = ResetOrder.all,
     this.personal = const PersonalState(),
     this.comfort = const ComfortSettings(),
     this.clearedTriage,
@@ -376,6 +475,18 @@ final class AppState {
 
   /// Category filter, or null for all.
   final LifelineCategory? category;
+
+  /// Transient keyword query for the Field Guide. Never persisted.
+  final String searchQuery;
+
+  /// Whether the Field Guide shows only open programs. Never persisted.
+  final bool openOnly;
+
+  /// Quick apply-time filter for the Field Guide. Never persisted.
+  final ApplyTimeFilter maxApplyTime;
+
+  /// How resets are ordered or filtered.
+  final ResetOrder resetOrder;
 
   /// Saved and typed things.
   final PersonalState personal;
@@ -392,12 +503,20 @@ final class AppState {
   /// Returns a copy with some values replaced.
   AppState copyWith({
     AppTab? tab,
+    String? searchQuery,
+    bool? openOnly,
+    ApplyTimeFilter? maxApplyTime,
+    ResetOrder? resetOrder,
     PersonalState? personal,
     ComfortSettings? comfort,
     int? retiredNotice,
   }) => AppState(
     tab: tab ?? this.tab,
     category: category,
+    searchQuery: searchQuery ?? this.searchQuery,
+    openOnly: openOnly ?? this.openOnly,
+    maxApplyTime: maxApplyTime ?? this.maxApplyTime,
+    resetOrder: resetOrder ?? this.resetOrder,
     personal: personal ?? this.personal,
     comfort: comfort ?? this.comfort,
     clearedTriage: clearedTriage,
@@ -408,6 +527,10 @@ final class AppState {
   AppState withCategory(LifelineCategory? category) => AppState(
     tab: tab,
     category: category,
+    searchQuery: searchQuery,
+    openOnly: openOnly,
+    maxApplyTime: maxApplyTime,
+    resetOrder: resetOrder,
     personal: personal,
     comfort: comfort,
     clearedTriage: clearedTriage,
@@ -418,6 +541,10 @@ final class AppState {
   AppState withTriage(TriageCard triage, {TriageCard? cleared}) => AppState(
     tab: tab,
     category: category,
+    searchQuery: searchQuery,
+    openOnly: openOnly,
+    maxApplyTime: maxApplyTime,
+    resetOrder: resetOrder,
     personal: personal.copyWith(triage: triage),
     comfort: comfort,
     clearedTriage: cleared,
@@ -428,6 +555,10 @@ final class AppState {
   Map<String, Object?> toJson() => {
     'tab': tab.wire,
     'category': category?.wire,
+    'search_query': searchQuery,
+    'open_only': openOnly,
+    'max_apply_time': maxApplyTime.wire,
+    'reset_order': resetOrder.wire,
     'personal': personal.toJson(),
     'comfort': comfort.toJson(),
     'cleared_triage': clearedTriage?.toJson(),

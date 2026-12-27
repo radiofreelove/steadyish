@@ -131,9 +131,9 @@ abstract final class LayoutRules {
   /// Smallest stone a thumb can rest on without covering all of it.
   static const stoneSmallestPt = 180;
 
-  /// Above and below the stone: the marks for each breath, the control, and
-  /// the space between them.
-  static const aroundStonePt = 128;
+  /// Above and below the stone: the marks for each breath, the pacer control,
+  /// the primary spoken audio row, and the space between them.
+  static const aroundStonePt = 248;
 
   /// The word that says what to do right now, at the standard text size.
   static const phaseWordNormalPt = 60;

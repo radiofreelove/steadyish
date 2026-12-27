@@ -288,7 +288,34 @@ void main() {
         await problems('// Ends \u2013 here\n', path: 'lib/a.dart'),
         hasLength(1),
       );
+      expect(
+        await problems('// Say \u201Cno\u201D\n', path: 'lib/a.dart'),
+        hasLength(1),
+      );
+      expect(
+        await problems('// Sparkle \u{1F600}\n', path: 'lib/a.dart'),
+        hasLength(1),
+      );
     });
+
+    test(
+      'reports multi-line numbers and multiple findings on one code line',
+      () async {
+        final found = await problems(
+          '// Clean line\n'
+          '// Both \u2014 and \u201Cquote\u201D and \u{1F600}\n'
+          '// Another clean line\n'
+          '// Line four \u2013 dash\n',
+          path: 'lib/a.dart',
+        );
+        expect(found, [
+          'lib/a.dart:2 ${RuleId.formLongDash.summary} "\u2014"',
+          'lib/a.dart:2 ${RuleId.formCurlyQuote.summary} "\u201C"',
+          'lib/a.dart:2 ${RuleId.formEmojiBanned.summary} "\u{1F600}"',
+          'lib/a.dart:4 ${RuleId.formLongDash.summary} "\u2013"',
+        ]);
+      },
+    );
   });
 
   group('design_token_and_swift_codegen_parity', () {
@@ -616,6 +643,46 @@ void main() {
         );
       },
     );
+
+    test('allows attestation permissions only on release jobs', () async {
+      const attest =
+          '    permissions:\n'
+          '      contents: read\n'
+          '      id-token: write\n'
+          '      attestations: write\n';
+
+      String namedFlow(String jobName) =>
+          flow(job: attest).replaceFirst('  one:\n', '  $jobName:\n');
+
+      expect(
+        await problems(
+          flow(),
+          more: {
+            '.github/workflows/ios-ci-release.yml': namedFlow('testflight'),
+            '.github/workflows/site-deploy.yml': namedFlow('deploy'),
+          },
+        ),
+        isEmpty,
+      );
+
+      final ciProblems = await problems(flow(job: attest));
+      expect(ciProblems, contains('id-token: write'));
+      expect(ciProblems, contains('attestations: write'));
+
+      final iosOtherJob = await problems(
+        flow(),
+        more: {'.github/workflows/ios-ci-release.yml': namedFlow('parity')},
+      );
+      expect(iosOtherJob, contains('id-token: write'));
+      expect(iosOtherJob, contains('attestations: write'));
+
+      final siteOtherJob = await problems(
+        flow(),
+        more: {'.github/workflows/site-deploy.yml': namedFlow('build')},
+      );
+      expect(siteOtherJob, contains('id-token: write'));
+      expect(siteOtherJob, contains('attestations: write'));
+    });
   });
 
   group('fonts_and_notices_integrity', () {

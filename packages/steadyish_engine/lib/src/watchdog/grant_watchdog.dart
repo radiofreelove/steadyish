@@ -307,20 +307,15 @@ final class GrantWatchdog {
     if (reopened) await _store.queue(_story(lifeline, look.text));
   }
 
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July', //
-    'August', 'September', 'October', 'November', 'December',
-  ];
-
   SourceCandidate _story(Lifeline lifeline, String text) {
-    final now = _now();
+    final now = _now().toUtc();
     return SourceCandidate(
       sourceId: sourceId,
       url: lifeline.url,
       // The month makes each reopening a story of its own.
       title:
           '${lifeline.name} is taking requests again, '
-          '${_months[now.month - 1]} ${now.year}',
+          '${formatUtcMonthYear(now)}',
       text: text,
       publisher: lifeline.name,
       publishedOn: DateTime.utc(now.year, now.month, now.day),

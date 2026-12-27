@@ -29,17 +29,53 @@ void main() {
     }
   });
 
-  testWidgets('saves a program and finds it again', (tester) async {
+  testWidgets('saves a program, tracks local status, shares, and reports', (
+    tester,
+  ) async {
     final stage = await Stage.open(tester, state: const AppState());
     await stage.press(UiText.openSaved.fill([0]));
     expect(find.text(UiText.savedEmpty.text), findsOneWidget);
     await stage.press(UiText.close.text);
 
     final program = AppView.lifelines(guide, stage.model.state).first;
+    await stage.press('${UiText.shareText.text}, ${program.name}');
+    expect(
+      stage.model.shared.single,
+      '${program.name}\n${program.tagline}\n${program.url}',
+    );
+
     await stage.press('${UiText.save.text}, ${program.name}');
+    expect(
+      stage.model.state.personal.lifelineProgress[program.id],
+      LifelineProgress.toCheck,
+    );
+    await stage.press(
+      '${UiText.lifelineStatus.text}, ${LifelineProgress.applied.label}, '
+      '${program.name}',
+    );
+    expect(
+      stage.model.state.personal.lifelineProgress[program.id],
+      LifelineProgress.applied,
+    );
+
     await stage.press(UiText.openSaved.fill([1]));
     expect(find.byType(ProgramCard).evaluate().last.widget, isA<ProgramCard>());
     expect(stage.named('${UiText.saved.text}, ${program.name}'), findsWidgets);
+    await stage.press(
+      '${UiText.lifelineStatus.text}, ${LifelineProgress.waiting.label}, '
+      '${program.name}',
+    );
+    expect(
+      stage.model.state.personal.lifelineProgress[program.id],
+      LifelineProgress.waiting,
+    );
+
+    await stage.unfold(UiText.programDetails.text);
+    await stage.press('${UiText.reportProgram.text}, ${program.name}');
+    final mailto = stage.model.opened.last;
+    expect(mailto, startsWith('mailto:editorial@readsteadyish.com?subject='));
+    expect(Uri.decodeComponent(mailto), contains(program.id));
+    expect(Uri.decodeComponent(mailto), contains(program.url));
   });
 
   testWidgets('narrows the guide, and hides what is for parents', (
@@ -48,15 +84,78 @@ void main() {
     final stage = await Stage.open(tester, state: const AppState());
     int shown() => find.byType(ProgramCard).evaluate().length;
     final all = shown();
-    expect(stage.named(LifelineCategory.kidsAtHome.label), findsNothing);
+    final kidsCount = guide.lifelines
+        .where((l) => l.category == LifelineCategory.kidsAtHome)
+        .length;
+    final kidsChip = UiText.categoryCount.fill([
+      LifelineCategory.kidsAtHome.label,
+      kidsCount,
+    ]);
+    expect(stage.named(kidsChip), findsNothing);
     await stage.press(AppCopy.kidsToggleLabel);
     expect(shown(), greaterThan(all));
-    await stage.press(LifelineCategory.kidsAtHome.label);
+    await stage.press(kidsChip);
     expect(shown(), lessThan(all));
     expect(shown(), greaterThan(0));
-    await stage.press(UiText.allCategories.text);
+    final allWithKidsChip = UiText.categoryCount.fill([
+      UiText.allCategories.text,
+      guide.lifelines.length,
+    ]);
+    await stage.press(allWithKidsChip);
     await stage.press(AppCopy.kidsToggleLabel);
     expect(shown(), all);
+  });
+
+  testWidgets(
+    'searches, filters by status and apply time, and clears filters',
+    (tester) async {
+      final stage = await Stage.open(tester, state: const AppState());
+      final searchField = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is LineField && w.label == UiText.searchPrograms.text,
+        ),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(searchField, 'meal');
+      await tester.pump();
+      await stage.press(UiText.applyTenMin.text);
+      final cards = tester.widgetList<ProgramCard>(find.byType(ProgramCard));
+      expect(cards, isNotEmpty);
+      for (final card in cards) {
+        expect(card.program.applyMinutes, lessThanOrEqualTo(10));
+      }
+
+      await stage.unfold(UiText.statusLegend.text);
+      for (final status in LiveStatus.values) {
+        expect(find.text(status.meaning), findsOneWidget);
+      }
+
+      await stage.press(UiText.openOnly.text);
+      expect(find.text(UiText.noMatchingPrograms.text), findsOneWidget);
+      await stage.press(UiText.clearFilters.text);
+      expect(find.byType(ProgramCard), findsWidgets);
+    },
+  );
+  testWidgets('orders resets by duration and shows full subtitles', (
+    tester,
+  ) async {
+    final stage = await Stage.open(tester, state: const AppState());
+    await stage.tab(AppTab.resets);
+    for (final reset in guide.resets) {
+      expect(find.text(reset.subtitle), findsOneWidget);
+    }
+    await stage.press(UiText.resetOrderTwoMinutes.text);
+    expect(stage.model.state.resetOrder, ResetOrder.twoMinutesOrLess);
+    for (final reset in guide.resets) {
+      expect(
+        find.byKey(ValueKey('reset.${reset.id}')),
+        reset.durationSeconds <= 120 ? findsOneWidget : findsNothing,
+      );
+    }
+    await stage.press(UiText.resetOrderShortest.text);
+    expect(stage.model.state.resetOrder, ResetOrder.shortestFirst);
+    await stage.press(UiText.resetOrderAll.text);
+    expect(stage.model.state.resetOrder, ResetOrder.all);
   });
 
   testWidgets('the weekly cards end', (tester) async {

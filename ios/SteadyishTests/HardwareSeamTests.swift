@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreHaptics
 import Foundation
+import os
 import Testing
 
 @testable import Steadyish
@@ -95,10 +96,42 @@ struct HardwareSeamTests {
         let loader = AnonymousLoader(protocols: [EchoProtocol.self])
         let url = try #require(URL(string: SiteConfig.editionFeed))
         await #expect(throws: LoadProblem.tooLarge) { try await loader.load(url, limit: 3) }
+        await #expect(throws: LoadProblem.tooLarge) { try await loader.load(url, limit: -1) }
         let missing = try #require(URL(string: "\(SiteConfig.website)/404"))
         await #expect(throws: LoadProblem.status(404)) { try await loader.load(missing, limit: 10_000) }
         let moved = try #require(URL(string: "\(SiteConfig.website)/301"))
         await #expect(throws: LoadProblem.status(301)) { try await loader.load(moved, limit: 10_000) }
+    }
+
+    @Test("a header claiming too many bytes is refused before any body arrives")
+    func oversizedHeaderStopsLoading() async throws {
+        OversizedHeaderProtocol.state.withLock { $0 = .init() }
+        let loader = AnonymousLoader(protocols: [OversizedHeaderProtocol.self])
+        let url = try #require(URL(string: SiteConfig.editionFeed))
+        await #expect(throws: LoadProblem.tooLarge) { try await loader.load(url, limit: 16) }
+        for _ in 0..<100 {
+            if OversizedHeaderProtocol.state.withLock({ $0.stopped }) { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let snapshot = OversizedHeaderProtocol.state.withLock { $0 }
+        #expect(snapshot.stopped)
+        #expect(!snapshot.finished)
+    }
+
+    @Test("a chunked stream over the limit is cut off before it finishes")
+    func chunkedStreamStopsBeforeCompletion() async throws {
+        ChunkedOverflowProtocol.state.withLock { $0 = .init() }
+        let loader = AnonymousLoader(protocols: [ChunkedOverflowProtocol.self])
+        let url = try #require(URL(string: SiteConfig.editionFeed))
+        await #expect(throws: LoadProblem.tooLarge) { try await loader.load(url, limit: 10) }
+        for _ in 0..<100 {
+            if ChunkedOverflowProtocol.state.withLock({ $0.stopped }) { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let snapshot = ChunkedOverflowProtocol.state.withLock { $0 }
+        #expect(snapshot.stopped)
+        #expect(!snapshot.finished)
+        #expect(snapshot.chunksSent < ChunkedOverflowProtocol.totalChunks)
     }
 }
 
@@ -122,5 +155,120 @@ private final class EchoProtocol: URLProtocol, @unchecked Sendable {
         client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client.urlProtocol(self, didLoad: (try? JSONEncoder().encode(seen)) ?? Data())
         client.urlProtocolDidFinishLoading(self)
+    }
+}
+
+/// Sends a 200 response whose Content-Length exceeds the caller's limit and
+/// withholds the body so only a header check finishes promptly.
+private final class OversizedHeaderProtocol: URLProtocol, @unchecked Sendable {
+    struct State: Sendable {
+        var stopped = false
+        var finished = false
+    }
+
+    static let state = OSAllocatedUnfairLock(initialState: State())
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let client else { return }
+        guard let response = HTTPURLResponse(
+            url: url,
+            statusCode: 200,
+            httpVersion: "HTTP/1.1",
+            headerFields: [
+                "Content-Type": "application/json",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Length": "10000",
+            ]
+        ) else { return }
+        client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    }
+
+    override func stopLoading() {
+        Self.state.withLock { $0.stopped = true }
+    }
+}
+
+/// Streams chunks without a Content-Length header so the loader must count
+/// bytes as they arrive and cancel before the full body completes.
+private final class ChunkedOverflowProtocol: URLProtocol, @unchecked Sendable {
+    struct State: Sendable {
+        var stopped = false
+        var finished = false
+        var chunksSent = 0
+    }
+
+    static let totalChunks = 100
+    static let chunkSize = 8
+    static let state = OSAllocatedUnfairLock(initialState: State())
+    private let feedTask = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let client else { return }
+        guard let response = HTTPURLResponse(
+            url: url,
+            statusCode: 200,
+            httpVersion: "HTTP/1.1",
+            headerFields: nil
+        ) else { return }
+        client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+
+        let chunk = Data(repeating: 0x61, count: Self.chunkSize)
+        for _ in 0..<2 {
+            guard !Self.state.withLock({ $0.stopped }) else { return }
+            Self.state.withLock { $0.chunksSent += 1 }
+            client.urlProtocol(self, didLoad: chunk)
+        }
+
+        let ref = WeakProtocolRef(value: self)
+        let chunkSize = Self.chunkSize
+        let totalChunks = Self.totalChunks
+        let task = Task.detached { @Sendable in
+            let streamChunk = Data(repeating: 0x61, count: chunkSize)
+            for _ in 2..<totalChunks {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard let proto = ref.value, !Task.isCancelled else { return }
+                let shouldSend = ChunkedOverflowProtocol.state.withLock { state -> Bool in
+                    guard !state.stopped else { return false }
+                    state.chunksSent += 1
+                    return true
+                }
+                guard shouldSend, let client = proto.client else { return }
+                client.urlProtocol(proto, didLoad: streamChunk)
+            }
+            guard let proto = ref.value, !Task.isCancelled else { return }
+            let shouldFinish = ChunkedOverflowProtocol.state.withLock { state -> Bool in
+                guard !state.stopped else { return false }
+                state.finished = true
+                return true
+            }
+            if shouldFinish {
+                proto.client?.urlProtocolDidFinishLoading(proto)
+            }
+        }
+        if Self.state.withLock({ $0.stopped }) {
+            task.cancel()
+        } else {
+            feedTask.withLock { $0 = task }
+        }
+    }
+
+    private struct WeakProtocolRef: @unchecked Sendable {
+        weak var value: ChunkedOverflowProtocol?
+    }
+
+    override func stopLoading() {
+        Self.state.withLock { $0.stopped = true }
+        let task = feedTask.withLock { task -> Task<Void, Never>? in
+            let current = task
+            task = nil
+            return current
+        }
+        task?.cancel()
     }
 }

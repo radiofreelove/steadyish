@@ -19,8 +19,10 @@ enum Stop: String, CaseIterable {
 
     /// The guide inside the app.
     static func guide() throws -> Edition {
-        let json = try SignedFeed.object(in: "ios/Steadyish/Resources/seed_edition.json")
-        return try JSONDecoder().decode(Edition.self, from: JSONSerialization.data(withJSONObject: json))
+        try JSONDecoder().decode(
+            Edition.self,
+            from: SignedFeed.data(in: "ios/Steadyish/Resources/seed_edition.json")
+        )
     }
 
     @MainActor

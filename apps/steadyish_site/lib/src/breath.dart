@@ -1,29 +1,29 @@
 import 'package:steadyish_core/steadyish_core.dart';
 
 /// Class of a moment's radio button. Moments that breathe alike share it.
-String rhythmOf(HapticPattern pattern) => [
-  'breath',
-  pattern.inhaleMs,
-  pattern.topUpInhaleMs,
-  pattern.exhaleMs,
-  pattern.pauseMs,
-].join('-');
+String rhythmOf(HapticPattern pattern) =>
+    ['breath', for (final (_, ms) in pattern.phases) ms].join('-');
 
 /// The rhythm for somebody who only reads: `In for 4 seconds, out for 6, rest
 /// for 2.`
 String breathInWords(HapticPattern pattern) {
   final parts = [
-    ('in for', pattern.inhaleMs),
-    ('a little more for', pattern.topUpInhaleMs),
-    ('out for', pattern.exhaleMs),
-    ('rest for', pattern.pauseMs),
-  ].where((part) => part.$2 > 0);
+    for (final (phase, ms) in pattern.phases)
+      if (ms > 0) (_phaseWords(phase), ms),
+  ];
   final words = [
     for (final (i, (name, ms)) in parts.indexed)
       '$name ${_seconds(ms)}${i == 0 ? ' seconds' : ''}',
   ].join(', ');
   return '${words[0].toUpperCase()}${words.substring(1)}.';
 }
+
+String _phaseWords(HapticPhase phase) => switch (phase) {
+  HapticPhase.inhale => 'in for',
+  HapticPhase.topUp => 'a little more for',
+  HapticPhase.exhale => 'out for',
+  HapticPhase.pause => 'rest for',
+};
 
 String _seconds(int ms) => ms % 1000 == 0 ? '${ms ~/ 1000}' : '${ms / 1000}';
 
@@ -93,12 +93,7 @@ String breathCss(List<ResetItem> resets) {
 String _keyframes(String name, HapticPattern pattern) {
   final out = StringBuffer('@keyframes $name {\n');
   var start = 0;
-  for (final (phase, ms) in [
-    (HapticPhase.inhale, pattern.inhaleMs),
-    (HapticPhase.topUp, pattern.topUpInhaleMs),
-    (HapticPhase.exhale, pattern.exhaleMs),
-    (HapticPhase.pause, pattern.pauseMs),
-  ]) {
+  for (final (phase, ms) in pattern.phases) {
     if (ms == 0) continue;
     final at = start * 100 / pattern.cycleMs;
     final full = PacerFrame.at(pattern, start).fullnessMilli / 1000;

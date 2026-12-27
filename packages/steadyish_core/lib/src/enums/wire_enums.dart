@@ -44,24 +44,35 @@ enum LifelineCategory implements WireEnum {
 /// What the watchdog last saw on a program's intake page.
 enum LiveStatus implements WireEnum {
   /// The page loaded and showed no sign of being closed.
-  open('open', 'Open'),
+  open('open', 'Open', 'Their own page says they are taking people.'),
 
   /// The program runs a waitlist or opens by season.
-  waitlistOrSeasonal('waitlist_or_seasonal', 'Waitlist / Seasonal'),
+  waitlistOrSeasonal(
+    'waitlist_or_seasonal',
+    'Waitlist / Seasonal',
+    'It exists, but there is a line, or it opens at certain times of year.',
+  ),
 
   /// The page says applications are closed or paused.
-  paused('paused', 'Paused'),
+  paused('paused', 'Paused', 'Closed for now, or out of money for now.'),
 
   /// The check could not tell. The reader should look.
-  verifyOnSite('verify_on_site', 'Verify on Site');
+  verifyOnSite(
+    'verify_on_site',
+    'Verify on Site',
+    'We could not tell from the outside. Look before you plan around it.',
+  );
 
-  const LiveStatus(this.wire, this.label);
+  const LiveStatus(this.wire, this.label, this.meaning);
 
   @override
   final String wire;
 
   @override
   final String label;
+
+  /// Plain-language explanation shown in the status legend.
+  final String meaning;
 }
 
 /// The six research mechanisms a reset may cite.

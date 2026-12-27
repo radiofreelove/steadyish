@@ -157,6 +157,11 @@ void main() {
         }
         expect(pairs['help.text on help.fill'], 7);
         expect(pairs['help.fill on dock.fill'], 7, reason: 'it is never lost');
+        expect(
+          pairs['focus.ring on focus.halo'],
+          7,
+          reason: 'two-color focus ring',
+        );
         for (final zone in ['lifelines', 'resets', 'shield']) {
           expect(pairs['$zone.sign.fill on dock.fill'], 3, reason: 'lit tab');
         }
@@ -182,6 +187,8 @@ void main() {
           (['dock', 'soft'], '#808080', 'dock.soft'),
           (['help', 'text'], '#808080', 'help.text'),
           (['help', 'fill'], '#6A4C58', 'help.fill'),
+          (['focus', 'ring'], '#808080', 'focus.ring'),
+          (['focus', 'halo'], '#808080', 'focus.halo'),
           (['status', 'open', 'text'], '#808080', 'status.open.text'),
           (['stone', 'warm_core'], '#2A1330', 'stone.warmCore'),
         ]) {
@@ -275,6 +282,8 @@ void main() {
     test('a missing color or a stray one is refused', () {
       for (final (path, value) in <(List<String>, Object?)>[
         (['palettes', 'evening', 'stone', 'shadow'], null),
+        (['palettes', 'evening', 'focus', 'halo'], null),
+        (['palettes', 'evening', 'focus', 'glow'], '#E6E6FA'),
         (['palettes', 'evening', 'zones', 'resets', 'slab', 'edge'], null),
         (['palettes', 'evening', 'zones', 'resets', 'slab', 'glow'], '#E6E6FA'),
         (['palettes', 'evening', 'lavender'], '#E6E6FA'),
@@ -485,7 +494,7 @@ void main() {
       expect(fit(10), const LetterFit(letterWidth: 50, share: 0.5));
     });
 
-    test('the stone leaves room for its name, the word and the control', () {
+    test('the stone leaves room for its name, the word, the control and spoken audio', () {
       double stone(
         double room,
         double height, {
@@ -497,12 +506,12 @@ void main() {
         scaleMilli: scale,
         isBeside: isBeside,
       );
-      expect(stone(361, 695), 318, reason: 'iPhone 17');
-      expect(stone(343, 583), 318, reason: 'iPhone SE');
-      expect(stone(343, 583, scale: 1200), closeTo(295.3, 0.1));
-      expect(stone(288, 484), closeTo(234.3, 0.1), reason: 'zoomed iPhone SE');
+      expect(stone(361, 695), closeTo(262.2, 0.1), reason: 'iPhone 17');
+      expect(stone(343, 583), closeTo(201.9, 0.1), reason: 'iPhone SE');
+      expect(stone(343, 583, scale: 1200), 180);
+      expect(stone(288, 484), 180, reason: 'zoomed iPhone SE');
       expect(stone(288, 300), 180, reason: 'never too small for a thumb');
-      expect(stone(712, 916), 460, reason: 'iPad mini');
+      expect(stone(712, 916), closeTo(410.5, 0.1), reason: 'iPad mini');
       expect(stone(296, 484, scale: 3100), 242, reason: 'large text scrolls');
       expect(stone(598, 372, isBeside: true), closeTo(275.1, 0.1));
       expect(stone(808, 1322, isBeside: true), closeTo(371.7, 0.1));

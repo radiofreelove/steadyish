@@ -4,8 +4,14 @@ import Foundation
 enum AppEvent: Equatable, Sendable {
     case selectTab(AppTab)
     case selectCategory(LifelineCategory?)
+    case setSearchQuery(String)
+    case setOpenOnly(Bool)
+    case setMaxApplyTime(ApplyTimeFilter)
+    case clearFieldGuideFilters
+    case selectResetOrder(ResetOrder)
     case setIncludeKids(Bool)
     case toggleSavedLifeline(String)
+    case setLifelineProgress(String, LifelineProgress)
     case toggleFavoriteReset(String)
     case toggleDropRead(String)
     case editUrgent(slot: Int, text: String)
@@ -16,6 +22,7 @@ enum AppEvent: Equatable, Sendable {
     case resetForTomorrow
     case undoReset
     case setFillValue(ScriptToken, String)
+    case clearFillValues
     case setPalette(PaletteID?)
     case setScale(Int)
     case setThumbSide(ThumbSide)
@@ -34,11 +41,34 @@ extension AppState {
             self.tab = tab
         case .selectCategory(let category):
             if category != .kidsAtHome || personal.includeKids { self.category = category }
+        case .setSearchQuery(let query):
+            searchQuery = ScriptFill.clip(query)
+        case .setOpenOnly(let openOnly):
+            self.openOnly = openOnly
+        case .setMaxApplyTime(let maxApplyTime):
+            self.maxApplyTime = maxApplyTime
+        case .clearFieldGuideFilters:
+            category = nil
+            searchQuery = ""
+            openOnly = false
+            maxApplyTime = .any
+        case .selectResetOrder(let order):
+            resetOrder = order
         case .setIncludeKids(let include):
             personal.includeKids = include
             if !include, category == .kidsAtHome { category = nil }
         case .toggleSavedLifeline(let id):
-            personal.savedLifelines.toggle(id)
+            if let index = personal.savedLifelines.firstIndex(of: id) {
+                personal.savedLifelines.remove(at: index)
+                personal.lifelineProgress.removeValue(forKey: id)
+            } else {
+                personal.savedLifelines.append(id)
+                personal.lifelineProgress[id] = .toCheck
+            }
+        case .setLifelineProgress(let id, let progress):
+            if personal.savedLifelines.contains(id) {
+                personal.lifelineProgress[id] = progress
+            }
         case .toggleFavoriteReset(let id):
             personal.favoriteResets.toggle(id)
         case .toggleDropRead(let id):
@@ -66,6 +96,8 @@ extension AppState {
         case .setFillValue(let token, let text):
             let line = ScriptFill.clip(text)
             personal.fillValues[token] = line.isEmpty ? nil : line
+        case .clearFillValues:
+            personal.fillValues.removeAll()
         case .setPalette(let palette):
             comfort.palette = palette
         case .setScale(let scale):
@@ -75,6 +107,7 @@ extension AppState {
         case .applyEdition(let dropIDs, let retiredIDs):
             let before = personal.savedLifelines.count + personal.favoriteResets.count
             personal.savedLifelines.removeAll(where: retiredIDs.contains)
+            for id in retiredIDs { personal.lifelineProgress.removeValue(forKey: id) }
             personal.favoriteResets.removeAll(where: retiredIDs.contains)
             personal.readDrops.removeAll { !dropIDs.contains($0) }
             retiredNotice += before
@@ -112,10 +145,37 @@ extension AppState {
 
     /// Programs that match the filters, paused ones last.
     func lifelines(in edition: Edition) -> [Lifeline] {
-        let shown = edition.lifelines.filter {
-            (!$0.kidsOnly || personal.includeKids) && (category == nil || $0.category == category)
+        let shown = lifelinesMatchingBaseFilters(in: edition).filter {
+            category == nil || $0.category == category
         }
         return shown.filter { $0.liveStatus != .paused } + shown.filter { $0.liveStatus == .paused }
+    }
+
+    /// Number of programs matching active search, status, apply-time, and kids
+    /// filters for `category`, or across all visible categories when nil.
+    func lifelineCount(for category: LifelineCategory?, in edition: Edition) -> Int {
+        let matching = lifelinesMatchingBaseFilters(in: edition)
+        guard let category else { return matching.count }
+        return matching.filter { $0.category == category }.count
+    }
+
+    private func lifelinesMatchingBaseFilters(in edition: Edition) -> [Lifeline] {
+        let needle = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let maxMinutes = maxApplyTime.maxMinutes
+        return edition.lifelines.filter { lifeline in
+            (!lifeline.kidsOnly || personal.includeKids)
+                && (!openOnly || lifeline.liveStatus == .open)
+                && (maxMinutes.map { lifeline.applyMinutes <= $0 } ?? true)
+                && (needle.isEmpty || Self.matchesQuery(lifeline, needle: needle))
+        }
+    }
+
+    private static func matchesQuery(_ lifeline: Lifeline, needle: String) -> Bool {
+        lifeline.name.lowercased().contains(needle)
+            || lifeline.tagline.lowercased().contains(needle)
+            || lifeline.whatItActuallyIs.lowercased().contains(needle)
+            || lifeline.whoReallyQualifies.lowercased().contains(needle)
+            || lifeline.theCatch.lowercased().contains(needle)
     }
 
     /// Saved programs still in the edition, oldest first.
@@ -123,16 +183,38 @@ extension AppState {
         personal.savedLifelines.compactMap { id in edition.lifelines.first { $0.id == id } }
     }
 
-    /// Resets with favorites first.
+    /// Resets with favorites first, ordered or filtered by duration.
     func resets(in edition: Edition) -> [ResetItem] {
         let favorites = Set(personal.favoriteResets)
-        return edition.resets.filter { favorites.contains($0.id) }
-            + edition.resets.filter { !favorites.contains($0.id) }
+        let pinned = edition.resets.filter { favorites.contains($0.id) }
+        let rest = edition.resets.filter { !favorites.contains($0.id) }
+        switch resetOrder {
+        case .all:
+            return pinned + rest
+        case .shortestFirst:
+            return pinned + sortedByDuration(rest)
+        case .twoMinutesOrLess:
+            let quickPinned = pinned.filter { $0.durationSeconds <= 120 }
+            let quickRest = sortedByDuration(rest.filter { $0.durationSeconds <= 120 })
+            let quick = quickPinned + quickRest
+            return quick.isEmpty ? pinned + sortedByDuration(rest) : quick
+        }
     }
 
     /// True when no Weekly Drop card is left to read.
     func isCaughtUp(with edition: Edition) -> Bool {
         edition.weeklyDrop.allSatisfy { personal.readDrops.contains($0.id) }
+    }
+
+    private func sortedByDuration(_ items: [ResetItem]) -> [ResetItem] {
+        items.enumerated()
+            .sorted { lhs, rhs in
+                if lhs.element.durationSeconds != rhs.element.durationSeconds {
+                    return lhs.element.durationSeconds < rhs.element.durationSeconds
+                }
+                return lhs.offset < rhs.offset
+            }
+            .map(\.element)
     }
 }
 

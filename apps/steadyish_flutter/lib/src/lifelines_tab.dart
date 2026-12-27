@@ -304,7 +304,7 @@ final class _DropCard extends StatelessWidget {
     ),
     Words(
       '${card.primarySource.publisher}, '
-      '${longDay(DateTime.parse(card.primarySource.publishedOn))}',
+      '${formatUtcLongDate(parseWireDate(card.primarySource.publishedOn))}',
       style: TypeStyles.stamp,
       ink: Ink.soft,
     ),
@@ -355,6 +355,7 @@ final class _FieldGuide extends StatelessWidget {
       style: TypeStyles.section,
       isHeading: true,
     );
+    final programs = AppView.lifelines(model.edition, state);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.base,
@@ -372,26 +373,196 @@ final class _FieldGuide extends StatelessWidget {
               SizedBox(width: savedWidth, child: saved),
             ]),
           ),
+        _SearchBar(
+          query: state.searchQuery,
+          onChange: (value) => model.send(SetSearchQuery(value)),
+          onClear: () => model.send(const SetSearchQuery('')),
+        ),
+        ..._quickFilters(context, state),
         ChoiceBar<LifelineCategory?>(
           name: UiText.category.text,
           choices: [null, ...AppView.categories(state)],
           selection: state.category,
-          title: (c) => c?.label ?? UiText.allCategories.text,
+          title: (c) => UiText.categoryCount.fill([
+            c?.label ?? UiText.allCategories.text,
+            AppView.lifelineCount(model.edition, state, c),
+          ]),
           onSelect: (c) => model.send(SelectCategory(c)),
         ),
-        LatchRow(
-          label: AppCopy.kidsToggleLabel,
-          isOn: state.personal.includeKids,
-          onChange: () =>
-              model.send(SetIncludeKids(include: !state.personal.includeKids)),
+        Board(
+          child: Builder(
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.snug,
+              children: [
+                Fold(
+                  title: UiText.statusLegend.text,
+                  child: const _StatusLegend(),
+                ),
+                LatchRow(
+                  label: AppCopy.kidsToggleLabel,
+                  isOn: state.personal.includeKids,
+                  onChange: () => model.send(
+                    SetIncludeKids(include: !state.personal.includeKids),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        ProgramGrid(
-          model: model,
-          programs: AppView.lifelines(model.edition, state),
-        ),
+        if (programs.isEmpty)
+          Board(
+            child: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.base,
+                children: [
+                  Words(
+                    UiText.noMatchingPrograms.text,
+                    style: TypeStyles.strong,
+                  ),
+                  KeyRow(
+                    main: ActionKey(
+                      UiText.clearFilters.text,
+                      isMain: true,
+                      onTap: () => model.send(const ClearFieldGuideFilters()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          ProgramGrid(model: model, programs: programs),
       ],
     );
   }
+
+  List<Widget> _quickFilters(BuildContext context, AppState state) {
+    final openKey = ActionKey(
+      UiText.openOnly.text,
+      glyph: state.openOnly ? Glyph.check : null,
+      isOn: state.openOnly,
+      onTap: () => model.send(SetOpenOnly(openOnly: !state.openOnly)),
+    );
+    String applyLabel(ApplyTimeFilter f) => switch (f) {
+      ApplyTimeFilter.any => UiText.anyApplyTime.text,
+      ApplyTimeFilter.tenMinutes => UiText.applyTenMin.text,
+      ApplyTimeFilter.twentyMinutes => UiText.applyTwentyMin.text,
+    };
+    if (Look.of(context).stacks) {
+      return [
+        openKey,
+        ChoiceBar<ApplyTimeFilter>(
+          name: UiText.applyTime.text,
+          choices: ApplyTimeFilter.values,
+          selection: state.maxApplyTime,
+          title: applyLabel,
+          onSelect: (f) => model.send(SetMaxApplyTime(f)),
+        ),
+      ];
+    }
+    return [
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(
+          spacing: Space.tight,
+          children: [
+            openKey,
+            for (final choice in ApplyTimeFilter.values)
+              ActionKey(
+                applyLabel(choice),
+                glyph: state.maxApplyTime == choice ? Glyph.check : null,
+                isOn: state.maxApplyTime == choice,
+                onTap: () => model.send(SetMaxApplyTime(choice)),
+              ),
+          ],
+        ),
+      ),
+    ];
+  }
+}
+
+final class _SearchBar extends StatelessWidget {
+  const _SearchBar({
+    required this.query,
+    required this.onChange,
+    required this.onClear,
+  });
+
+  final String query;
+  final ValueChanged<String> onChange;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final mark = look.grown(20, 36);
+    return Patch(
+      borderRadius: BorderRadius.circular(Radii.key),
+      padding: const EdgeInsets.symmetric(horizontal: Space.snug),
+      child: Builder(
+        builder: (context) {
+          final ground = Ground.of(context);
+          final leading = look.stacks ? 0.0 : mark + Space.tight;
+          final trailing = query.isEmpty ? 0.0 : Sizes.utility + Space.tight;
+          return Row(
+            spacing: Space.tight,
+            children: [
+              if (!look.stacks)
+                GlyphIcon(Glyph.search, size: mark, color: ground.paint.soft),
+              Expanded(
+                child: Room(
+                  ground.room - leading - trailing,
+                  child: LineField(
+                    label: UiText.searchPrograms.text,
+                    hint: UiText.searchHint.text,
+                    value: query,
+                    onChange: onChange,
+                  ),
+                ),
+              ),
+              if (query.isNotEmpty)
+                Tap(
+                  label: UiText.clearSearch.text,
+                  onTap: onClear,
+                  builder: (context, _) => SizedBox(
+                    width: Sizes.utility,
+                    height: Sizes.utility,
+                    child: Center(child: GlyphIcon(Glyph.close, size: mark)),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+final class _StatusLegend extends StatelessWidget {
+  const _StatusLegend();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: Space.snug,
+    children: [
+      for (final status in LiveStatus.values)
+        Semantics(
+          container: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.hair,
+            children: [
+              StatusPlate(status),
+              Words(status.meaning, style: TypeStyles.note),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 /// Program cards in as many columns as fit.
@@ -443,7 +614,6 @@ final class ProgramCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isSaved = model.state.personal.savedLifelines.contains(program.id);
-    final save = (isSaved ? UiText.saved : UiText.save).text;
     return Board(
       padding: EdgeInsets.zero,
       child: Builder(
@@ -481,23 +651,28 @@ final class ProgramCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   padded(_details(context), top: Space.hair),
+                  if (isSaved)
+                    padded(
+                      _ProgramStatusPicker(
+                        programName: program.name,
+                        selection:
+                            model.state.personal.lifelineProgress[program.id] ??
+                            LifelineProgress.toCheck,
+                        onSelect: (progress) => model.send(
+                          SetLifelineProgress(program.id, progress),
+                        ),
+                      ),
+                      top: Space.snug,
+                      bottom: Space.snug,
+                    ),
                   padded(
-                    KeyRow(
-                      main: ActionKey(
-                        UiText.openSite.text,
-                        label: '${UiText.openSite.text}, ${program.name}',
-                        isMain: true,
-                        isLink: true,
-                        onTap: () => model.opened.add(program.url),
-                      ),
-                      other: ActionKey(
-                        save,
-                        label: '$save, ${program.name}',
-                        glyph: isSaved ? Glyph.bookmarkFilled : Glyph.bookmark,
-                        isOn: isSaved,
-                        onTap: () =>
-                            model.send(ToggleSavedLifeline(program.id)),
-                      ),
+                    _ProgramKeys(
+                      program: program,
+                      isSaved: isSaved,
+                      onVisit: () => model.opened.add(program.url),
+                      onToggleSave: () =>
+                          model.send(ToggleSavedLifeline(program.id)),
+                      onShare: () => model.shared.add(_shareText(program)),
                     ),
                     top: Space.hair,
                     bottom: 14,
@@ -514,7 +689,7 @@ final class ProgramCard extends StatelessWidget {
   Widget _details(BuildContext context) => Fold(
     title: UiText.programDetails.text,
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.base,
       children: [
         Labeled(label: UiText.whatItIs.text, text: program.whatItActuallyIs),
@@ -524,13 +699,215 @@ final class ProgramCard extends StatelessWidget {
         ),
         Words(
           '${program.statusNote}\n'
-          '${UiText.lastChecked.fill([longDay(program.lastCheckedAt)])}',
+          '${UiText.lastChecked.fill([formatUtcLongDate(program.lastCheckedAt)])}',
           style: TypeStyles.note,
           ink: Ink.soft,
+        ),
+        KeyRow(
+          main: ActionKey(
+            UiText.reportProgram.text,
+            label: '${UiText.reportProgram.text}, ${program.name}',
+            isLink: true,
+            onTap: () => model.opened.add(_reportMailto(program)),
+          ),
         ),
       ],
     ),
   );
+}
+
+String _shareText(Lifeline program) =>
+    '${program.name}\n${program.tagline}\n${program.url}';
+
+String _reportMailto(Lifeline program) {
+  final subject = '${UiText.reportProgram.text}: ${program.name}';
+  final body =
+      'Program: ${program.name}\n'
+      'ID: ${program.id}\n'
+      'Link: ${program.url}\n'
+      'Current status: ${program.liveStatus.label} (${program.liveStatus.wire})\n'
+      'Last checked: ${program.lastCheckedAt.toUtc().toIso8601String()}';
+  return 'mailto:editorial@readsteadyish.com'
+      '?subject=${Uri.encodeComponent(subject)}'
+      '&body=${Uri.encodeComponent(body)}';
+}
+
+/// Local application progress on a saved program. Switches to an expandable
+/// list at large text sizes so nothing clips.
+final class _ProgramStatusPicker extends StatefulWidget {
+  const _ProgramStatusPicker({
+    required this.programName,
+    required this.selection,
+    required this.onSelect,
+  });
+
+  final String programName;
+  final LifelineProgress selection;
+  final ValueChanged<LifelineProgress> onSelect;
+
+  @override
+  State<_ProgramStatusPicker> createState() => _ProgramStatusPickerState();
+}
+
+final class _ProgramStatusPickerState extends State<_ProgramStatusPicker> {
+  var _isOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final ground = Ground.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.tight,
+      children: [
+        Words(
+          UiText.lifelineStatus.text,
+          style: TypeStyles.label,
+          ink: Ink.soft,
+        ),
+        if (look.stacks)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.tight,
+            children: [
+              ActionKey(
+                widget.selection.label,
+                label:
+                    '${UiText.lifelineStatus.text}, ${widget.programName}, '
+                    '${widget.selection.label}',
+                glyph: Glyph.choose,
+                onTap: () => setState(() => _isOpen = !_isOpen),
+              ),
+              if (_isOpen)
+                for (final choice in LifelineProgress.values)
+                  ActionKey(
+                    choice.label,
+                    label:
+                        '${UiText.lifelineStatus.text}, ${choice.label}, '
+                        '${widget.programName}',
+                    isOn: choice == widget.selection,
+                    onTap: () {
+                      setState(() => _isOpen = false);
+                      widget.onSelect(choice);
+                    },
+                  ),
+            ],
+          )
+        else
+          _statusRow(ground),
+      ],
+    );
+  }
+
+  Widget _statusRow(Ground ground) {
+    const choices = LifelineProgress.values;
+    final cell =
+        (ground.room - Space.tight * (choices.length - 1)) / choices.length;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.tight,
+        children: [
+          for (final choice in choices)
+            Expanded(
+              child: Tap(
+                label:
+                    '${UiText.lifelineStatus.text}, ${choice.label}, '
+                    '${widget.programName}',
+                isSelected: choice == widget.selection,
+                onTap: () => widget.onSelect(choice),
+                builder: (context, isPressed) => KeyCap(
+                  colors: ground.zone.quiet,
+                  isPressed: isPressed,
+                  isOn: choice == widget.selection,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.hair,
+                    vertical: Space.tight,
+                  ),
+                  builder: (context, color) => Room(
+                    cell - 2 * Space.hair,
+                    child: Words(
+                      choice.label,
+                      style: TypeStyles.label,
+                      color: color,
+                      isCentered: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Primary visit action, plus Save/Saved and Share below it.
+final class _ProgramKeys extends StatelessWidget {
+  const _ProgramKeys({
+    required this.program,
+    required this.isSaved,
+    required this.onVisit,
+    required this.onToggleSave,
+    required this.onShare,
+  });
+
+  final Lifeline program;
+  final bool isSaved;
+  final VoidCallback onVisit;
+  final VoidCallback onToggleSave;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final room = Ground.of(context).room;
+    final saveTitle = (isSaved ? UiText.saved : UiText.save).text;
+    final visitKey = ActionKey(
+      UiText.openSite.text,
+      label: '${UiText.openSite.text}, ${program.name}',
+      isMain: true,
+      isLink: true,
+      onTap: onVisit,
+    );
+    final saveKey = ActionKey(
+      saveTitle,
+      label: '$saveTitle, ${program.name}',
+      glyph: isSaved ? Glyph.bookmarkFilled : Glyph.bookmark,
+      isOn: isSaved,
+      onTap: onToggleSave,
+    );
+    final shareKey = ActionKey(
+      UiText.shareText.text,
+      label: '${UiText.shareText.text}, ${program.name}',
+      glyph: Glyph.share,
+      onTap: onShare,
+    );
+    final half = (room - Space.tight) / 2;
+    final sideBySide =
+        !look.stacks &&
+        saveKey.width(context) <= half &&
+        shareKey.width(context) <= half;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.tight,
+      children: [
+        visitKey,
+        if (sideBySide)
+          Row(
+            spacing: Space.tight,
+            children: look.towardThumb([
+              Expanded(child: Room(half, child: shareKey)),
+              Expanded(child: Room(half, child: saveKey)),
+            ]),
+          )
+        else ...[
+          saveKey,
+          shareKey,
+        ],
+      ],
+    );
+  }
 }
 
 /// Minutes on a dark plate, and beside it the name and the status. A screen

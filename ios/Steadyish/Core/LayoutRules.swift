@@ -216,9 +216,10 @@ enum LayoutRules {
 
     /// Size of the Pocket Stone.
     ///
-    /// The name above it, the word below it and the control stay on the first
-    /// screen, so nobody has to look for them. With large text there is no room
-    /// for that, and the stone takes half of the page.
+    /// The name above it, the word below it, the pacer control and the primary
+    /// spoken control stay on the first screen, so nobody has to look for them.
+    /// With large text there is no room for that, and the stone takes half of
+    /// the page.
     static func stone(room: CGFloat, height: CGFloat, scaleMilli: Int, isBeside: Bool) -> CGFloat {
         let high = if isBeside {
             height * 0.76

@@ -107,9 +107,21 @@ void _wireEnums(StringBuffer out) {
   wire('LifelineCategory', 'The seven Lifeline categories.', [
     ...LifelineCategory.values,
   ]);
-  wire('LiveStatus', "What the last check saw on a program's page.", [
-    ...LiveStatus.values,
-  ]);
+  _enum(
+    out,
+    name: 'LiveStatus',
+    doc: "What the last check saw on a program's page.",
+    codable: true,
+    cases: [for (final v in LiveStatus.values) (v.name, v.wire)],
+    properties: {
+      'label: String': [
+        for (final v in LiveStatus.values) (v.name, swiftString(v.label)),
+      ],
+      'meaning: String': [
+        for (final v in LiveStatus.values) (v.name, swiftString(v.meaning)),
+      ],
+    },
+  );
   wire('EvidenceMechanism', 'The six research mechanisms a reset may cite.', [
     ...EvidenceMechanism.values,
   ]);
@@ -140,10 +152,52 @@ void _wireEnums(StringBuffer out) {
   );
   _enum(
     out,
+    name: 'ResetOrder',
+    doc: 'How resets are ordered or filtered in the grid.',
+    cases: [for (final v in ResetOrder.values) (v.name, v.wire)],
+    properties: const {
+      'label: String': [
+        ('all', 'UIText.resetOrderAll'),
+        ('shortestFirst', 'UIText.resetOrderShortest'),
+        ('twoMinutesOrLess', 'UIText.resetOrderTwoMinutes'),
+      ],
+    },
+  );
+  _enum(
+    out,
     name: 'ThumbSide',
     doc: 'Which side the one-handed controls sit on.',
     codable: true,
     cases: [for (final v in ThumbSide.values) (v.name, v.wire)],
+  );
+  _enum(
+    out,
+    name: 'ApplyTimeFilter',
+    doc: 'Quick apply-time limit for the Field Guide.',
+    cases: [for (final v in ApplyTimeFilter.values) (v.name, v.wire)],
+    properties: {
+      'maxMinutes: Int?': [
+        for (final v in ApplyTimeFilter.values)
+          (v.name, v.maxMinutes?.toString() ?? 'nil'),
+      ],
+      'label: String': const [
+        ('any', 'UIText.anyApplyTime'),
+        ('tenMinutes', 'UIText.applyTenMin'),
+        ('twentyMinutes', 'UIText.applyTwentyMin'),
+      ],
+    },
+  );
+  _enum(
+    out,
+    name: 'LifelineProgress',
+    doc: 'Where the reader is with a saved program.',
+    codable: true,
+    cases: [for (final v in LifelineProgress.values) (v.name, v.wire)],
+    properties: {
+      'label: String': [
+        for (final v in LifelineProgress.values) (v.name, swiftString(v.label)),
+      ],
+    },
   );
   _enum(
     out,
@@ -522,6 +576,11 @@ void _paints(StringBuffer out, DesignTokens tokens) {
     colors(PlatePaint.names),
   );
   struct(
+    'FocusPaint',
+    'A two-color keyboard focus indicator.',
+    colors(FocusPaint.names),
+  );
+  struct(
     'StonePaint',
     'What the Pocket Stone is made of.',
     colors(StonePaint.names),
@@ -538,6 +597,7 @@ void _paints(StringBuffer out, DesignTokens tokens) {
     for (final zone in PaintZone.values) zone.name: 'ZonePaint',
     'dock': 'SurfacePaint',
     'help': 'PlatePaint',
+    'focus': 'FocusPaint',
     'status': 'StatusPaint',
     'stone': 'StonePaint',
   });
@@ -587,6 +647,7 @@ void _paints(StringBuffer out, DesignTokens tokens) {
     out
       ..writeln('        dock: ${surface(palette.dock)},')
       ..writeln('        help: ${paint('PlatePaint', palette.help.colors)},')
+      ..writeln('        focus: ${paint('FocusPaint', palette.focus.colors)},')
       ..writeln('        status: StatusPaint(')
       ..writeln('            ${signs.join(',\n            ')}')
       ..writeln('        ),')

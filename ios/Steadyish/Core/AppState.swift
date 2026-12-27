@@ -56,17 +56,38 @@ struct PersonalState: Equatable, Sendable {
     var includeKids = false
     /// Saved programs, oldest first.
     var savedLifelines: [String] = []
+    /// Local progress for each saved program.
+    var lifelineProgress: [String: LifelineProgress] = [:]
     /// Resets kept at the top, oldest first.
     var favoriteResets: [String] = []
     var readDrops: [String] = []
     var triage = TriageCard()
     var fillValues: [ScriptToken: String] = [:]
+
+    static func == (lhs: PersonalState, rhs: PersonalState) -> Bool {
+        lhs.includeKids == rhs.includeKids
+            && lhs.savedLifelines == rhs.savedLifelines
+            && lhs.savedLifelines.allSatisfy { id in
+                (lhs.lifelineProgress[id] ?? .toCheck) == (rhs.lifelineProgress[id] ?? .toCheck)
+            }
+            && lhs.favoriteResets == rhs.favoriteResets
+            && lhs.readDrops == rhs.readDrops
+            && lhs.triage == rhs.triage
+            && ScriptToken.allCases.allSatisfy { lhs.fillValues[$0] == rhs.fillValues[$0] }
+    }
 }
 
 /// The whole app in one value.
 struct AppState: Equatable, Sendable {
     var tab = AppTab.lifelines
     var category: LifelineCategory?
+    /// Transient keyword query for the Field Guide. Never persisted.
+    var searchQuery = ""
+    /// Whether the Field Guide shows only open programs. Never persisted.
+    var openOnly = false
+    /// Quick apply-time filter for the Field Guide. Never persisted.
+    var maxApplyTime = ApplyTimeFilter.any
+    var resetOrder = ResetOrder.all
     var personal = PersonalState()
     var comfort = ComfortSettings()
     /// Yesterday's card, kept in memory so one tap can bring it back.
@@ -147,6 +168,7 @@ extension PersonalState: Codable {
     enum CodingKeys: String, CodingKey {
         case includeKids = "include_kids"
         case savedLifelines = "saved_lifelines"
+        case lifelineProgress = "lifeline_progress"
         case favoriteResets = "favorite_resets"
         case readDrops = "read_drops"
         case triage
@@ -158,6 +180,10 @@ extension PersonalState: Codable {
         guard let c = try? decoder.container(keyedBy: CodingKeys.self) else { return }
         includeKids = c.readable(.includeKids) ?? false
         savedLifelines = c.readableIDs(.savedLifelines)
+        let rawProgress: [String: Readable<String>] = c.readable(.lifelineProgress) ?? [:]
+        for id in savedLifelines {
+            lifelineProgress[id] = rawProgress[id]?.value.flatMap(LifelineProgress.init(rawValue:)) ?? .toCheck
+        }
         favoriteResets = c.readableIDs(.favoriteResets)
         readDrops = c.readableIDs(.readDrops)
         triage = c.readable(.triage) ?? TriageCard()
@@ -172,6 +198,8 @@ extension PersonalState: Codable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(includeKids, forKey: .includeKids)
         try c.encode(savedLifelines, forKey: .savedLifelines)
+        let progress = savedLifelines.map { ($0, (lifelineProgress[$0] ?? .toCheck).rawValue) }
+        try c.encode(Dictionary(progress, uniquingKeysWith: { first, _ in first }), forKey: .lifelineProgress)
         try c.encode(favoriteResets, forKey: .favoriteResets)
         try c.encode(readDrops, forKey: .readDrops)
         try c.encode(triage, forKey: .triage)

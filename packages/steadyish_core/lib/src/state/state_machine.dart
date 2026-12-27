@@ -17,6 +17,22 @@ abstract final class SteadyishStateMachine {
         category == LifelineCategory.kidsAtHome && !personal.includeKids
             ? state
             : state.withCategory(category),
+      SetSearchQuery(:final query) => state.copyWith(
+        searchQuery: TriageItem.clip(query),
+      ),
+      SetOpenOnly(:final openOnly) => state.copyWith(openOnly: openOnly),
+      SetMaxApplyTime(:final maxApplyTime) => state.copyWith(
+        maxApplyTime: maxApplyTime,
+      ),
+      ClearFieldGuideFilters() =>
+        state
+            .withCategory(null)
+            .copyWith(
+              searchQuery: '',
+              openOnly: false,
+              maxApplyTime: ApplyTimeFilter.any,
+            ),
+      SelectResetOrder(:final order) => state.copyWith(resetOrder: order),
       SetIncludeKids(:final include) =>
         state
             .withCategory(
@@ -25,11 +41,18 @@ abstract final class SteadyishStateMachine {
                   : state.category,
             )
             .copyWith(personal: personal.copyWith(includeKids: include)),
-      ToggleSavedLifeline(:final id) => state.copyWith(
-        personal: personal.copyWith(
-          savedLifelines: _toggled(personal.savedLifelines, id),
-        ),
-      ),
+      ToggleSavedLifeline(:final id) => _toggleSavedLifeline(state, id),
+      SetLifelineProgress(:final id, :final progress) =>
+        personal.savedLifelines.contains(id)
+            ? state.copyWith(
+                personal: personal.copyWith(
+                  lifelineProgress: {
+                    ...personal.lifelineProgress,
+                    id: progress,
+                  },
+                ),
+              )
+            : state,
       ToggleFavoriteReset(:final id) => state.copyWith(
         personal: personal.copyWith(
           favoriteResets: _toggled(personal.favoriteResets, id),
@@ -88,6 +111,10 @@ abstract final class SteadyishStateMachine {
             ..removeWhere((_, value) => value.isEmpty),
         ),
       ),
+      ClearFillValues() =>
+        personal.fillValues.isEmpty
+            ? state
+            : state.copyWith(personal: personal.copyWith(fillValues: const {})),
       SetPalette(:final palette) => state.copyWith(
         comfort: state.comfort.withPalette(palette),
       ),
@@ -120,6 +147,24 @@ abstract final class SteadyishStateMachine {
     if (!ids.contains(id)) id,
   ];
 
+  static AppState _toggleSavedLifeline(AppState state, String id) {
+    final personal = state.personal;
+    final wasSaved = personal.savedLifelines.contains(id);
+    final saved = _toggled(personal.savedLifelines, id);
+    final progress = {...personal.lifelineProgress};
+    if (wasSaved) {
+      progress.remove(id);
+    } else {
+      progress[id] = LifelineProgress.toCheck;
+    }
+    return state.copyWith(
+      personal: personal.copyWith(
+        savedLifelines: saved,
+        lifelineProgress: progress,
+      ),
+    );
+  }
+
   static AppState _applied(
     AppState state,
     Set<String> dropIds,
@@ -140,6 +185,10 @@ abstract final class SteadyishStateMachine {
     return state.copyWith(
       personal: personal.copyWith(
         savedLifelines: saved,
+        lifelineProgress: {
+          for (final id in saved)
+            id: personal.lifelineProgress[id] ?? LifelineProgress.toCheck,
+        },
         favoriteResets: favorites,
         readDrops: [
           for (final id in personal.readDrops)
@@ -163,10 +212,8 @@ abstract final class AppView {
   /// Programs that match the filters, paused ones last.
   static List<Lifeline> lifelines(Edition edition, AppState state) {
     final shown = [
-      for (final l in edition.lifelines)
-        if ((!l.kidsOnly || state.personal.includeKids) &&
-            (state.category == null || l.category == state.category))
-          l,
+      for (final l in _matchingBaseFilters(edition, state))
+        if (state.category == null || l.category == state.category) l,
     ];
     return [
       for (final l in shown)
@@ -176,21 +223,79 @@ abstract final class AppView {
     ];
   }
 
+  /// Number of programs matching active search, status, apply-time, and kids
+  /// filters for [category], or across all visible categories when null.
+  static int lifelineCount(
+    Edition edition,
+    AppState state,
+    LifelineCategory? category,
+  ) {
+    final matching = _matchingBaseFilters(edition, state);
+    if (category == null) return matching.length;
+    return matching.where((l) => l.category == category).length;
+  }
+
+  static List<Lifeline> _matchingBaseFilters(Edition edition, AppState state) {
+    final needle = state.searchQuery.trim().toLowerCase();
+    final maxMinutes = state.maxApplyTime.maxMinutes;
+    return [
+      for (final l in edition.lifelines)
+        if ((!l.kidsOnly || state.personal.includeKids) &&
+            (!state.openOnly || l.liveStatus == LiveStatus.open) &&
+            (maxMinutes == null || l.applyMinutes <= maxMinutes) &&
+            (needle.isEmpty || _matchesQuery(l, needle)))
+          l,
+    ];
+  }
+
+  static bool _matchesQuery(Lifeline l, String needle) =>
+      l.name.toLowerCase().contains(needle) ||
+      l.tagline.toLowerCase().contains(needle) ||
+      l.whatItActuallyIs.toLowerCase().contains(needle) ||
+      l.whoReallyQualifies.toLowerCase().contains(needle) ||
+      l.theCatch.toLowerCase().contains(needle);
+
   /// Saved programs still in the edition, oldest first.
   static List<Lifeline> savedLifelines(Edition edition, AppState state) {
     final byId = {for (final l in edition.lifelines) l.id: l};
     return [for (final id in state.personal.savedLifelines) ?byId[id]];
   }
 
-  /// Resets with favorites first.
+  /// Resets with favorites first, ordered or filtered by duration.
   static List<ResetItem> resets(Edition edition, AppState state) {
     final favorites = state.personal.favoriteResets.toSet();
-    return [
+    final pinned = [
       for (final r in edition.resets)
         if (favorites.contains(r.id)) r,
+    ];
+    final rest = [
       for (final r in edition.resets)
         if (!favorites.contains(r.id)) r,
     ];
+    return switch (state.resetOrder) {
+      ResetOrder.all => [...pinned, ...rest],
+      ResetOrder.shortestFirst => [...pinned, ..._sortedByDuration(rest)],
+      ResetOrder.twoMinutesOrLess => () {
+        final quick = [
+          for (final r in pinned)
+            if (r.durationSeconds <= 120) r,
+          ..._sortedByDuration([
+            for (final r in rest)
+              if (r.durationSeconds <= 120) r,
+          ]),
+        ];
+        return quick.isEmpty ? [...pinned, ..._sortedByDuration(rest)] : quick;
+      }(),
+    };
+  }
+
+  static List<ResetItem> _sortedByDuration(List<ResetItem> items) {
+    final indexed = items.indexed.toList()
+      ..sort((a, b) {
+        final byDuration = a.$2.durationSeconds.compareTo(b.$2.durationSeconds);
+        return byDuration != 0 ? byDuration : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, item) in indexed) item];
   }
 
   /// True when no Weekly Drop card is left to read.

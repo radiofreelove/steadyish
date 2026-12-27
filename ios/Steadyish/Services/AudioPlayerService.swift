@@ -7,10 +7,13 @@ protocol Playback: AnyObject {
     /// Nil when nobody knows, as with the device's own voice.
     var duration: TimeInterval? { get }
     var position: TimeInterval { get }
+    /// Current and total paragraphs while the device reads aloud, or nil for recordings.
+    var speechProgress: (current: Int, total: Int)? { get }
 
-    func play()
+    func play() -> Bool
     func pause()
     func rewind()
+    func seek(to time: TimeInterval)
     func stop()
 }
 
@@ -24,7 +27,7 @@ struct NowPlaying: Equatable, Sendable {
 
 /// Something that happened outside the app's own buttons.
 enum SoundEvent: Equatable, Sendable {
-    enum Command: Equatable, Sendable { case play, pause, toggle }
+    enum Command: Equatable, Sendable { case play, pause, toggle, seek(TimeInterval) }
 
     case finished
     /// A phone call, an alarm or another app.
@@ -34,7 +37,7 @@ enum SoundEvent: Equatable, Sendable {
     case voiceOverStarted
     /// VoiceOver moved to another element and is about to read it.
     case voiceOverMoved
-    /// A button on the lock screen or on the headphones.
+    /// A button or scrubber on the lock screen or on the headphones.
     case command(Command)
 }
 
@@ -62,6 +65,7 @@ final class AudioPlayerService {
     enum Stage: Equatable, Sendable {
         case idle, fetching, playing, paused
         case failed(FetchProblem)
+        case playbackFailed
     }
 
     private(set) var usesDeviceVoice = false
@@ -70,6 +74,7 @@ final class AudioPlayerService {
 
     @ObservationIgnored var onStart: (@MainActor () -> Void)?
     @ObservationIgnored private var playback: (any Playback)?
+    @ObservationIgnored private var fetchTask: Task<Data, any Error>?
     @ObservationIgnored private var startedAt = Duration.zero
     @ObservationIgnored private let clips: EditionFetcher
     @ObservationIgnored private let speaker: any SoundSystem
@@ -93,6 +98,7 @@ final class AudioPlayerService {
 
     var position: TimeInterval { playback?.position ?? 0 }
     var duration: TimeInterval? { playback?.duration }
+    var speechProgress: (current: Int, total: Int)? { playback?.speechProgress }
 
     // MARK: Controls
 
@@ -102,14 +108,38 @@ final class AudioPlayerService {
         stop()
         self.reset = reset
         usesDeviceVoice = false
-        stage = .fetching
-        do {
-            let clip = try await clips.fetchVerifiedAudio(for: audio)
-            guard stage(for: reset) == .fetching else { return }
-            begin { try speaker.open(recording: clip) }
-        } catch {
-            if stage(for: reset) == .fetching { stage = .failed(error) }
+        let task = Task<Data, any Error> {
+            let isCached = await clips.hasClip(audio)
+            try Task.checkCancellation()
+            if !isCached {
+                stage = .fetching
+            }
+            return try await clips.fetchVerifiedAudio(for: audio)
         }
+        fetchTask = task
+        do {
+            let clip = try await task.value
+            guard fetchTask == task, !Task.isCancelled else { return }
+            fetchTask = nil
+            begin { try speaker.open(recording: clip) }
+        } catch is CancellationError {
+            if fetchTask == task { fetchTask = nil }
+        } catch let error as FetchProblem {
+            guard fetchTask == task, !Task.isCancelled else { return }
+            fetchTask = nil
+            stage = .failed(error)
+        } catch {
+            guard fetchTask == task, !Task.isCancelled else { return }
+            fetchTask = nil
+            stage = .failed(.offline)
+        }
+    }
+
+    /// Cancels an active audio download and returns immediately to idle.
+    func cancelFetch() {
+        fetchTask?.cancel()
+        fetchTask = nil
+        if stage == .fetching { stage = .idle }
     }
 
     /// Lets the device read the transcript.
@@ -133,16 +163,31 @@ final class AudioPlayerService {
 
     func resume() {
         guard stage == .paused else { return }
-        start()
+        do {
+            try speaker.activate()
+            start()
+        } catch {
+            failPlayback()
+        }
     }
 
-    func startOver() {
-        playback?.rewind()
+    func seek(to time: TimeInterval) {
+        guard let playback, let duration = playback.duration else { return }
+        let clamped = min(max(time, 0), duration)
+        playback.seek(to: clamped)
         updatePanel()
     }
 
+    func startOver() {
+        guard playback != nil else { return }
+        playback?.rewind()
+        start()
+    }
+
     func stop() {
-        guard stage != .idle else { return }
+        guard stage != .idle || fetchTask != nil else { return }
+        fetchTask?.cancel()
+        fetchTask = nil
         playback?.stop()
         playback = nil
         stage = .idle
@@ -158,17 +203,27 @@ final class AudioPlayerService {
             playback = try open()
             start()
         } catch {
-            stop()
-            stage = .failed(.refused)
+            failPlayback()
         }
     }
 
     private func start() {
+        guard playback?.play() == true else {
+            failPlayback()
+            return
+        }
         startedAt = now()
-        playback?.play()
         stage = .playing
         updatePanel()
         onStart?()
+    }
+
+    private func failPlayback() {
+        playback?.stop()
+        playback = nil
+        speaker.show(nil)
+        speaker.deactivate()
+        stage = .playbackFailed
     }
 
     private func handle(_ event: SoundEvent) {
@@ -178,6 +233,7 @@ final class AudioPlayerService {
         case .voiceOverMoved: if now() - startedAt > Self.settling { pause() }
         case .command(.play): resume()
         case .command(.toggle): toggle()
+        case .command(.seek(let time)): seek(to: time)
         }
     }
 

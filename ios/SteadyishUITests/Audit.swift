@@ -78,7 +78,8 @@ final class Audit {
                 return
             } catch let error as NSError where error.code == -56 {
                 note("\(what): timed out, try \(attempt)")
-                reader.scroll(Aim(by: attempt.isMultiple(of: 2) ? -60 : 60))
+                let step: CGFloat = reader.look().offset > 140 && attempt == 3 ? -200 : 70
+                reader.scroll(Aim(by: step))
             }
         }
         XCTFail("\(what): the audit never finished")

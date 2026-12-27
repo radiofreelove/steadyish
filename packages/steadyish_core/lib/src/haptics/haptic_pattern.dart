@@ -47,6 +47,14 @@ final class HapticPattern {
   /// Peak strength in thousandths, so 550 means 0.55.
   final int intensityMilli;
 
+  /// The four parts of one breath, in order.
+  List<(HapticPhase, int)> get phases => [
+    (HapticPhase.inhale, inhaleMs),
+    (HapticPhase.topUp, topUpInhaleMs),
+    (HapticPhase.exhale, exhaleMs),
+    (HapticPhase.pause, pauseMs),
+  ];
+
   /// Length of one breath.
   int get cycleMs => inhaleMs + topUpInhaleMs + exhaleMs + pauseMs;
 
@@ -116,28 +124,24 @@ abstract final class HapticTimeline {
   static List<HapticSegment> build(HapticPattern p) {
     final out = <HapticSegment>[];
     var clock = 0;
-    void add(HapticPhase phase, int ms, int peak) {
-      if (ms == 0) return;
-      out.add(
-        HapticSegment(
-          phase: phase,
-          startMs: clock,
-          durationMs: ms,
-          peakIntensityMilli: peak,
-        ),
-      );
-      clock += ms;
-    }
-
     for (var i = 0; i < p.cycles; i++) {
-      add(HapticPhase.inhale, p.inhaleMs, p.intensityMilli);
-      add(HapticPhase.topUp, p.topUpInhaleMs, p.intensityMilli);
-      add(
-        HapticPhase.exhale,
-        p.exhaleMs,
-        p.intensityMilli * exhalePercent ~/ 100,
-      );
-      add(HapticPhase.pause, p.pauseMs, 0);
+      for (final (phase, ms) in p.phases) {
+        if (ms == 0) continue;
+        final peak = switch (phase) {
+          HapticPhase.inhale || HapticPhase.topUp => p.intensityMilli,
+          HapticPhase.exhale => p.intensityMilli * exhalePercent ~/ 100,
+          HapticPhase.pause => 0,
+        };
+        out.add(
+          HapticSegment(
+            phase: phase,
+            startMs: clock,
+            durationMs: ms,
+            peakIntensityMilli: peak,
+          ),
+        );
+        clock += ms;
+      }
     }
     return out;
   }

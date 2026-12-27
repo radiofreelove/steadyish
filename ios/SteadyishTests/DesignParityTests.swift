@@ -16,7 +16,7 @@ struct DesignParityTests {
         let background = try color(vector["background"].text, in: colors)
         #expect(try hex(foreground) == vector["foreground_color"].text)
         #expect(try hex(background) == vector["background_color"].text)
-        let ratio = contrastRatio(foreground, background)
+        let ratio = Contrast.ratio(foreground, background)
         #expect(try Int(ratio * 100) == vector["ratio_centi"].whole)
         #expect(try ratio >= vector["minimum"].number)
     }
@@ -207,6 +207,21 @@ struct DesignParityTests {
         #expect(try centi(stone) == vector["stone_centi_pt"].whole)
     }
 
+    @Test("portrait stone leaves room for the spoken strip while respecting smallest and accessibility limits")
+    func portraitStoneSizing() {
+        let standard = LayoutRules.stone(room: 361, height: 695, scaleMilli: 1000, isBeside: false)
+        #expect(standard >= LayoutLimits.stoneSmallest)
+        #expect(standard < LayoutLimits.stoneNormal)
+
+        let compact = LayoutRules.stone(room: 288, height: 484, scaleMilli: 1000, isBeside: false)
+        #expect(compact == LayoutLimits.stoneSmallest)
+
+        let accessible = LayoutRules.stone(
+            room: 361, height: 695, scaleMilli: TextScale.singleColumnAboveMilli + 1, isBeside: false
+        )
+        #expect(accessible == LayoutLimits.stoneNormal)
+    }
+
     @Test("how the steps of the stone rise and warm up", arguments: try VectorFile.design.cases("stone_relief"))
     func stoneRelief(_ vector: VectorCase) throws {
         let relief = try StoneShape.relief(
@@ -256,19 +271,6 @@ private func hex(_ color: UInt32) -> String {
 
 private func centi(_ value: CGFloat) -> Int {
     Int((value * 100).rounded())
-}
-
-/// WCAG 2.2 contrast ratio.
-private func contrastRatio(_ a: UInt32, _ b: UInt32) -> Double {
-    func luminance(_ color: UInt32) -> Double {
-        func channel(_ shift: UInt32) -> Double {
-            let value = Double((color >> shift) & 0xFF) / 255
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
-    }
-    let (first, second) = (luminance(a), luminance(b))
-    return (max(first, second) + 0.05) / (min(first, second) + 0.05)
 }
 
 private extension CGPoint {

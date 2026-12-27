@@ -9,9 +9,14 @@ actor FakeSite: ByteLoading {
     private var replies: [String: Result<Data, any Error>] = [:]
     private var gate: (stream: AsyncStream<Never>, continuation: AsyncStream<Never>.Continuation)?
     private(set) var requests: [URL] = []
+    private(set) var cancelledCount = 0
+    private var throwsOnCancel = false
 
     /// Makes every request wait until `release`.
-    func hold() { gate = AsyncStream.makeStream() }
+    func hold(throwsOnCancel: Bool = false) {
+        self.throwsOnCancel = throwsOnCancel
+        gate = AsyncStream.makeStream()
+    }
 
     func release() { gate?.continuation.finish() }
 
@@ -19,9 +24,22 @@ actor FakeSite: ByteLoading {
         replies[url] = reply
     }
 
+    private func recordCancellation() {
+        cancelledCount += 1
+    }
+
     func load(_ url: URL, limit: Int) async throws -> Data {
         requests.append(url)
-        if let gate { for await _ in gate.stream {} }
+        if let gate {
+            await withTaskCancellationHandler {
+                for await _ in gate.stream {}
+            } onCancel: {
+                Task { await self.recordCancellation() }
+            }
+            if throwsOnCancel, Task.isCancelled {
+                throw CancellationError()
+            }
+        }
         guard let reply = replies[url.absoluteString] else { throw URLError(.cannotFindHost) }
         return try reply.get()
     }
@@ -39,7 +57,7 @@ final class ScratchFolder {
 
     /// Every file in the folder, by path.
     var files: [String] {
-        let found = FileManager.default.enumerator(atPath: url.path)?.compactMap { $0 as? String }
+        let found = FileManager.default.enumerator(atPath: url.path(percentEncoded: false))?.compactMap { $0 as? String }
         return (found ?? []).filter { !$0.isEmpty && URL(filePath: $0).pathExtension != "" }.sorted()
     }
 }
@@ -180,6 +198,71 @@ struct EditionFetcherTests {
         #expect(await !fetcher().hasClip(audio))
         #expect(try await fetcher().fetchVerifiedAudio(for: audio) == clip)
         #expect(await site.requests.count == 2)
+    }
+
+    @Test("clip presence checks file metadata for missing, truncated, and wrong-size files")
+    func checksClipMetadata() async throws {
+        let audio = asset(for: clip)
+        #expect(await !fetcher().hasClip(audio))
+
+        await site.serve(.success(clip), at: audio.url)
+        _ = try await fetcher().fetchVerifiedAudio(for: audio)
+        #expect(await fetcher().hasClip(audio))
+
+        let file = folder.url.appending(path: try #require(folder.files.first))
+
+        try clip.prefix(clip.count - 1).write(to: file)
+        #expect(await !fetcher().hasClip(audio))
+
+        try (clip + Data([0])).write(to: file)
+        #expect(await !fetcher().hasClip(audio))
+
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        #expect(await !fetcher().hasClip(audio))
+    }
+
+    @Test("a same-length corrupted clip on disk is still caught and fetched again on playback")
+    func replacesSameLengthCorruptedClip() async throws {
+        let audio = asset(for: clip)
+        await site.serve(.success(clip), at: audio.url)
+        _ = try await fetcher().fetchVerifiedAudio(for: audio)
+
+        let file = folder.url.appending(path: try #require(folder.files.first))
+        var corrupted = clip
+        corrupted[0] ^= 0xFF
+        try corrupted.write(to: file)
+
+        #expect(await fetcher().hasClip(audio))
+        #expect(try await fetcher().fetchVerifiedAudio(for: audio) == clip)
+        #expect(await site.requests.count == 2)
+    }
+
+    @Test("checking a max-size clip uses metadata rather than reading and hashing the file")
+    func hasClipMetadataFasterThanFullHash() async throws {
+        let largeClip = Data(repeating: 0x5A, count: WireLimits.maxAudioBytes)
+        let audio = asset(for: largeClip)
+        await site.serve(.success(largeClip), at: audio.url)
+        let store = fetcher()
+        _ = try await store.fetchVerifiedAudio(for: audio)
+
+        let file = folder.url.appending(path: try #require(folder.files.first))
+        let iterations = 20
+
+        let metadataStart = ContinuousClock.now
+        for _ in 0..<iterations {
+            #expect(await store.hasClip(audio))
+        }
+        let metadataDuration = ContinuousClock.now - metadataStart
+
+        let hashStart = ContinuousClock.now
+        for _ in 0..<iterations {
+            let data = try Data(contentsOf: file)
+            #expect(Digest.matches(data, audio.sha256))
+        }
+        let hashDuration = ContinuousClock.now - hashStart
+
+        #expect(metadataDuration < hashDuration)
     }
 
     @Test("clips can be cleared, and clips no guide mentions go by themselves")

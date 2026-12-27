@@ -24,8 +24,20 @@ sealed class AppEvent {
     'select_category': (r) => SelectCategory(
       _maybe(r, 'category', LifelineCategory.values, (v) => v.wire),
     ),
+    'set_search_query': (r) => SetSearchQuery(_text(r)),
+    'set_open_only': (r) => SetOpenOnly(openOnly: r.boolean('open_only')),
+    'set_max_apply_time': (r) => SetMaxApplyTime(
+      _one(r, 'max_apply_time', ApplyTimeFilter.values, (v) => v.wire),
+    ),
+    'clear_field_guide_filters': (_) => const ClearFieldGuideFilters(),
+    'select_reset_order': (r) =>
+        SelectResetOrder(_one(r, 'order', ResetOrder.values, (v) => v.wire)),
     'set_include_kids': (r) => SetIncludeKids(include: r.boolean('include')),
     'toggle_saved_lifeline': (r) => ToggleSavedLifeline(r.slug('id')),
+    'set_lifeline_progress': (r) => SetLifelineProgress(
+      r.slug('id'),
+      _one(r, 'progress', LifelineProgress.values, (v) => v.wire),
+    ),
     'toggle_favorite_reset': (r) => ToggleFavoriteReset(r.slug('id')),
     'toggle_drop_read': (r) => ToggleDropRead(r.slug('id')),
     'edit_urgent': (r) => EditUrgent(_slot(r), _text(r)),
@@ -39,6 +51,7 @@ sealed class AppEvent {
       _one(r, 'token', ScriptToken.values, (v) => v.wire),
       _text(r),
     ),
+    'clear_fill_values': (_) => const ClearFillValues(),
     'set_palette': (r) =>
         SetPalette(_maybe(r, 'palette', PaletteId.values, (v) => v.wire)),
     'set_scale': (r) => SetScale(r.integer('scale_milli', min: 0, max: 100000)),
@@ -118,6 +131,75 @@ final class SelectCategory extends AppEvent {
   Map<String, Object?> get _details => {'category': category?.wire};
 }
 
+/// Updates the transient keyword search query for the field guide.
+final class SetSearchQuery extends AppEvent {
+  /// Creates the event.
+  const SetSearchQuery(this.query);
+
+  /// Keyword query text.
+  final String query;
+
+  @override
+  String get type => 'set_search_query';
+
+  @override
+  Map<String, Object?> get _details => {'text': query};
+}
+
+/// Toggles the open-only status filter for the field guide.
+final class SetOpenOnly extends AppEvent {
+  /// Creates the event.
+  const SetOpenOnly({required this.openOnly});
+
+  /// Whether to restrict to open programs.
+  final bool openOnly;
+
+  @override
+  String get type => 'set_open_only';
+
+  @override
+  Map<String, Object?> get _details => {'open_only': openOnly};
+}
+
+/// Sets the apply-time ceiling for the field guide.
+final class SetMaxApplyTime extends AppEvent {
+  /// Creates the event.
+  const SetMaxApplyTime(this.maxApplyTime);
+
+  /// Chosen apply-time limit.
+  final ApplyTimeFilter maxApplyTime;
+
+  @override
+  String get type => 'set_max_apply_time';
+
+  @override
+  Map<String, Object?> get _details => {'max_apply_time': maxApplyTime.wire};
+}
+
+/// Resets query, status, apply-time, and category filters in the field guide.
+final class ClearFieldGuideFilters extends AppEvent {
+  /// Creates the event.
+  const ClearFieldGuideFilters();
+
+  @override
+  String get type => 'clear_field_guide_filters';
+}
+
+/// Orders or filters the reset grid.
+final class SelectResetOrder extends AppEvent {
+  /// Creates the event.
+  const SelectResetOrder(this.order);
+
+  /// Order to show.
+  final ResetOrder order;
+
+  @override
+  String get type => 'select_reset_order';
+
+  @override
+  Map<String, Object?> get _details => {'order': order.wire};
+}
+
 /// Shows or hides programs for children.
 final class SetIncludeKids extends AppEvent {
   /// Creates the event.
@@ -146,6 +228,24 @@ final class ToggleSavedLifeline extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'id': id};
+}
+
+/// Updates the local status of a saved program.
+final class SetLifelineProgress extends AppEvent {
+  /// Creates the event.
+  const SetLifelineProgress(this.id, this.progress);
+
+  /// Saved program.
+  final String id;
+
+  /// Chosen local status.
+  final LifelineProgress progress;
+
+  @override
+  String get type => 'set_lifeline_progress';
+
+  @override
+  Map<String, Object?> get _details => {'id': id, 'progress': progress.wire};
 }
 
 /// Keeps a reset at the top, or puts it back.
@@ -284,6 +384,15 @@ final class SetFillValue extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'token': token.wire, 'text': text};
+}
+
+/// Empties every blank in the boundary texts.
+final class ClearFillValues extends AppEvent {
+  /// Creates the event.
+  const ClearFillValues();
+
+  @override
+  String get type => 'clear_fill_values';
 }
 
 /// Picks a palette.

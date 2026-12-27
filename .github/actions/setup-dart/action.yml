@@ -12,10 +12,15 @@ runs:
       if: inputs.cache == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: |
-          ~/flutter
-          ~/.pub-cache
-        key: flutter-3.50.4-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+        path: ~/flutter
+        key: flutter-3.50.4-${{ runner.os }}
+    - name: Look for kept packages
+      if: inputs.cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pub-cache
+        key: pub-cache-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+        restore-keys: pub-cache-${{ runner.os }}-
     - name: Download Flutter and check its digest
       if: steps.kept.outputs.cache-hit != 'true'
       shell: bash

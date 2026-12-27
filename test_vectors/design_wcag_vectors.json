@@ -1569,6 +1569,15 @@
     },
     {
       "palette": "daylight",
+      "foreground": "focus.ring",
+      "background": "focus.halo",
+      "foreground_color": "#22121B",
+      "background_color": "#FFF6EA",
+      "ratio_centi": 1676,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight",
       "foreground": "status.open.text",
       "background": "status.open.fill",
       "foreground_color": "#FFF0D2",
@@ -3257,6 +3266,15 @@
       "foreground_color": "#F6DCB6",
       "background_color": "#120B10",
       "ratio_centi": 1464,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening",
+      "foreground": "focus.ring",
+      "background": "focus.halo",
+      "foreground_color": "#FFF6EA",
+      "background_color": "#120A0E",
+      "ratio_centi": 1824,
       "minimum": 7.0
     },
     {
@@ -4953,6 +4971,15 @@
     },
     {
       "palette": "daylight_high_contrast",
+      "foreground": "focus.ring",
+      "background": "focus.halo",
+      "foreground_color": "#12070D",
+      "background_color": "#FFFBF5",
+      "ratio_centi": 1918,
+      "minimum": 7.0
+    },
+    {
+      "palette": "daylight_high_contrast",
       "foreground": "status.open.text",
       "background": "status.open.fill",
       "foreground_color": "#FFF8E6",
@@ -6645,6 +6672,15 @@
     },
     {
       "palette": "evening_high_contrast",
+      "foreground": "focus.ring",
+      "background": "focus.halo",
+      "foreground_color": "#FFFBF5",
+      "background_color": "#0C0609",
+      "ratio_centi": 1948,
+      "minimum": 7.0
+    },
+    {
+      "palette": "evening_high_contrast",
       "foreground": "status.open.text",
       "background": "status.open.fill",
       "foreground_color": "#0A1A05",
@@ -7256,6 +7292,10 @@
       "too_blue": false
     },
     {
+      "color": "#FFF6EA",
+      "too_blue": false
+    },
+    {
       "color": "#1E5130",
       "too_blue": false
     },
@@ -7725,6 +7765,10 @@
     },
     {
       "color": "#BFA7A8",
+      "too_blue": false
+    },
+    {
+      "color": "#120A0E",
       "too_blue": false
     },
     {
@@ -8220,6 +8264,10 @@
       "too_blue": false
     },
     {
+      "color": "#FFFBF5",
+      "too_blue": false
+    },
+    {
       "color": "#0F3A1E",
       "too_blue": false
     },
@@ -8285,10 +8333,6 @@
     },
     {
       "color": "#0C080A",
-      "too_blue": false
-    },
-    {
-      "color": "#FFF6EA",
       "too_blue": false
     },
     {
@@ -8641,6 +8685,10 @@
     },
     {
       "color": "#090100",
+      "too_blue": false
+    },
+    {
+      "color": "#0C0609",
       "too_blue": false
     },
     {
@@ -9480,6 +9528,22 @@
         6.0,
         4.0
       ]
+    },
+    {
+      "name": "search",
+      "steps": "MCCCCZML",
+      "ends_at": [
+        20.0,
+        20.0
+      ]
+    },
+    {
+      "name": "share",
+      "steps": "MLMLLMLLL",
+      "ends_at": [
+        18.5,
+        12.5
+      ]
     }
   ],
   "margin": [
@@ -9790,7 +9854,7 @@
       "scale_milli": 1000,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 23428
+      "stone_centi_pt": 18000
     },
     {
       "room_pt": 288,
@@ -9798,7 +9862,7 @@
       "scale_milli": 1200,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 20994
+      "stone_centi_pt": 18000
     },
     {
       "room_pt": 288,
@@ -9806,7 +9870,7 @@
       "scale_milli": 1500,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 18792
+      "stone_centi_pt": 18000
     },
     {
       "room_pt": 288,
@@ -9854,7 +9918,7 @@
       "scale_milli": 1000,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 31800
+      "stone_centi_pt": 20190
     },
     {
       "room_pt": 343,
@@ -9862,7 +9926,7 @@
       "scale_milli": 1200,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 29528
+      "stone_centi_pt": 18000
     },
     {
       "room_pt": 343,
@@ -9870,7 +9934,7 @@
       "scale_milli": 1500,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 27698
+      "stone_centi_pt": 18000
     },
     {
       "room_pt": 343,
@@ -9886,7 +9950,7 @@
       "scale_milli": 1000,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 31800
+      "stone_centi_pt": 25417
     },
     {
       "room_pt": 361,
@@ -9894,7 +9958,7 @@
       "scale_milli": 1200,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 31800
+      "stone_centi_pt": 22681
     },
     {
       "room_pt": 361,
@@ -9902,7 +9966,7 @@
       "scale_milli": 1500,
       "beside": false,
       "subtitle_above": false,
-      "stone_centi_pt": 31800
+      "stone_centi_pt": 21298
     },
     {
       "room_pt": 361,
@@ -9918,7 +9982,7 @@
       "scale_milli": 1000,
       "beside": false,
       "subtitle_above": true,
-      "stone_centi_pt": 31800
+      "stone_centi_pt": 20717
     },
     {
       "room_pt": 361,
@@ -9926,7 +9990,7 @@
       "scale_milli": 1200,
       "beside": false,
       "subtitle_above": true,
-      "stone_centi_pt": 29021
+      "stone_centi_pt": 18000
     },
     {
       "room_pt": 361,
@@ -9934,7 +9998,7 @@
       "scale_milli": 1500,
       "beside": false,
       "subtitle_above": true,
-      "stone_centi_pt": 26198
+      "stone_centi_pt": 18000
     },
     {
       "room_pt": 361,
@@ -9950,7 +10014,7 @@
       "scale_milli": 1000,
       "beside": false,
       "subtitle_above": true,
-      "stone_centi_pt": 31800
+      "stone_centi_pt": 26217
     },
     {
       "room_pt": 361,
@@ -9958,7 +10022,7 @@
       "scale_milli": 1200,
       "beside": false,
       "subtitle_above": true,
-      "stone_centi_pt": 31800
+      "stone_centi_pt": 22521
     },
     {
       "room_pt": 361,
@@ -9966,7 +10030,7 @@
       "scale_milli": 1500,
       "beside": false,
       "subtitle_above": true,
-      "stone_centi_pt": 31698
+      "stone_centi_pt": 19698
     },
     {
       "room_pt": 361,
@@ -10030,7 +10094,7 @@
       "scale_milli": 1500,
       "beside": false,
       "subtitle_above": true,
-      "stone_centi_pt": 46000
+      "stone_centi_pt": 45548
     },
     {
       "room_pt": 608,

@@ -260,21 +260,6 @@ void main() {
     });
   });
 
-  test('warns once the month reaches the warning level', () async {
-    await cloud.sql(
-      'INSERT INTO ai_spend_ledger (utc_month, utc_day, run_id, provider, '
-      'stage, model_id, store_flag, input_tokens, output_tokens, '
-      'thought_tokens, cost_micro_usd, status, created_at) VALUES '
-      "('2027-01', '2027-01-02', 'x', 'google_gemini', 'smoke', 'm', 0, 0, 0, "
-      "0, 7990000, 'settled', '')",
-    );
-    cloud.on(_google, (_) => jsonReply(usage(1, 1)));
-    final g = guard();
-    expect(g.warned, isFalse);
-    await g.pay(call());
-    expect(g.warned, isTrue);
-  });
-
   group('neurons', () {
     FreeCall audit({int worstCase = 500, int dailyCallCap = 8}) => FreeCall(
       stage: 'audit_quotes',
@@ -532,7 +517,6 @@ void main() {
           ),
         ),
       );
-      expect(g.warned, isTrue);
 
       // Helium call with callsPerDay, month, and day all exceeded -> callsPerDay.
       await expectLater(

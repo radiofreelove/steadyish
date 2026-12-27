@@ -16,7 +16,7 @@ final class DropCard extends StatelessComponent {
   Component build(BuildContext context) => article([
     p([
       t('${item.kind.label}, '),
-      timeOf(DateTime.parse('${item.primarySource.publishedOn}T00:00:00Z')),
+      timeOf(parseWireDate(item.primarySource.publishedOn)),
     ], classes: 'stamp'),
     h3([t(item.headline)]),
     p([t(item.whyThisHelpsAt40)]),

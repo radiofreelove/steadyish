@@ -164,6 +164,9 @@ final class TwinModel extends ChangeNotifier {
   /// Texts the reader copied, newest last.
   final List<String> copied = [];
 
+  /// Texts the reader shared, newest last.
+  final List<String> shared = [];
+
   /// Applies [event].
   void send(AppEvent event) {
     state = SteadyishStateMachine.reduce(state, event);
@@ -209,7 +212,7 @@ final class TwinModel extends ChangeNotifier {
     AppTab.lifelines =>
       isBundled
           ? UiText.bundledGuide.text
-          : UiText.editionOf.fill([longDay(edition.publishedAt)]),
+          : UiText.editionOf.fill([formatUtcLongDate(edition.publishedAt)]),
     AppTab.resets => UiText.noScore.text,
     AppTab.shield => UiText.staysHere.text,
   };
@@ -221,23 +224,4 @@ final class TwinModel extends ChangeNotifier {
   bool get isCaughtUp => edition.weeklyDrop.every(
     (card) => state.personal.readDrops.contains(card.id),
   );
-}
-
-/// Writes a day the long way, like December 24, 2026.
-String longDay(DateTime day) {
-  const months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  return '${months[day.month - 1]} ${day.day}, ${day.year}';
 }

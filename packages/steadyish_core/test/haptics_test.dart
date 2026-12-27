@@ -75,6 +75,26 @@ void main() {
     );
   });
 
+  test('lists the four parts of a breath in order and sums to cycleMs', () {
+    final sigh = _pattern(inhale: 2000, topUp: 1000, exhale: 6000, pause: 1000);
+    expect(sigh.phases, [
+      (HapticPhase.inhale, 2000),
+      (HapticPhase.topUp, 1000),
+      (HapticPhase.exhale, 6000),
+      (HapticPhase.pause, 1000),
+    ]);
+    expect(sigh.phases.fold(0, (sum, part) => sum + part.$2), sigh.cycleMs);
+
+    final plain = _pattern(inhale: 4000, topUp: 0, exhale: 6000, pause: 2000);
+    expect(plain.phases, [
+      (HapticPhase.inhale, 4000),
+      (HapticPhase.topUp, 0),
+      (HapticPhase.exhale, 6000),
+      (HapticPhase.pause, 2000),
+    ]);
+    expect(plain.phases.fold(0, (sum, part) => sum + part.$2), plain.cycleMs);
+  });
+
   test('lays out segments back to back', () {
     final timeline = HapticTimeline.build(_pattern(cycles: 3));
     expect(timeline, hasLength(12));

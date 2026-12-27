@@ -44,6 +44,7 @@
       },
       "dock": {"fill": "#2A1A22", "lit": "#6A4C58", "text": "#F9E6D0", "soft": "#D3B9B7", "accent": "#FFC069", "edge": "#957A87"},
       "help": {"fill": "#FFE9C9", "text": "#24110C"},
+      "focus": {"ring": "#22121B", "halo": "#FFF6EA"},
       "status": {
         "open": {"fill": "#1E5130", "text": "#FFF0D2"},
         "waitlist_or_seasonal": {"fill": "#6B4100", "text": "#FFF0D2"},
@@ -98,6 +99,7 @@
       },
       "dock": {"fill": "#120B10", "lit": "#4B3641", "text": "#F6E4D2", "soft": "#BFA7A8", "accent": "#FFC27A", "edge": "#8A727E"},
       "help": {"fill": "#F6DCB6", "text": "#24110C"},
+      "focus": {"ring": "#FFF6EA", "halo": "#120A0E"},
       "status": {
         "open": {"fill": "#A8D68A", "text": "#10240A"},
         "waitlist_or_seasonal": {"fill": "#FFC964", "text": "#2B1900"},
@@ -152,6 +154,7 @@
       },
       "dock": {"fill": "#180C12", "lit": "#B79FAA", "text": "#FFF3E3", "soft": "#F0DCD3", "accent": "#FFD08A", "edge": "#B79FAA"},
       "help": {"fill": "#FFF1DB", "text": "#12070D"},
+      "focus": {"ring": "#12070D", "halo": "#FFFBF5"},
       "status": {
         "open": {"fill": "#0F3A1E", "text": "#FFF8E6"},
         "waitlist_or_seasonal": {"fill": "#4C2C00", "text": "#FFF8E6"},
@@ -206,6 +209,7 @@
       },
       "dock": {"fill": "#070406", "lit": "#B0979F", "text": "#FFF6EA", "soft": "#E9D7D1", "accent": "#FFD29A", "edge": "#B0979F"},
       "help": {"fill": "#FFEBCF", "text": "#12070D"},
+      "focus": {"ring": "#FFFBF5", "halo": "#0C0609"},
       "status": {
         "open": {"fill": "#C2EFA6", "text": "#0A1A05"},
         "waitlist_or_seasonal": {"fill": "#FFDB90", "text": "#1D1000"},

@@ -80,7 +80,11 @@ actor EditionFetcher {
 
     /// Whether playing `audio` would need no connection.
     func hasClip(_ audio: AudioAsset) -> Bool {
-        savedClip(audio) != nil
+        guard let values = try? file(for: audio).resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              values.isRegularFile == true,
+              values.fileSize == audio.bytes
+        else { return false }
+        return true
     }
 
     /// The recording, from this device if it is here and still intact.

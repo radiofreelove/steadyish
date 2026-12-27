@@ -8,15 +8,6 @@ import '../markup.dart';
 import '../site_inputs.dart';
 import '../site_page.dart';
 
-const _statusMeaning = {
-  LiveStatus.open: 'Their own page says they are taking people.',
-  LiveStatus.waitlistOrSeasonal:
-      'It exists, but there is a line, or it opens at certain times of year.',
-  LiveStatus.paused: 'Closed for now, or out of money for now.',
-  LiveStatus.verifyOnSite:
-      'We could not tell from the outside. Look before you plan around it.',
-};
-
 /// All programs, with a filter that needs no script.
 SitePage fieldGuidePage(SiteInputs inputs) {
   final edition = inputs.edition;
@@ -52,7 +43,7 @@ SitePage fieldGuidePage(SiteInputs inputs) {
               dl([
                 for (final status in LiveStatus.values) ...[
                   dt([StatusPlate(status)]),
-                  dd([t(_statusMeaning[status]!)]),
+                  dd([t(status.meaning)]),
                 ],
               ]),
             ],

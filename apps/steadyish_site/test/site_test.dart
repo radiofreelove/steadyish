@@ -717,10 +717,7 @@ void main() {
         final pattern = reset.hapticPattern;
         final rhythm = [
           'breath',
-          pattern.inhaleMs,
-          pattern.topUpInhaleMs,
-          pattern.exhaleMs,
-          pattern.pauseMs,
+          for (final (_, ms) in pattern.phases) ms,
         ].join('-');
         expect(
           front.querySelector('#moment-${reset.id}')!.classes,

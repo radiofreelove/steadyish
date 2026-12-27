@@ -30,7 +30,7 @@ struct Reader {
         let file = FileManager.default.temporaryDirectory.appending(path: "guide.json")
         try? FileManager.default.removeItem(at: file)
         try feed?.envelope.write(to: file)
-        environment["STEADYISH_TEST_FEED"] = file.path
+        environment["STEADYISH_TEST_FEED"] = file.path(percentEncoded: false)
         environment["STEADYISH_TEST_KEY"] = (feed?.publicKey ?? Data(count: 32)).base64EncodedString()
         app.launchEnvironment = environment
         app.launch()
@@ -40,6 +40,7 @@ struct Reader {
 
     /// Closes the app and opens it again with everything it kept.
     func comeBack() {
+        RunLoop.current.run(until: .now + 0.75)
         app.terminate()
         app.launchEnvironment["STEADYISH_TEST_FRESH"] = nil
         app.launch()
@@ -196,7 +197,12 @@ struct Reader {
             }
             var aim = Aim(across: area, isUp: isUp)
             if let frame {
-                guard let nearer = Aim(at: frame, in: area) else { return }
+                guard let nearer = Aim(at: frame, in: area) else {
+                    if !fitsSideways(frame, in: area) {
+                        revealSideways(element, file: file, line: line)
+                    }
+                    return
+                }
                 aim = nearer
             }
             diary.append("at \(Int(sight.offset)), \(Int(aim.distance)) to go")
@@ -209,6 +215,39 @@ struct Reader {
             "could not scroll to \(element)\n\(diary.joined(separator: "; "))\n\(onScreen())",
             file: file, line: line
         )
+    }
+
+    private func fitsSideways(_ frame: CGRect, in area: CGRect) -> Bool {
+        frame.width <= area.width
+            ? frame.minX >= area.minX - 1 && frame.maxX <= area.maxX + 1
+            : frame.minX <= area.midX && frame.maxX >= area.midX
+    }
+
+    /// Drags a horizontal row until `element` lies between the sides of the page.
+    private func revealSideways(_ element: XCUIElement, file: StaticString, line: UInt) {
+        for _ in 0..<12 {
+            let sight = lookAtRest()
+            let area = tappable(sight)
+            guard let frame = place(of: element) else { break }
+            if fitsSideways(frame, in: area) { return }
+            let left = area.minX + 28
+            let right = area.maxX - 28
+            guard right - left > 40 else { break }
+            let away = frame.minX < area.minX ? frame.minX - area.minX - 8 : frame.maxX - area.maxX + 8
+            let room = max(0, area.width - frame.width - 16)
+            let travel = min(abs(away), (right - left) * 0.7)
+            let length = min(travel + 10, right - left)
+            let speed = max(120, min(2400, 2 * (abs(away) - travel + room)))
+            let y = min(max(frame.midY, area.minY + 12), area.maxY - 12)
+            let start = CGPoint(x: away > 0 ? right : left, y: y)
+            let end = CGPoint(x: away > 0 ? right - length : left + length, y: y)
+            point(start, sight.screen).press(
+                forDuration: 0.02, thenDragTo: point(end, sight.screen),
+                withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0.12
+            )
+        }
+        keepEvidence()
+        XCTFail("could not scroll sideways to \(element)\n\(onScreen())", file: file, line: line)
     }
 
     /// Drags the page.

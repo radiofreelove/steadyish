@@ -10,9 +10,16 @@ enum AppSheet: String, CaseIterable, Identifiable, Sendable {
 
 /// A line about where something comes from, or where it stays.
 struct SmallPrint: Equatable, Sendable {
+    /// What the reader can do right here when something went wrong.
+    enum Recovery: Equatable, Sendable {
+        case retryGuide
+        case openComfort
+    }
+
     let words: String
     /// Whether something went wrong. Then it is no small print any more.
     var isNews = false
+    var recovery: Recovery?
 }
 
 /// Holds the app's one state and connects it to files, network, motor and sound.
@@ -24,7 +31,32 @@ struct SmallPrint: Equatable, Sendable {
 final class AppModel {
     enum Origin: Sendable { case bundled, downloaded }
 
-    private(set) var state = AppState()
+    @ObservationIgnored private(set) var state = AppState()
+    private(set) var tab = AppTab.lifelines
+    private(set) var comfort = ComfortSettings()
+    private(set) var retiredNotice = 0
+    private(set) var category: LifelineCategory?
+    private(set) var resetOrder = ResetOrder.all
+    private(set) var searchQuery = ""
+    private(set) var openOnly = false
+    private(set) var maxApplyTime = ApplyTimeFilter.any
+    private(set) var includeKids = false
+    private(set) var savedLifelines: [String] = []
+    private(set) var savedLifelineIDs: Set<String> = []
+    private(set) var lifelineProgress: [String: LifelineProgress] = [:]
+    private(set) var readDrops: [String] = []
+    private(set) var isCaughtUp = false
+    private(set) var favoriteResets: [String] = []
+    private(set) var favoriteResetIDs: Set<String> = []
+    private(set) var triage = TriageCard()
+    private(set) var clearedTriage: TriageCard?
+    private(set) var fillValues: [ScriptToken: String] = [:]
+    private(set) var categories: [LifelineCategory] = []
+    private(set) var categoryCounts: [LifelineCategory?: Int] = [:]
+    private(set) var visibleLifelines: [Lifeline] = []
+    private(set) var savedLifelineItems: [Lifeline] = []
+    private(set) var orderedResets: [ResetItem] = []
+
     private(set) var edition: Edition
     private(set) var origin = Origin.bundled
     private(set) var problem: FetchProblem?
@@ -32,7 +64,13 @@ final class AppModel {
     private(set) var clipBytes = 0
     /// False once a save fails, which means the device is full.
     private(set) var isKeeping = true
-    var sheet: AppSheet?
+    /// True while the app is checking for a newer guide.
+    private(set) var isRefreshing = false
+    var sheet: AppSheet? {
+        didSet {
+            if sheet != nil { pauseForSheet() }
+        }
+    }
 
     let stone: PocketStoneEngine
     let player: AudioPlayerService
@@ -40,10 +78,17 @@ final class AppModel {
     @ObservationIgnored private var watermark: Watermark
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var hasReadFiles = false
-    @ObservationIgnored private var isRefreshing = false
+    @ObservationIgnored private var readTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingPersonal: PersonalState?
+    @ObservationIgnored private var debounceTask: Task<Void, Never>?
+    @ObservationIgnored private var inFlightSaveTask: Task<Void, Never>?
+    @ObservationIgnored private var saveGeneration: UInt64 = 0
+    @ObservationIgnored private var appliedSaveGeneration: UInt64 = 0
     @ObservationIgnored private let fetcher: EditionFetcher
     @ObservationIgnored private let store: LocalStore
+    @ObservationIgnored private let watermarkStore: WatermarkStore
     @ObservationIgnored private let comfortStore: ComfortStore
+    @ObservationIgnored private let saveDelay: Duration
     @ObservationIgnored private let now: @MainActor () -> Date
 
     private static let freshFor: TimeInterval = 6 * 3600
@@ -52,21 +97,31 @@ final class AppModel {
         bundled: Edition,
         fetcher: EditionFetcher,
         store: LocalStore,
+        watermarkStore: WatermarkStore = WatermarkStore(),
         comfortStore: ComfortStore,
         motor: any HapticMotor,
         speaker: any SoundSystem,
+        saveDelay: Duration = .milliseconds(350),
         now: @escaping @MainActor () -> Date = { .now },
         keepAwake: @escaping @MainActor (Bool) -> Void = { _ in }
     ) {
         edition = bundled
         self.fetcher = fetcher
         self.store = store
+        self.watermarkStore = watermarkStore
         self.comfortStore = comfortStore
+        self.saveDelay = saveDelay
         self.now = now
-        watermark = Watermark(
+        let bundledWatermark = Watermark(
             publishedAt: WireRules.date(fromInstant: bundled.publishedAt) ?? .distantPast,
             payloadSHA256: ""
         )
+        if let savedWatermark = watermarkStore.load(),
+           savedWatermark.publishedAt >= bundledWatermark.publishedAt {
+            watermark = savedWatermark
+        } else {
+            watermark = bundledWatermark
+        }
         let start = ContinuousClock.now
         let elapsed: @MainActor () -> Duration = { ContinuousClock.now - start }
         stone = PocketStoneEngine(
@@ -77,6 +132,7 @@ final class AppModel {
         )
         player = AudioPlayerService(clips: fetcher, speaker: speaker, now: elapsed)
         state.comfort = comfortStore.load()
+        syncSlices(from: state, editionChanged: true)
         stone.onStart = { [weak self] in self?.player.pause() }
         player.onStart = { [weak self] in self?.stone.pause() }
     }
@@ -84,10 +140,19 @@ final class AppModel {
     // MARK: Events
 
     func send(_ event: AppEvent) {
+        apply(event, editionChanged: false)
+    }
+
+    func lifelineCount(for category: LifelineCategory?) -> Int {
+        categoryCounts[category] ?? 0
+    }
+
+    private func apply(_ event: AppEvent, editionChanged: Bool) {
         let before = state
         state.apply(event)
+        syncSlices(from: state, editionChanged: editionChanged)
         if state.comfort != before.comfort { comfortStore.save(state.comfort) }
-        if state.personal != before.personal { savePersonal() }
+        if state.personal != before.personal { scheduleSave() }
     }
 
     func open(_ reset: ResetItem) {
@@ -109,6 +174,10 @@ final class AppModel {
         player.stop()
         await fetcher.clearClips()
         await measureClips()
+        if !isKeeping {
+            scheduleSave()
+            await flushPersonal()
+        }
     }
 
     func hasClip(of reset: ResetItem) async -> Bool {
@@ -120,7 +189,7 @@ final class AppModel {
 
     /// The app is on screen: read what the device holds, then look for news.
     func resume() async {
-        readPersonal()
+        await readPersonal()
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -128,7 +197,16 @@ final class AppModel {
             fetchedAt = saved.fetchedAt
             await adopt(saved.guide)
         }
-        if isDue { await refresh() }
+        if isDue { await fetchGuide() }
+    }
+
+    /// Looks for a newer guide right away, without waiting for the six-hour window.
+    func refresh() async {
+        await readPersonal()
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        await fetchGuide()
     }
 
     /// The app left the screen. The motor cannot run there, a voice can.
@@ -136,11 +214,26 @@ final class AppModel {
         stone.pause()
     }
 
+    /// A sheet covers the reset stage, so both the motor and the voice yield.
+    private func pauseForSheet() {
+        stone.pause()
+        if let openReset, player.stage(for: openReset) == .fetching {
+            player.stop()
+        } else if edition.resets.contains(where: { player.stage(for: $0) == .fetching }) {
+            player.stop()
+        } else {
+            player.pause()
+        }
+    }
+
     // MARK: Small print
 
     /// The line that goes with a part of the app.
     func smallPrint(of tab: AppTab) -> SmallPrint {
-        switch tab {
+        if !isKeeping {
+            return SmallPrint(words: UIText.notKept, isNews: true, recovery: .openComfort)
+        }
+        return switch tab {
         case .lifelines: whereItComesFrom
         case .resets: SmallPrint(words: UIText.noScore)
         case .shield: whereItStays
@@ -149,8 +242,10 @@ final class AppModel {
 
     private var whereItComesFrom: SmallPrint {
         switch (problem, origin) {
-        case (.missing, _), (.refused, _): SmallPrint(words: AppCopy.verifyFailed, isNews: true)
-        case (.offline, .downloaded): SmallPrint(words: AppCopy.offlineCached, isNews: true)
+        case (.missing, _), (.refused, _):
+            SmallPrint(words: AppCopy.verifyFailed, isNews: true, recovery: .retryGuide)
+        case (.offline, .downloaded):
+            SmallPrint(words: AppCopy.offlineCached, isNews: true, recovery: .retryGuide)
         case (_, .bundled): SmallPrint(words: UIText.bundledGuide)
         case (nil, .downloaded): SmallPrint(words: UIText.editionOf.filling(longDay(edition.editionDate)))
         }
@@ -158,7 +253,9 @@ final class AppModel {
 
     /// What people type stays on the device, unless there is no room for it.
     private var whereItStays: SmallPrint {
-        isKeeping ? SmallPrint(words: UIText.staysHere) : SmallPrint(words: UIText.notKept, isNews: true)
+        isKeeping
+            ? SmallPrint(words: UIText.staysHere)
+            : SmallPrint(words: UIText.notKept, isNews: true, recovery: .openComfort)
     }
 
     // MARK: The guide
@@ -168,7 +265,7 @@ final class AppModel {
         return !(0..<Self.freshFor).contains(now().timeIntervalSince(fetchedAt))
     }
 
-    private func refresh() async {
+    private func fetchGuide() async {
         do {
             let guide = try await fetcher.refresh(after: watermark)
             fetchedAt = now()
@@ -181,9 +278,13 @@ final class AppModel {
 
     private func adopt(_ guide: VerifiedEdition) async {
         watermark = guide.watermark
+        try? watermarkStore.save(guide.watermark)
         edition = guide.edition
         origin = .downloaded
-        send(.applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds))
+        apply(
+            .applyEdition(dropIDs: edition.weeklyDrop.map(\.id), retiredIDs: edition.retiredIds),
+            editionChanged: true
+        )
         if let open = openReset {
             if let same = edition.resets.first(where: { $0.id == open.id }) {
                 openReset = same
@@ -194,25 +295,167 @@ final class AppModel {
         await fetcher.keepOnly(edition.resets.compactMap(\.audio))
     }
 
-    // MARK: Files
-
-    private func readPersonal() {
-        guard !hasReadFiles else { return }
-        switch store.load() {
-        case .locked: return
-        case .empty: break
-        case .found(let personal): state.personal = personal
+    /// Cancels any pending save delay and writes the latest personal state right away.
+    func flushPersonal() async {
+        debounceTask?.cancel()
+        debounceTask = nil
+        while pendingPersonal != nil {
+            await persistPending()
         }
-        hasReadFiles = true
+        if let inFlightSaveTask {
+            await inFlightSaveTask.value
+        }
     }
 
-    private func savePersonal() {
+    // MARK: Files
+
+    private func readPersonal() async {
+        guard !hasReadFiles else { return }
+        if let readTask {
+            await readTask.value
+            return
+        }
+        let store = self.store
+        let task = Task { @MainActor [weak self] in
+            let loaded = await store.load()
+            guard let self else { return }
+            defer { self.readTask = nil }
+            switch loaded {
+            case .locked: return
+            case .empty: break
+            case .found(let personal):
+                self.state.personal = personal
+                self.syncSlices(from: self.state, editionChanged: false)
+            }
+            self.hasReadFiles = true
+        }
+        readTask = task
+        await task.value
+    }
+
+    // MARK: Slices
+
+    private func syncSlices(from next: AppState, editionChanged: Bool = false) {
+        if tab != next.tab { tab = next.tab }
+        if comfort != next.comfort { comfort = next.comfort }
+        if retiredNotice != next.retiredNotice { retiredNotice = next.retiredNotice }
+
+        let categoryChanged = category != next.category
+        if categoryChanged { category = next.category }
+
+        let resetOrderChanged = resetOrder != next.resetOrder
+        if resetOrderChanged { resetOrder = next.resetOrder }
+
+        let searchChanged = searchQuery != next.searchQuery
+        if searchChanged { searchQuery = next.searchQuery }
+
+        let openOnlyChanged = openOnly != next.openOnly
+        if openOnlyChanged { openOnly = next.openOnly }
+
+        let maxApplyTimeChanged = maxApplyTime != next.maxApplyTime
+        if maxApplyTimeChanged { maxApplyTime = next.maxApplyTime }
+
+        let includeKidsChanged = includeKids != next.personal.includeKids
+        if includeKidsChanged { includeKids = next.personal.includeKids }
+
+        let savedLifelinesChanged = savedLifelines != next.personal.savedLifelines
+        if savedLifelinesChanged {
+            savedLifelines = next.personal.savedLifelines
+            let nextSavedIDs = Set(next.personal.savedLifelines)
+            if savedLifelineIDs != nextSavedIDs { savedLifelineIDs = nextSavedIDs }
+        }
+
+        if lifelineProgress != next.personal.lifelineProgress {
+            lifelineProgress = next.personal.lifelineProgress
+        }
+
+        let readDropsChanged = readDrops != next.personal.readDrops
+        if readDropsChanged { readDrops = next.personal.readDrops }
+
+        let favoriteResetsChanged = favoriteResets != next.personal.favoriteResets
+        if favoriteResetsChanged {
+            favoriteResets = next.personal.favoriteResets
+            let nextFavoriteIDs = Set(next.personal.favoriteResets)
+            if favoriteResetIDs != nextFavoriteIDs { favoriteResetIDs = nextFavoriteIDs }
+        }
+
+        if triage != next.personal.triage { triage = next.personal.triage }
+        if clearedTriage != next.clearedTriage { clearedTriage = next.clearedTriage }
+        if fillValues != next.personal.fillValues { fillValues = next.personal.fillValues }
+
+        let filterChanged =
+            includeKidsChanged || searchChanged || openOnlyChanged || maxApplyTimeChanged || editionChanged
+
+        if includeKidsChanged || editionChanged {
+            let nextCategories = next.categories
+            if categories != nextCategories { categories = nextCategories }
+        }
+        if filterChanged {
+            var nextCounts: [LifelineCategory?: Int] = [nil: next.lifelineCount(for: nil, in: edition)]
+            for cat in LifelineCategory.allCases {
+                nextCounts[cat] = next.lifelineCount(for: cat, in: edition)
+            }
+            if categoryCounts != nextCounts { categoryCounts = nextCounts }
+        }
+        if filterChanged || categoryChanged {
+            let nextVisibleLifelines = next.lifelines(in: edition)
+            if visibleLifelines != nextVisibleLifelines { visibleLifelines = nextVisibleLifelines }
+        }
+        if savedLifelinesChanged || editionChanged {
+            let nextSavedLifelineItems = next.savedLifelines(in: edition)
+            if savedLifelineItems != nextSavedLifelineItems { savedLifelineItems = nextSavedLifelineItems }
+        }
+        if favoriteResetsChanged || resetOrderChanged || editionChanged {
+            let nextOrderedResets = next.resets(in: edition)
+            if orderedResets != nextOrderedResets { orderedResets = nextOrderedResets }
+        }
+        if readDropsChanged || editionChanged {
+            let nextCaughtUp = next.isCaughtUp(with: edition)
+            if isCaughtUp != nextCaughtUp { isCaughtUp = nextCaughtUp }
+        }
+    }
+
+    private func scheduleSave() {
         guard hasReadFiles else { return }
-        do {
-            try store.save(state.personal)
-            isKeeping = true
-        } catch {
-            isKeeping = false
+        pendingPersonal = state.personal
+        debounceTask?.cancel()
+        let delay = saveDelay
+        debounceTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: delay)
+            } catch {
+                return
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.debounceTask = nil
+            await self.persistPending()
+        }
+    }
+
+    private func persistPending() async {
+        guard hasReadFiles, let snapshot = pendingPersonal else { return }
+        pendingPersonal = nil
+        saveGeneration &+= 1
+        let generation = saveGeneration
+        let store = self.store
+        let task = Task { @MainActor [weak self] in
+            let kept: Bool
+            do {
+                try await store.save(snapshot)
+                kept = true
+            } catch {
+                kept = false
+            }
+            guard let self else { return }
+            if generation > self.appliedSaveGeneration {
+                self.appliedSaveGeneration = generation
+                self.isKeeping = kept
+            }
+        }
+        inFlightSaveTask = task
+        await task.value
+        if saveGeneration == generation {
+            inFlightSaveTask = nil
         }
     }
 }

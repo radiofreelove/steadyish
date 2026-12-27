@@ -59,6 +59,10 @@ final AppState usedState = AppState(
   personal: PersonalState(
     includeKids: true,
     savedLifelines: [guide.lifelines[2].id, guide.lifelines[7].id],
+    lifelineProgress: {
+      guide.lifelines[2].id: LifelineProgress.applied,
+      guide.lifelines[7].id: LifelineProgress.toCheck,
+    },
     favoriteResets: [guide.resets[4].id],
     fillValues: const {ScriptToken.name: 'Bartholomew from accounting'},
     triage: const TriageCard(

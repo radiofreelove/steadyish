@@ -16,7 +16,9 @@ struct ShieldView: View {
                     lead: UIText.shieldLead,
                     smallPrint: smallPrint,
                     height: height
-                )
+                ) { recovery in
+                    if recovery == .openComfort { model.sheet = .comfort }
+                }
                 Console(model: model, scroll: scroll).padding(.top, Space.loose)
             }
         }
@@ -52,6 +54,7 @@ private struct Console: View {
     @Environment(\.ground) private var ground
     @AccessibilityFocusState private var textsAreFocused: Bool
     @State private var part = Part.today
+    @State private var scriptCategory: ScriptCategory?
     let model: AppModel
     let scroll: ScrollViewProxy
 
@@ -65,10 +68,14 @@ private struct Console: View {
         let pile = (ground.room - between) * 0.44
         return VStack(alignment: .leading, spacing: between) {
             HStack(alignment: .top, spacing: between) {
-                Today(model: model) { find(.texts) }.frame(width: slate).room(slate)
+                Today(model: model) {
+                    scriptCategory = .concreteErrandDelegation
+                    find(.texts)
+                }
+                .frame(width: slate).room(slate)
                 StillUs(prompts: model.edition.stillUsPrompts).frame(width: pile).room(pile)
             }
-            Texts(model: model, titleIsFocused: $textsAreFocused).id(Place.texts)
+            Texts(model: model, category: $scriptCategory, titleIsFocused: $textsAreFocused).id(Place.texts)
         }
     }
 
@@ -85,10 +92,11 @@ private struct Console: View {
             switch part {
             case .today:
                 Today(model: model) {
+                    scriptCategory = .concreteErrandDelegation
                     part = .texts
                     find(.parts)
                 }
-            case .texts: Texts(model: model, titleIsFocused: $textsAreFocused)
+            case .texts: Texts(model: model, category: $scriptCategory, titleIsFocused: $textsAreFocused)
             case .stillUs: StillUs(prompts: model.edition.stillUsPrompts)
             }
         }
@@ -108,12 +116,11 @@ private struct Today: View {
     let model: AppModel
     let findText: @MainActor () -> Void
 
-    private var card: TriageCard { model.state.personal.triage }
+    private var card: TriageCard { model.triage }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.loose) {
             slate
-            if !model.isKeeping { Words(UIText.notKept, .strong) }
             LeaveSlot(text: card.leaveUndone) { model.send(.editLeaveUndone($0)) }
             afterToday
         }
@@ -142,6 +149,7 @@ private struct Today: View {
                     .inset(EdgeInsets(top: 6, leading: 6, bottom: 0, trailing: 6))
                 Bay(
                     item: card.delegate,
+                    glyph: .texts,
                     label: UIText.delegateHint,
                     edit: { model.send(.editDelegate($0)) },
                     toggle: { model.send(.toggleDelegate) }
@@ -153,7 +161,7 @@ private struct Today: View {
 
     /// A clean slate for tomorrow, and yesterday's if that was a mistake.
     @ViewBuilder private var afterToday: some View {
-        if model.state.clearedTriage != nil {
+        if model.clearedTriage != nil {
             VStack(alignment: .leading, spacing: Space.snug) {
                 Words(UIText.cardCleared, .strong)
                 KeyRow(main: ActionKey(title: UIText.undo, glyph: .restart, action: .tap { model.send(.undoReset) }))
@@ -179,6 +187,7 @@ private struct Bay: View {
     @Environment(\.ground) private var ground
     let item: TriageItem
     var number: Int?
+    var glyph: Glyph?
     let label: String
     let edit: (String) -> Void
     let toggle: @MainActor () -> Void
@@ -208,8 +217,8 @@ private struct Bay: View {
         .animation(look.answer, value: item.done)
     }
 
-    /// The key at the start, with its number until it is done. An empty line has
-    /// nothing to check off, so VoiceOver skips it.
+    /// The key at the start, with its number or glyph until it is done. An empty
+    /// line has nothing to check off, so VoiceOver skips it.
     private var key: some View {
         let sign = ground.zone.sign
         return Button(action: toggle) {
@@ -218,6 +227,8 @@ private struct Bay: View {
                     GlyphIcon(.check, size: 34)
                 } else if let number {
                     FittedLine(text: "\(number)", size: 32).room(34)
+                } else if let glyph {
+                    GlyphIcon(glyph, size: 28)
                 } else {
                     Color.clear
                 }
@@ -268,22 +279,52 @@ private struct Texts: View {
     @Environment(\.ground) private var ground
     @State private var copiedID: String?
     let model: AppModel
+    @Binding var category: ScriptCategory?
     let titleIsFocused: AccessibilityFocusState<Bool>.Binding
 
-    private var values: [ScriptToken: String] { model.state.personal.fillValues }
+    private var values: [ScriptToken: String] { model.fillValues }
+    private var delegatedItem: String {
+        model.triage.delegate.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    private var shownCategories: [ScriptCategory] { category.map { [$0] } ?? ScriptCategory.allCases }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.section) {
             VStack(alignment: .leading, spacing: Space.snug) {
                 Words(UIText.textsTitle, .section, isHeading: true).accessibilityFocused(titleIsFocused)
                 Board {
-                    Blanks(values: values, note: model.smallPrint(of: .shield).words) { model.send(.setFillValue($0, $1)) }
+                    Blanks(
+                        values: values,
+                        note: model.smallPrint(of: .shield).words,
+                        fill: { model.send(.setFillValue($0, $1)) },
+                        clear: {
+                            copiedID = nil
+                            model.send(.clearFillValues)
+                        }
+                    )
+                }
+                ChoiceBar(
+                    name: UIText.category,
+                    choices: [nil] + ScriptCategory.allCases.map(Optional.some),
+                    selection: category,
+                    title: { $0?.label ?? UIText.allCategories },
+                    select: { category = $0 }
+                )
+                .padding(.top, Space.hair)
+                if category == .concreteErrandDelegation, !delegatedItem.isEmpty {
+                    Patch(
+                        role: .slab,
+                        corners: RectangleCornerRadii(Radius.key),
+                        padding: EdgeInsets(horizontal: 14, vertical: 10)
+                    ) {
+                        Words(UIText.fromToday.filling(delegatedItem), .note, .soft)
+                    }
                 }
             }
-            ForEach(ScriptCategory.allCases, id: \.self) { category in
-                let scripts = model.edition.shieldScripts.filter { $0.category == category }
+            ForEach(shownCategories, id: \.self) { kind in
+                let scripts = model.edition.shieldScripts.filter { $0.category == kind }
                 if !scripts.isEmpty {
-                    PageSection(title: category.label) { cards(scripts) }
+                    PageSection(title: kind.label) { cards(scripts) }
                 }
             }
         }
@@ -314,6 +355,9 @@ private struct Blanks: View {
     let values: [ScriptToken: String]
     let note: String
     let fill: (ScriptToken, String) -> Void
+    let clear: @MainActor () -> Void
+
+    private var hasValues: Bool { values.values.contains { !$0.isEmpty } }
 
     var body: some View {
         let isRow = ground.room >= 600 && !look.stacks
@@ -322,6 +366,7 @@ private struct Blanks: View {
             ? AnyLayout(HStackLayout(alignment: .top, spacing: gap))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
         VStack(alignment: .leading, spacing: gap) {
+            header
             layout {
                 ForEach(ScriptToken.allCases, id: \.self) { token in
                     LineField(label: label(token), value: values[token] ?? "") { fill(token, $0) }
@@ -329,6 +374,31 @@ private struct Blanks: View {
             }
             .room(isRow ? (ground.room - 2 * gap) / 3 : ground.room)
             Words(note, .note, .soft)
+        }
+    }
+
+    @ViewBuilder private var header: some View {
+        let title = Words(UIText.blanksTitle, .card, isHeading: true)
+        if hasValues {
+            let clearKey = ActionKey(title: UIText.clearBlanks, action: .tap(clear))
+            let keyWidth = clearKey.width(look, room: ground.room)
+            let titleRoom = ground.room - keyWidth - Space.tight
+            if !look.stacks, titleRoom >= 80 {
+                ThumbRow {
+                    title
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .room(titleRoom)
+                } thumb: {
+                    clearKey.fixedSize(horizontal: true, vertical: false)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    title
+                    clearKey.wide()
+                }
+            }
+        } else {
+            title
         }
     }
 
@@ -343,67 +413,177 @@ private struct Blanks: View {
 
 /// A text that is ready to send, in the bubble it will arrive in.
 private struct MessageCard: View {
+    private enum PendingAction: Equatable {
+        case copy, share
+    }
+
+    @Environment(\.look) private var look
+    @State private var isEditing = false
+    @State private var draft = ""
+    @State private var pendingWarning: PendingAction?
+
     let script: ShieldScript
     let filled: FilledScript
     @Binding var copiedID: String?
 
     private var isCopied: Bool { copiedID == script.id }
+    private var outgoingText: String { isEditing ? draft : filled.text }
+    private var remainingTokens: [ScriptToken] { ScriptFill.remainingTokens(in: outgoingText) }
+    private var bubbleCorners: RectangleCornerRadii {
+        RectangleCornerRadii(topLeading: 18, bottomLeading: 5, bottomTrailing: 18, topTrailing: 18)
+    }
+
+    private var warningText: String? {
+        guard !remainingTokens.isEmpty else { return nil }
+        let list = remainingTokens.map(\.placeholder).formatted(.list(type: .and))
+        return (isEditing ? UIText.stillBlankEditing : UIText.stillBlank).filling(list)
+    }
 
     var body: some View {
         Board(padding: EdgeInsets(14)) {
-            VStack(alignment: .leading, spacing: Space.tight) {
-                Words(script.title, .card, isHeading: true)
-                Words(script.promptHint, .note, .soft)
-                Patch(
-                    corners: RectangleCornerRadii(
-                        topLeading: 18, bottomLeading: 5, bottomTrailing: 18, topTrailing: 18
-                    ),
-                    padding: EdgeInsets(horizontal: 14, vertical: 13)
-                ) {
-                    MessageText(filled: filled)
+            WithGround { slab in
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    Words(script.title, .card, isHeading: true)
+                    Words(script.promptHint, .note, .soft)
+                    Patch(
+                        corners: bubbleCorners,
+                        padding: EdgeInsets(horizontal: 14, vertical: 13)
+                    ) {
+                        if isEditing {
+                            WithGround { well in
+                                TextEditor(text: $draft)
+                                    .scrollContentBackground(.hidden)
+                                    .lettered(
+                                        look.setting(
+                                            of: draft.isEmpty ? filled.text : draft,
+                                            in: .body,
+                                            room: well.room
+                                        )
+                                    )
+                                    .foregroundStyle(well.color(.text))
+                                    .tint(well.color(.accent))
+                                    .frame(minHeight: look.grown(120, upTo: 220))
+                                    .accessibilityLabel(script.title)
+                            }
+                        } else {
+                            MessageText(filled: filled)
+                        }
+                    }
+                    .overlay {
+                        if isEditing {
+                            UnevenRoundedRectangle(cornerRadii: bubbleCorners, style: .continuous)
+                                .strokeBorder(slab.color(.accent), lineWidth: 2)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .padding(.top, 2)
+                    if let warningText {
+                        Words(
+                            warningText,
+                            pendingWarning != nil ? .strong : .note,
+                            (pendingWarning != nil || isEditing) ? .accent : .soft
+                        )
+                    }
+                    editControl
+                    // In a row of cards, the keys of all of them are in one line.
+                    Spacer(minLength: Space.hair)
+                    if isCopied { Words(AppCopy.scriptCopied, .strong, .accent).padding(.bottom, Space.hair) }
+                    keys
                 }
-                .padding(.top, 2)
-                if !filled.missing.isEmpty {
-                    Words(
-                        UIText.stillBlank.filling(filled.missing.map(\.placeholder).formatted(.list(type: .and))),
-                        .note,
-                        .soft
-                    )
-                }
-                // In a row of cards, the keys of all of them are in one line.
-                Spacer(minLength: Space.hair)
-                if isCopied { Words(AppCopy.scriptCopied, .strong, .accent).padding(.bottom, Space.hair) }
-                keys
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("script.\(script.id)")
+        .onChange(of: outgoingText) { pendingWarning = nil }
+        .onChange(of: draft) {
+            if isCopied { copiedID = nil }
+        }
+    }
+
+    private var editControl: some View {
+        if isEditing {
+            KeyRow(
+                main: ActionKey(
+                    title: UIText.resetText,
+                    label: "\(UIText.resetText), \(script.title)",
+                    glyph: .restart,
+                    action: .tap(resetEdit)
+                )
+            )
+        } else {
+            KeyRow(
+                main: ActionKey(
+                    title: UIText.editBeforeSending,
+                    label: "\(UIText.editBeforeSending), \(script.title)",
+                    action: .tap(startEditing)
+                )
+            )
+        }
     }
 
     private var keys: some View {
-        KeyRow(
-            main: ActionKey(
-                title: isCopied ? UIText.copied : UIText.copyText,
-                label: "\(UIText.copyText), \(script.title)",
-                glyph: isCopied ? .check : nil,
-                isMain: true,
-                isOn: isCopied ? true : nil,
-                action: .tap(copy)
-            ),
-            other: ActionKey(
-                title: UIText.shareText,
-                label: "\(UIText.shareText), \(script.title)",
-                action: .share(filled.text)
-            )
+        let copyAction: ActionKey.Action = remainingTokens.isEmpty || pendingWarning == .copy
+            ? .tap(copy)
+            : .tap { warn(.copy) }
+        let copyTitle = pendingWarning == .copy
+            ? UIText.copyAnyway
+            : (isCopied ? UIText.copied : UIText.copyText)
+        let copyLabel = pendingWarning == .copy
+            ? "\(UIText.copyAnyway), \(script.title)"
+            : "\(UIText.copyText), \(script.title)"
+
+        let shareAction: ActionKey.Action = remainingTokens.isEmpty || pendingWarning == .share
+            ? .share(outgoingText)
+            : .tap { warn(.share) }
+        let shareTitle = pendingWarning == .share ? UIText.shareAnyway : UIText.shareText
+        let shareLabel = "\(shareTitle), \(script.title)"
+
+        let copyKey = ActionKey(
+            title: copyTitle,
+            label: copyLabel,
+            glyph: pendingWarning == .copy ? nil : (isCopied ? .check : nil),
+            isMain: pendingWarning != .share,
+            isOn: pendingWarning == .copy ? nil : (isCopied ? true : nil),
+            action: copyAction
         )
+        let shareKey = ActionKey(
+            title: shareTitle,
+            label: shareLabel,
+            isMain: pendingWarning == .share,
+            action: shareAction
+        )
+        return pendingWarning == .share
+            ? KeyRow(main: shareKey, other: copyKey)
+            : KeyRow(main: copyKey, other: shareKey)
+    }
+
+    private func startEditing() {
+        draft = filled.text
+        isEditing = true
+        pendingWarning = nil
+    }
+
+    private func resetEdit() {
+        draft = ""
+        isEditing = false
+        pendingWarning = nil
+        if isCopied { copiedID = nil }
+    }
+
+    private func warn(_ action: PendingAction) {
+        pendingWarning = action
+        if let warningText {
+            AccessibilityNotification.Announcement(warningText).post()
+        }
     }
 
     /// Keeps the text off the shared clipboard of the reader's other devices.
     private func copy() {
         UIPasteboard.general.setItems(
-            [[UTType.utf8PlainText.identifier: filled.text]],
+            [[UTType.utf8PlainText.identifier: outgoingText]],
             options: [.localOnly: true]
         )
+        pendingWarning = nil
         copiedID = script.id
         AccessibilityNotification.Announcement(AppCopy.scriptCopied).post()
     }
@@ -425,9 +605,15 @@ private struct MessageText: View {
         let name = Font(bold.resized(to: size).font as CTFont)
         filled.pieces
             .reduce(Text(verbatim: "")) { text, piece in
-                if piece.token == nil { return text + Text(verbatim: piece.text) }
-                if !piece.filled { return text + chip(piece.text) }
-                return text + Text(verbatim: piece.text).font(name).underline(true, color: ground.color(.accent))
+                let part: Text
+                if piece.token == nil {
+                    part = Text(verbatim: piece.text)
+                } else if !piece.filled {
+                    part = chip(piece.text)
+                } else {
+                    part = Text(verbatim: piece.text).font(name).underline(true, color: ground.color(.accent))
+                }
+                return Text("\(text)\(part)")
             }
             .lettered(normal.resized(to: size))
             .foregroundStyle(ground.color(.text))

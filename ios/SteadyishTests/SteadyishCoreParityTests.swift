@@ -170,6 +170,12 @@ struct SteadyishCoreParityTests {
         #expect(try ScriptFill.clean(vector["value"].text) == vector["cleaned"].text)
     }
 
+    @Test("remaining placeholders in outgoing text")
+    func remainingPlaceholders() {
+        #expect(ScriptFill.remainingTokens(in: "Porch drop [Day] after 3 for [Partner] and [Day]") == [.day, .partner])
+        #expect(ScriptFill.remainingTokens(in: "Porch drop Thursday after 3 for Alex") == [])
+    }
+
     // MARK: App state
 
     @Test("every event", arguments: try VectorFile.state.cases("cases"))
@@ -188,6 +194,13 @@ struct SteadyishCoreParityTests {
         let state = try AppState(events: vector["events"])
         let edition = try bundledEdition()
         #expect(try state.categories.map(\.rawValue) == vector["categories"].texts)
+        var expectedCounts: [String: JSONValue] = [
+            "all": .int(state.lifelineCount(for: nil, in: edition)),
+        ]
+        for category in state.categories {
+            expectedCounts[category.rawValue] = .int(state.lifelineCount(for: category, in: edition))
+        }
+        #expect(JSONValue.object(expectedCounts) == vector["category_counts"])
         #expect(try state.lifelines(in: edition).map(\.id) == vector["lifelines"].texts)
         #expect(try state.savedLifelines(in: edition).map(\.id) == vector["saved"].texts)
         #expect(try state.resets(in: edition).map(\.id) == vector["resets"].texts)
@@ -199,10 +212,10 @@ struct SteadyishCoreParityTests {
 
 /// The seed edition, read from the repository.
 func bundledEdition() throws -> Edition {
-    let file = URL(filePath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "Steadyish/Resources/seed_edition.json")
-    return try JSONDecoder().decode(Edition.self, from: Data(contentsOf: file))
+    try JSONDecoder().decode(
+        Edition.self,
+        from: SignedFeed.data(in: "ios/Steadyish/Resources/seed_edition.json")
+    )
 }
 
 private extension JSONValue {
@@ -240,6 +253,10 @@ private extension AppState {
             .object([
                 "tab": .string(tab.rawValue),
                 "category": category.map { .string($0.rawValue) } ?? .null,
+                "search_query": .string(searchQuery),
+                "open_only": .bool(openOnly),
+                "max_apply_time": .string(maxApplyTime.rawValue),
+                "reset_order": .string(resetOrder.rawValue),
                 "personal": try JSONValue(encoding: personal),
                 "comfort": try JSONValue(encoding: comfort),
                 "cleared_triage": try clearedTriage.map { try JSONValue(encoding: $0) } ?? .null,
@@ -258,8 +275,15 @@ private extension AppEvent {
         self = switch try json["type"].text {
         case "select_tab": .selectTab(try json["tab"].named())
         case "select_category": .selectCategory(try optional("category"))
+        case "set_search_query": .setSearchQuery(try json["text"].text)
+        case "set_open_only": .setOpenOnly(try json["open_only"].flag)
+        case "set_max_apply_time": .setMaxApplyTime(try json["max_apply_time"].named())
+        case "clear_field_guide_filters": .clearFieldGuideFilters
+        case "select_reset_order": .selectResetOrder(try json["order"].named())
         case "set_include_kids": .setIncludeKids(try json["include"].flag)
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
+        case "set_lifeline_progress":
+            .setLifelineProgress(try json["id"].text, try json["progress"].named())
         case "toggle_favorite_reset": .toggleFavoriteReset(try json["id"].text)
         case "toggle_drop_read": .toggleDropRead(try json["id"].text)
         case "edit_urgent":
@@ -271,6 +295,7 @@ private extension AppEvent {
         case "reset_for_tomorrow": .resetForTomorrow
         case "undo_reset": .undoReset
         case "set_fill_value": .setFillValue(try json["token"].named(), try json["text"].text)
+        case "clear_fill_values": .clearFillValues
         case "set_palette": .setPalette(try optional("palette"))
         case "set_scale": .setScale(try json["scale_milli"].whole)
         case "set_thumb_side": .setThumbSide(try json["side"].named())

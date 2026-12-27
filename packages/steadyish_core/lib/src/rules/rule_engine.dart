@@ -13,6 +13,11 @@ abstract final class RuleEngine {
   /// Rules 23 to 40 on one sentence or paragraph.
   static List<Finding> checkSentence(String text) => ToneRules.check(text);
 
+  /// Rules 36, 37 and 39 (long dashes, curly quotes and emoji) on one piece of
+  /// text.
+  static List<Finding> checkTypography(String text) =>
+      ToneRules.checkTypography(text);
+
   /// Every rule that applies to a Weekly Drop card.
   static List<Finding> checkDrop(WeeklyDropItem item, SourceCandidate source) {
     final fields = {
@@ -26,6 +31,8 @@ abstract final class RuleEngine {
       'skeptic_note': item.skepticNote,
     };
     final sourceText = '${source.title}\n${source.text}';
+    final preparedSource = PreparedGroundingSource(sourceText);
+    final alsoAllowed = {'${source.publishedOn.year}'};
     final claim = fields.values.join('\n');
     final claimFields = {...fields}..remove('badge');
     final catchLine = item.keyTakeaways
@@ -71,17 +78,20 @@ abstract final class RuleEngine {
           field: key,
           claim: value,
           sourceText: sourceText,
-          alsoAllowed: {'${source.publishedOn.year}'},
+          alsoAllowed: alsoAllowed,
+          preparedSource: preparedSource,
         ),
         ...GroundingRules.checkEndpoints(
           field: key,
           claim: value,
           sourceText: sourceText,
+          preparedSource: preparedSource,
         ),
         ...GroundingRules.checkQuotes(
           field: key,
           claim: value,
           sourceText: sourceText,
+          preparedSource: preparedSource,
         ),
       ],
       ...GroundingRules.checkEligibility(

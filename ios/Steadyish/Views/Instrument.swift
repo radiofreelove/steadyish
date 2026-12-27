@@ -295,7 +295,7 @@ private struct Footnotes: View {
     let reset: ResetItem
 
     var body: some View {
-        let isPinned = model.state.personal.favoriteResets.contains(reset.id)
+        let isPinned = model.favoriteResetIDs.contains(reset.id)
         VStack(alignment: .leading, spacing: Space.base) {
             LabeledText(label: UIText.skepticNote, text: reset.skepticNote, ink: .accent)
             KeyRow(
