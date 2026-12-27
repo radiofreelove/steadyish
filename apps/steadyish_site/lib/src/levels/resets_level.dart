@@ -46,15 +46,12 @@ final class ResetsLevel extends StatelessComponent {
             ],
           ),
           div([
-            for (final reset in resets)
-              Component.element(
-                tag: 'input',
-                id: 'moment-${reset.id}-run',
-                classes:
-                    'unseen run ${rhythmOf(reset.hapticPattern)} '
-                    'times-${reset.hapticPattern.cycles}',
-                attributes: const {'type': 'radio', 'name': 'moment'},
-              ),
+            const Component.element(
+              tag: 'input',
+              id: 'breathe',
+              classes: 'unseen run',
+              attributes: {'type': 'checkbox'},
+            ),
             div(
               [
                 // In the order of `HapticPhase`, between waiting and done.
@@ -71,22 +68,14 @@ final class ResetsLevel extends StatelessComponent {
               classes: 'words',
               attributes: const {'aria-hidden': 'true'},
             ),
-            div([
-              const Stone(),
-              for (final reset in resets) ...[
-                label(
-                  const [],
-                  htmlFor: 'moment-${reset.id}-run',
-                  classes: 'stone-hit',
-                  attributes: {'aria-label': 'Start ${reset.title}'},
-                ),
-                label(
-                  const [],
-                  htmlFor: 'moment-${reset.id}',
-                  classes: 'stone-hit',
-                  attributes: {'aria-label': 'Stop ${reset.title}'},
-                ),
-              ],
+            const div([
+              Stone(),
+              label(
+                [],
+                htmlFor: 'breathe',
+                classes: 'stone-hit',
+                attributes: {'aria-hidden': 'true'},
+              ),
             ], classes: 'stage-stone'),
             p([t('Tap stone or press Start')], classes: 'stage-hint'),
             const div(
@@ -94,26 +83,18 @@ final class ResetsLevel extends StatelessComponent {
               classes: 'breaths',
               attributes: {'aria-hidden': 'true'},
             ),
-            for (final reset in resets) ...[
-              label(
-                [
-                  span([
-                    const Mark(Glyph.play),
-                    t(UiText.startPacer.text),
-                  ], classes: 'when-off'),
-                ],
-                htmlFor: 'moment-${reset.id}-run',
-                classes: 'key stage-key',
-              ),
-              label(
-                [
-                  span([t('Stop')], classes: 'when-on'),
-                  span([t('Back to the start')], classes: 'when-done'),
-                ],
-                htmlFor: 'moment-${reset.id}',
-                classes: 'key stage-key',
-              ),
-            ],
+            label(
+              [
+                span([
+                  const Mark(Glyph.play),
+                  t(UiText.startPacer.text),
+                ], classes: 'when-off'),
+                span([t('Stop')], classes: 'when-on'),
+                span([t('Back to the start')], classes: 'when-done'),
+              ],
+              htmlFor: 'breathe',
+              classes: 'key stage-key',
+            ),
           ], classes: 'stage'),
           section(
             [for (final reset in resets) _script(reset)],

@@ -1122,12 +1122,13 @@ a:hover {
 .stone-hit {
   position: absolute;
   inset: 0;
-  display: none;
+  display: block;
   border-radius: 40%;
   cursor: pointer;
 }
 
-.bench:has(.run:focus-visible) .stage-stone {
+.bench:has(.run:focus-visible) .stage-stone,
+.bench:has(.run:focus-visible) .stage-key {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--focus-halo);
@@ -1168,7 +1169,7 @@ a:hover {
 }
 
 .stage-key {
-  display: none;
+  display: grid;
   place-items: center;
   min-width: min(100%, 13rem);
   margin-top: 0.25rem;
@@ -1183,8 +1184,17 @@ a:hover {
   align-items: center;
 }
 
+.when-on,
 .when-done {
   visibility: hidden;
+}
+
+.bench:has(.run:checked) .when-off {
+  visibility: hidden;
+}
+
+.bench:has(.run:checked) .when-on {
+  visibility: visible;
 }
 
 .script {
@@ -2187,7 +2197,8 @@ tbody td {
   .help:focus-visible,
   .key:focus-visible,
   .choices > :focus-visible + label,
-  .bench:has(.run:focus-visible) .stage-stone {
+  .bench:has(.run:focus-visible) .stage-stone,
+  .bench:has(.run:focus-visible) .stage-key {
     outline: 3px solid CanvasText;
     outline-offset: 3px;
   }
