@@ -338,6 +338,11 @@ void main() {
           continue;
         }
         final path = uri.path.isEmpty ? route : uri.path;
+        if (element.localName == 'source' &&
+            element.attributes.containsKey('src') &&
+            _sameOriginAudioPath.hasMatch(path)) {
+          continue;
+        }
         expect(routes, contains(path), reason: where);
         if (uri.hasFragment) {
           final there = parse(text(routes[path]!));
@@ -396,10 +401,37 @@ void main() {
     });
 
     onEveryPage('offers a person and says what this is not', (route, page) {
+      final menu = page.querySelector('body > header details.help-menu')!;
+      expect(menu.querySelector('summary.help')!.text, contains('988'));
+      final panel = menu.querySelector('.help-panel')!;
       final footer = page.querySelector('body > footer')!;
+      final footerKeys = footer.querySelector('.foot-help .keys')!;
       expect(footer.text, contains('988'), reason: route);
       expect(footer.text, contains(AppCopy.disclaimer), reason: route);
-      expect(footer.querySelector('a[href="/support#crisis"]'), isNotNull);
+      for (final href in [
+        'tel:988',
+        'sms:988',
+        'tel:+18887939355',
+        '/support#crisis',
+      ]) {
+        expect(
+          panel.querySelector('a[href="$href"]'),
+          isNotNull,
+          reason: '$route header $href',
+        );
+      }
+      expect(
+        footer.querySelector('a[href="/support#crisis"]'),
+        isNotNull,
+        reason: '$route footer /support#crisis',
+      );
+      for (final href in ['tel:988', 'sms:988', 'tel:+18887939355']) {
+        expect(
+          footerKeys.querySelector('a[href="$href"]'),
+          isNotNull,
+          reason: '$route footer $href',
+        );
+      }
     });
 
     onEveryPage('the copy obeys its own rules', (route, page) {
@@ -712,7 +744,7 @@ void main() {
 
     test('moves the stone in the rhythm of the chosen moment', () {
       final resets = inputs.edition.resets;
-      expect(choices('moment'), hasLength(resets.length * 2));
+      expect(choices('moment'), hasLength(resets.length));
       for (final reset in resets) {
         final pattern = reset.hapticPattern;
         final rhythm = [
@@ -723,10 +755,7 @@ void main() {
           front.querySelector('#moment-${reset.id}')!.classes,
           containsAll([rhythm, 'times-${pattern.cycles}']),
         );
-        expect(
-          front.querySelector('#moment-${reset.id}-run')!.classes,
-          containsAll(['run', rhythm, 'times-${pattern.cycles}']),
-        );
+        expect(front.querySelector('#moment-${reset.id}-run'), isNull);
         expect(css, contains('--breath:${pattern.cycleMs}ms'));
         expect(css, contains('--breaths:${pattern.cycles}'));
 
@@ -772,33 +801,29 @@ void main() {
     });
 
     test('the key under the stone has a word for each state', () {
-      expect(front.querySelector('#breathe'), isNull);
+      final breathe = front.querySelector('#breathe');
+      expect(breathe, isNotNull);
+      expect(breathe!.attributes['type'], 'checkbox');
+      expect(breathe.classes, containsAll(['unseen', 'run']));
       expect(
         front.querySelector('.stage-hint')!.text,
         'Tap stone or press Start',
       );
-      for (final reset in inputs.edition.resets) {
-        final startKey = front.querySelector(
-          'label.stage-key[for="moment-${reset.id}-run"]',
-        )!;
-        final stopKey = front.querySelector(
-          'label.stage-key[for="moment-${reset.id}"]',
-        )!;
-        expect(
-          startKey.querySelector('.when-off')!.text.trim(),
-          UiText.startPacer.text,
-        );
-        expect(stopKey.querySelector('.when-on')!.text, 'Stop');
-        expect(stopKey.querySelector('.when-done')!.text, 'Back to the start');
-        expect(
-          front.querySelector('label.stone-hit[for="moment-${reset.id}-run"]'),
-          isNotNull,
-        );
-        expect(
-          front.querySelector('label.stone-hit[for="moment-${reset.id}"]'),
-          isNotNull,
-        );
-      }
+      final stageKeys = front.querySelectorAll('label.stage-key');
+      expect(stageKeys, hasLength(1));
+      final stageKey = stageKeys.single;
+      expect(stageKey.attributes['for'], 'breathe');
+      expect(
+        stageKey.querySelector('.when-off')!.text.trim(),
+        UiText.startPacer.text,
+      );
+      expect(stageKey.querySelector('.when-on')!.text, 'Stop');
+      expect(stageKey.querySelector('.when-done')!.text, 'Back to the start');
+      final stoneHits = front.querySelectorAll('label.stone-hit');
+      expect(stoneHits, hasLength(1));
+      expect(stoneHits.single.attributes['for'], 'breathe');
+      expect(stoneHits.single.attributes['aria-hidden'], 'true');
+      expect(front.querySelectorAll('label[aria-label]'), isEmpty);
     });
 
     test('writes out what a moment says, and how to breathe', () {
@@ -828,7 +853,105 @@ void main() {
         front.querySelector('#reset-before-sleep')!.text,
         contains('In for 3.5 seconds, out for 7, rest for 1.5.'),
       );
+      expect(front.querySelectorAll('.script audio'), isEmpty);
+      expect(front.querySelectorAll('.script > figure'), isEmpty);
     });
+
+    test(
+      'renders an inline audio player when a reset carries a clip',
+      () async {
+        final digest = 'a' * 64;
+        final resetsWithAudio = [
+          for (final reset in inputs.edition.resets)
+            reset.withAudio(
+              AudioAsset(
+                url: AudioAsset.urlFor(clipId: reset.id, sha256: digest),
+                sha256: digest,
+                durationSeconds: reset.durationSeconds,
+                bytes: 320000,
+                voiceId: 'steadyish-voice',
+                codec: WireLimits.audioCodec,
+              ),
+            ),
+        ];
+        final liveFiles = await buildSite(
+          inputs.withEdition(
+            inputs.seed.toEdition(
+              publishedAt: DateTime.utc(2027, 1, 20),
+              resets: resetsWithAudio,
+            ),
+          ),
+        );
+        expect(
+          gzip.encode(liveFiles['index.html']!).length,
+          lessThan(30 * 1024),
+        );
+        final liveCss = liveFiles.keys.singleWhere((p) => p.endsWith('.css'));
+        expect(gzip.encode(liveFiles[liveCss]!).length, lessThan(18 * 1024));
+
+        final liveDoc = parse(utf8.decode(liveFiles['index.html']!));
+        expect(
+          liveDoc.querySelectorAll('script, style, iframe, form'),
+          isEmpty,
+        );
+        for (final element in liveDoc.querySelectorAll('[src]')) {
+          final target = element.attributes['src']!;
+          final uri = Uri.parse(target);
+          expect(uri.hasScheme, isFalse, reason: target);
+          expect(
+            liveFiles.containsKey(uri.path.substring(1)) ||
+                (element.localName == 'source' &&
+                    _sameOriginAudioPath.hasMatch(uri.path)),
+            isTrue,
+            reason: target,
+          );
+        }
+        expect(
+          RuleEngine.checkSentence('Listen to this reset')
+              .map((f) => f.rule.name),
+          isEmpty,
+        );
+
+        for (final reset in resetsWithAudio) {
+          final card = liveDoc.getElementById('reset-${reset.id}')!;
+          final children = card.children;
+          final stampIndex = children.indexWhere(
+            (e) => e.classes.contains('stamp'),
+          );
+          final figureIndex = children.indexWhere(
+            (e) => e.localName == 'figure',
+          );
+          final detailsIndex = children.indexWhere(
+            (e) => e.localName == 'details',
+          );
+          expect(figureIndex, greaterThan(stampIndex), reason: reset.id);
+          expect(detailsIndex, greaterThan(figureIndex), reason: reset.id);
+
+          final figure = children[figureIndex];
+          final caption = figure.querySelector('figcaption')!;
+          expect(caption.text, contains('Listen to this reset'));
+          final expectedDuration =
+              '${reset.durationSeconds ~/ 60}:'
+              '${(reset.durationSeconds % 60).toString().padLeft(2, '0')}';
+          expect(
+            caption.querySelector('.stamp')!.text,
+            expectedDuration,
+            reason: reset.id,
+          );
+
+          final audio = figure.querySelector('audio')!;
+          expect(audio.attributes, contains('controls'));
+          expect(audio.attributes['preload'], 'none');
+          expect(audio.attributes['aria-label'], 'Listen to ${reset.title}');
+
+          final source = audio.querySelector('source')!;
+          final src = source.attributes['src']!;
+          expect(src, '/audio/v1/${reset.id}.${digest.substring(0, 12)}.m4a');
+          expect(_sameOriginAudioPath.hasMatch(src), isTrue);
+          expect(source.attributes['type'], 'audio/mp4');
+        }
+      },
+    );
 
     test('shows all the texts by what they are for, blanks marked', () {
       final scripts = inputs.edition.shieldScripts;
@@ -848,19 +971,46 @@ void main() {
       }
     });
 
-    test('leads from each prompt to the next, all the way round', () {
+    test('leads from each prompt to the next and back, all the way round', () {
       final prompts = inputs.edition.stillUsPrompts;
-      final ids = [for (final prompt in prompts) 'prompt-${prompt.id}'];
+      final radioIds = [for (final prompt in prompts) 'prompt-${prompt.id}'];
+      final cardIds = [
+        for (final prompt in prompts) 'prompt-card-${prompt.id}',
+      ];
+      final radios = choices('prompt');
+      expect(radios.map((radio) => radio.id), radioIds);
+      expect(radios.first.attributes, contains('checked'));
+      expect(radios.map((radio) => radio.nextElementSibling!.text), [
+        for (var i = 1; i <= prompts.length; i++) '$i',
+      ]);
+
       final cards = front.querySelectorAll('.prompts > article.prompt');
-      expect(cards.map((card) => card.id), ids);
-      expect(choices('prompt'), isEmpty);
+      expect(cards.map((card) => card.id), cardIds);
       for (final (i, prompt) in prompts.indexed) {
+        expect(
+          css,
+          contains('#prompt-${prompt.id}:checked) #prompt-card-${prompt.id}'),
+        );
         final card = cards[i];
+        expect(card.querySelector('a'), isNull);
+        expect(
+          card.querySelector('.prompt-count')!.text,
+          '${i + 1} of ${prompts.length}',
+        );
         expect(card.querySelector('h4')!.text, prompt.title);
         expect(card.text, contains(prompt.body));
-        final link = card.querySelector('a.key')!;
-        expect(link.text, UiText.anotherPrompt.text);
-        expect(link.attributes['href'], '#${ids[(i + 1) % ids.length]}');
+        final controls = card.querySelectorAll('.prompt-foot > label.key');
+        expect(controls, hasLength(2));
+        expect(controls[0].text, 'Previous');
+        expect(
+          controls[0].attributes['for'],
+          radioIds[(i - 1 + prompts.length) % prompts.length],
+        );
+        expect(controls[1].text, UiText.anotherPrompt.text);
+        expect(
+          controls[1].attributes['for'],
+          radioIds[(i + 1) % prompts.length],
+        );
       }
     });
 
@@ -970,6 +1120,7 @@ void main() {
         ('/', 'fieldset.index'),
         ('/', 'fieldset.moments'),
         ('/', 'fieldset.kinds'),
+        ('/', 'fieldset.prompt-choices'),
         ('/field-guide', 'fieldset.filter'),
       ]) {
         final page = documents[route]!;
@@ -1026,16 +1177,46 @@ void main() {
       }
     });
 
-    test('mobile lifeline dossier headings stay in the accessibility tree', () {
+    test('mobile lifeline dossiers keep visible headings and plates above a bounded list', () {
       final mobileBlock = RegExp(
-        r'@media \(max-width: 999\.98px\)\s*\{([\s\S]*?)\n\}',
+        r'@media \(max-width: (?:999|619)\.98px\)\s*\{([\s\S]*?)\n\}',
       ).allMatches(authored).map((m) => m[1]!).join('\n');
+      final plateRule = RegExp(
+        r'\.case\s*>\s*\.dossier\s*>\s*\.plate\s*\{([^}]*)\}',
+      ).firstMatch(mobileBlock);
+      if (plateRule != null) {
+        expect(plateRule[1], isNot(contains('display: none')));
+      }
       final headingRule = RegExp(
         r'\.case\s+\.dossier-body\s*>\s*h3\s*\{([^}]*)\}',
       ).firstMatch(mobileBlock);
-      expect(headingRule, isNotNull);
-      expect(headingRule![1], isNot(contains('display: none')));
-      expect(headingRule[1], contains('clip-path: inset(50%)'));
+      if (headingRule != null) {
+        expect(headingRule[1], isNot(contains('display: none')));
+        expect(headingRule[1], isNot(contains('clip-path: inset(50%)')));
+      }
+
+      final belowWideBlock = RegExp(
+        r'@media \(max-width: 999\.98px\)\s*\{([\s\S]*?)\n\}',
+      ).allMatches(authored).map((m) => m[1]!).join('\n');
+      final mobileFloorsRule = RegExp(r'\.floors\s*\{([^}]*)\}')
+          .firstMatch(belowWideBlock);
+      expect(mobileFloorsRule, isNotNull);
+      expect(mobileFloorsRule![1], contains('overflow-y: auto'));
+      expect(mobileFloorsRule[1], contains('max-height:'));
+
+      final desktopBlock = RegExp(
+        r'@media \(min-width: 1000px\)\s*\{([\s\S]*?)\n\}',
+      ).allMatches(authored).map((m) => m[1]!).join('\n');
+      final desktopFloorsRule = RegExp(r'\.floors\s*\{([^}]*)\}')
+          .firstMatch(desktopBlock);
+      expect(desktopFloorsRule, isNotNull);
+      expect(desktopFloorsRule![1], contains('display: contents'));
+
+      final front = documents['/']!;
+      final floors = front.querySelector('fieldset.index > .floors');
+      expect(floors, isNotNull);
+      expect(floors!.querySelector('legend'), isNull);
+      expect(floors.querySelectorAll('.floor'), hasLength(6));
     });
 
     test('with less motion the words keep time and the stone holds still', () {
@@ -1058,10 +1239,14 @@ void main() {
     });
 
     test('fluid typography scales at least 2x at 200% root text size', () {
+      final fluidPattern = RegExp(r'[\d.](cqi|vw|svh|vh|dvh|lvh|cqw|cqh)\b');
+      final fluidDecls = <_FontSizeDecl>[];
+      var checkedCount = 0;
+
       for (final decl in _fontSizeDeclarations(authored)) {
         final value = decl.value;
-        final hasViewportOrContainer = RegExp(r'\b(cqi|vw)\b').hasMatch(value);
-        if (!hasViewportOrContainer) continue;
+        if (!fluidPattern.hasMatch(value)) continue;
+        checkedCount++;
 
         expect(
           value,
@@ -1075,12 +1260,29 @@ void main() {
           value.substring('clamp('.length, value.length - 1),
         );
         expect(args, hasLength(3), reason: '${decl.selector}: $value');
+        fluidDecls.add(decl);
+      }
 
-        final viewports = <(int vw, double cqi100, double cqi200)>[
-          if (decl.minWidthPx <= 320) (320, 2.88, 2.56),
-          if (decl.maxWidthPx >= 1280) (1280, 11.8784, 11.8784),
-        ];
-        for (final (vw, cqi100, cqi200) in viewports) {
+      expect(checkedCount, greaterThan(0));
+
+      const viewports = <(int vw, double cqi100, double cqi200)>[
+        (320, 2.88, 2.56),
+        (1280, 11.8784, 11.8784),
+      ];
+      for (final (vw, cqi100, cqi200) in viewports) {
+        final activeBySelector = <String, _FontSizeDecl>{};
+        for (final decl in fluidDecls) {
+          if (decl.minWidthPx <= vw && decl.maxWidthPx >= vw) {
+            activeBySelector[decl.selector] = decl;
+          }
+        }
+        expect(activeBySelector, isNotEmpty);
+
+        for (final decl in activeBySelector.values) {
+          final value = decl.value;
+          final args = _splitTopLevelArgs(
+            value.substring('clamp('.length, value.length - 1),
+          );
           final at100 = _evalClamp(
             args,
             remPx: 16,
@@ -1132,6 +1334,76 @@ void main() {
       }
     });
 
+    test('ask-key plates keep readable contrast in every palette', () {
+      double mixPercent(String selector) {
+        final bodies = _ruleBodies(authored, selector);
+        expect(bodies, isNotEmpty, reason: 'missing rule for $selector');
+        final match = RegExp(
+          r'background\s*:\s*color-mix\(\s*in srgb\s*,\s*var\(--thick\)\s*([\d.]+)%\s*,\s*var\(--face\)\s*\)',
+        ).firstMatch(bodies.join('\n'));
+        expect(
+          match,
+          isNotNull,
+          reason: '$selector must mix var(--thick) into var(--face)',
+        );
+        return double.parse(match![1]!);
+      }
+
+      final uncheckedMix = mixPercent('.ask-keys .plate');
+      final checkedMix = mixPercent('.ask-keys :checked + label .plate');
+
+      for (final id in PaletteId.values) {
+        final palette = inputs.tokens.palettes[id]!;
+        final floor = id.isHighContrast ? 7.0 : 4.5;
+        for (final zone in const [
+          PaintZone.lifelines,
+          PaintZone.resets,
+          PaintZone.shield,
+        ]) {
+          final paint = palette.zones[zone]!;
+          for (final (state, button, percent) in [
+            ('unchecked', paint.quiet, uncheckedMix),
+            ('checked', paint.key, checkedMix),
+          ]) {
+            final plate = button.fill.mixedWith(button.thick, percent / 100);
+            final ratio = button.text.contrastWith(plate);
+            expect(
+              ratio,
+              greaterThanOrEqualTo(floor),
+              reason:
+                  '${id.wire} ${zone.wire} $state ask plate ($percent% mix) '
+                  'has contrast ${ratio.toStringAsFixed(2)}:1, needs $floor:1',
+            );
+          }
+        }
+      }
+    });
+
+    test('prints the field guide cleanly with full application URLs', () {
+      expect(css, contains('@page{'));
+      expect(css, contains('@media print{'));
+      final printBlock = _blockBody(css, '@media print{');
+      expect(printBlock, contains('color-scheme:light'));
+      expect(
+        printBlock,
+        contains(
+          '.skip,.top .tray,.help,.help-menu,.filter,.drop,.foot-nav{display:none}',
+        ),
+      );
+      expect(printBlock, contains('.dossier{break-inside:avoid;'));
+      expect(printBlock, contains('.statuses{break-inside:avoid;'));
+      expect(printBlock, contains('.group>h2{break-after:avoid;'));
+      expect(
+        printBlock,
+        contains(
+          '.dossier-foot>a.key[href^="http"]::after{'
+          'content:" (" attr(href) ")";overflow-wrap:anywhere}',
+        ),
+      );
+      final cssPath = files.keys.singleWhere((p) => p.endsWith('.css'));
+      expect(gzip.encode(files[cssPath]!).length, lessThan(18 * 1024));
+    });
+
     test(
       'reset cards reflow in a wrapping flexbox grid without horizontal scroll',
       () {
@@ -1174,6 +1446,11 @@ void main() {
     );
   });
 }
+
+/// Same-origin path for a spoken Reset recording under `/audio/v1/`.
+final _sameOriginAudioPath = RegExp(
+  r'^/audio/v1/[a-z0-9-]+\.[0-9a-f]{12}\.m4a$',
+);
 
 /// [css] without the blocks that start with [opening].
 String _withoutBlocks(String css, String opening) {
@@ -1257,7 +1534,8 @@ List<_FontSizeDecl> _fontSizeDeclarations(String css) {
     }
   }
 
-  walk(css, null, 0, 99999);
+  final stripped = css.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+  walk(stripped, null, 0, 99999);
   return result;
 }
 

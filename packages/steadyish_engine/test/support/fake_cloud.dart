@@ -32,11 +32,10 @@ final class FakeCloud implements HttpSender {
     final cloud = FakeCloud._(await Process.start('python3', [script.path]));
     addTearDown(cloud._sqlite.kill);
     if (migrated) {
-      await D1Client(
-        cloud,
-        repo.site.cloudflare,
-        token: 'cf-token',
-      ).migrate(repo.text('migrations/0001_initial_d1.sql'));
+      final d1 = D1Client(cloud, repo.site.cloudflare, token: 'cf-token');
+      for (final path in repo.list('migrations', suffix: '.sql')) {
+        await d1.migrate(repo.text(path));
+      }
       cloud.calls.clear();
     }
     return cloud;
