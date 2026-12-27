@@ -47,6 +47,10 @@ void main() {
 
     test('the migration runs twice without harm', () async {
       final fresh = await FakeCloud.start();
+      final d1 = D1Client(fresh, _site.cloudflare, token: 'cf-token');
+      for (final path in repo.list('migrations', suffix: '.sql')) {
+        await d1.migrate(repo.text(path));
+      }
       final tables = await fresh.sql(
         "SELECT name FROM sqlite_master WHERE type = 'table' "
         "AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -61,6 +65,23 @@ void main() {
         'pipeline_runs',
         'published_items',
         'seen_urls',
+      ]);
+      final indexes = await fresh.sql(
+        "SELECT name FROM sqlite_master WHERE type = 'index' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      );
+      expect(indexes.map((i) => i['name']), [
+        'idx_candidates_purge_due',
+        'idx_candidates_status',
+        'idx_editions_published_at',
+        'idx_neuron_day',
+        'idx_neuron_run',
+        'idx_published_items_active',
+        'idx_published_items_retired',
+        'idx_seen_urls_first_seen',
+        'idx_spend_day',
+        'idx_spend_month',
+        'idx_spend_run_stage',
       ]);
     });
 
@@ -84,15 +105,19 @@ void main() {
   });
 
   group('spend ledger', () {
-    Future<int?> reserve(int cost, {int day = 600000, int month = 10000000}) =>
-        store.reserveSpend(
-          runId: 'run-1',
-          stage: 'draft_drop',
-          modelId: 'gemini-helium',
-          worstCaseMicroUsd: cost,
-          dayCapMicroUsd: day,
-          monthCapMicroUsd: month,
-        );
+    Future<int?> reserve(
+      int cost, {
+      int day = 600000,
+      int month = 10000000,
+    }) async => (await store.checkAndReserveSpend(
+      runId: 'run-1',
+      stage: 'draft_drop',
+      modelId: 'gemini-helium',
+      worstCaseMicroUsd: cost,
+      dayCapMicroUsd: day,
+      monthCapMicroUsd: month,
+      dailyCallCap: 100,
+    )).id;
 
     test('counts a reservation at once', () async {
       expect(await reserve(40000), isNotNull);
@@ -131,14 +156,15 @@ void main() {
         D1Client(cloud, _site.cloudflare, token: 't'),
         now: () => ticks[i < ticks.length ? i++ : ticks.length - 1],
       );
-      final id = await ticking.reserveSpend(
+      final id = (await ticking.checkAndReserveSpend(
         runId: 'midnight',
         stage: 'draft_drop',
         modelId: 'gemini-helium',
         worstCaseMicroUsd: 1000,
         dayCapMicroUsd: 600000,
         monthCapMicroUsd: 10000000,
-      );
+        dailyCallCap: 100,
+      )).id;
       expect(id, isNotNull);
       final row = (await cloud.sql(
         "SELECT utc_month, utc_day FROM ai_spend_ledger WHERE run_id = 'midnight'",
@@ -182,9 +208,28 @@ void main() {
       await reserve(10);
       final refused = await reserve(10);
       await store.settleSpend(refused!, costMicroUsd: 0, status: 'refused');
-      expect(await store.callsToday('draft_drop'), 2);
-      expect(await store.callsInRun('run-1', 'draft_drop'), 2);
-      expect(await store.callsInRun('run-2', 'draft_drop'), 0);
+      final sameRun = await store.checkAndReserveSpend(
+        runId: 'run-1',
+        stage: 'draft_drop',
+        modelId: 'gemini-helium',
+        worstCaseMicroUsd: 10,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+        dailyCallCap: 2,
+      );
+      expect(sameRun.id, isNull);
+      expect((sameRun.callsToday, sameRun.clipsInRun), (2, 2));
+      final otherRun = await store.checkAndReserveSpend(
+        runId: 'run-2',
+        stage: 'draft_drop',
+        modelId: 'gemini-helium',
+        worstCaseMicroUsd: 10,
+        dayCapMicroUsd: 600000,
+        monthCapMicroUsd: 10000000,
+        dailyCallCap: 2,
+      );
+      expect(otherRun.id, isNull);
+      expect((otherRun.callsToday, otherRun.clipsInRun), (2, 0));
     });
 
     test('reports a month by day, model and stage', () async {
@@ -280,13 +325,15 @@ void main() {
 
   group('neuron ledger', () {
     test('reserves under the soft stop and settles', () async {
-      Future<int?> reserve(int neurons) => store.reserveNeurons(
-        runId: 'run-1',
-        stage: 'audit_quotes',
-        modelId: '@cf/meta/x',
-        worstCase: neurons,
-        dayCap: 8000,
-      );
+      Future<int?> reserve(int neurons) async =>
+          (await store.checkAndReserveNeurons(
+            runId: 'run-1',
+            stage: 'audit_quotes',
+            modelId: '@cf/meta/x',
+            worstCase: neurons,
+            dayCap: 8000,
+            dailyCallCap: 100,
+          )).id;
       final id = await reserve(7000);
       expect(await reserve(1001), isNull);
       expect(await reserve(1000), isNotNull);
@@ -566,6 +613,104 @@ void main() {
       expect(row['source_text_purged_at'], isNotNull);
       expect(row['pipeline_status'], 'rejected', reason: 'nothing to check');
     });
+
+    test('intakeState loads seenUrls and studyKeys in one D1 call', () async {
+      await store.queue(study('queued-one'));
+      await store.reject(study('rejected-one'), 'freshnessStale');
+      // Insert a stale seen_urls row older than 180 days to verify cutoff.
+      await cloud.sql(
+        'INSERT INTO seen_urls (url_hash, source_id, canonical_url, '
+        "first_seen_at, status, drop_reason) VALUES ('old-hash', 'pubmed', "
+        "'https://pubmed.ncbi.nlm.nih.gov/ancient', '2026-01-01T00:00:00Z', "
+        "'rejected', 'freshnessStale')",
+      );
+
+      final expectedSeen = await store.seenUrls();
+      final expectedKeys = await store.studyKeys();
+
+      cloud.calls.clear();
+      final state = await store.intakeState();
+      expect(cloud.calls, hasLength(1));
+      expect(state.seenUrls, expectedSeen);
+      expect(state.studyKeys, expectedKeys);
+      expect(
+        state.seenUrls,
+        isNot(contains('https://pubmed.ncbi.nlm.nih.gov/ancient')),
+      );
+    });
+
+    test('recordIntake writes identical rows as queue and reject in chunked batches', () async {
+      final serialCloud = await FakeCloud.start();
+      final serialStore = StateStore(
+        D1Client(serialCloud, _site.cloudflare, token: 'cf-token'),
+        now: () => _noon,
+      );
+
+      final decisions = <IntakeDecision>[
+        for (var i = 0; i < 25; i++)
+          if (i % 5 == 0)
+            IntakeDecision.reject(study('story-$i'), 'freshnessStale')
+          else
+            IntakeDecision.queue(study('story-$i')),
+      ];
+
+      for (final decision in decisions) {
+        if (decision.rejectReason case final reason?) {
+          await serialStore.reject(decision.story, reason);
+        } else {
+          await serialStore.queue(decision.story);
+        }
+      }
+
+      cloud.calls.clear();
+      // 20 queued (40 statements) + 5 rejected (5 statements) = 45 statements
+      // -> 2 D1 calls at the default 40-statement limit.
+      await store.recordIntake(decisions);
+      expect(cloud.calls, hasLength(2));
+      expect(serialCloud.calls, hasLength(25));
+
+      final serialSeen = await serialCloud.sql(
+        'SELECT * FROM seen_urls ORDER BY url_hash',
+      );
+      final batchedSeen = await cloud.sql(
+        'SELECT * FROM seen_urls ORDER BY url_hash',
+      );
+      expect(batchedSeen, serialSeen);
+
+      final serialCandidates = await serialCloud.sql(
+        'SELECT * FROM candidates ORDER BY cluster_key',
+      );
+      final batchedCandidates = await cloud.sql(
+        'SELECT * FROM candidates ORDER BY cluster_key',
+      );
+      expect(batchedCandidates, serialCandidates);
+
+      // Empty list makes zero D1 calls.
+      cloud.calls.clear();
+      await store.recordIntake(const []);
+      expect(cloud.calls, isEmpty);
+    });
+
+    test('recordIntake chunks 105 queued stories into 6 D1 calls', () async {
+      final decisions = [
+        for (var i = 0; i < 105; i++) IntakeDecision.queue(study('bulk-$i')),
+      ];
+      cloud.calls.clear();
+      await store.recordIntake(decisions);
+      expect(cloud.calls, hasLength(6));
+      for (final call in cloud.calls) {
+        final body =
+            jsonDecode(utf8.decode(call.body!)) as Map<String, Object?>;
+        final batch = body['batch']! as List<Object?>;
+        expect(
+          batch.length,
+          lessThanOrEqualTo(StateStore.maxIntakeBatchStatements),
+        );
+        // Every queued story contributes 2 statements and is never split.
+        expect(batch.length.isEven, isTrue);
+      }
+      expect(await store.studyKeys(), hasLength(105));
+    });
   });
 
   group('cards', () {
@@ -725,6 +870,34 @@ void main() {
       expect(row['filename'], 'sunday-dread.bbbbbbbbbbbb.m4a');
       expect((await store.audio())['sunday-dread']!.sha256, 'b' * 64);
     });
+
+    test('saveAudios writes multiple clips in one D1 batch', () async {
+      AudioRecord clip(String id, String hex) => AudioRecord(
+        resetId: id,
+        sha256: hex * 64,
+        bytes: 800000,
+        durationSeconds: 90,
+        voiceId: 'steadyish-dry-warm-v1',
+        transcriptSha256: 'd' * 64,
+      );
+      cloud.calls.clear();
+      await store.saveAudios(const []);
+      expect(cloud.calls, isEmpty);
+
+      await store.saveAudios([
+        clip('reset-a', 'a'),
+        clip('reset-b', 'b'),
+        clip('reset-c', 'c'),
+      ]);
+      expect(cloud.calls, hasLength(1));
+      final body = jsonDecode(
+        utf8.decode(cloud.calls.single.body!),
+      ) as Map<String, Object?>;
+      expect(body['batch'], hasLength(3));
+      final stored = await store.audio();
+      expect(stored.keys, unorderedEquals(['reset-a', 'reset-b', 'reset-c']));
+      expect(stored['reset-b']!.sha256, 'b' * 64);
+    });
   });
 
   group('editions and runs', () {
@@ -739,6 +912,111 @@ void main() {
       );
       expect(await store.lastPublishedAt(), _noon);
     });
+
+    test(
+      'publishSnapshot matches the four individual queries in one D1 POST',
+      () async {
+        await store.seedLifelines(repo.seed.lifelines, repo.watchPlans);
+        await store.saveLifelineState(
+          'dollar-for',
+          LifelineState(
+            status: LiveStatus.open,
+            note: 'Open now.',
+            failures: 0,
+            lastCheckedAt: _noon,
+          ),
+        );
+        await store.retire('kesem');
+        await store.saveCard(
+          id: 'recent-card',
+          editionDate: '2027-01-19',
+          card: const {'id': 'recent-card'},
+          audit: const {},
+          status: ItemStatus.active,
+        );
+        await store.saveCard(
+          id: 'stale-card',
+          editionDate: '2027-01-01',
+          card: const {'id': 'stale-card'},
+          audit: const {},
+          status: ItemStatus.active,
+        );
+        await store.saveEdition(
+          editionDate: '2027-01-18',
+          publishedAt: _noon.subtract(const Duration(days: 1)),
+          keyId: '2027-01',
+          payloadSha256: 'e' * 64,
+          envelope: '{}',
+        );
+
+        cloud.calls.clear();
+        final snapshot = await store.publishSnapshot(cardsSince: '2027-01-13');
+        expect(cloud.calls, hasLength(1));
+        final body = jsonDecode(
+          utf8.decode(cloud.calls.single.body!),
+        ) as Map<String, Object?>;
+        expect(body['batch'], hasLength(4));
+
+        expect(snapshot.lastPublishedAt, await store.lastPublishedAt());
+        expect(snapshot.retiredIds, await store.retiredIds());
+        expect(
+          snapshot.lifelineStates.keys,
+          (await store.lifelineStates()).keys,
+        );
+        final expectedStates = await store.lifelineStates();
+        for (final id in expectedStates.keys) {
+          final actual = snapshot.lifelineStates[id]!;
+          final expected = expectedStates[id]!;
+          expect(
+            (actual.status, actual.note, actual.failures, actual.lastCheckedAt),
+            (
+              expected.status,
+              expected.note,
+              expected.failures,
+              expected.lastCheckedAt,
+            ),
+          );
+        }
+        expect(
+          snapshot.activeCards,
+          await store.activeCards(since: '2027-01-13'),
+        );
+      },
+    );
+
+    test(
+      'savePublishedEdition writes all audio records and edition in one POST',
+      () async {
+        final clips = [
+          for (var i = 0; i < 12; i++)
+            AudioRecord(
+              resetId: 'reset-$i',
+              sha256: i.toRadixString(16).padLeft(64, '0'),
+              bytes: 500000 + i,
+              durationSeconds: 120,
+              voiceId: 'steadyish-dry-warm-v1',
+              transcriptSha256: 'f' * 64,
+            ),
+        ];
+
+        cloud.calls.clear();
+        await store.savePublishedEdition(
+          clips: clips,
+          editionDate: '2027-01-19',
+          publishedAt: _noon,
+          keyId: '2027-01',
+          payloadSha256: 'a' * 64,
+          envelope: '{"ok":true}',
+        );
+        expect(cloud.calls, hasLength(1));
+        final body = jsonDecode(
+          utf8.decode(cloud.calls.single.body!),
+        ) as Map<String, Object?>;
+        expect(body['batch'], hasLength(13));
+        expect((await store.audio()).length, 12);
+        expect(await store.lastPublishedAt(), _noon);
+      },
+    );
 
     test('records how a run ended', () async {
       await store.startRun('run-1', 'drop');
@@ -757,17 +1035,213 @@ void main() {
 
     test('a run adds up what it spent', () async {
       await store.startRun('run-1', 'drop');
-      await store.reserveSpend(
+      await store.checkAndReserveSpend(
         runId: 'run-1',
         stage: 'triage',
         modelId: 'gemini-helium',
         worstCaseMicroUsd: 1234,
         dayCapMicroUsd: 600000,
         monthCapMicroUsd: 10000000,
+        dailyCallCap: 100,
       );
       await store.finishRun('run-1', status: 'succeeded', counts: const {});
       final row = (await cloud.sql('SELECT * FROM pipeline_runs')).single;
       expect(row['gemini_micro_usd'], 1234);
+    });
+  });
+
+  group('query plans', () {
+    Future<List<String>> explain(
+      String sql, [
+      List<String?> params = const [],
+    ]) async {
+      final rows = await cloud.sql('EXPLAIN QUERY PLAN $sql', params);
+      return [for (final row in rows) row['detail']! as String];
+    }
+
+    test('hot StateStore queries use secondary indexes without full scans or '
+        'temp B-tree sorts', () async {
+      final checkReadPlan = await explain(
+        'SELECT '
+        'COALESCE(SUM(CASE WHEN utc_day = ? THEN cost_micro_usd END), 0) '
+        'AS today, '
+        'COALESCE(SUM(CASE WHEN utc_month = ? THEN cost_micro_usd END), 0) '
+        'AS month, '
+        'COALESCE(SUM(CASE WHEN utc_day = ? AND stage = ? '
+        "AND status != 'refused' THEN 1 ELSE 0 END), 0) AS calls_today, "
+        'COALESCE(SUM(CASE WHEN run_id = ? AND stage = ? '
+        "AND status != 'refused' THEN 1 ELSE 0 END), 0) AS clips_in_run "
+        'FROM ai_spend_ledger WHERE utc_month = ? OR run_id = ?',
+        [
+          '2027-01-19',
+          '2027-01',
+          '2027-01-19',
+          'tts_render',
+          'run-1',
+          'tts_render',
+          '2027-01',
+          'run-1',
+        ],
+      );
+      expect(checkReadPlan, contains('MULTI-INDEX OR'));
+      expect(
+        checkReadPlan,
+        contains(contains('USING INDEX idx_spend_month (utc_month=?)')),
+      );
+      expect(
+        checkReadPlan,
+        contains(contains('USING INDEX idx_spend_run_stage (run_id=?)')),
+      );
+      expect(checkReadPlan, isNot(contains('SCAN ai_spend_ledger')));
+
+      final checkInsertPlan = await explain(
+        'INSERT INTO ai_spend_ledger (utc_month, utc_day, run_id, provider, '
+        'stage, model_id, store_flag, input_tokens, output_tokens, '
+        'thought_tokens, cost_micro_usd, status, created_at) '
+        "SELECT ?, ?, ?, 'google_gemini', ?, ?, 0, 0, 0, 0, "
+        "CAST(? AS INTEGER), 'reserved', ? "
+        'WHERE (SELECT COALESCE(SUM(cost_micro_usd), 0) '
+        'FROM ai_spend_ledger WHERE utc_day = ?) + CAST(? AS INTEGER) '
+        '<= CAST(? AS INTEGER) '
+        'AND (SELECT COALESCE(SUM(cost_micro_usd), 0) '
+        'FROM ai_spend_ledger WHERE utc_month = ?) + CAST(? AS INTEGER) '
+        '<= CAST(? AS INTEGER) '
+        'AND (SELECT COUNT(*) FROM ai_spend_ledger '
+        "WHERE utc_day = ? AND stage = ? AND status != 'refused') "
+        '< CAST(? AS INTEGER) '
+        'AND (SELECT COUNT(*) FROM ai_spend_ledger '
+        "WHERE run_id = ? AND stage = ? AND status != 'refused') "
+        '< CAST(? AS INTEGER) '
+        'RETURNING id',
+        [
+          '2027-01',
+          '2027-01-19',
+          'run-1',
+          'tts_render',
+          'gemini-3.8-flash-tts',
+          '50000',
+          '2027-01-19T12:00:00Z',
+          '2027-01-19',
+          '50000',
+          '600000',
+          '2027-01',
+          '50000',
+          '10000000',
+          '2027-01-19',
+          'tts_render',
+          '10',
+          'run-1',
+          'tts_render',
+          '3',
+        ],
+      );
+      expect(
+        checkInsertPlan,
+        contains(
+          'SEARCH ai_spend_ledger USING INDEX idx_spend_run_stage '
+          '(run_id=? AND stage=?)',
+        ),
+      );
+      expect(checkInsertPlan, isNot(contains('SCAN ai_spend_ledger')));
+
+      final callsInRunPlan = await explain(
+        'SELECT COUNT(*) AS n FROM ai_spend_ledger '
+        "WHERE run_id = ? AND stage = ? AND status != 'refused'",
+        ['run-1', 'tts_render'],
+      );
+      expect(
+        callsInRunPlan,
+        contains(
+          'SEARCH ai_spend_ledger USING INDEX idx_spend_run_stage '
+          '(run_id=? AND stage=?)',
+        ),
+      );
+      expect(callsInRunPlan, isNot(contains('SCAN ai_spend_ledger')));
+
+      final finishRunPlan = await explain(
+        'UPDATE pipeline_runs SET finished_at = ?, status = ?, '
+        'counts_json = ?, error_summary = ?, '
+        'gemini_micro_usd = (SELECT COALESCE(SUM(cost_micro_usd), 0) '
+        'FROM ai_spend_ledger WHERE ai_spend_ledger.run_id = '
+        'pipeline_runs.run_id), '
+        'workers_ai_neurons = (SELECT COALESCE(SUM(neurons_used), 0) '
+        'FROM neuron_ledger WHERE neuron_ledger.run_id = '
+        'pipeline_runs.run_id) '
+        'WHERE run_id = ?',
+        ['2027-01-19T12:00:00Z', 'succeeded', '{}', null, 'run-1'],
+      );
+      expect(
+        finishRunPlan,
+        contains(
+          'SEARCH ai_spend_ledger USING INDEX idx_spend_run_stage (run_id=?)',
+        ),
+      );
+      expect(
+        finishRunPlan,
+        contains('SEARCH neuron_ledger USING INDEX idx_neuron_run (run_id=?)'),
+      );
+      expect(finishRunPlan, isNot(contains('SCAN ai_spend_ledger')));
+      expect(finishRunPlan, isNot(contains('SCAN neuron_ledger')));
+
+      final activeCardsPlan = await explain(
+        "SELECT item_json FROM published_items WHERE status = 'active' "
+        'AND item_kind = ? AND edition_date >= ? '
+        'ORDER BY edition_date DESC, updated_at DESC, item_id',
+        ['weekly_drop', '2027-01-01'],
+      );
+      expect(
+        activeCardsPlan,
+        contains(
+          'SEARCH published_items USING INDEX idx_published_items_active '
+          '(item_kind=? AND edition_date>?)',
+        ),
+      );
+      expect(activeCardsPlan, isNot(contains('SCAN published_items')));
+      expect(activeCardsPlan, isNot(contains('USE TEMP B-TREE FOR ORDER BY')));
+
+      final retiredIdsPlan = await explain(
+        "SELECT item_id FROM published_items WHERE status = 'retired' "
+        'ORDER BY item_id',
+      );
+      expect(
+        retiredIdsPlan,
+        contains(
+          'SCAN published_items USING COVERING INDEX '
+          'idx_published_items_retired',
+        ),
+      );
+      expect(
+        retiredIdsPlan,
+        isNot(contains('sqlite_autoindex_published_items_1')),
+      );
+
+      final purgeSourceTextPlan = await explain(
+        'UPDATE candidates SET source_text = NULL, source_text_purged_at = ?, '
+        "pipeline_status = CASE pipeline_status WHEN 'pending' THEN 'rejected' "
+        'ELSE pipeline_status END '
+        "WHERE source_text IS NOT NULL AND license_tier != 'public_domain' "
+        'AND decision_at < ? RETURNING cluster_key',
+        ['2027-01-19T12:00:00Z', '2027-01-05T12:00:00Z'],
+      );
+      expect(
+        purgeSourceTextPlan,
+        contains(
+          'SEARCH candidates USING INDEX idx_candidates_purge_due '
+          '(decision_at<?)',
+        ),
+      );
+      expect(purgeSourceTextPlan, isNot(contains('SCAN candidates')));
+
+      final lastPublishedAtPlan = await explain(
+        'SELECT MAX(published_at) AS at FROM editions',
+      );
+      expect(
+        lastPublishedAtPlan,
+        contains(
+          'SEARCH editions USING COVERING INDEX idx_editions_published_at',
+        ),
+      );
+      expect(lastPublishedAtPlan, isNot(contains('SEARCH editions')));
     });
   });
 }

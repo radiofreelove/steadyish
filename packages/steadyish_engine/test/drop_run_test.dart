@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -6,6 +7,7 @@ import 'package:steadyish_engine/steadyish_engine.dart';
 import 'package:test/test.dart';
 
 import 'support/fake_cloud.dart';
+import 'support/feeds.dart';
 import 'support/model_replies.dart';
 import 'support/newsroom.dart';
 
@@ -82,6 +84,442 @@ void main() {
       expect((tally['sources_down'], tally['queued']), (1, 1));
       expect(lines, contains('source_down source=europe_pmc_caregiver_oa'));
     });
+
+    test(
+      'preserves cross-feed dedup precedence where earlier source wins',
+      () async {
+        // pubmed_psycho_oncology (index 1) returns study 501 with DOI 10.1002/pon.501.
+        // europe_pmc_caregiver_oa (index 3) returns:
+        // 1. Same canonical URL (https://doi.org/10.1002/pon.501) -> skipped.
+        // 2. Different URL (pubmed link, no DOI) with the exact same title ->
+        //    rejected as dedupeStudySeen.
+        // 3. A brand new study -> queued.
+        const sharedTitle =
+            'Brief skills training for cancer caregivers: a randomized trial';
+        cloud.on('eutils.ncbi.nlm.nih.gov', (call) {
+          if (call.url.path.endsWith('esearch.fcgi')) {
+            final psycho = call.url.queryParameters['term']!.contains(
+              'Cancer Nurs',
+            );
+            return jsonReply({
+              'esearchresult': {
+                'idlist': psycho ? ['501', '502'] : <String>[],
+              },
+            });
+          }
+          return textReply('''
+<PubmedArticleSet>
+<PubmedArticle><MedlineCitation><PMID>501</PMID><Article>
+<Journal><Title>Psycho-Oncology</Title></Journal>
+<ArticleTitle>$sharedTitle.</ArticleTitle>
+<ELocationID EIdType="doi">10.1002/pon.501</ELocationID>
+<Abstract><AbstractText>$studyText</AbstractText></Abstract>
+<PublicationTypeList><PublicationType>Randomized Controlled Trial</PublicationType></PublicationTypeList>
+<ArticleDate><Year>2027</Year><Month>1</Month><Day>12</Day></ArticleDate>
+</Article></MedlineCitation></PubmedArticle>
+<PubmedArticle><MedlineCitation><PMID>502</PMID><Article>
+<Journal><Title>Psycho-Oncology</Title></Journal>
+<ArticleTitle>Shared title without DOI for caregivers.</ArticleTitle>
+<Abstract><AbstractText>$studyText</AbstractText></Abstract>
+<PublicationTypeList><PublicationType>Randomized Controlled Trial</PublicationType></PublicationTypeList>
+<ArticleDate><Year>2027</Year><Month>1</Month><Day>12</Day></ArticleDate>
+</Article></MedlineCitation></PubmedArticle>
+</PubmedArticleSet>''');
+        });
+        cloud.on(
+          'www.ebi.ac.uk',
+          (_) => jsonReply({
+            'resultList': {
+              'result': [
+                {
+                  'pmid': '501',
+                  'doi': '10.1002/pon.501',
+                  'title': '$sharedTitle.',
+                  'abstractText': studyText,
+                  'firstPublicationDate': '2027-01-12',
+                  'journalInfo': {
+                    'journal': {'title': 'Supportive Care in Cancer'},
+                  },
+                  'pubTypeList': {
+                    'pubType': ['Randomized Controlled Trial'],
+                  },
+                },
+                {
+                  'pmid': '599',
+                  'title': 'Shared title without DOI for caregivers.',
+                  'abstractText': studyText,
+                  'firstPublicationDate': '2027-01-12',
+                  'journalInfo': {
+                    'journal': {'title': 'Supportive Care in Cancer'},
+                  },
+                  'pubTypeList': {
+                    'pubType': ['Randomized Controlled Trial'],
+                  },
+                },
+                {
+                  'pmid': '600',
+                  'doi': '10.1007/s00520-027-00600-1',
+                  'title': 'A unique caregiver sleep intervention trial.',
+                  'abstractText': studyText,
+                  'firstPublicationDate': '2027-01-12',
+                  'journalInfo': {
+                    'journal': {'title': 'Supportive Care in Cancer'},
+                  },
+                  'pubTypeList': {
+                    'pubType': ['Randomized Controlled Trial'],
+                  },
+                },
+              ],
+            },
+          }),
+        );
+
+        final tally = await run().intake();
+        expect(tally, {
+          'found': 4,
+          'queued': 3,
+          'rejected': 1,
+          'sources_down': 0,
+        });
+        // Earlier PubMed source won for 10.1002/pon.501.
+        final dupCandidate = (await cloud.sql(
+          "SELECT source_id FROM candidates WHERE cluster_key = 'doi:10.1002/pon.501'",
+        )).single;
+        expect(dupCandidate['source_id'], 'pubmed_psycho_oncology');
+        // Later Europe PMC duplicate with different URL got dedupeStudySeen.
+        expect((await seen('/599'))['drop_reason'], 'dedupeStudySeen');
+        expect(
+          lines,
+          contains(
+            'rejected source=europe_pmc_caregiver_oa reason=dedupeStudySeen',
+          ),
+        );
+        // Crossref was called once per unique DOI (not twice for 10.1002/pon.501).
+        expect(cloud.to('api.crossref.org'), hasLength(2));
+      },
+    );
+
+    test(
+      'reads distinct hosts concurrently while keeping PubMed feeds sequential',
+      () async {
+        var totalInFlight = 0;
+        var maxTotalInFlight = 0;
+        var pubmedInFlight = 0;
+        var maxPubmedInFlight = 0;
+
+        Future<HttpReply> tracked(
+          String host,
+          HttpReply Function() build,
+        ) async {
+          totalInFlight++;
+          if (totalInFlight > maxTotalInFlight) {
+            maxTotalInFlight = totalInFlight;
+          }
+          if (host == 'eutils.ncbi.nlm.nih.gov') {
+            pubmedInFlight++;
+            if (pubmedInFlight > maxPubmedInFlight) {
+              maxPubmedInFlight = pubmedInFlight;
+            }
+          }
+          try {
+            await Future<void>.delayed(const Duration(milliseconds: 30));
+            return build();
+          } finally {
+            if (host == 'eutils.ncbi.nlm.nih.gov') pubmedInFlight--;
+            totalInFlight--;
+          }
+        }
+
+        cloud
+          ..on(
+            'triagecancer.org',
+            (_) => tracked('triagecancer.org', () => textReply(rss(const []))),
+          )
+          ..on(
+            'www.cancer.gov',
+            (_) => tracked('www.cancer.gov', () => textReply(rss(const []))),
+          )
+          ..on(
+            'www.ebi.ac.uk',
+            (_) => tracked(
+              'www.ebi.ac.uk',
+              () => jsonReply({
+                'resultList': {'result': <Object?>[]},
+              }),
+            ),
+          )
+          ..on(
+            'eutils.ncbi.nlm.nih.gov',
+            (_) => tracked(
+              'eutils.ncbi.nlm.nih.gov',
+              () => jsonReply({
+                'esearchresult': {'idlist': <String>[]},
+              }),
+            ),
+          );
+
+        cloud.calls.clear();
+        await run().intake();
+
+        expect(maxTotalInFlight, 4);
+        expect(maxPubmedInFlight, 1);
+        // Only 1 D1 read batch and 0 write batches when nothing is found.
+        expect(
+          cloud.calls.where((c) => c.url.path.contains('/d1/database/')),
+          hasLength(1),
+        );
+      },
+    );
+
+    test(
+      'propagates D1Unavailable when writing intake decisions fails',
+      () async {
+        // Allow the startup intakeState read to succeed, then fail the write.
+        var d1Calls = 0;
+        cloud.routes.insert(0, (call) {
+          if (!call.url.path.contains('/d1/database/')) return null;
+          d1Calls++;
+          if (d1Calls == 2) {
+            return jsonReply({'success': false}, status: 503);
+          }
+          return null;
+        });
+        await expectLater(run().intake(), throwsA(isA<D1Unavailable>()));
+        expect(await store.studyKeys(), isEmpty);
+      },
+    );
+
+    test('benchmark: staged concurrency and batched D1 cut wall-clock >= 60% and D1 calls >= 90%', () async {
+      const latency = Duration(milliseconds: 50);
+
+      Future<FakeCloud> buildBenchmarkCloud() async {
+        final benchCloud = await FakeCloud.start();
+        final triageItems = [
+          for (var i = 0; i < 15; i++)
+            (
+              title: 'Triage caregiver leave update $i',
+              link: 'https://triagecancer.org/post-$i',
+              date: 'Fri, 15 Jan 2027 09:30:00 -0800',
+              body: 'Short teaser $i about caregiver insurance and leave.',
+            ),
+        ];
+        final nciItems = [
+          for (var i = 0; i < 20; i++)
+            (
+              title: 'NCI caregiver support update $i',
+              link: 'https://www.cancer.gov/blog/caregiver-$i',
+              date: 'Fri, 15 Jan 2027 09:30:00 -0800',
+              body: 'Short caregiver teaser $i from NCI.',
+            ),
+        ];
+
+        String pubmedArticles(int startId, int count) =>
+            '<PubmedArticleSet>${[for (var id = startId; id < startId + count; id++) '''
+<PubmedArticle><MedlineCitation><PMID>$id</PMID><Article>
+<Journal><Title>Psycho-Oncology</Title></Journal>
+<ArticleTitle>Caregiver trial $id for adults with cancer.</ArticleTitle>
+<ELocationID EIdType="doi">10.1002/pon.$id</ELocationID>
+<Abstract><AbstractText>$studyText</AbstractText></Abstract>
+<PublicationTypeList><PublicationType>Randomized Controlled Trial</PublicationType></PublicationTypeList>
+<ArticleDate><Year>2027</Year><Month>1</Month><Day>12</Day></ArticleDate>
+</Article></MedlineCitation></PubmedArticle>'''].join()}</PubmedArticleSet>';
+
+        benchCloud
+          ..on('triagecancer.org', (call) async {
+            await Future<void>.delayed(latency);
+            if (call.url.path == '/feed') {
+              return textReply(rss(triageItems));
+            }
+            return textReply(
+              '<html><body><article><p>$studyText</p></article></body></html>',
+            );
+          })
+          ..on('www.cancer.gov', (call) async {
+            await Future<void>.delayed(latency);
+            if (call.url.path.endsWith('.rss')) {
+              return textReply(rss(nciItems));
+            }
+            return textReply(
+              '<html><body><article><p>$studyText</p></article></body></html>',
+            );
+          })
+          ..on('eutils.ncbi.nlm.nih.gov', (call) async {
+            await Future<void>.delayed(latency);
+            if (call.url.path.endsWith('esearch.fcgi')) {
+              final psycho = call.url.queryParameters['term']!.contains(
+                'Cancer Nurs',
+              );
+              final startId = psycho ? 1000 : 2000;
+              return jsonReply({
+                'esearchresult': {
+                  'idlist': [for (var i = 0; i < 25; i++) '${startId + i}'],
+                },
+              });
+            }
+            final ids = call.url.queryParameters['id']!;
+            final startId = ids.startsWith('1000') ? 1000 : 2000;
+            return textReply(pubmedArticles(startId, 25));
+          })
+          ..on('www.ebi.ac.uk', (_) async {
+            await Future<void>.delayed(latency);
+            return jsonReply({
+              'resultList': {
+                'result': [
+                  for (var i = 0; i < 20; i++)
+                    {
+                      'pmid': '${3000 + i}',
+                      'doi': '10.1007/epmc.${3000 + i}',
+                      'title': 'Europe PMC caregiver study ${3000 + i}.',
+                      'abstractText': studyText,
+                      'firstPublicationDate': '2027-01-12',
+                      'journalInfo': {
+                        'journal': {'title': 'Supportive Care in Cancer'},
+                      },
+                      'pubTypeList': {
+                        'pubType': ['Randomized Controlled Trial'],
+                      },
+                    },
+                ],
+              },
+            });
+          })
+          ..on('api.crossref.org', (_) async {
+            await Future<void>.delayed(latency);
+            return jsonReply({'message': <String, Object?>{}});
+          });
+        return benchCloud;
+      }
+
+      HttpSender withD1Latency(FakeCloud target) => _DelayedD1(target, latency);
+
+      // 1. Measure serial baseline (2 D1 reads, sequential feeds, serial RSS
+      //    teasers, serial Crossref checks, and per-story D1 writes).
+      final serialCloud = await buildBenchmarkCloud();
+      final serialHttp = withD1Latency(serialCloud);
+      final serialStore = StateStore(
+        D1Client(serialHttp, repo.site.cloudflare, token: 'cf-secret'),
+        now: () => _tuesday,
+      );
+      final serialReader = SourceReader(
+        serialHttp,
+        today: _tuesday,
+        maxConcurrentPages: 1,
+      );
+      final serialCrossref = CrossrefCheck(serialHttp, sleep: (_) async {});
+      serialCloud.calls.clear();
+
+      final serialWatch = Stopwatch()..start();
+      final serialSeenUrls = await serialStore.seenUrls();
+      final serialStudyKeys = await serialStore.studyKeys();
+      var serialQueued = 0;
+      for (final source in repo.sources.where((s) => s.isFeed)) {
+        final stories = await serialReader.read(
+          source,
+          seenUrls: serialSeenUrls,
+        );
+        for (final story in stories) {
+          final url = SourceRules.canonicalUrl(story.url);
+          if (serialSeenUrls.contains(url)) continue;
+          final findings = SourceRules.check(
+            story,
+            today: _tuesday,
+            seenStudyKeys: serialStudyKeys,
+          );
+          if (findings.isNotEmpty) {
+            serialSeenUrls.add(url);
+            await serialStore.reject(story, findings.first.rule.name);
+            continue;
+          }
+          if (story.doi case final doi?) {
+            final integrity = await serialCrossref.check(doi);
+            if (integrity == Integrity.unknown) continue;
+            if (integrity == Integrity.retracted) {
+              serialSeenUrls.add(url);
+              await serialStore.reject(
+                story,
+                RuleId.integrityRetractedOrClosed.name,
+              );
+              continue;
+            }
+          }
+          serialSeenUrls.add(url);
+          serialStudyKeys.add(
+            SourceRules.studyKey(doi: story.doi, title: story.title),
+          );
+          serialQueued++;
+          await serialStore.queue(story);
+        }
+      }
+      serialWatch.stop();
+      final serialD1Calls = serialCloud.calls
+          .where((c) => c.url.path.contains('/d1/database/'))
+          .length;
+
+      // 2. Measure post-fix staged concurrent DropRun.intake.
+      final fastCloud = await buildBenchmarkCloud();
+      final fastHttp = withD1Latency(fastCloud);
+      final fastStore = StateStore(
+        D1Client(fastHttp, repo.site.cloudflare, token: 'cf-secret'),
+        now: () => _tuesday,
+      );
+      final fastGuard = BudgetGuard(
+        http: fastHttp,
+        store: fastStore,
+        caps: repo.models.caps,
+        runId: 'bench-run',
+      );
+      final fastRun = DropRun(
+        repo: repo,
+        store: fastStore,
+        reader: SourceReader(fastHttp, today: _tuesday),
+        crossref: CrossrefCheck(fastHttp, sleep: (_) async {}),
+        writer: GeminiText(fastGuard, apiKey: 'g-secret'),
+        auditors: Auditors(fastGuard, repo, cloudflareToken: 'cf-secret'),
+        log: RunLog((_) {}),
+        now: () => _tuesday,
+      );
+      fastCloud.calls.clear();
+
+      final fastWatch = Stopwatch()..start();
+      final tally = await fastRun.intake();
+      fastWatch.stop();
+      final fastD1Calls = fastCloud.calls
+          .where((c) => c.url.path.contains('/d1/database/'))
+          .length;
+
+      expect(serialQueued, 105);
+      expect(tally, {
+        'found': 105,
+        'queued': 105,
+        'rejected': 0,
+        'sources_down': 0,
+      });
+      expect(serialD1Calls, 107);
+      expect(fastD1Calls, lessThanOrEqualTo(7));
+      expect(
+        fastD1Calls,
+        lessThanOrEqualTo((serialD1Calls * 0.10).floor()),
+        reason: 'expected >= 90% drop in D1 HTTP requests',
+      );
+      expect(
+        fastWatch.elapsedMilliseconds,
+        lessThanOrEqualTo((serialWatch.elapsedMilliseconds * 0.40).round()),
+        reason:
+            'expected >= 60% speedup '
+            '(serial=${serialWatch.elapsedMilliseconds}ms, '
+            'fast=${fastWatch.elapsedMilliseconds}ms)',
+      );
+
+      // Database rows must match identically.
+      expect(
+        await fastCloud.sql('SELECT * FROM seen_urls ORDER BY url_hash'),
+        await serialCloud.sql('SELECT * FROM seen_urls ORDER BY url_hash'),
+      );
+      expect(
+        await fastCloud.sql('SELECT * FROM candidates ORDER BY cluster_key'),
+        await serialCloud.sql('SELECT * FROM candidates ORDER BY cluster_key'),
+      );
+    }, timeout: const Timeout(Duration(seconds: 60)));
   });
 
   group('writing', () {
@@ -239,15 +677,20 @@ void main() {
       newsroom.draftOutputTokens = 3900;
       // An earlier run today used up most of the day's money.
       await store.startRun('run-0', 'drop');
-      final id = await store.reserveSpend(
+      final reservation = await store.checkAndReserveSpend(
         runId: 'run-0',
         stage: 'draft',
         modelId: 'gemini-helium',
         worstCaseMicroUsd: 540000,
         dayCapMicroUsd: 600000,
         monthCapMicroUsd: 10000000,
+        dailyCallCap: 100,
       );
-      await store.settleSpend(id!, costMicroUsd: 540000, status: 'ok');
+      await store.settleSpend(
+        reservation.id!,
+        costMicroUsd: 540000,
+        status: 'ok',
+      );
       final result = await run().write(live: true);
       expect(result.stop, SpendStop.day);
       expect(result.tally['finished'], 1);
@@ -341,12 +784,13 @@ void main() {
       // SpendRefused while quotes fails with AiProblem.
       final cap = repo.models.auditSkepticSafety.dailyCallCap;
       for (var i = 0; i < cap; i++) {
-        await store.reserveNeurons(
+        await store.checkAndReserveNeurons(
           runId: 'run-0',
           stage: 'audit_skeptic_safety',
           modelId: repo.models.auditSkepticSafety.primary.modelId,
           worstCase: 10,
           dayCap: repo.models.caps.dailyNeuronSoftStop,
+          dailyCallCap: cap,
         );
       }
       cloud.on(
@@ -473,4 +917,19 @@ void main() {
       expect(d1Calls, hasLength(12));
     });
   });
+}
+
+final class _DelayedD1 implements HttpSender {
+  const _DelayedD1(this._inner, this._delay);
+
+  final FakeCloud _inner;
+  final Duration _delay;
+
+  @override
+  Future<HttpReply> send(HttpCall call) async {
+    if (call.url.path.contains('/d1/database/')) {
+      await Future<void>.delayed(_delay);
+    }
+    return _inner.send(call);
+  }
 }

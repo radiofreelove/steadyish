@@ -11,6 +11,7 @@ import '../data/state_store.dart';
 import '../deploy/cf_direct.dart';
 import '../deploy/headers_file.dart';
 import '../deploy/live_check.dart';
+import '../http/bounded_pool.dart';
 import '../http/http_call.dart';
 
 /// An edition that did not go out. The last one stays up.
@@ -34,6 +35,9 @@ typedef Clip = ({AudioRecord record, Uint8List bytes});
 /// Builds an edition, signs it, puts it online and reads it back.
 final class EditionPublisher {
   /// Creates a publisher.
+  ///
+  /// [maxConcurrency] bounds how many clip downloads or read-back checks run
+  /// at once.
   EditionPublisher({
     required this._http,
     required this._store,
@@ -44,7 +48,17 @@ final class EditionPublisher {
     required this._log,
     required this._now,
     Future<void> Function(Duration)? sleep,
-  }) : _live = LiveCheck(_http, sleep: sleep);
+    int maxConcurrency = defaultMaxConcurrency,
+  }) : _live = LiveCheck(_http, sleep: sleep),
+       _maxConcurrency = maxConcurrency {
+    if (maxConcurrency < 1) {
+      throw ArgumentError.value(
+        maxConcurrency,
+        'maxConcurrency',
+        'must be at least 1',
+      );
+    }
+  }
 
   final HttpSender _http;
   final StateStore _store;
@@ -55,6 +69,11 @@ final class EditionPublisher {
   final RunLog _log;
   final DateTime Function() _now;
   final LiveCheck _live;
+  final int _maxConcurrency;
+
+  /// Default cap on concurrent HTTP requests per host, matching
+  /// `SafeHttpClient.maxConnectionsPerHost`.
+  static const defaultMaxConcurrency = 4;
 
   /// A card stays up for seven days, the day it went out included.
   static const cardDays = 7;
@@ -87,10 +106,19 @@ final class EditionPublisher {
   /// Any clip that cannot be had stops the run. With [skipGone] a person says
   /// that a clip which is gone or damaged should be recorded again instead.
   Future<List<Clip>> liveClips({bool skipGone = false}) async {
-    final stored = await _store.audio();
+    final storedFuture = _store.audio();
+    final liveFuture = _liveVerifiedEdition();
+    final Map<String, AudioRecord> stored;
+    try {
+      stored = await storedFuture;
+    } catch (_) {
+      await liveFuture.then<void>((_) {}, onError: (_, _) {});
+      rethrow;
+    }
+    final live = await liveFuture;
     final records = {...stored};
     final fromLive = <String>{};
-    if (await _liveVerifiedEdition() case final live?) {
+    if (live != null) {
       for (final reset in live.edition.resets) {
         final asset = reset.audio;
         if (asset == null) continue;
@@ -110,8 +138,10 @@ final class EditionPublisher {
         }
       }
     }
-    final clips = <Clip>[];
-    for (final record in records.values) {
+    final ordered = records.values.toList(growable: false);
+    final fetched = await mapBounded<AudioRecord, Clip?>(ordered, (
+      record,
+    ) async {
       final HttpReply reply;
       try {
         reply = await _http.send(HttpCall.get(Uri.parse(record.toAsset().url)));
@@ -120,21 +150,32 @@ final class EditionPublisher {
       }
       final intact = reply.ok && AudioDigest.matches(reply.body, record.sha256);
       if (intact) {
-        if (fromLive.contains(record.resetId)) {
-          await _store.saveAudio(record);
-        }
-        clips.add((record: record, bytes: reply.body));
-        continue;
+        return (record: record, bytes: reply.body);
       }
       final gone = reply.ok || const {404, 410}.contains(reply.status);
       if (gone && skipGone) {
-        _log.event('clip_gone', {'id': record.resetId});
-        continue;
+        return null;
       }
       throw PublishProblem(
         'old clips',
         reply.ok ? '${record.resetId} changed' : 'status ${reply.status}',
       );
+    }, maxConcurrent: _maxConcurrency);
+    final clips = <Clip>[];
+    final synced = <AudioRecord>[];
+    for (var i = 0; i < ordered.length; i++) {
+      final clip = fetched[i];
+      if (clip == null) {
+        _log.event('clip_gone', {'id': ordered[i].resetId});
+        continue;
+      }
+      if (fromLive.contains(clip.record.resetId)) {
+        synced.add(clip.record);
+      }
+      clips.add(clip);
+    }
+    if (synced.isNotEmpty) {
+      await _store.saveAudios(synced);
     }
     return clips;
   }
@@ -147,11 +188,15 @@ final class EditionPublisher {
         'EDITION_SIGNING_KEY is not the active key in config/edition_keys.json',
       );
     }
+    final now = _now().toUtc();
     DateTime? last;
     Edition edition;
     try {
-      last = await _store.lastPublishedAt();
-      edition = await _assemble(clips);
+      final snapshot = await _store.publishSnapshot(
+        cardsSince: cardsSince(now),
+      );
+      last = snapshot.lastPublishedAt;
+      edition = _assemble(clips, snapshot, now);
     } on D1Unavailable {
       if (clips.isEmpty) rethrow;
       final rescue = await _assembleRescue(clips);
@@ -191,19 +236,20 @@ final class EditionPublisher {
       headers: headers,
       notFound: NotFoundHandling.none,
     );
-    for (final file in files) {
-      await _live.expect(
-        _feed.resolve(file.path),
-        file.bytes,
-        headers: HeadersFile.parse(headers),
-      );
-    }
+    final expectedHeaders = HeadersFile.parse(headers);
+    await forEachBounded(
+      files,
+      (asset) => _live.expect(
+        _feed.resolve(asset.path),
+        asset.bytes,
+        headers: expectedHeaders,
+      ),
+      maxConcurrent: _maxConcurrency,
+    );
     await _verify(file, const WatermarkGuard(), 'read back');
 
-    for (final clip in clips) {
-      await _store.saveAudio(clip.record);
-    }
-    await _store.saveEdition(
+    await _store.savePublishedEdition(
+      clips: [for (final clip in clips) clip.record],
       editionDate: edition.editionDate,
       publishedAt: edition.publishedAt,
       keyId: envelope.keyId,
@@ -252,14 +298,13 @@ final class EditionPublisher {
     return (last: last, edition: Edition.fromJson(edition.toJson()));
   }
 
-  Future<Edition> _assemble(List<Clip> clips) async {
-    final now = _now().toUtc();
-    final retired = await _store.retiredIds();
+  Edition _assemble(List<Clip> clips, PublishSnapshot snapshot, DateTime now) {
+    final retired = snapshot.retiredIds;
     final gone = retired.toSet();
-    final states = await _store.lifelineStates();
+    final states = snapshot.lifelineStates;
     final recorded = {for (final clip in clips) clip.record.resetId: clip};
     final seed = _repo.seed;
-    final cards = await _store.activeCards(since: cardsSince(now));
+    final cards = snapshot.activeCards;
 
     final edition = Edition(
       editionDate: formatWireDate(now),
