@@ -41,6 +41,7 @@ final class AppModel {
     private(set) var searchQuery = ""
     private(set) var openOnly = false
     private(set) var maxApplyTime = ApplyTimeFilter.any
+    private(set) var savedStatusFilter: LifelineProgress?
     private(set) var includeKids = false
     private(set) var savedLifelines: [String] = []
     private(set) var savedLifelineIDs: Set<String> = []
@@ -64,6 +65,8 @@ final class AppModel {
     private(set) var activeFilterCount = 0
     private(set) var visibleLifelines: [Lifeline] = []
     private(set) var savedLifelineItems: [Lifeline] = []
+    private(set) var filteredSavedLifelineItems: [Lifeline] = []
+    private(set) var savedStatusCounts: [LifelineProgress?: Int] = [:]
     private(set) var orderedResets: [ResetItem] = []
 
     private(set) var edition: Edition
@@ -145,6 +148,7 @@ final class AppModel {
         )
         player = AudioPlayerService(clips: fetcher, speaker: speaker, now: elapsed)
         state.comfort = comfortStore.load()
+        stone.hapticsEnabled = state.comfort.hapticsEnabled
         syncSlices(from: state, editionChanged: true)
         stone.onStart = { [weak self] in
             self?.lastActiveControl = .stone
@@ -164,6 +168,10 @@ final class AppModel {
 
     func lifelineCount(for category: LifelineCategory?) -> Int {
         categoryCounts[category] ?? 0
+    }
+
+    func savedLifelineCount(for progress: LifelineProgress?) -> Int {
+        savedStatusCounts[progress] ?? 0
     }
 
     private func apply(_ event: AppEvent, editionChanged: Bool) {
@@ -447,7 +455,12 @@ final class AppModel {
 
     private func syncSlices(from next: AppState, editionChanged: Bool = false) {
         if tab != next.tab { tab = next.tab }
-        if comfort != next.comfort { comfort = next.comfort }
+        if comfort != next.comfort {
+            comfort = next.comfort
+            if stone.hapticsEnabled != next.comfort.hapticsEnabled {
+                stone.hapticsEnabled = next.comfort.hapticsEnabled
+            }
+        }
         if retiredNotice != next.retiredNotice { retiredNotice = next.retiredNotice }
 
         let categoryChanged = category != next.category
@@ -465,6 +478,9 @@ final class AppModel {
         let maxApplyTimeChanged = maxApplyTime != next.maxApplyTime
         if maxApplyTimeChanged { maxApplyTime = next.maxApplyTime }
 
+        let savedStatusFilterChanged = savedStatusFilter != next.savedStatusFilter
+        if savedStatusFilterChanged { savedStatusFilter = next.savedStatusFilter }
+
         let includeKidsChanged = includeKids != next.personal.includeKids
         if includeKidsChanged { includeKids = next.personal.includeKids }
 
@@ -475,7 +491,8 @@ final class AppModel {
             if savedLifelineIDs != nextSavedIDs { savedLifelineIDs = nextSavedIDs }
         }
 
-        if lifelineProgress != next.personal.lifelineProgress {
+        let lifelineProgressChanged = lifelineProgress != next.personal.lifelineProgress
+        if lifelineProgressChanged {
             lifelineProgress = next.personal.lifelineProgress
         }
 
@@ -519,6 +536,21 @@ final class AppModel {
         if savedLifelinesChanged || editionChanged {
             let nextSavedLifelineItems = next.savedLifelines(in: edition)
             if savedLifelineItems != nextSavedLifelineItems { savedLifelineItems = nextSavedLifelineItems }
+        }
+        if savedLifelinesChanged || lifelineProgressChanged || editionChanged {
+            var nextSavedCounts: [LifelineProgress?: Int] = [
+                nil: next.savedLifelineCount(for: nil, in: edition),
+            ]
+            for progress in LifelineProgress.allCases {
+                nextSavedCounts[progress] = next.savedLifelineCount(for: progress, in: edition)
+            }
+            if savedStatusCounts != nextSavedCounts { savedStatusCounts = nextSavedCounts }
+        }
+        if savedLifelinesChanged || lifelineProgressChanged || savedStatusFilterChanged || editionChanged {
+            let nextFilteredSaved = next.filteredSavedLifelines(in: edition)
+            if filteredSavedLifelineItems != nextFilteredSaved {
+                filteredSavedLifelineItems = nextFilteredSaved
+            }
         }
         if favoriteResetsChanged || resetOrderChanged || editionChanged {
             let nextOrderedResets = next.resets(in: edition)

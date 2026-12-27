@@ -1,12 +1,14 @@
 import Foundation
 
-/// How the app looks. Nothing in here is personal.
+/// How the app looks and feels. Nothing in here is personal.
 struct ComfortSettings: Equatable, Sendable {
     /// Chosen palette, or nil to match the device.
     var palette: PaletteID?
     /// Extra text scale on top of the system setting, in thousandths.
     var scaleMilli = 1000
     var thumbSide = ThumbSide.right
+    /// Whether Pocket Stone resets vibrate on devices with a haptic motor.
+    var hapticsEnabled = true
 
     /// Picks the palette to draw. If the device asks for more contrast, a
     /// chosen palette gets its high-contrast twin.
@@ -95,6 +97,8 @@ struct AppState: Equatable, Sendable {
     var openOnly = false
     /// Quick apply-time filter for the Field Guide. Never persisted.
     var maxApplyTime = ApplyTimeFilter.any
+    /// Transient progress filter for the saved list, or nil for all. Never persisted.
+    var savedStatusFilter: LifelineProgress?
     var resetOrder = ResetOrder.all
     var personal = PersonalState()
     var comfort = ComfortSettings()
@@ -117,6 +121,7 @@ extension ComfortSettings: Codable {
         case palette
         case scaleMilli = "scale_milli"
         case thumbSide = "thumb_side"
+        case hapticsEnabled = "haptics_enabled"
     }
 
     init(from decoder: any Decoder) {
@@ -127,6 +132,7 @@ extension ComfortSettings: Codable {
         if let scale: Int = c.readable(.scaleMilli), WireLimits.comfortScales.contains(scale) {
             scaleMilli = scale
         }
+        hapticsEnabled = c.readable(.hapticsEnabled) ?? true
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -134,6 +140,7 @@ extension ComfortSettings: Codable {
         try c.encode(palette, forKey: .palette)
         try c.encode(scaleMilli, forKey: .scaleMilli)
         try c.encode(thumbSide, forKey: .thumbSide)
+        try c.encode(hapticsEnabled, forKey: .hapticsEnabled)
     }
 }
 

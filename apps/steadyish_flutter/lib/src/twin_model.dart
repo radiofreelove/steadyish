@@ -3,7 +3,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 
 /// Pages that open on top.
 enum TwinSheet {
-  /// Light, text size and thumb side.
+  /// Light, text size, thumb side and haptics.
   comfort,
 
   /// What this is and who made it.

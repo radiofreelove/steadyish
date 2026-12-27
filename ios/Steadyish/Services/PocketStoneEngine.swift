@@ -31,6 +31,16 @@ final class PocketStoneEngine {
     private(set) var pattern: HapticPattern
     private(set) var phase: HapticPhase
     private(set) var breath: Int
+    var hapticsEnabled = true {
+        didSet {
+            guard hapticsEnabled != oldValue else { return }
+            if hapticsEnabled {
+                if stage == .running { playRest() }
+            } else {
+                motor.stop()
+            }
+        }
+    }
     /// Time paced before the last pause, always a whole number of breaths.
     private var bankedMs = 0
     private var startedAt: Duration?
@@ -66,8 +76,11 @@ final class PocketStoneEngine {
         motor.onInterrupted = { [weak self] in self?.pause() }
     }
 
-    /// False on an iPad, for example. The stone still paces there.
-    var canBeFelt: Bool { motor.isSupported }
+    /// True when the device has a haptic motor.
+    var isMotorSupported: Bool { motor.isSupported }
+
+    /// False on an iPad or when vibration is turned off. The stone still paces there.
+    var canBeFelt: Bool { motor.isSupported && hapticsEnabled }
 
     /// True while a thumb keeps it going.
     var isHeld: Bool { stage == .running && needsThumb }
@@ -184,7 +197,7 @@ final class PocketStoneEngine {
     }
 
     private func playRest() {
-        guard motor.isSupported else { return }
+        guard canBeFelt else { return }
         try? motor.play(HapticScore(pattern: pattern).rest(fromMs: elapsedMs))
     }
 }

@@ -14,6 +14,7 @@ enum AppEvent: Equatable, Sendable {
     case undoUnsaveLifeline
     case dismissRemovedLifeline
     case setLifelineProgress(String, LifelineProgress)
+    case selectSavedStatusFilter(LifelineProgress?)
     case toggleFavoriteReset(String)
     case toggleDropRead(String)
     case editUrgent(slot: Int, text: String)
@@ -28,6 +29,7 @@ enum AppEvent: Equatable, Sendable {
     case setPalette(PaletteID?)
     case setScale(Int)
     case setThumbSide(ThumbSide)
+    case setHapticsEnabled(Bool)
     case applyEdition(dropIDs: [String], retiredIDs: [String])
     case dismissRetiredNotice
 }
@@ -83,6 +85,8 @@ extension AppState {
             if personal.savedLifelines.contains(id) {
                 personal.lifelineProgress[id] = progress
             }
+        case .selectSavedStatusFilter(let progress):
+            savedStatusFilter = progress
         case .toggleFavoriteReset(let id):
             personal.favoriteResets.toggle(id)
         case .toggleDropRead(let id):
@@ -118,6 +122,8 @@ extension AppState {
             if WireLimits.comfortScales.contains(scale) { comfort.scaleMilli = scale }
         case .setThumbSide(let side):
             comfort.thumbSide = side
+        case .setHapticsEnabled(let enabled):
+            comfort.hapticsEnabled = enabled
         case .applyEdition(let dropIDs, let retiredIDs):
             let before = personal.savedLifelines.count + personal.favoriteResets.count
             personal.savedLifelines.removeAll(where: retiredIDs.contains)
@@ -307,6 +313,21 @@ extension AppState {
     /// Saved programs still in the edition, oldest first.
     func savedLifelines(in edition: Edition) -> [Lifeline] {
         personal.savedLifelines.compactMap { id in edition.lifelines.first { $0.id == id } }
+    }
+
+    /// Saved programs still in the edition matching `savedStatusFilter`, oldest first.
+    func filteredSavedLifelines(in edition: Edition) -> [Lifeline] {
+        let saved = savedLifelines(in: edition)
+        guard let filter = savedStatusFilter else { return saved }
+        return saved.filter { (personal.lifelineProgress[$0.id] ?? .toCheck) == filter }
+    }
+
+    /// Number of saved programs in `edition` with `progress`, or all saved
+    /// programs when nil.
+    func savedLifelineCount(for progress: LifelineProgress?, in edition: Edition) -> Int {
+        let saved = savedLifelines(in: edition)
+        guard let progress else { return saved.count }
+        return saved.filter { (personal.lifelineProgress[$0.id] ?? .toCheck) == progress }.count
     }
 
     /// Resets with favorites first, ordered or filtered by duration.

@@ -180,11 +180,20 @@ enum UiText {
   /// Title of the saved list.
   savedTitle('Saved programs'),
 
+  /// Name of the status filter in the saved list when shown as a menu.
+  savedStatusFilter('Status'),
+
   /// Opens the saved list.
   openSaved('Saved ({})'),
 
   /// The saved list is empty.
   savedEmpty('Nothing here yet. Tap Save on a program and it will wait here.'),
+
+  /// Shown in the saved list when a status filter matches nothing.
+  noSavedMatchingFilter('No saved programs with this status.'),
+
+  /// Clears the status filter in the saved list.
+  showAllSaved('Show all saved'),
 
   /// Shown when a program is removed inside the saved list.
   removedProgram('Removed {}.'),
@@ -465,6 +474,15 @@ enum UiText {
 
   /// Right thumb.
   rightThumb('Right'),
+
+  /// Heading over the haptics setting.
+  haptics('Haptics'),
+
+  /// Haptics enabled.
+  hapticsOn('On'),
+
+  /// Visual pacing without haptics.
+  hapticsOff('Visual only'),
 
   /// Heading over the audio storage.
   downloadedAudio('Downloaded audio'),

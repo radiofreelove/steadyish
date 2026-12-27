@@ -229,6 +229,19 @@ final class _SheetFrameState extends State<SheetFrame> {
         ],
       ),
       Section(
+        title: UiText.haptics.text,
+        children: [
+          SwitchKeys(
+            choices: const [true, false],
+            selection: comfort.hapticsEnabled,
+            title: (enabled) =>
+                enabled ? UiText.hapticsOn.text : UiText.hapticsOff.text,
+            onSelect: (enabled) =>
+                model.send(SetHapticsEnabled(enabled: enabled)),
+          ),
+        ],
+      ),
+      Section(
         title: UiText.downloadedAudio.text,
         children: [Words(UiText.noAudio.text)],
       ),
@@ -304,13 +317,51 @@ final class _SheetFrameState extends State<SheetFrame> {
   // ------------------------------------------------------------------ saved
 
   List<Widget> _saved() {
-    final programs = AppView.savedLifelines(model.edition, model.state);
+    final allSaved = AppView.savedLifelines(model.edition, model.state);
+    final programs = AppView.filteredSavedLifelines(model.edition, model.state);
     final removed = model.removedProgram;
     return [
       if (removed != null) RemovedProgramBanner(model: model, program: removed),
-      if (programs.isEmpty) Words(UiText.savedEmpty.text),
-      for (final program in programs)
-        ProgramCard(model: model, program: program),
+      if (allSaved.isNotEmpty)
+        ChoiceBar<LifelineProgress?>(
+          name: UiText.savedStatusFilter.text,
+          choices: const [null, ...LifelineProgress.values],
+          selection: model.state.savedStatusFilter,
+          title: (progress) => UiText.categoryCount.fill([
+            progress?.label ?? UiText.allCategories.text,
+            AppView.savedLifelineCount(model.edition, model.state, progress),
+          ]),
+          onSelect: (progress) => model.send(SelectSavedStatusFilter(progress)),
+        ),
+      if (allSaved.isEmpty)
+        Words(UiText.savedEmpty.text)
+      else if (programs.isEmpty)
+        Board(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.base,
+            children: [
+              Words(
+                UiText.noSavedMatchingFilter.text,
+                style: TypeStyles.strong,
+              ),
+              KeyRow(
+                main: ActionKey(
+                  UiText.showAllSaved.text,
+                  isMain: true,
+                  onTap: () => model.send(const SelectSavedStatusFilter(null)),
+                ),
+              ),
+            ],
+          ),
+        )
+      else
+        for (final program in programs)
+          ProgramCard(
+            key: ValueKey('saved.${program.id}'),
+            model: model,
+            program: program,
+          ),
     ];
   }
 

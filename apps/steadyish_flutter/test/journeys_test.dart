@@ -782,9 +782,57 @@ void main() {
     await stage.press(UiText.sizeLargest.text);
     expect(look().scaleMilli, 1400);
     await stage.press(UiText.leftThumb.text);
+    expect(stage.model.state.comfort.hapticsEnabled, isTrue);
+    await stage.press(UiText.hapticsOff.text);
+    expect(stage.model.state.comfort.hapticsEnabled, isFalse);
+    await stage.press(UiText.hapticsOn.text);
+    expect(stage.model.state.comfort.hapticsEnabled, isTrue);
     await stage.press(UiText.close.text);
     expect(aboutLeft(), lessThan(before));
     expect(find.text(AppCopy.tabLifelines), findsWidgets);
+  });
+
+  testWidgets('filters Saved sheet by status and clears empty status filter', (
+    tester,
+  ) async {
+    final programs = AppView.lifelines(guide, const AppState());
+    final first = programs[0];
+    final second = programs[1];
+    final initialState = SteadyishStateMachine.reduce(
+      SteadyishStateMachine.reduce(
+        SteadyishStateMachine.reduce(
+          const AppState(),
+          ToggleSavedLifeline(first.id),
+        ),
+        SetLifelineProgress(first.id, LifelineProgress.waiting),
+      ),
+      ToggleSavedLifeline(second.id),
+    );
+    final stage = await Stage.open(tester, state: initialState);
+    await stage.press(UiText.openSaved.fill([2]));
+
+    final waitingChip = UiText.categoryCount.fill([
+      LifelineProgress.waiting.label,
+      1,
+    ]);
+    final notAFitChip = UiText.categoryCount.fill([
+      LifelineProgress.notAFit.label,
+      0,
+    ]);
+    expect(find.byKey(ValueKey('saved.${first.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('saved.${second.id}')), findsOneWidget);
+
+    await stage.press(waitingChip);
+    expect(stage.model.state.savedStatusFilter, LifelineProgress.waiting);
+    expect(find.byKey(ValueKey('saved.${first.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('saved.${second.id}')), findsNothing);
+
+    await stage.press(notAFitChip);
+    expect(find.text(UiText.noSavedMatchingFilter.text), findsOneWidget);
+    await stage.press(UiText.showAllSaved.text);
+    expect(stage.model.state.savedStatusFilter, isNull);
+    expect(find.byKey(ValueKey('saved.${first.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('saved.${second.id}')), findsOneWidget);
   });
 
   testWidgets('without a choice, light and contrast follow the device', (

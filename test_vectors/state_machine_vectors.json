@@ -10,6 +10,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -39,7 +40,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -60,6 +62,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -89,7 +92,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -114,6 +118,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -143,7 +148,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -168,6 +174,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -197,7 +204,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -230,6 +238,7 @@
         "search_query": "  rent ",
         "open_only": true,
         "max_apply_time": "ten_minutes",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -259,7 +268,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -299,6 +309,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": true,
@@ -328,7 +339,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -357,6 +369,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -386,7 +399,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -407,6 +421,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -436,7 +451,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -461,6 +477,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": true,
@@ -490,7 +507,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -519,6 +537,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -548,7 +567,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -577,6 +597,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -610,7 +631,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": {
@@ -655,6 +677,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -688,7 +711,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -718,6 +742,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -747,7 +772,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": {
@@ -755,6 +781,70 @@
           "progress": "applied",
           "index": 0
         },
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "filter saved programs by status",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "select_saved_status_filter",
+          "progress": "waiting"
+        },
+        {
+          "type": "select_saved_status_filter",
+          "progress": null
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "saved_status_filter": null,
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [
+            "dollar-for"
+          ],
+          "lifeline_progress": {
+            "dollar-for": "to_check"
+          },
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right",
+          "haptics_enabled": true
+        },
+        "cleared_triage": null,
+        "removed_lifeline": null,
         "retired_notice": 0
       }
     },
@@ -772,6 +862,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -803,7 +894,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -832,6 +924,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -863,7 +956,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -914,6 +1008,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -943,7 +1038,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -974,6 +1070,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1003,7 +1100,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1025,6 +1123,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1054,7 +1153,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1079,6 +1179,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1108,7 +1209,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": {
           "urgent": [
@@ -1156,6 +1258,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1185,7 +1288,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1218,6 +1322,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1247,7 +1352,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1301,6 +1407,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1330,7 +1437,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1362,6 +1470,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1393,7 +1502,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1428,6 +1538,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1457,7 +1568,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1482,6 +1594,10 @@
         {
           "type": "set_thumb_side",
           "side": "left"
+        },
+        {
+          "type": "set_haptics_enabled",
+          "enabled": false
         }
       ],
       "state": {
@@ -1490,6 +1606,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1519,7 +1636,8 @@
         "comfort": {
           "palette": "evening_high_contrast",
           "scale_milli": 1400,
-          "thumb_side": "left"
+          "thumb_side": "left",
+          "haptics_enabled": false
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1527,15 +1645,15 @@
       }
     },
     {
-      "name": "back to the device palette",
+      "name": "toggle haptics",
       "events": [
         {
-          "type": "set_palette",
-          "palette": "evening"
+          "type": "set_haptics_enabled",
+          "enabled": false
         },
         {
-          "type": "set_palette",
-          "palette": null
+          "type": "set_haptics_enabled",
+          "enabled": true
         }
       ],
       "state": {
@@ -1544,6 +1662,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1573,7 +1692,64 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
+        },
+        "cleared_triage": null,
+        "removed_lifeline": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "back to the device palette",
+      "events": [
+        {
+          "type": "set_palette",
+          "palette": "evening"
+        },
+        {
+          "type": "set_palette",
+          "palette": null
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "saved_status_filter": null,
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "lifeline_progress": {},
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1630,6 +1806,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1665,7 +1842,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1696,6 +1874,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1725,7 +1904,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1767,6 +1947,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1802,7 +1983,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1848,6 +2030,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1881,7 +2064,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1917,6 +2101,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -1946,7 +2131,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -1984,6 +2170,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -2019,7 +2206,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -2059,6 +2247,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -2088,7 +2277,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -2136,6 +2326,7 @@
         "search_query": "",
         "open_only": false,
         "max_apply_time": "any",
+        "saved_status_filter": null,
         "reset_order": "all",
         "personal": {
           "include_kids": false,
@@ -2171,7 +2362,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "removed_lifeline": null,
@@ -2551,6 +2743,14 @@
         "bmt-infonet"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2600,6 +2800,14 @@
         "cancer-and-careers"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2656,6 +2864,14 @@
         "pickles-group"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2710,6 +2926,14 @@
       "active_filter_count": 3,
       "lifelines": [],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2785,6 +3009,14 @@
         "pickles-group"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "parked-car-before-clinic",
         "waiting-on-scan-results",
@@ -2872,6 +3104,17 @@
         "kesem",
         "dollar-for"
       ],
+      "saved_filtered": [
+        "kesem",
+        "dollar-for"
+      ],
+      "saved_status_counts": {
+        "all": 2,
+        "to_check": 2,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "sunday-dread",
         "before-sleep",
@@ -2883,6 +3126,197 @@
         "after-bad-news",
         "infusion-bay-restless",
         "guilt-about-taking-a-break",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "saved filtered by status",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "family-reach",
+          "progress": "applied"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "dollar-for"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "dollar-for",
+          "progress": "waiting"
+        },
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "culinary-care"
+        },
+        {
+          "type": "select_saved_status_filter",
+          "progress": "waiting"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure"
+      ],
+      "category_counts": {
+        "all": 21,
+        "money_and_bills": 6,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 2,
+        "peer_low_pressure": 5
+      },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
+      "lifelines": [
+        "cleaning-for-a-reason",
+        "culinary-care",
+        "take-them-a-meal",
+        "dollar-for",
+        "family-reach",
+        "patient-advocate-foundation",
+        "pan-foundation",
+        "healthwell-foundation",
+        "good-days",
+        "triage-cancer",
+        "cancer-and-careers",
+        "corporate-angel-network",
+        "acs-hope-lodge",
+        "joes-house",
+        "first-descents-caregivers",
+        "epic-experience",
+        "cactus-cancer-society",
+        "well-spouse-association",
+        "jacks-caregiver-coalition",
+        "cancercare-message-boards",
+        "bmt-infonet"
+      ],
+      "saved": [
+        "family-reach",
+        "dollar-for",
+        "culinary-care"
+      ],
+      "saved_filtered": [
+        "dollar-for"
+      ],
+      "saved_status_counts": {
+        "all": 3,
+        "to_check": 1,
+        "applied": 1,
+        "waiting": 1,
+        "not_a_fit": 0
+      },
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
+        "unsolicited-advice-rage",
+        "first-day-home-from-hospital"
+      ],
+      "caught_up": true
+    },
+    {
+      "name": "saved filtered with zero matches",
+      "events": [
+        {
+          "type": "toggle_saved_lifeline",
+          "id": "family-reach"
+        },
+        {
+          "type": "set_lifeline_progress",
+          "id": "family-reach",
+          "progress": "applied"
+        },
+        {
+          "type": "select_saved_status_filter",
+          "progress": "not_a_fit"
+        }
+      ],
+      "categories": [
+        "money_and_bills",
+        "house_and_meals",
+        "work_and_legal",
+        "travel_and_flights",
+        "resets_and_retreats",
+        "peer_low_pressure"
+      ],
+      "category_counts": {
+        "all": 21,
+        "money_and_bills": 6,
+        "house_and_meals": 3,
+        "work_and_legal": 2,
+        "travel_and_flights": 3,
+        "resets_and_retreats": 2,
+        "peer_low_pressure": 5
+      },
+      "open_lifeline_count": 0,
+      "scoped_lifeline_count": 21,
+      "active_filter_count": 0,
+      "lifelines": [
+        "cleaning-for-a-reason",
+        "culinary-care",
+        "take-them-a-meal",
+        "dollar-for",
+        "family-reach",
+        "patient-advocate-foundation",
+        "pan-foundation",
+        "healthwell-foundation",
+        "good-days",
+        "triage-cancer",
+        "cancer-and-careers",
+        "corporate-angel-network",
+        "acs-hope-lodge",
+        "joes-house",
+        "first-descents-caregivers",
+        "epic-experience",
+        "cactus-cancer-society",
+        "well-spouse-association",
+        "jacks-caregiver-coalition",
+        "cancercare-message-boards",
+        "bmt-infonet"
+      ],
+      "saved": [
+        "family-reach"
+      ],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 1,
+        "to_check": 0,
+        "applied": 1,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
+      "resets": [
+        "parked-car-before-clinic",
+        "waiting-on-scan-results",
+        "snapped-over-dishes",
+        "two-forty-am-doomscroll",
+        "insurance-hold-music",
+        "after-bad-news",
+        "infusion-bay-restless",
+        "guilt-about-taking-a-break",
+        "sunday-dread",
+        "before-sleep",
         "unsolicited-advice-rage",
         "first-day-home-from-hospital"
       ],
@@ -2944,6 +3378,14 @@
         "bmt-infonet"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "waiting-on-scan-results",
         "unsolicited-advice-rage",
@@ -3020,6 +3462,14 @@
         "bmt-infonet"
       ],
       "saved": [],
+      "saved_filtered": [],
+      "saved_status_counts": {
+        "all": 0,
+        "to_check": 0,
+        "applied": 0,
+        "waiting": 0,
+        "not_a_fit": 0
+      },
       "resets": [
         "snapped-over-dishes",
         "unsolicited-advice-rage",

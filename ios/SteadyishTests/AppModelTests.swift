@@ -194,16 +194,42 @@ struct AppModelTests {
         let model = launch()
         await model.resume()
         model.send(.toggleSavedLifeline("dollar-for"))
+        model.send(.setLifelineProgress("dollar-for", .applied))
+        model.send(.selectSavedStatusFilter(.applied))
         model.send(.editUrgent(slot: 0, text: "Call the school"))
         model.send(.setPalette(.evening))
         await model.flushPersonal()
         #expect(model.isKeeping)
         #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
+        #expect(model.savedStatusFilter == .applied)
 
         let later = launch()
         #expect(later.state.comfort.palette == .evening)
         await later.resume()
         #expect(later.state.personal == model.state.personal)
+        #expect(later.savedStatusFilter == nil)
+    }
+
+    @Test("haptics preference syncs with PocketStoneEngine and persists across launch")
+    func hapticsPreferenceSyncsAndPersists() {
+        let model = launch()
+        #expect(model.comfort.hapticsEnabled)
+        #expect(model.stone.hapticsEnabled)
+        #expect(model.stone.canBeFelt)
+
+        model.send(.setHapticsEnabled(false))
+        #expect(!model.comfort.hapticsEnabled)
+        #expect(!model.stone.hapticsEnabled)
+        #expect(!model.stone.canBeFelt)
+
+        model.stone.startWithoutHolding()
+        #expect(model.stone.stage == .running)
+        #expect(motor.played.isEmpty)
+
+        let later = launch()
+        #expect(!later.comfort.hapticsEnabled)
+        #expect(!later.stone.hapticsEnabled)
+        #expect(!later.stone.canBeFelt)
     }
 
     @Test("clearing blanks empties all three fields and saves the cleared state")
@@ -659,6 +685,7 @@ struct AppModelTests {
         watch("searchQuery") { _ = model.searchQuery }
         watch("openOnly") { _ = model.openOnly }
         watch("maxApplyTime") { _ = model.maxApplyTime }
+        watch("savedStatusFilter") { _ = model.savedStatusFilter }
         watch("includeKids") { _ = model.includeKids }
         watch("savedLifelines") { _ = model.savedLifelines }
         watch("savedLifelineIDs") { _ = model.savedLifelineIDs }
@@ -678,6 +705,8 @@ struct AppModelTests {
         watch("activeFilterCount") { _ = model.activeFilterCount }
         watch("visibleLifelines") { _ = model.visibleLifelines }
         watch("savedLifelineItems") { _ = model.savedLifelineItems }
+        watch("filteredSavedLifelineItems") { _ = model.filteredSavedLifelineItems }
+        watch("savedStatusCounts") { _ = model.savedStatusCounts }
         watch("orderedResets") { _ = model.orderedResets }
         change()
         return hit.withLock { $0 }
@@ -686,12 +715,14 @@ struct AppModelTests {
     private func assertSlicesMatchState(_ model: AppModel) {
         #expect(model.tab == model.state.tab)
         #expect(model.comfort == model.state.comfort)
+        #expect(model.stone.hapticsEnabled == model.state.comfort.hapticsEnabled)
         #expect(model.retiredNotice == model.state.retiredNotice)
         #expect(model.category == model.state.category)
         #expect(model.resetOrder == model.state.resetOrder)
         #expect(model.searchQuery == model.state.searchQuery)
         #expect(model.openOnly == model.state.openOnly)
         #expect(model.maxApplyTime == model.state.maxApplyTime)
+        #expect(model.savedStatusFilter == model.state.savedStatusFilter)
         #expect(model.includeKids == model.state.personal.includeKids)
         #expect(model.savedLifelines == model.state.personal.savedLifelines)
         #expect(model.savedLifelineIDs == Set(model.state.personal.savedLifelines))
@@ -714,6 +745,14 @@ struct AppModelTests {
         #expect(model.activeFilterCount == model.state.activeFilterCount)
         #expect(model.visibleLifelines == model.state.lifelines(in: model.edition))
         #expect(model.savedLifelineItems == model.state.savedLifelines(in: model.edition))
+        #expect(model.filteredSavedLifelineItems == model.state.filteredSavedLifelines(in: model.edition))
+        #expect(model.savedLifelineCount(for: nil) == model.state.savedLifelineCount(for: nil, in: model.edition))
+        for progress in LifelineProgress.allCases {
+            #expect(
+                model.savedLifelineCount(for: progress)
+                    == model.state.savedLifelineCount(for: progress, in: model.edition)
+            )
+        }
         #expect(model.orderedResets == model.state.resets(in: model.edition))
     }
 
@@ -750,14 +789,21 @@ struct AppModelTests {
         let saveHit = notifiedSlices(of: model) {
             model.send(.toggleSavedLifeline("dollar-for"))
         }
-        #expect(saveHit == ["savedLifelines", "savedLifelineIDs", "lifelineProgress", "savedLifelineItems"])
+        #expect(
+            saveHit == [
+                "savedLifelines", "savedLifelineIDs", "lifelineProgress",
+                "savedLifelineItems", "filteredSavedLifelineItems", "savedStatusCounts",
+            ]
+        )
 
         let unsaveHit = notifiedSlices(of: model) {
             model.send(.toggleSavedLifeline("dollar-for"))
         }
         #expect(
             unsaveHit == [
-                "savedLifelines", "savedLifelineIDs", "lifelineProgress", "savedLifelineItems", "removedLifeline",
+                "savedLifelines", "savedLifelineIDs", "lifelineProgress",
+                "savedLifelineItems", "filteredSavedLifelineItems", "savedStatusCounts",
+                "removedLifeline",
             ]
         )
 
@@ -766,9 +812,17 @@ struct AppModelTests {
         }
         #expect(
             undoHit == [
-                "savedLifelines", "savedLifelineIDs", "lifelineProgress", "savedLifelineItems", "removedLifeline",
+                "savedLifelines", "savedLifelineIDs", "lifelineProgress",
+                "savedLifelineItems", "filteredSavedLifelineItems", "savedStatusCounts",
+                "removedLifeline",
             ]
         )
+
+        let savedFilterHit = notifiedSlices(of: model) {
+            model.send(.selectSavedStatusFilter(.applied))
+        }
+        #expect(savedFilterHit == ["savedStatusFilter", "filteredSavedLifelineItems"])
+        model.send(.selectSavedStatusFilter(nil))
 
         model.send(.toggleSavedLifeline("dollar-for"))
         let dismissHit = notifiedSlices(of: model) {
@@ -810,6 +864,8 @@ struct AppModelTests {
             .setIncludeKids(false),
             .toggleSavedLifeline("dollar-for"),
             .setLifelineProgress("dollar-for", .applied),
+            .selectSavedStatusFilter(.applied),
+            .selectSavedStatusFilter(nil),
             .toggleSavedLifeline("dollar-for"),
             .undoUnsaveLifeline,
             .toggleSavedLifeline("dollar-for"),
@@ -829,6 +885,7 @@ struct AppModelTests {
             .setPalette(.evening),
             .setScale(WireLimits.comfortScales.last ?? 1000),
             .setThumbSide(.left),
+            .setHapticsEnabled(false),
         ]
         for event in events {
             model.send(event)
