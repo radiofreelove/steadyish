@@ -1058,10 +1058,14 @@ void main() {
     });
 
     test('fluid typography scales at least 2x at 200% root text size', () {
+      final fluidPattern = RegExp(r'[\d.](cqi|vw|svh|vh|dvh|lvh|cqw|cqh)\b');
+      final fluidDecls = <_FontSizeDecl>[];
+      var checkedCount = 0;
+
       for (final decl in _fontSizeDeclarations(authored)) {
         final value = decl.value;
-        final hasViewportOrContainer = RegExp(r'\b(cqi|vw)\b').hasMatch(value);
-        if (!hasViewportOrContainer) continue;
+        if (!fluidPattern.hasMatch(value)) continue;
+        checkedCount++;
 
         expect(
           value,
@@ -1075,12 +1079,29 @@ void main() {
           value.substring('clamp('.length, value.length - 1),
         );
         expect(args, hasLength(3), reason: '${decl.selector}: $value');
+        fluidDecls.add(decl);
+      }
 
-        final viewports = <(int vw, double cqi100, double cqi200)>[
-          if (decl.minWidthPx <= 320) (320, 2.88, 2.56),
-          if (decl.maxWidthPx >= 1280) (1280, 11.8784, 11.8784),
-        ];
-        for (final (vw, cqi100, cqi200) in viewports) {
+      expect(checkedCount, greaterThan(0));
+
+      const viewports = <(int vw, double cqi100, double cqi200)>[
+        (320, 2.88, 2.56),
+        (1280, 11.8784, 11.8784),
+      ];
+      for (final (vw, cqi100, cqi200) in viewports) {
+        final activeBySelector = <String, _FontSizeDecl>{};
+        for (final decl in fluidDecls) {
+          if (decl.minWidthPx <= vw && decl.maxWidthPx >= vw) {
+            activeBySelector[decl.selector] = decl;
+          }
+        }
+        expect(activeBySelector, isNotEmpty);
+
+        for (final decl in activeBySelector.values) {
+          final value = decl.value;
+          final args = _splitTopLevelArgs(
+            value.substring('clamp('.length, value.length - 1),
+          );
           final at100 = _evalClamp(
             args,
             remPx: 16,
@@ -1216,7 +1237,8 @@ List<_FontSizeDecl> _fontSizeDeclarations(String css) {
     }
   }
 
-  walk(css, null, 0, 99999);
+  final stripped = css.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+  walk(stripped, null, 0, 99999);
   return result;
 }
 
