@@ -299,6 +299,7 @@ private extension AppEvent {
         case "set_palette": .setPalette(try optional("palette"))
         case "set_scale": .setScale(try json["scale_milli"].whole)
         case "set_thumb_side": .setThumbSide(try json["side"].named())
+        case "set_haptics_enabled": .setHapticsEnabled(try json["enabled"].flag)
         case "apply_edition":
             .applyEdition(dropIDs: try json["drop_ids"].texts, retiredIDs: try json["retired_ids"].texts)
         case "dismiss_retired_notice": .dismissRetiredNotice

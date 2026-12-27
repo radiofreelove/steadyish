@@ -127,6 +127,9 @@ abstract final class SteadyishStateMachine {
       SetThumbSide(:final side) => state.copyWith(
         comfort: state.comfort.copyWith(thumbSide: side),
       ),
+      SetHapticsEnabled(:final enabled) => state.copyWith(
+        comfort: state.comfort.copyWith(hapticsEnabled: enabled),
+      ),
       ApplyEdition(:final dropIds, :final retiredIds) => _applied(
         state,
         dropIds.toSet(),

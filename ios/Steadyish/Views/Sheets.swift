@@ -121,6 +121,16 @@ private struct ComfortSheet: View {
                     select: { model.send(.setThumbSide($0)) }
                 )
             }
+            if model.stone.isMotorSupported {
+                PageSection(title: UIText.haptics) {
+                    SwitchKeys(
+                        choices: [true, false],
+                        selection: comfort.hapticsEnabled,
+                        title: { $0 ? UIText.hapticsOn : UIText.hapticsOff },
+                        select: { model.send(.setHapticsEnabled($0)) }
+                    )
+                }
+            }
             PageSection(title: UIText.downloadedAudio) { downloads }
         }
         .task { await model.measureClips() }

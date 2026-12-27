@@ -206,6 +206,28 @@ struct AppModelTests {
         #expect(later.state.personal == model.state.personal)
     }
 
+    @Test("haptics preference syncs with PocketStoneEngine and persists across launch")
+    func hapticsPreferenceSyncsAndPersists() {
+        let model = launch()
+        #expect(model.comfort.hapticsEnabled)
+        #expect(model.stone.hapticsEnabled)
+        #expect(model.stone.canBeFelt)
+
+        model.send(.setHapticsEnabled(false))
+        #expect(!model.comfort.hapticsEnabled)
+        #expect(!model.stone.hapticsEnabled)
+        #expect(!model.stone.canBeFelt)
+
+        model.stone.startWithoutHolding()
+        #expect(model.stone.stage == .running)
+        #expect(motor.played.isEmpty)
+
+        let later = launch()
+        #expect(!later.comfort.hapticsEnabled)
+        #expect(!later.stone.hapticsEnabled)
+        #expect(!later.stone.canBeFelt)
+    }
+
     @Test("clearing blanks empties all three fields and saves the cleared state")
     func clearsBlanks() async {
         let model = launch()
@@ -567,6 +589,7 @@ struct AppModelTests {
     private func assertSlicesMatchState(_ model: AppModel) {
         #expect(model.tab == model.state.tab)
         #expect(model.comfort == model.state.comfort)
+        #expect(model.stone.hapticsEnabled == model.state.comfort.hapticsEnabled)
         #expect(model.retiredNotice == model.state.retiredNotice)
         #expect(model.category == model.state.category)
         #expect(model.resetOrder == model.state.resetOrder)
@@ -676,6 +699,7 @@ struct AppModelTests {
             .setPalette(.evening),
             .setScale(WireLimits.comfortScales.last ?? 1000),
             .setThumbSide(.left),
+            .setHapticsEnabled(false),
         ]
         for event in events {
             model.send(event)

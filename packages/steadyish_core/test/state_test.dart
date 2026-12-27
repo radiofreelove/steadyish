@@ -599,6 +599,23 @@ void main() {
         ThumbSide.left,
       );
     });
+
+    test('turns haptics off and back on, and palette changes keep it', () {
+      const start = AppState();
+      expect(start.comfort.hapticsEnabled, isTrue);
+      final muted = _run([
+        const SetHapticsEnabled(enabled: false),
+        const SetPalette(PaletteId.evening),
+      ], start);
+      expect(muted.comfort.hapticsEnabled, isFalse);
+      expect(muted.comfort.palette, PaletteId.evening);
+      expect(
+        _run([
+          const SetHapticsEnabled(enabled: true),
+        ], muted).comfort.hapticsEnabled,
+        isTrue,
+      );
+    });
   });
 
   group('storage', () {
@@ -618,6 +635,7 @@ void main() {
       const SetPalette(PaletteId.evening),
       const SetScale(1400),
       const SetThumbSide(ThumbSide.left),
+      const SetHapticsEnabled(enabled: false),
     ]);
 
     test('round trips personal state and comfort separately', () {
@@ -686,8 +704,27 @@ void main() {
         'palette',
         'scale_milli',
         'thumb_side',
+        'haptics_enabled',
       ]);
     });
+
+    test(
+      'legacy comfort payload without haptics_enabled defaults haptics on',
+      () {
+        final legacy = ComfortSettings.fromJson({
+          'palette': 'evening',
+          'scale_milli': 1200,
+          'thumb_side': 'left',
+        });
+        expect(legacy.palette, PaletteId.evening);
+        expect(legacy.scaleMilli, 1200);
+        expect(legacy.thumbSide, ThumbSide.left);
+        expect(legacy.hapticsEnabled, isTrue);
+
+        final damaged = ComfortSettings.fromJson({'haptics_enabled': 'nope'});
+        expect(damaged.hapticsEnabled, isTrue);
+      },
+    );
   });
 
   group('events', () {
@@ -719,6 +756,7 @@ void main() {
         SetPalette(null),
         SetScale(1200),
         SetThumbSide(ThumbSide.left),
+        SetHapticsEnabled(enabled: false),
         ApplyEdition(dropIds: ['a'], retiredIds: ['b']),
         DismissRetiredNotice(),
       ];

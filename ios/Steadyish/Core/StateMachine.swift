@@ -26,6 +26,7 @@ enum AppEvent: Equatable, Sendable {
     case setPalette(PaletteID?)
     case setScale(Int)
     case setThumbSide(ThumbSide)
+    case setHapticsEnabled(Bool)
     case applyEdition(dropIDs: [String], retiredIDs: [String])
     case dismissRetiredNotice
 }
@@ -104,6 +105,8 @@ extension AppState {
             if WireLimits.comfortScales.contains(scale) { comfort.scaleMilli = scale }
         case .setThumbSide(let side):
             comfort.thumbSide = side
+        case .setHapticsEnabled(let enabled):
+            comfort.hapticsEnabled = enabled
         case .applyEdition(let dropIDs, let retiredIDs):
             let before = personal.savedLifelines.count + personal.favoriteResets.count
             personal.savedLifelines.removeAll(where: retiredIDs.contains)

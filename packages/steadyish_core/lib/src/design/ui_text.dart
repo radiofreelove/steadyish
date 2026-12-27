@@ -437,6 +437,15 @@ enum UiText {
   /// Right thumb.
   rightThumb('Right'),
 
+  /// Heading over the haptics setting.
+  haptics('Haptics'),
+
+  /// Haptics enabled.
+  hapticsOn('On'),
+
+  /// Visual pacing without haptics.
+  hapticsOff('Visual only'),
+
   /// Heading over the audio storage.
   downloadedAudio('Downloaded audio'),
 

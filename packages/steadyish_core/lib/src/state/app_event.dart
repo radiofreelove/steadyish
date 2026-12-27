@@ -57,6 +57,8 @@ sealed class AppEvent {
     'set_scale': (r) => SetScale(r.integer('scale_milli', min: 0, max: 100000)),
     'set_thumb_side': (r) =>
         SetThumbSide(_one(r, 'side', ThumbSide.values, (v) => v.wire)),
+    'set_haptics_enabled': (r) =>
+        SetHapticsEnabled(enabled: r.boolean('enabled')),
     'apply_edition': (r) => ApplyEdition(
       dropIds: r.strings('drop_ids'),
       retiredIds: r.strings('retired_ids'),
@@ -438,6 +440,21 @@ final class SetThumbSide extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'side': side.wire};
+}
+
+/// Turns Pocket Stone haptics on or off.
+final class SetHapticsEnabled extends AppEvent {
+  /// Creates the event.
+  const SetHapticsEnabled({required this.enabled});
+
+  /// Whether haptics are enabled.
+  final bool enabled;
+
+  @override
+  String get type => 'set_haptics_enabled';
+
+  @override
+  Map<String, Object?> get _details => {'enabled': enabled};
 }
 
 /// A new checked edition is on the device.

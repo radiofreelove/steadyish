@@ -132,6 +132,7 @@ final class AppModel {
         )
         player = AudioPlayerService(clips: fetcher, speaker: speaker, now: elapsed)
         state.comfort = comfortStore.load()
+        stone.hapticsEnabled = state.comfort.hapticsEnabled
         syncSlices(from: state, editionChanged: true)
         stone.onStart = { [weak self] in self?.player.pause() }
         player.onStart = { [weak self] in self?.stone.pause() }
@@ -337,7 +338,12 @@ final class AppModel {
 
     private func syncSlices(from next: AppState, editionChanged: Bool = false) {
         if tab != next.tab { tab = next.tab }
-        if comfort != next.comfort { comfort = next.comfort }
+        if comfort != next.comfort {
+            comfort = next.comfort
+            if stone.hapticsEnabled != next.comfort.hapticsEnabled {
+                stone.hapticsEnabled = next.comfort.hapticsEnabled
+            }
+        }
         if retiredNotice != next.retiredNotice { retiredNotice = next.retiredNotice }
 
         let categoryChanged = category != next.category

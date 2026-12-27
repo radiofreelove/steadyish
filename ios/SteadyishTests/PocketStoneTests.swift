@@ -219,4 +219,50 @@ struct PocketStoneTests {
         stone.press()
         #expect(starts == 1)
     }
+
+    @Test("paces visually with zero motor calls when vibration is turned off")
+    func visualOnlyWhenMuted() {
+        stone.hapticsEnabled = false
+        #expect(stone.isMotorSupported)
+        #expect(!stone.canBeFelt)
+
+        stone.press()
+        #expect(stone.stage == .running)
+        #expect(clock.awake)
+        #expect(!motor.isRunning)
+        #expect(motor.played.isEmpty)
+
+        clock.ms = 4000
+        #expect(stone.frame.phase == .exhale)
+
+        motor.onLost?()
+        #expect(motor.played.isEmpty)
+        #expect(!motor.isRunning)
+    }
+
+    @Test("stops the motor mid-run when muted, and resumes it when turned back on")
+    func togglesHapticsMidRun() {
+        stone.startWithoutHolding()
+        #expect(motor.isRunning)
+        #expect(motor.played.count == 1)
+
+        clock.ms = 4000
+        stone.hapticsEnabled = false
+        #expect(stone.stage == .running)
+        #expect(!stone.canBeFelt)
+        #expect(!motor.isRunning)
+        #expect(motor.played.count == 1)
+
+        stone.hapticsEnabled = true
+        #expect(stone.canBeFelt)
+        #expect(motor.isRunning)
+        #expect(motor.played.count == 2)
+        #expect(motor.played.last?.swells.map(\.startMs).prefix(2) == [0, 6000])
+
+        stone.pause()
+        stone.hapticsEnabled = false
+        stone.hapticsEnabled = true
+        #expect(!motor.isRunning)
+        #expect(motor.played.count == 2)
+    }
 }

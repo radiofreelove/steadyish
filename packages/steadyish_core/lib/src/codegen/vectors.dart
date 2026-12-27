@@ -1231,6 +1231,11 @@ Object? _state(Edition seed) {
         SetScale(1400),
         SetScale(5000),
         SetThumbSide(ThumbSide.left),
+        SetHapticsEnabled(enabled: false),
+      ]),
+      one('toggle haptics', const [
+        SetHapticsEnabled(enabled: false),
+        SetHapticsEnabled(enabled: true),
       ]),
       one('back to the device palette', const [
         SetPalette(PaletteId.evening),

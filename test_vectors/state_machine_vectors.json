@@ -39,7 +39,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -88,7 +89,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -141,7 +143,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -194,7 +197,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -255,7 +259,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -323,7 +328,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -380,7 +386,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -429,7 +436,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -482,7 +490,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -539,7 +548,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -600,7 +610,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -673,7 +684,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -731,7 +743,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -782,7 +795,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -841,7 +855,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -920,7 +935,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -979,7 +995,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1029,7 +1046,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1082,7 +1100,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": {
           "urgent": [
@@ -1158,7 +1177,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1219,7 +1239,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1301,7 +1322,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1363,7 +1385,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1426,7 +1449,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1450,6 +1474,10 @@
         {
           "type": "set_thumb_side",
           "side": "left"
+        },
+        {
+          "type": "set_haptics_enabled",
+          "enabled": false
         }
       ],
       "state": {
@@ -1487,7 +1515,62 @@
         "comfort": {
           "palette": "evening_high_contrast",
           "scale_milli": 1400,
-          "thumb_side": "left"
+          "thumb_side": "left",
+          "haptics_enabled": false
+        },
+        "cleared_triage": null,
+        "retired_notice": 0
+      }
+    },
+    {
+      "name": "toggle haptics",
+      "events": [
+        {
+          "type": "set_haptics_enabled",
+          "enabled": false
+        },
+        {
+          "type": "set_haptics_enabled",
+          "enabled": true
+        }
+      ],
+      "state": {
+        "tab": "lifelines",
+        "category": null,
+        "search_query": "",
+        "open_only": false,
+        "max_apply_time": "any",
+        "reset_order": "all",
+        "personal": {
+          "include_kids": false,
+          "saved_lifelines": [],
+          "lifeline_progress": {},
+          "favorite_resets": [],
+          "read_drops": [],
+          "triage": {
+            "urgent": [
+              {
+                "text": "",
+                "done": false
+              },
+              {
+                "text": "",
+                "done": false
+              }
+            ],
+            "delegate": {
+              "text": "",
+              "done": false
+            },
+            "leave_undone": ""
+          },
+          "fill_values": {}
+        },
+        "comfort": {
+          "palette": null,
+          "scale_milli": 1000,
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1540,7 +1623,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
@@ -1631,7 +1715,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 2
@@ -1690,7 +1775,8 @@
         "comfort": {
           "palette": null,
           "scale_milli": 1000,
-          "thumb_side": "right"
+          "thumb_side": "right",
+          "haptics_enabled": true
         },
         "cleared_triage": null,
         "retired_notice": 0
