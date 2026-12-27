@@ -792,7 +792,7 @@ final class _ProgramNoteField extends StatelessWidget {
 
 /// Local application progress on a saved program. Switches to an expandable
 /// list at large text sizes so nothing clips.
-final class _ProgramStatusPicker extends StatefulWidget {
+final class _ProgramStatusPicker extends StatelessWidget {
   const _ProgramStatusPicker({
     required this.programName,
     required this.selection,
@@ -803,101 +803,34 @@ final class _ProgramStatusPicker extends StatefulWidget {
   final LifelineProgress selection;
   final ValueChanged<LifelineProgress> onSelect;
 
-  @override
-  State<_ProgramStatusPicker> createState() => _ProgramStatusPickerState();
-}
-
-final class _ProgramStatusPickerState extends State<_ProgramStatusPicker> {
-  var _isOpen = false;
+  String _choiceLabel(LifelineProgress choice) =>
+      '${UiText.lifelineStatus.text}, ${choice.label}, $programName';
 
   @override
-  Widget build(BuildContext context) {
-    final look = Look.of(context);
-    final ground = Ground.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.tight,
-      children: [
-        Words(
-          UiText.lifelineStatus.text,
-          style: TypeStyles.label,
-          ink: Ink.soft,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.tight,
+    children: [
+      Words(UiText.lifelineStatus.text, style: TypeStyles.label, ink: Ink.soft),
+      if (Look.of(context).stacks)
+        ChoiceBar<LifelineProgress>(
+          name: '${UiText.lifelineStatus.text}, $programName',
+          choices: LifelineProgress.values,
+          selection: selection,
+          title: (choice) => choice.label,
+          label: _choiceLabel,
+          onSelect: onSelect,
+        )
+      else
+        SwitchKeys<LifelineProgress>(
+          choices: LifelineProgress.values,
+          selection: selection,
+          title: (choice) => choice.label,
+          label: _choiceLabel,
+          onSelect: onSelect,
         ),
-        if (look.stacks)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Space.tight,
-            children: [
-              ActionKey(
-                widget.selection.label,
-                label:
-                    '${UiText.lifelineStatus.text}, ${widget.programName}, '
-                    '${widget.selection.label}',
-                glyph: Glyph.choose,
-                onTap: () => setState(() => _isOpen = !_isOpen),
-              ),
-              if (_isOpen)
-                for (final choice in LifelineProgress.values)
-                  ActionKey(
-                    choice.label,
-                    label:
-                        '${UiText.lifelineStatus.text}, ${choice.label}, '
-                        '${widget.programName}',
-                    isOn: choice == widget.selection,
-                    onTap: () {
-                      setState(() => _isOpen = false);
-                      widget.onSelect(choice);
-                    },
-                  ),
-            ],
-          )
-        else
-          _statusRow(ground),
-      ],
-    );
-  }
-
-  Widget _statusRow(Ground ground) {
-    const choices = LifelineProgress.values;
-    final cell =
-        (ground.room - Space.tight * (choices.length - 1)) / choices.length;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.tight,
-        children: [
-          for (final choice in choices)
-            Expanded(
-              child: Tap(
-                label:
-                    '${UiText.lifelineStatus.text}, ${choice.label}, '
-                    '${widget.programName}',
-                isSelected: choice == widget.selection,
-                onTap: () => widget.onSelect(choice),
-                builder: (context, isPressed) => KeyCap(
-                  colors: ground.zone.quiet,
-                  isPressed: isPressed,
-                  isOn: choice == widget.selection,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.hair,
-                    vertical: Space.tight,
-                  ),
-                  builder: (context, color) => Room(
-                    cell - 2 * Space.hair,
-                    child: Words(
-                      choice.label,
-                      style: TypeStyles.label,
-                      color: color,
-                      isCentered: true,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+    ],
+  );
 }
 
 /// Primary visit action, plus Save/Saved and Share below it.

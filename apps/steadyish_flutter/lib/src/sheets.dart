@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
@@ -17,7 +18,7 @@ import 'twin_model.dart';
 const dimmed = Color(0x80000000);
 
 /// The frame around each of the five sheets.
-final class SheetFrame extends StatelessWidget {
+final class SheetFrame extends StatefulWidget {
   /// Creates an open sheet.
   const SheetFrame({required this.model, required this.sheet, super.key});
 
@@ -28,48 +29,117 @@ final class SheetFrame extends StatelessWidget {
   final TwinSheet sheet;
 
   @override
+  State<SheetFrame> createState() => _SheetFrameState();
+}
+
+final class _SheetFrameState extends State<SheetFrame> {
+  static const _shortcuts = <ShortcutActivator, Intent>{
+    SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+  };
+
+  late final FocusScopeNode _scopeNode;
+  FocusNode? _previousFocus;
+
+  TwinModel get model => widget.model;
+  TwinSheet get sheet => widget.sheet;
+
+  @override
+  void initState() {
+    super.initState();
+    _previousFocus = FocusManager.instance.primaryFocus;
+    _scopeNode = FocusScopeNode(debugLabel: 'SheetFrame');
+  }
+
+  @override
+  void dispose() {
+    final previous = _previousFocus;
+    _scopeNode.dispose();
+    if (previous != null &&
+        (previous.context?.mounted ?? false) &&
+        previous.canRequestFocus) {
+      previous.requestFocus();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final zone = look.colors.house;
     final isWide = MediaQuery.sizeOf(context).width >= LayoutRules.railFromPt;
-    return ColoredBox(
-      color: dimmed,
-      child: SafeArea(
-        bottom: false,
-        child: Align(
-          alignment: isWide ? Alignment.center : Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: isWide
-                ? const BoxConstraints(maxWidth: 580, maxHeight: 700)
-                : const BoxConstraints.expand(),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(Radii.sheet),
-              child: Wall(
-                zone: zone,
-                child: Column(
-                  children: [
-                    _SheetBar(model: model, sheet: sheet),
-                    Expanded(
-                      child: ZonePage(
-                        name: 'sheet.${sheet.name}',
-                        zone: zone,
-                        children: (context, height) => [
-                          PaintedTitle(
-                            _title,
-                            size: LayoutRules.sheetTitlePt(
-                              roomPt: Ground.of(context).room,
-                              heightPt: MediaQuery.sizeOf(context).height,
-                              scaleMilli: look.scaleMilli,
+    return Shortcuts(
+      shortcuts: _shortcuts,
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          DismissIntent: CallbackAction<DismissIntent>(
+            onInvoke: (_) {
+              model.show(null);
+              return null;
+            },
+          ),
+        },
+        child: FocusScope(
+          node: _scopeNode,
+          autofocus: true,
+          child: ColoredBox(
+            color: dimmed,
+            child: Stack(
+              children: [
+                if (isWide)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
+                      onTap: () => model.show(null),
+                    ),
+                  ),
+                SafeArea(
+                  bottom: false,
+                  child: Align(
+                    alignment: isWide
+                        ? Alignment.center
+                        : Alignment.bottomCenter,
+                    child: ConstrainedBox(
+                      constraints: isWide
+                          ? const BoxConstraints(maxWidth: 580, maxHeight: 700)
+                          : const BoxConstraints.expand(),
+                      child: MetaData(
+                        behavior: HitTestBehavior.opaque,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(Radii.sheet),
+                          child: Wall(
+                            zone: zone,
+                            child: Column(
+                              children: [
+                                _SheetBar(model: model, sheet: sheet),
+                                Expanded(
+                                  child: ZonePage(
+                                    name: 'sheet.${sheet.name}',
+                                    zone: zone,
+                                    children: (context, height) => [
+                                      PaintedTitle(
+                                        _title,
+                                        size: LayoutRules.sheetTitlePt(
+                                          roomPt: Ground.of(context).room,
+                                          heightPt: MediaQuery.sizeOf(context)
+                                              .height,
+                                          scaleMilli: look.scaleMilli,
+                                        ),
+                                      ),
+                                      const SizedBox(height: Space.base),
+                                      ..._content(context),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: Space.base),
-                          ..._content(context),
-                        ],
+                        ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

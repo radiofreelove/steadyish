@@ -171,6 +171,67 @@ void main() {
       );
       expect(await reader.read(source('nci_caregiver_updates')), isEmpty);
     });
+
+    test('fetches teaser pages concurrently up to cap, preserves order, and falls back on error', () async {
+      var inFlight = 0;
+      var maxInFlight = 0;
+      cloud.on('www.cancer.gov', (call) async {
+        if (call.url.path.endsWith('.rss')) {
+          return textReply(
+            rss([
+              for (var i = 0; i < 5; i++)
+                (
+                  title: 'Caregiver story $i',
+                  link: 'https://www.cancer.gov/blog/story-$i',
+                  date: 'Tue, 12 Jan 2027 12:00:00 +0000',
+                  body: 'Teaser $i for caregivers.',
+                ),
+            ]),
+          );
+        }
+        inFlight++;
+        if (inFlight > maxInFlight) maxInFlight = inFlight;
+        try {
+          // Make earlier pages finish slower than later pages to verify
+          // original feed order is preserved.
+          final delayMs = switch (call.url.path) {
+            '/blog/story-0' => 45,
+            '/blog/story-1' => 30,
+            '/blog/story-2' => 15,
+            '/blog/story-3' => 10,
+            _ => 5,
+          };
+          await Future<void>.delayed(Duration(milliseconds: delayMs));
+          if (call.url.path == '/blog/story-2') {
+            return textReply('server error', status: 503);
+          }
+          if (call.url.path == '/blog/story-3') {
+            throw const HttpProblem(HttpProblemKind.timeout, 'www.cancer.gov');
+          }
+          return textReply(
+            '<html><body><article><p>Full text for ${call.url.path}. '
+            '${'Caregiver guidance sentence. ' * 25}</p></article></body></html>',
+          );
+        } finally {
+          inFlight--;
+        }
+      });
+
+      final found = await reader.read(source('nci_caregiver_updates'));
+      expect(maxInFlight, SourceReader.defaultMaxConcurrentPages);
+      expect(found.map((c) => c.title), [
+        'Caregiver story 0',
+        'Caregiver story 1',
+        'Caregiver story 2',
+        'Caregiver story 3',
+        'Caregiver story 4',
+      ]);
+      expect(found[0].text, contains('Full text for /blog/story-0.'));
+      expect(found[1].text, contains('Full text for /blog/story-1.'));
+      expect(found[2].text, 'Teaser 2 for caregivers.');
+      expect(found[3].text, 'Teaser 3 for caregivers.');
+      expect(found[4].text, contains('Full text for /blog/story-4.'));
+    });
   });
 
   group('PubMed', () {

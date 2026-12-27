@@ -163,6 +163,52 @@ void main() {
     },
   );
 
+  testWidgets('tracks local status in the stacked picker at large text', (
+    tester,
+  ) async {
+    final program = AppView.lifelines(guide, const AppState()).first;
+    final stage = await Stage.open(
+      tester,
+      textScale: 3.1,
+      state: AppState(
+        personal: PersonalState(
+          savedLifelines: [program.id],
+          lifelineProgress: {program.id: LifelineProgress.toCheck},
+        ),
+      ),
+    );
+    final header =
+        '${UiText.lifelineStatus.text}, ${program.name}, '
+        '${LifelineProgress.toCheck.label}';
+    final applied =
+        '${UiText.lifelineStatus.text}, ${LifelineProgress.applied.label}, '
+        '${program.name}';
+    final waiting =
+        '${UiText.lifelineStatus.text}, ${LifelineProgress.waiting.label}, '
+        '${program.name}';
+
+    expect(stage.named(header), findsOneWidget);
+    expect(stage.named(applied), findsNothing);
+
+    await stage.press(header);
+    expect(stage.named(applied), findsOneWidget);
+    expect(stage.named(waiting), findsOneWidget);
+
+    await stage.press(applied);
+    expect(
+      stage.model.state.personal.lifelineProgress[program.id],
+      LifelineProgress.applied,
+    );
+    expect(
+      stage.named(
+        '${UiText.lifelineStatus.text}, ${program.name}, '
+        '${LifelineProgress.applied.label}',
+      ),
+      findsOneWidget,
+    );
+    expect(stage.named(waiting), findsNothing);
+  });
+
   testWidgets('narrows the guide, and hides what is for parents', (
     tester,
   ) async {
