@@ -44,6 +44,8 @@ jobs:
     name: Website
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      PLAYWRIGHT_VERSION: "1.65.2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,6 +53,25 @@ jobs:
       - uses: ./.github/actions/setup-dart
       - run: dart run steadyish_site
       - run: dart test apps/steadyish_site
+      - name: Look for kept Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ env.PLAYWRIGHT_VERSION }}-${{ runner.os }}
+      - name: Install Playwright and browser system dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/playwright-venv"
+          "$RUNNER_TEMP/playwright-venv/bin/pip" install --quiet "playwright==$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright-venv/bin/playwright" install-deps chromium
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: |
+          "$RUNNER_TEMP/playwright-venv/bin/playwright" install chromium
+      - name: Verify 200% text resize and overflow
+        run: |
+          "$RUNNER_TEMP/playwright-venv/bin/python" tool/check_text_resize.py
 
   reader:
     name: Flutter twin
@@ -93,12 +114,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install ruff for Python script linting
-        run: |
-          pipx install ruff
-          echo "${PIPX_BIN_DIR:-$HOME/.local/bin}" >> "$GITHUB_PATH"
-      - run: bash -n tool/*.sh
-      - run: shellcheck tool/*.sh
+      - uses: ./.github/actions/setup-ruff
+      - run: |
+          for script in tool/*.sh .githooks/*; do
+            bash -n "$script"
+          done
+      - run: shellcheck tool/*.sh .githooks/*
       - run: PYTHONPYCACHEPREFIX="$RUNNER_TEMP/pycache" python3 -m py_compile tool/*.py
       - run: ruff check --select E,F --ignore E501 tool/*.py
 

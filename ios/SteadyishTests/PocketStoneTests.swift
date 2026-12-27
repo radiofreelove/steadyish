@@ -222,6 +222,60 @@ struct PocketStoneTests {
         #expect(starts == 1)
     }
 
+    @Test("toggleHandsFree cycles ready, running, paused, and finished cleanly")
+    func toggleHandsFreeTransitions() {
+        #expect(stone.stage == .ready)
+
+        stone.toggleHandsFree()
+        #expect(stone.stage == .running && !stone.isHeld)
+
+        clock.ms = 14_000
+        stone.toggleHandsFree()
+        #expect(stone.stage == .paused)
+        #expect(stone.shouldAnnouncePause)
+        #expect(stone.frame.breath == 2)
+
+        stone.toggleHandsFree()
+        #expect(stone.stage == .running && !stone.isHeld)
+        #expect(!stone.shouldAnnouncePause)
+        #expect(stone.frame.breath == 2)
+
+        clock.ms = 34_000
+        stone.tick()
+        #expect(stone.stage == .finished)
+        #expect(!stone.shouldAnnouncePause)
+
+        stone.toggleHandsFree()
+        #expect(stone.stage == .running && !stone.isHeld)
+        #expect(stone.frame.breath == 1)
+    }
+
+    @Test("distinguishes user pauses from silent handoff pauses")
+    func pauseAnnouncementFlag() {
+        stone.startWithoutHolding()
+        #expect(!stone.shouldAnnouncePause)
+
+        stone.pause()
+        #expect(stone.stage == .paused)
+        #expect(stone.shouldAnnouncePause)
+
+        stone.startWithoutHolding()
+        #expect(!stone.shouldAnnouncePause)
+
+        stone.pause(announce: false)
+        #expect(stone.stage == .paused)
+        #expect(!stone.shouldAnnouncePause)
+
+        stone.press()
+        stone.lift()
+        #expect(stone.stage == .paused)
+        #expect(stone.shouldAnnouncePause)
+
+        stone.rewind()
+        #expect(stone.stage == .ready)
+        #expect(!stone.shouldAnnouncePause)
+    }
+
     @Test("computes milliseconds until the next non-zero phase boundary")
     func nextBoundaryDelayMath() {
         #expect(pattern.msUntilNextBoundary(after: -50) == 3050)
@@ -502,5 +556,51 @@ struct PocketStoneTests {
         }
         action()
         return changed.withLock { $0 }
+    }
+
+    @Test("paces visually with zero motor calls when vibration is turned off")
+    func visualOnlyWhenMuted() {
+        stone.hapticsEnabled = false
+        #expect(stone.isMotorSupported)
+        #expect(!stone.canBeFelt)
+
+        stone.press()
+        #expect(stone.stage == .running)
+        #expect(clock.awake)
+        #expect(!motor.isRunning)
+        #expect(motor.played.isEmpty)
+
+        clock.ms = 4000
+        #expect(stone.frame.phase == .exhale)
+
+        motor.onLost?()
+        #expect(motor.played.isEmpty)
+        #expect(!motor.isRunning)
+    }
+
+    @Test("stops the motor mid-run when muted, and resumes it when turned back on")
+    func togglesHapticsMidRun() {
+        stone.startWithoutHolding()
+        #expect(motor.isRunning)
+        #expect(motor.played.count == 1)
+
+        clock.ms = 4000
+        stone.hapticsEnabled = false
+        #expect(stone.stage == .running)
+        #expect(!stone.canBeFelt)
+        #expect(!motor.isRunning)
+        #expect(motor.played.count == 1)
+
+        stone.hapticsEnabled = true
+        #expect(stone.canBeFelt)
+        #expect(motor.isRunning)
+        #expect(motor.played.count == 2)
+        #expect(motor.played.last?.swells.map(\.startMs).prefix(2) == [0, 6000])
+
+        stone.pause()
+        stone.hapticsEnabled = false
+        stone.hapticsEnabled = true
+        #expect(!motor.isRunning)
+        #expect(motor.played.count == 2)
     }
 }

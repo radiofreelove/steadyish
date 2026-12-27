@@ -121,6 +121,16 @@ private struct ComfortSheet: View {
                     select: { model.send(.setThumbSide($0)) }
                 )
             }
+            if model.stone.isMotorSupported {
+                PageSection(title: UIText.haptics) {
+                    SwitchKeys(
+                        choices: [true, false],
+                        selection: comfort.hapticsEnabled,
+                        title: { $0 ? UIText.hapticsOn : UIText.hapticsOff },
+                        select: { model.send(.setHapticsEnabled($0)) }
+                    )
+                }
+            }
             PageSection(title: UIText.downloadedAudio) { downloads }
         }
         .task { await model.measureClips() }
@@ -414,55 +424,48 @@ private func copyLocally(_ text: String) {
 // MARK: - Saved
 
 private struct SavedSheet: View {
-    @Environment(\.look) private var look
-    @State private var removed: Lifeline?
     let model: AppModel
 
     var body: some View {
-        let programs = model.savedLifelineItems
+        let allSaved = model.savedLifelineItems
+        let programs = model.filteredSavedLifelineItems
         VStack(alignment: .leading, spacing: Space.base) {
-            if let removed {
+            RemovedProgramBanner(model: model)
+            if !allSaved.isEmpty {
+                ChoiceBar(
+                    name: UIText.savedStatusFilter,
+                    choices: [nil] + LifelineProgress.allCases.map(Optional.some),
+                    selection: model.savedStatusFilter,
+                    title: { progress in
+                        let label = progress?.label ?? UIText.allCategories
+                        let count = model.savedLifelineCount(for: progress)
+                        return UIText.categoryCount.filling(label, count)
+                    },
+                    select: { model.send(.selectSavedStatusFilter($0)) }
+                )
+            }
+            if allSaved.isEmpty {
+                Words(UIText.savedEmpty)
+            } else if programs.isEmpty {
                 Board {
-                    VStack(alignment: .leading, spacing: Space.snug) {
-                        Words(removedNotice(removed), .strong)
+                    VStack(alignment: .leading, spacing: Space.base) {
+                        Words(UIText.noSavedMatchingFilter, .strong)
                         KeyRow(
                             main: ActionKey(
-                                title: UIText.undo,
-                                glyph: .restart,
-                                action: .tap { undo(removed) }
+                                title: UIText.showAllSaved,
+                                isMain: true,
+                                action: .tap { model.send(.selectSavedStatusFilter(nil)) }
                             )
                         )
                     }
                 }
-            }
-            if programs.isEmpty { Words(UIText.savedEmpty) }
-            ForEach(programs) { program in
-                ProgramCard(model: model, program: program) { remove(program) }
+            } else {
+                ForEach(programs) { program in
+                    ProgramCard(model: model, program: program)
+                }
             }
         }
-        .onDisappear { removed = nil }
-    }
-
-    private func removedNotice(_ program: Lifeline) -> String {
-        UIText.removedProgram.filling(program.name)
-    }
-
-    private func remove(_ program: Lifeline) {
-        let notice = removedNotice(program)
-        withAnimation(look.settle) {
-            model.send(.toggleSavedLifeline(program.id))
-            removed = program
-        }
-        AccessibilityNotification.Announcement(notice).post()
-    }
-
-    private func undo(_ program: Lifeline) {
-        withAnimation(look.settle) {
-            if !model.savedLifelineIDs.contains(program.id) {
-                model.send(.toggleSavedLifeline(program.id))
-            }
-            removed = nil
-        }
+        .onDisappear { model.send(.dismissRemovedLifeline) }
     }
 }
 

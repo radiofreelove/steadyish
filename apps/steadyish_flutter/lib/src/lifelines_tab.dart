@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:steadyish_core/steadyish_core.dart';
@@ -356,6 +358,9 @@ final class _FieldGuide extends StatelessWidget {
       isHeading: true,
     );
     final programs = AppView.lifelines(model.edition, state);
+    final openCount = AppView.openLifelineCount(model.edition, state);
+    final scopedCount = AppView.scopedLifelineCount(model.edition, state);
+    final activeFilters = AppView.activeFilterCount(state);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.base,
@@ -378,7 +383,7 @@ final class _FieldGuide extends StatelessWidget {
           onChange: (value) => model.send(SetSearchQuery(value)),
           onClear: () => model.send(const SetSearchQuery('')),
         ),
-        ..._quickFilters(context, state),
+        _applyTimeFilter(state),
         ChoiceBar<LifelineCategory?>(
           name: UiText.category.text,
           choices: [null, ...AppView.categories(state)],
@@ -406,10 +411,25 @@ final class _FieldGuide extends StatelessWidget {
                     SetIncludeKids(include: !state.personal.includeKids),
                   ),
                 ),
+                if (openCount > 0)
+                  LatchRow(
+                    label: UiText.openOnlyCount.fill([openCount]),
+                    isOn: state.openOnly,
+                    onChange: () =>
+                        model.send(SetOpenOnly(openOnly: !state.openOnly)),
+                  )
+                else
+                  Words(
+                    UiText.noConfirmedOpen.text,
+                    style: TypeStyles.note,
+                    ink: Ink.soft,
+                  ),
               ],
             ),
           ),
         ),
+        if (model.removedProgram case final removed?)
+          RemovedProgramBanner(model: model, program: removed),
         if (programs.isEmpty)
           Board(
             child: Builder(
@@ -432,27 +452,31 @@ final class _FieldGuide extends StatelessWidget {
               ),
             ),
           )
-        else
+        else ...[
+          if (activeFilters > 0)
+            _activeFilterBar(
+              context,
+              shown: programs.length,
+              total: scopedCount,
+              activeFilters: activeFilters,
+            ),
           ProgramGrid(model: model, programs: programs),
+        ],
       ],
     );
   }
 
-  List<Widget> _quickFilters(BuildContext context, AppState state) {
-    final openKey = ActionKey(
-      UiText.openOnly.text,
-      glyph: state.openOnly ? Glyph.check : null,
-      isOn: state.openOnly,
-      onTap: () => model.send(SetOpenOnly(openOnly: !state.openOnly)),
-    );
+  Widget _applyTimeFilter(AppState state) {
     String applyLabel(ApplyTimeFilter f) => switch (f) {
       ApplyTimeFilter.any => UiText.anyApplyTime.text,
       ApplyTimeFilter.tenMinutes => UiText.applyTenMin.text,
       ApplyTimeFilter.twentyMinutes => UiText.applyTwentyMin.text,
     };
-    if (Look.of(context).stacks) {
-      return [
-        openKey,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.tight,
+      children: [
+        Words(UiText.applyTime.text, style: TypeStyles.label, ink: Ink.soft),
         ChoiceBar<ApplyTimeFilter>(
           name: UiText.applyTime.text,
           choices: ApplyTimeFilter.values,
@@ -460,27 +484,48 @@ final class _FieldGuide extends StatelessWidget {
           title: applyLabel,
           onSelect: (f) => model.send(SetMaxApplyTime(f)),
         ),
-      ];
+      ],
+    );
+  }
+
+  Widget _activeFilterBar(
+    BuildContext context, {
+    required int shown,
+    required int total,
+    required int activeFilters,
+  }) {
+    final look = Look.of(context);
+    final room = Ground.of(context).room;
+    final summary = activeFilters == 1
+        ? UiText.activeFilterOne.fill([shown, total])
+        : UiText.activeFilterMany.fill([shown, total, activeFilters]);
+    final clearKey = ActionKey(
+      UiText.clearFilters.text,
+      onTap: () => model.send(const ClearFieldGuideFilters()),
+    );
+    final clearWidth = clearKey.width(context);
+    if (look.stacks || clearWidth + Space.tight + 100 > room) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.tight,
+        children: [
+          Words(summary, style: TypeStyles.note),
+          clearKey,
+        ],
+      );
     }
-    return [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        child: Row(
-          spacing: Space.tight,
-          children: [
-            openKey,
-            for (final choice in ApplyTimeFilter.values)
-              ActionKey(
-                applyLabel(choice),
-                glyph: state.maxApplyTime == choice ? Glyph.check : null,
-                isOn: state.maxApplyTime == choice,
-                onTap: () => model.send(SetMaxApplyTime(choice)),
-              ),
-          ],
+    return Row(
+      spacing: Space.tight,
+      children: look.towardThumb([
+        Expanded(
+          child: Room(
+            room - clearWidth - Space.tight,
+            child: Words(summary, style: TypeStyles.note),
+          ),
         ),
-      ),
-    ];
+        SizedBox(width: clearWidth, child: clearKey),
+      ]),
+    );
   }
 }
 
@@ -562,6 +607,43 @@ final class _StatusLegend extends StatelessWidget {
           ),
         ),
     ],
+  );
+}
+
+/// Inline notice offering one-tap Undo for the most recently unsaved program.
+final class RemovedProgramBanner extends StatelessWidget {
+  /// Creates the notice.
+  const RemovedProgramBanner({
+    required this.model,
+    required this.program,
+    super.key,
+  });
+
+  /// State of the app.
+  final TwinModel model;
+
+  /// Program that was just unsaved.
+  final Lifeline program;
+
+  @override
+  Widget build(BuildContext context) => Board(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.snug,
+      children: [
+        Words(
+          UiText.removedProgram.fill([program.name]),
+          style: TypeStyles.strong,
+        ),
+        KeyRow(
+          main: ActionKey(
+            UiText.undo.text,
+            glyph: Glyph.restart,
+            onTap: () => model.send(const UndoUnsaveLifeline()),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -670,8 +752,18 @@ final class ProgramCard extends StatelessWidget {
                       program: program,
                       isSaved: isSaved,
                       onVisit: () => model.opened.add(program.url),
-                      onToggleSave: () =>
-                          model.send(ToggleSavedLifeline(program.id)),
+                      onToggleSave: () {
+                        model.send(ToggleSavedLifeline(program.id));
+                        if (isSaved) {
+                          unawaited(
+                            SemanticsService.sendAnnouncement(
+                              View.of(context),
+                              UiText.removedProgram.fill([program.name]),
+                              Directionality.of(context),
+                            ),
+                          );
+                        }
+                      },
                       onShare: () => model.shared.add(_shareText(program)),
                     ),
                     top: Space.hair,
@@ -734,7 +826,7 @@ String _reportMailto(Lifeline program) {
 
 /// Local application progress on a saved program. Switches to an expandable
 /// list at large text sizes so nothing clips.
-final class _ProgramStatusPicker extends StatefulWidget {
+final class _ProgramStatusPicker extends StatelessWidget {
   const _ProgramStatusPicker({
     required this.programName,
     required this.selection,
@@ -745,101 +837,34 @@ final class _ProgramStatusPicker extends StatefulWidget {
   final LifelineProgress selection;
   final ValueChanged<LifelineProgress> onSelect;
 
-  @override
-  State<_ProgramStatusPicker> createState() => _ProgramStatusPickerState();
-}
-
-final class _ProgramStatusPickerState extends State<_ProgramStatusPicker> {
-  var _isOpen = false;
+  String _choiceLabel(LifelineProgress choice) =>
+      '${UiText.lifelineStatus.text}, ${choice.label}, $programName';
 
   @override
-  Widget build(BuildContext context) {
-    final look = Look.of(context);
-    final ground = Ground.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.tight,
-      children: [
-        Words(
-          UiText.lifelineStatus.text,
-          style: TypeStyles.label,
-          ink: Ink.soft,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.tight,
+    children: [
+      Words(UiText.lifelineStatus.text, style: TypeStyles.label, ink: Ink.soft),
+      if (Look.of(context).stacks)
+        ChoiceBar<LifelineProgress>(
+          name: '${UiText.lifelineStatus.text}, $programName',
+          choices: LifelineProgress.values,
+          selection: selection,
+          title: (choice) => choice.label,
+          label: _choiceLabel,
+          onSelect: onSelect,
+        )
+      else
+        SwitchKeys<LifelineProgress>(
+          choices: LifelineProgress.values,
+          selection: selection,
+          title: (choice) => choice.label,
+          label: _choiceLabel,
+          onSelect: onSelect,
         ),
-        if (look.stacks)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Space.tight,
-            children: [
-              ActionKey(
-                widget.selection.label,
-                label:
-                    '${UiText.lifelineStatus.text}, ${widget.programName}, '
-                    '${widget.selection.label}',
-                glyph: Glyph.choose,
-                onTap: () => setState(() => _isOpen = !_isOpen),
-              ),
-              if (_isOpen)
-                for (final choice in LifelineProgress.values)
-                  ActionKey(
-                    choice.label,
-                    label:
-                        '${UiText.lifelineStatus.text}, ${choice.label}, '
-                        '${widget.programName}',
-                    isOn: choice == widget.selection,
-                    onTap: () {
-                      setState(() => _isOpen = false);
-                      widget.onSelect(choice);
-                    },
-                  ),
-            ],
-          )
-        else
-          _statusRow(ground),
-      ],
-    );
-  }
-
-  Widget _statusRow(Ground ground) {
-    const choices = LifelineProgress.values;
-    final cell =
-        (ground.room - Space.tight * (choices.length - 1)) / choices.length;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.tight,
-        children: [
-          for (final choice in choices)
-            Expanded(
-              child: Tap(
-                label:
-                    '${UiText.lifelineStatus.text}, ${choice.label}, '
-                    '${widget.programName}',
-                isSelected: choice == widget.selection,
-                onTap: () => widget.onSelect(choice),
-                builder: (context, isPressed) => KeyCap(
-                  colors: ground.zone.quiet,
-                  isPressed: isPressed,
-                  isOn: choice == widget.selection,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.hair,
-                    vertical: Space.tight,
-                  ),
-                  builder: (context, color) => Room(
-                    cell - 2 * Space.hair,
-                    child: Words(
-                      choice.label,
-                      style: TypeStyles.label,
-                      color: color,
-                      isCentered: true,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+    ],
+  );
 }
 
 /// Primary visit action, plus Save/Saved and Share below it.

@@ -504,4 +504,26 @@ struct AudioPlayerTests {
         #expect(player.stage(for: silent) == .playing)
         #expect(player.speechProgress?.current == 1)
     }
+
+    @Test("exposes read-only isPlaying and isPaused status across playback transitions")
+    func playbackStatusFlags() async {
+        #expect(!player.isPlaying)
+        #expect(!player.isPaused)
+
+        await playing()
+        #expect(player.isPlaying)
+        #expect(!player.isPaused)
+
+        player.pause()
+        #expect(!player.isPlaying)
+        #expect(player.isPaused)
+
+        player.resume()
+        #expect(player.isPlaying)
+        #expect(!player.isPaused)
+
+        player.stop()
+        #expect(!player.isPlaying)
+        #expect(!player.isPaused)
+    }
 }
