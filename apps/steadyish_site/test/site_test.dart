@@ -1131,6 +1131,47 @@ void main() {
         );
       }
     });
+
+    test(
+      'reset cards reflow in a wrapping flexbox grid without horizontal scroll',
+      () {
+        final momentBodies = _ruleBodies(authored, '.moments');
+        expect(momentBodies, isNotEmpty);
+        expect(
+          momentBodies.any((b) => b.contains('flex-wrap: nowrap')),
+          isFalse,
+          reason: '.moments must not declare flex-wrap: nowrap',
+        );
+        expect(
+          momentBodies.any((b) => b.contains('overflow-x: auto')),
+          isFalse,
+          reason: '.moments must not declare overflow-x: auto',
+        );
+        expect(
+          momentBodies.any((b) => b.contains('flex-wrap: wrap')),
+          isTrue,
+          reason: '.moments should keep flex-wrap: wrap enabled',
+        );
+        expect(
+          momentBodies.any((b) => b.contains('overflow: visible')),
+          isTrue,
+          reason: '.moments should keep overflow: visible',
+        );
+
+        final labelBodies = _ruleBodies(authored, '.moments > label');
+        expect(labelBodies, isNotEmpty);
+        expect(
+          labelBodies.any((b) => b.contains('min-width: 0')),
+          isTrue,
+          reason: '.moments > label should declare min-width: 0',
+        );
+        expect(
+          labelBodies.any((b) => b.contains('overflow-wrap: break-word')),
+          isTrue,
+          reason: '.moments > label should declare overflow-wrap: break-word',
+        );
+      },
+    );
   });
 }
 
