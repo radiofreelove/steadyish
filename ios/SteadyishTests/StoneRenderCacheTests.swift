@@ -1,11 +1,12 @@
 import Foundation
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import Steadyish
 
 @MainActor
-@Suite("Stone render cache and color math")
+@Suite("Stone render cache and color math", .serialized)
 struct StoneRenderCacheTests {
     /// Reference implementation of the previous array-allocating `Color.mix`.
     private static func referenceMix(_ a: UInt32, _ b: UInt32, _ share: CGFloat) -> UInt32 {
@@ -203,5 +204,188 @@ struct StoneRenderCacheTests {
 
         #expect(cache.geometryBuildCount == 1)
         #expect(cachedDuration < uncachedDuration)
+    }
+
+    @Test("Immediate cold-miss lookup avoids all blur builds and returns nil shadow placeholders")
+    func immediateColdMissAvoidsBlurBuilds() throws {
+        StoneCache.clearSharedShadowCaches()
+        let clock = ContinuousClock()
+        let paint = PaletteColors.daylight.stone
+        let immediateCache = StoneCache()
+
+        var immediateAssets: StoneAssets?
+        let coldImmediateDuration = clock.measure {
+            immediateAssets = immediateCache.immediateAssets(
+                paint: paint,
+                thumbSide: .right,
+                size: 331,
+                displayScale: 3
+            )
+        }
+
+        let assets = try #require(immediateAssets)
+        #expect(immediateCache.geometryBuildCount == 1)
+        #expect(immediateCache.baseColorsBuildCount == 1)
+        #expect(immediateCache.innerMaskBuildCount == 0)
+        #expect(immediateCache.outerShadowBuildCount == 0)
+        #expect(assets.steps.count == StoneShape.steps.count)
+        #expect(assets.baseColors.count == StoneShape.steps.count)
+        #expect(assets.outerShadow == nil)
+        #expect(assets.masks.count == StoneShape.steps.count)
+        #expect(assets.masks.allSatisfy { $0 == nil })
+
+        // StonePen must render cleanly with nil shadow placeholders while shadows load.
+        let margin = assets.whole * 0.12
+        let canvasSize = assets.whole + margin * 2
+        let view = Canvas { context, _ in
+            context.translateBy(x: margin, y: margin)
+            StonePen(assets: assets, press: 0.25, fullnessMilli: 500).draw(in: context)
+        }
+        .frame(width: canvasSize, height: canvasSize)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        #expect(renderer.cgImage != nil)
+
+        // Compare against a cold synchronous 15-blur build on a fresh size.
+        StoneCache.clearSharedShadowCaches()
+        let syncCache = StoneCache()
+        let coldSyncDuration = clock.measure {
+            _ = syncCache.assets(paint: paint, thumbSide: .right, size: 349, displayScale: 3)
+        }
+        #expect(syncCache.innerMaskBuildCount == 1)
+        #expect(syncCache.outerShadowBuildCount == 1)
+        #expect(coldImmediateDuration < coldSyncDuration)
+    }
+
+    @Test("Async shadow preparation produces bitmaps matching synchronous dimensions, scales, and rects")
+    func asyncShadowsMatchSynchronousBitmaps() async throws {
+        StoneCache.clearSharedShadowCaches()
+        let paint = PaletteColors.daylight.stone
+        let size: CGFloat = 367
+        let scale: CGFloat = 3
+
+        let asyncCache = StoneCache()
+        let updated = await asyncCache.prepareShadows(
+            paint: paint,
+            thumbSide: .right,
+            size: size,
+            displayScale: scale
+        )
+        #expect(updated)
+        #expect(asyncCache.innerMaskBuildCount == 1)
+        #expect(asyncCache.outerShadowBuildCount == 1)
+
+        // Second preparation for the same key hits cache without rebuilding.
+        let secondUpdate = await asyncCache.prepareShadows(
+            paint: paint,
+            thumbSide: .right,
+            size: size,
+            displayScale: scale
+        )
+        #expect(!secondUpdate)
+        #expect(asyncCache.innerMaskBuildCount == 1)
+        #expect(asyncCache.outerShadowBuildCount == 1)
+
+        let asyncAssets = asyncCache.immediateAssets(
+            paint: paint,
+            thumbSide: .right,
+            size: size,
+            displayScale: scale
+        )
+
+        // Build synchronously from a cold shared cache and verify exact geometry/bitmap parity.
+        StoneCache.clearSharedShadowCaches()
+        let syncCache = StoneCache()
+        let syncAssets = syncCache.assets(
+            paint: paint,
+            thumbSide: .right,
+            size: size,
+            displayScale: scale
+        )
+
+        let asyncOuter = try #require(asyncAssets.outerShadow)
+        let syncOuter = try #require(syncAssets.outerShadow)
+        #expect(asyncOuter.rect == syncOuter.rect)
+        #expect(asyncOuter.scale == syncOuter.scale)
+        #expect(asyncOuter.image.width == syncOuter.image.width)
+        #expect(asyncOuter.image.height == syncOuter.image.height)
+
+        #expect(asyncAssets.masks[0] == nil)
+        for index in 1..<StoneShape.steps.count {
+            let asyncMask = try #require(asyncAssets.masks[index])
+            let syncMask = try #require(syncAssets.masks[index])
+            #expect(asyncMask.raised.rect == syncMask.raised.rect)
+            #expect(asyncMask.raised.scale == syncMask.raised.scale)
+            #expect(asyncMask.raised.image.width == syncMask.raised.image.width)
+            #expect(asyncMask.raised.image.height == syncMask.raised.image.height)
+            #expect(asyncMask.well.rect == syncMask.well.rect)
+            #expect(asyncMask.well.scale == syncMask.well.scale)
+            #expect(asyncMask.well.image.width == syncMask.well.image.width)
+            #expect(asyncMask.well.image.height == syncMask.well.image.height)
+        }
+    }
+
+    @Test("Cancelling superseded shadow preparation prevents stale entries from populating the cache")
+    func asyncShadowPreparationCancelsOnKeyChange() async {
+        StoneCache.clearSharedShadowCaches()
+        let paint = PaletteColors.daylight.stone
+        let cache = StoneCache()
+
+        let staleTask = Task {
+            await cache.prepareShadows(paint: paint, thumbSide: .right, size: 383, displayScale: 3)
+        }
+        staleTask.cancel()
+
+        let activeTask = Task {
+            await cache.prepareShadows(paint: paint, thumbSide: .right, size: 397, displayScale: 3)
+        }
+
+        let staleUpdated = await staleTask.value
+        let activeUpdated = await activeTask.value
+
+        #expect(!staleUpdated)
+        #expect(activeUpdated)
+
+        let activeAssets = cache.immediateAssets(paint: paint, thumbSide: .right, size: 397, displayScale: 3)
+        #expect(activeAssets.outerShadow != nil)
+        for index in 1..<StoneShape.steps.count {
+            #expect(activeAssets.masks[index] != nil)
+        }
+
+        let staleAssets = cache.immediateAssets(paint: paint, thumbSide: .right, size: 383, displayScale: 3)
+        #expect(staleAssets.outerShadow == nil)
+        #expect(staleAssets.masks.allSatisfy { $0 == nil })
+    }
+
+    @Test("Memory warnings evict static shared shadow caches and allow regeneration")
+    func memoryWarningEvictsSharedShadowCaches() async {
+        StoneCache.clearSharedShadowCaches()
+        let paint = PaletteColors.daylight.stone
+        let cache = StoneCache()
+
+        let populated = await cache.prepareShadows(paint: paint, thumbSide: .right, size: 409, displayScale: 3)
+        #expect(populated)
+        #expect(StoneCache.sharedMaskCacheCount > 0)
+        #expect(StoneCache.sharedOuterShadowCacheCount > 0)
+
+        NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+        await withCheckedContinuation { continuation in
+            OperationQueue.main.addOperation {
+                continuation.resume()
+            }
+        }
+
+        #expect(StoneCache.sharedMaskCacheCount == 0)
+        #expect(StoneCache.sharedOuterShadowCacheCount == 0)
+
+        let freshCache = StoneCache()
+        let afterEviction = freshCache.immediateAssets(paint: paint, thumbSide: .right, size: 409, displayScale: 3)
+        #expect(afterEviction.outerShadow == nil)
+        #expect(afterEviction.masks.allSatisfy { $0 == nil })
+
+        let regenerated = await freshCache.prepareShadows(paint: paint, thumbSide: .right, size: 409, displayScale: 3)
+        #expect(regenerated)
+        #expect(StoneCache.sharedMaskCacheCount == 1)
+        #expect(StoneCache.sharedOuterShadowCacheCount == 1)
     }
 }

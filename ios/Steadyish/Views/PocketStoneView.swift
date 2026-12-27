@@ -150,8 +150,16 @@ private struct Gliding<Content: View>: View, Animatable {
 
 /// The stone at one moment.
 private struct StonePicture: View {
+    private struct ShadowKey: Equatable {
+        let shadow: UInt32
+        let thumbSide: ThumbSide
+        let size: CGFloat
+        let displayScale: CGFloat
+    }
+
     @Environment(\.displayScale) private var displayScale
     @State private var cache = StoneCache()
+    @State private var shadowRevision = 0
     let paint: StonePaint
     let thumbSide: ThumbSide
     let size: CGFloat
@@ -162,8 +170,15 @@ private struct StonePicture: View {
 
     var body: some View {
         // Its shadow falls past the edge of the stone.
+        let _ = shadowRevision
         let margin = size * 0.12
-        let assets = cache.assets(
+        let shadowKey = ShadowKey(
+            shadow: paint.shadow,
+            thumbSide: thumbSide,
+            size: max(size, 0),
+            displayScale: max(displayScale, 1)
+        )
+        let assets = cache.immediateAssets(
             paint: paint,
             thumbSide: thumbSide,
             size: size,
@@ -180,6 +195,17 @@ private struct StonePicture: View {
         }
         .padding(-margin)
         .frame(width: size, height: size)
+        .task(id: shadowKey) {
+            let updated = await cache.prepareShadows(
+                paint: paint,
+                thumbSide: thumbSide,
+                size: size,
+                displayScale: displayScale
+            )
+            if updated, !Task.isCancelled {
+                shadowRevision &+= 1
+            }
+        }
     }
 }
 
@@ -221,6 +247,221 @@ struct StoneAssets: Sendable {
     let baseColors: [StepBaseColors]
 }
 
+/// Offloads CoreImage Gaussian blur passes and `CIContext` ownership off `@MainActor`.
+private actor StoneBlurRenderer {
+    static let shared = StoneBlurRenderer()
+
+    private var ciContextStorage: CIContext?
+
+    private var ciContext: CIContext {
+        if let ciContextStorage { return ciContextStorage }
+        let created = CIContext()
+        ciContextStorage = created
+        return created
+    }
+
+    func renderInnerMasks(
+        steps: [CachedStepGeometry],
+        size: CGFloat,
+        displayScale: CGFloat
+    ) throws -> [CachedStepMasks?] {
+        try Self.renderInnerMasks(
+            using: ciContext,
+            steps: steps,
+            size: size,
+            displayScale: displayScale,
+            checkCancellation: true
+        )
+    }
+
+    func renderOuterShadow(
+        outerEdge: Path,
+        shadow: UInt32,
+        thumbSide: ThumbSide,
+        size: CGFloat,
+        displayScale: CGFloat
+    ) throws -> CachedShadowBitmap? {
+        try Self.renderOuterShadow(
+            using: ciContext,
+            outerEdge: outerEdge,
+            shadow: shadow,
+            thumbSide: thumbSide,
+            size: size,
+            displayScale: displayScale,
+            checkCancellation: true
+        )
+    }
+
+    nonisolated static func renderInnerMasks(
+        using ciContext: CIContext,
+        steps: [CachedStepGeometry],
+        size: CGFloat,
+        displayScale: CGFloat,
+        checkCancellation: Bool
+    ) throws -> [CachedStepMasks?] {
+        guard size > 0 else {
+            return Array<CachedStepMasks?>(repeating: nil, count: steps.count)
+        }
+
+        let unit = size / ControlSize.stone
+        let raisedRadius = 3 * unit
+        let raisedPad = ceil(3 * raisedRadius) + 2
+        let wellRadius = 2.6 * unit
+        // Pad well masks well beyond max offset (7 * unit) + blur support (3 * 2.6 * unit)
+        // so clipped edges never expose hard seams.
+        let wellPad = ceil(max(20 * unit, 7 * unit + 3 * wellRadius + 4))
+
+        var built: [CachedStepMasks?] = []
+        built.reserveCapacity(steps.count)
+
+        for (index, step) in steps.enumerated() {
+            if checkCancellation { try Task.checkCancellation() }
+            guard index > 0 else {
+                built.append(nil)
+                continue
+            }
+            let bounds = step.edge.boundingRect
+            let raisedRect = pixelAligned(bounds.insetBy(dx: -raisedPad, dy: -raisedPad), scale: displayScale)
+            let wellRect = pixelAligned(bounds.insetBy(dx: -wellPad, dy: -wellPad), scale: displayScale)
+
+            guard let raised = renderBlurredBitmap(
+                using: ciContext,
+                rect: raisedRect,
+                scale: displayScale,
+                blurRadius: raisedRadius,
+                clampToExtent: false,
+                draw: { cg in
+                    cg.setFillColor(UIColor.white.cgColor)
+                    cg.addPath(step.edge.cgPath)
+                    cg.fillPath()
+                }
+            ) else {
+                built.append(nil)
+                continue
+            }
+
+            if checkCancellation { try Task.checkCancellation() }
+
+            guard let well = renderBlurredBitmap(
+                using: ciContext,
+                rect: wellRect,
+                scale: displayScale,
+                blurRadius: wellRadius,
+                clampToExtent: true,
+                draw: { cg in
+                    cg.setFillColor(UIColor.white.cgColor)
+                    cg.addRect(wellRect.insetBy(dx: -2, dy: -2))
+                    cg.addPath(step.edge.cgPath)
+                    cg.fillPath(using: .evenOdd)
+                }
+            ) else {
+                built.append(nil)
+                continue
+            }
+
+            built.append(CachedStepMasks(raised: raised, well: well))
+        }
+
+        if checkCancellation { try Task.checkCancellation() }
+        return built
+    }
+
+    nonisolated static func renderOuterShadow(
+        using ciContext: CIContext,
+        outerEdge: Path,
+        shadow: UInt32,
+        thumbSide: ThumbSide,
+        size: CGFloat,
+        displayScale: CGFloat,
+        checkCancellation: Bool
+    ) throws -> CachedShadowBitmap? {
+        if checkCancellation { try Task.checkCancellation() }
+        guard size > 0 else { return nil }
+
+        let unit = size / ControlSize.stone
+        let side: CGFloat = thumbSide == .right ? 1 : -1
+        let blurRadius = 9 * unit
+        let pad = ceil(3 * blurRadius) + 2
+        let renderRect = pixelAligned(outerEdge.boundingRect.insetBy(dx: -pad, dy: -pad), scale: displayScale)
+        let color = srgbColor(rgb: shadow, alpha: 0.55)
+
+        let built = renderBlurredBitmap(
+            using: ciContext,
+            rect: renderRect,
+            scale: displayScale,
+            blurRadius: blurRadius,
+            clampToExtent: false
+        ) { cg in
+            cg.setFillColor(color)
+            cg.addPath(outerEdge.cgPath)
+            cg.fillPath()
+        }.map { bitmap in
+            CachedShadowBitmap(
+                image: bitmap.image,
+                rect: bitmap.rect.offsetBy(dx: side * 5 * unit, dy: 17 * unit),
+                scale: bitmap.scale
+            )
+        }
+
+        if checkCancellation { try Task.checkCancellation() }
+        return built
+    }
+
+    nonisolated static func pixelAligned(_ rect: CGRect, scale: CGFloat) -> CGRect {
+        let minX = floor(rect.minX * scale) / scale
+        let minY = floor(rect.minY * scale) / scale
+        let maxX = ceil(rect.maxX * scale) / scale
+        let maxY = ceil(rect.maxY * scale) / scale
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
+    nonisolated static func srgbColor(rgb: UInt32, alpha: CGFloat) -> CGColor {
+        UIColor(
+            red: CGFloat((rgb >> 16) & 0xFF) / 255,
+            green: CGFloat((rgb >> 8) & 0xFF) / 255,
+            blue: CGFloat(rgb & 0xFF) / 255,
+            alpha: alpha
+        ).cgColor
+    }
+
+    nonisolated static func renderBlurredBitmap(
+        using ciContext: CIContext,
+        rect: CGRect,
+        scale: CGFloat,
+        blurRadius: CGFloat,
+        clampToExtent: Bool,
+        draw: (CGContext) -> Void
+    ) -> CachedShadowBitmap? {
+        guard rect.width > 0, rect.height > 0, scale > 0 else { return nil }
+
+        let renderScale = min(scale, 1)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = renderScale
+        format.opaque = false
+        format.preferredRange = .standard
+        let renderer = UIGraphicsImageRenderer(size: rect.size, format: format)
+        let rendered = renderer.image { context in
+            let cg = context.cgContext
+            cg.translateBy(x: -rect.minX, y: -rect.minY)
+            draw(cg)
+        }
+        guard let source = rendered.cgImage else { return nil }
+        guard blurRadius > 0 else { return CachedShadowBitmap(image: source, rect: rect, scale: renderScale) }
+
+        let input = CIImage(cgImage: source)
+        guard let filter = CIFilter(name: "CIGaussianBlur") else {
+            return CachedShadowBitmap(image: source, rect: rect, scale: renderScale)
+        }
+        filter.setValue(clampToExtent ? input.clampedToExtent() : input, forKey: kCIInputImageKey)
+        filter.setValue(NSNumber(value: Double(blurRadius * renderScale)), forKey: kCIInputRadiusKey)
+        guard let output = filter.outputImage,
+              let blurred = ciContext.createCGImage(output, from: input.extent) else {
+            return CachedShadowBitmap(image: source, rect: rect, scale: renderScale)
+        }
+        return CachedShadowBitmap(image: blurred, rect: rect, scale: renderScale)
+    }
+}
+
 /// Caches static stone step outlines, blurred shadow bitmaps, and per-step base
 /// colors across frames so breathing and press animations avoid per-frame path
 /// building and Gaussian blur passes.
@@ -231,20 +472,33 @@ final class StoneCache {
         let size: CGFloat
     }
 
-    private struct MaskKey: Equatable {
+    private struct MaskKey: Hashable, Sendable {
         let thumbSide: ThumbSide
         let size: CGFloat
         let displayScale: CGFloat
     }
 
-    private struct OuterShadowKey: Equatable {
+    private struct OuterShadowKey: Hashable, Sendable {
         let shadow: UInt32
         let thumbSide: ThumbSide
         let size: CGFloat
         let displayScale: CGFloat
     }
 
-    private static let ciContext = CIContext()
+    private struct InFlightEntry<Value: Sendable> {
+        let id: UUID
+        let task: Task<Value, Error>
+        var waiters: Set<UUID>
+    }
+
+    private static var syncCIContextStorage: CIContext?
+    private static var syncCIContext: CIContext {
+        if let syncCIContextStorage { return syncCIContextStorage }
+        let created = CIContext()
+        syncCIContextStorage = created
+        return created
+    }
+
     private static let instanceLimit = 24
     private static let sharedLimit = 32
 
@@ -252,6 +506,10 @@ final class StoneCache {
     private static var sharedMasks: [(key: MaskKey, value: [CachedStepMasks?])] = []
     private static var sharedOuterShadows: [(key: OuterShadowKey, value: CachedShadowBitmap?)] = []
     private static var sharedBaseColors: [(key: StonePaint, value: [StepBaseColors])] = []
+
+    private static var inFlightMasks: [MaskKey: InFlightEntry<[CachedStepMasks?]>] = [:]
+    private static var inFlightOuterShadows: [OuterShadowKey: InFlightEntry<CachedShadowBitmap?>] = [:]
+    private static var memoryWarningObserver: (any NSObjectProtocol)?
 
     private var cachedSteps: [(key: GeometryKey, value: [CachedStepGeometry])] = []
     private var cachedMasks: [(key: MaskKey, value: [CachedStepMasks?])] = []
@@ -262,6 +520,190 @@ final class StoneCache {
     private(set) var innerMaskBuildCount = 0
     private(set) var outerShadowBuildCount = 0
     private(set) var baseColorsBuildCount = 0
+
+    static var sharedMaskCacheCount: Int { sharedMasks.count }
+    static var sharedOuterShadowCacheCount: Int { sharedOuterShadows.count }
+
+    init() {
+        Self.installMemoryWarningObserverIfNeeded()
+    }
+
+    static func clearSharedShadowCaches() {
+        sharedMasks.removeAll()
+        sharedOuterShadows.removeAll()
+    }
+
+    private static func installMemoryWarningObserverIfNeeded() {
+        guard memoryWarningObserver == nil else { return }
+        memoryWarningObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil,
+            queue: .main
+        ) { @Sendable _ in
+            MainActor.assumeIsolated {
+                StoneCache.clearSharedShadowCaches()
+            }
+        }
+    }
+
+    /// Returns geometry and base colors immediately, using cached shadow bitmaps when available
+    /// and `nil` placeholders on a cache miss so `@MainActor` layout never blocks on CoreImage blurs.
+    func immediateAssets(
+        paint: StonePaint,
+        thumbSide: ThumbSide,
+        size: CGFloat,
+        displayScale: CGFloat
+    ) -> StoneAssets {
+        let validSize = max(size, 0)
+        let validScale = max(displayScale, 1)
+
+        let steps = cachedGeometry(thumbSide: thumbSide, size: validSize)
+        let baseColors = cachedBaseColors(for: paint)
+
+        let maskKey = MaskKey(thumbSide: thumbSide, size: validSize, displayScale: validScale)
+        let masks: [CachedStepMasks?]
+        if let hit = Self.lookup(maskKey, in: cachedMasks) {
+            masks = hit
+        } else if let shared = Self.lookup(maskKey, in: Self.sharedMasks) {
+            Self.store(shared, for: maskKey, in: &cachedMasks, limit: Self.instanceLimit)
+            masks = shared
+        } else {
+            masks = Array<CachedStepMasks?>(repeating: nil, count: steps.count)
+        }
+
+        let outerKey = OuterShadowKey(
+            shadow: paint.shadow,
+            thumbSide: thumbSide,
+            size: validSize,
+            displayScale: validScale
+        )
+        let outerShadow: CachedShadowBitmap?
+        if let hit = Self.lookup(outerKey, in: cachedOuterShadows) {
+            outerShadow = hit
+        } else if let shared = Self.lookup(outerKey, in: Self.sharedOuterShadows) {
+            Self.store(shared, for: outerKey, in: &cachedOuterShadows, limit: Self.instanceLimit)
+            outerShadow = shared
+        } else {
+            outerShadow = nil
+        }
+
+        return StoneAssets(
+            paint: paint,
+            thumbSide: thumbSide,
+            whole: validSize,
+            displayScale: validScale,
+            steps: steps,
+            outerShadow: outerShadow,
+            masks: masks,
+            baseColors: baseColors
+        )
+    }
+
+    /// Renders any missing shadow bitmaps on the background blur actor, deduplicating in-flight work
+    /// per key, and stores completed entries on `@MainActor`. Returns `true` when new shadows were loaded.
+    @discardableResult
+    func prepareShadows(
+        paint: StonePaint,
+        thumbSide: ThumbSide,
+        size: CGFloat,
+        displayScale: CGFloat
+    ) async -> Bool {
+        guard !Task.isCancelled else { return false }
+
+        let validSize = max(size, 0)
+        let validScale = max(displayScale, 1)
+        let steps = cachedGeometry(thumbSide: thumbSide, size: validSize)
+
+        let maskKey = MaskKey(thumbSide: thumbSide, size: validSize, displayScale: validScale)
+        let outerKey = OuterShadowKey(
+            shadow: paint.shadow,
+            thumbSide: thumbSide,
+            size: validSize,
+            displayScale: validScale
+        )
+
+        var didUpdate = false
+        var needsMasks = false
+        if Self.lookup(maskKey, in: cachedMasks) != nil {
+            needsMasks = false
+        } else if let shared = Self.lookup(maskKey, in: Self.sharedMasks) {
+            Self.store(shared, for: maskKey, in: &cachedMasks, limit: Self.instanceLimit)
+            didUpdate = true
+        } else {
+            needsMasks = true
+        }
+
+        var needsOuterShadow = false
+        if Self.lookup(outerKey, in: cachedOuterShadows) != nil {
+            needsOuterShadow = false
+        } else if let shared = Self.lookup(outerKey, in: Self.sharedOuterShadows) {
+            Self.store(shared, for: outerKey, in: &cachedOuterShadows, limit: Self.instanceLimit)
+            didUpdate = true
+        } else {
+            needsOuterShadow = true
+        }
+
+        guard needsMasks || needsOuterShadow else { return didUpdate }
+
+        if validSize <= 0 {
+            if needsMasks {
+                let empty = Array<CachedStepMasks?>(repeating: nil, count: steps.count)
+                innerMaskBuildCount += 1
+                Self.store(empty, for: maskKey, in: &Self.sharedMasks, limit: Self.sharedLimit)
+                Self.store(empty, for: maskKey, in: &cachedMasks, limit: Self.instanceLimit)
+                didUpdate = true
+            }
+            if needsOuterShadow {
+                outerShadowBuildCount += 1
+                Self.store(nil, for: outerKey, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
+                Self.store(nil, for: outerKey, in: &cachedOuterShadows, limit: Self.instanceLimit)
+                didUpdate = true
+            }
+            return didUpdate
+        }
+
+        do {
+            if needsMasks {
+                let builtMasks = try await Self.loadInnerMasks(
+                    for: maskKey,
+                    steps: steps,
+                    size: validSize,
+                    displayScale: validScale
+                )
+                try Task.checkCancellation()
+                if Self.lookup(maskKey, in: cachedMasks) == nil {
+                    innerMaskBuildCount += 1
+                    Self.store(builtMasks, for: maskKey, in: &Self.sharedMasks, limit: Self.sharedLimit)
+                    Self.store(builtMasks, for: maskKey, in: &cachedMasks, limit: Self.instanceLimit)
+                    didUpdate = true
+                }
+            }
+
+            if needsOuterShadow, let outerEdge = steps.first?.edge {
+                let builtOuter = try await Self.loadOuterShadow(
+                    for: outerKey,
+                    outerEdge: outerEdge,
+                    shadow: paint.shadow,
+                    thumbSide: thumbSide,
+                    size: validSize,
+                    displayScale: validScale
+                )
+                try Task.checkCancellation()
+                if Self.lookup(outerKey, in: cachedOuterShadows) == nil {
+                    outerShadowBuildCount += 1
+                    Self.store(builtOuter, for: outerKey, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
+                    Self.store(builtOuter, for: outerKey, in: &cachedOuterShadows, limit: Self.instanceLimit)
+                    didUpdate = true
+                }
+            }
+        } catch is CancellationError {
+            return false
+        } catch {
+            return didUpdate
+        }
+
+        return didUpdate
+    }
 
     func assets(
         paint: StonePaint,
@@ -293,6 +735,112 @@ final class StoneCache {
             masks: masks,
             baseColors: baseColors
         )
+    }
+
+    private static func loadInnerMasks(
+        for key: MaskKey,
+        steps: [CachedStepGeometry],
+        size: CGFloat,
+        displayScale: CGFloat
+    ) async throws -> [CachedStepMasks?] {
+        let waiterID = UUID()
+        let entryID: UUID
+        let task: Task<[CachedStepMasks?], Error>
+        if var existing = inFlightMasks[key] {
+            existing.waiters.insert(waiterID)
+            inFlightMasks[key] = existing
+            entryID = existing.id
+            task = existing.task
+        } else {
+            entryID = UUID()
+            task = Task {
+                try await StoneBlurRenderer.shared.renderInnerMasks(
+                    steps: steps,
+                    size: size,
+                    displayScale: displayScale
+                )
+            }
+            inFlightMasks[key] = InFlightEntry(id: entryID, task: task, waiters: [waiterID])
+        }
+
+        return try await withTaskCancellationHandler {
+            defer {
+                releaseInFlightMask(key: key, entryID: entryID, waiterID: waiterID)
+            }
+            let built = try await task.value
+            try Task.checkCancellation()
+            return built
+        } onCancel: {
+            Task { @MainActor in
+                StoneCache.releaseInFlightMask(key: key, entryID: entryID, waiterID: waiterID)
+            }
+        }
+    }
+
+    private static func releaseInFlightMask(key: MaskKey, entryID: UUID, waiterID: UUID) {
+        guard var entry = inFlightMasks[key], entry.id == entryID else { return }
+        entry.waiters.remove(waiterID)
+        if entry.waiters.isEmpty {
+            inFlightMasks.removeValue(forKey: key)
+            entry.task.cancel()
+        } else {
+            inFlightMasks[key] = entry
+        }
+    }
+
+    private static func loadOuterShadow(
+        for key: OuterShadowKey,
+        outerEdge: Path,
+        shadow: UInt32,
+        thumbSide: ThumbSide,
+        size: CGFloat,
+        displayScale: CGFloat
+    ) async throws -> CachedShadowBitmap? {
+        let waiterID = UUID()
+        let entryID: UUID
+        let task: Task<CachedShadowBitmap?, Error>
+        if var existing = inFlightOuterShadows[key] {
+            existing.waiters.insert(waiterID)
+            inFlightOuterShadows[key] = existing
+            entryID = existing.id
+            task = existing.task
+        } else {
+            entryID = UUID()
+            task = Task {
+                try await StoneBlurRenderer.shared.renderOuterShadow(
+                    outerEdge: outerEdge,
+                    shadow: shadow,
+                    thumbSide: thumbSide,
+                    size: size,
+                    displayScale: displayScale
+                )
+            }
+            inFlightOuterShadows[key] = InFlightEntry(id: entryID, task: task, waiters: [waiterID])
+        }
+
+        return try await withTaskCancellationHandler {
+            defer {
+                releaseInFlightOuterShadow(key: key, entryID: entryID, waiterID: waiterID)
+            }
+            let built = try await task.value
+            try Task.checkCancellation()
+            return built
+        } onCancel: {
+            Task { @MainActor in
+                StoneCache.releaseInFlightOuterShadow(key: key, entryID: entryID, waiterID: waiterID)
+            }
+        }
+    }
+
+    private static func releaseInFlightOuterShadow(key: OuterShadowKey, entryID: UUID, waiterID: UUID) {
+        guard var entry = inFlightOuterShadows[key], entry.id == entryID else { return }
+        entry.waiters.remove(waiterID)
+        if entry.waiters.isEmpty {
+            inFlightOuterShadows.removeValue(forKey: key)
+            entry.task.cancel()
+        } else {
+            inFlightOuterShadows[key] = entry
+        }
     }
 
     private static func lookup<Key: Equatable, Value>(
@@ -359,54 +907,13 @@ final class StoneCache {
             return shared
         }
 
-        guard size > 0 else {
-            let empty = Array<CachedStepMasks?>(repeating: nil, count: steps.count)
-            Self.store(empty, for: key, in: &Self.sharedMasks, limit: Self.sharedLimit)
-            Self.store(empty, for: key, in: &cachedMasks, limit: Self.instanceLimit)
-            return empty
-        }
-
-        let unit = size / ControlSize.stone
-        let raisedRadius = 3 * unit
-        let raisedPad = ceil(3 * raisedRadius) + 2
-        let wellRadius = 2.6 * unit
-        // Pad well masks well beyond max offset (7 * unit) + blur support (3 * 2.6 * unit)
-        // so clipped edges never expose hard seams.
-        let wellPad = ceil(max(20 * unit, 7 * unit + 3 * wellRadius + 4))
-
-        let built: [CachedStepMasks?] = steps.enumerated().map { index, step in
-            guard index > 0 else { return nil }
-            let bounds = step.edge.boundingRect
-            let raisedRect = Self.pixelAligned(bounds.insetBy(dx: -raisedPad, dy: -raisedPad), scale: displayScale)
-            let wellRect = Self.pixelAligned(bounds.insetBy(dx: -wellPad, dy: -wellPad), scale: displayScale)
-
-            guard let raised = Self.renderBlurredBitmap(
-                rect: raisedRect,
-                scale: displayScale,
-                blurRadius: raisedRadius,
-                clampToExtent: false,
-                draw: { cg in
-                    cg.setFillColor(UIColor.white.cgColor)
-                    cg.addPath(step.edge.cgPath)
-                    cg.fillPath()
-                }
-            ),
-            let well = Self.renderBlurredBitmap(
-                rect: wellRect,
-                scale: displayScale,
-                blurRadius: wellRadius,
-                clampToExtent: true,
-                draw: { cg in
-                    cg.setFillColor(UIColor.white.cgColor)
-                    cg.addRect(wellRect.insetBy(dx: -2, dy: -2))
-                    cg.addPath(step.edge.cgPath)
-                    cg.fillPath(using: .evenOdd)
-                }
-            ) else {
-                return nil
-            }
-            return CachedStepMasks(raised: raised, well: well)
-        }
+        let built = (try? StoneBlurRenderer.renderInnerMasks(
+            using: Self.syncCIContext,
+            steps: steps,
+            size: size,
+            displayScale: displayScale,
+            checkCancellation: false
+        )) ?? Array<CachedStepMasks?>(repeating: nil, count: steps.count)
 
         Self.store(built, for: key, in: &Self.sharedMasks, limit: Self.sharedLimit)
         Self.store(built, for: key, in: &cachedMasks, limit: Self.instanceLimit)
@@ -434,29 +941,15 @@ final class StoneCache {
             return nil
         }
 
-        let unit = size / ControlSize.stone
-        let side: CGFloat = thumbSide == .right ? 1 : -1
-        let blurRadius = 9 * unit
-        let pad = ceil(3 * blurRadius) + 2
-        let renderRect = Self.pixelAligned(outerEdge.boundingRect.insetBy(dx: -pad, dy: -pad), scale: displayScale)
-        let color = Self.srgbColor(rgb: shadow, alpha: 0.55)
-
-        let built = Self.renderBlurredBitmap(
-            rect: renderRect,
-            scale: displayScale,
-            blurRadius: blurRadius,
-            clampToExtent: false
-        ) { cg in
-            cg.setFillColor(color)
-            cg.addPath(outerEdge.cgPath)
-            cg.fillPath()
-        }.map { bitmap in
-            CachedShadowBitmap(
-                image: bitmap.image,
-                rect: bitmap.rect.offsetBy(dx: side * 5 * unit, dy: 17 * unit),
-                scale: bitmap.scale
-            )
-        }
+        let built = (try? StoneBlurRenderer.renderOuterShadow(
+            using: Self.syncCIContext,
+            outerEdge: outerEdge,
+            shadow: shadow,
+            thumbSide: thumbSide,
+            size: size,
+            displayScale: displayScale,
+            checkCancellation: false
+        )) ?? nil
 
         Self.store(built, for: key, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
         Self.store(built, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
@@ -482,59 +975,6 @@ final class StoneCache {
         Self.store(built, for: paint, in: &Self.sharedBaseColors, limit: Self.sharedLimit)
         Self.store(built, for: paint, in: &cachedBaseColors, limit: Self.instanceLimit)
         return built
-    }
-
-    private static func pixelAligned(_ rect: CGRect, scale: CGFloat) -> CGRect {
-        let minX = floor(rect.minX * scale) / scale
-        let minY = floor(rect.minY * scale) / scale
-        let maxX = ceil(rect.maxX * scale) / scale
-        let maxY = ceil(rect.maxY * scale) / scale
-        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
-    }
-
-    private static func srgbColor(rgb: UInt32, alpha: CGFloat) -> CGColor {
-        UIColor(
-            red: CGFloat((rgb >> 16) & 0xFF) / 255,
-            green: CGFloat((rgb >> 8) & 0xFF) / 255,
-            blue: CGFloat(rgb & 0xFF) / 255,
-            alpha: alpha
-        ).cgColor
-    }
-
-    private static func renderBlurredBitmap(
-        rect: CGRect,
-        scale: CGFloat,
-        blurRadius: CGFloat,
-        clampToExtent: Bool,
-        draw: (CGContext) -> Void
-    ) -> CachedShadowBitmap? {
-        guard rect.width > 0, rect.height > 0, scale > 0 else { return nil }
-
-        let renderScale = min(scale, 1)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = renderScale
-        format.opaque = false
-        format.preferredRange = .standard
-        let renderer = UIGraphicsImageRenderer(size: rect.size, format: format)
-        let rendered = renderer.image { context in
-            let cg = context.cgContext
-            cg.translateBy(x: -rect.minX, y: -rect.minY)
-            draw(cg)
-        }
-        guard let source = rendered.cgImage else { return nil }
-        guard blurRadius > 0 else { return CachedShadowBitmap(image: source, rect: rect, scale: renderScale) }
-
-        let input = CIImage(cgImage: source)
-        guard let filter = CIFilter(name: "CIGaussianBlur") else {
-            return CachedShadowBitmap(image: source, rect: rect, scale: renderScale)
-        }
-        filter.setValue(clampToExtent ? input.clampedToExtent() : input, forKey: kCIInputImageKey)
-        filter.setValue(NSNumber(value: Double(blurRadius * renderScale)), forKey: kCIInputRadiusKey)
-        guard let output = filter.outputImage,
-              let blurred = ciContext.createCGImage(output, from: input.extent) else {
-            return CachedShadowBitmap(image: source, rect: rect, scale: renderScale)
-        }
-        return CachedShadowBitmap(image: blurred, rect: rect, scale: renderScale)
     }
 }
 
