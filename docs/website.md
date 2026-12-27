@@ -52,9 +52,9 @@ dart run steadyish_site
 dart test apps/steadyish_site
 ```
 
-The first command writes 19 files to `build/site`. It reads `config/` and, with `--edition FILE`, a signed guide, so the pages show the current status of each program. The same input always gives the same bytes. The name of the stylesheet contains its hash.
+The first command writes 20 files to `build/site`. It reads `config/` and, with `--edition FILE`, a signed guide, so the pages show the current status of each program. The same input always gives the same bytes. Each stylesheet contains its hash in its name.
 
-The front page is the largest one: 26 KB on the way to the browser, and 129 KB unpacked, because all programs, moments and texts are in it. The stylesheet adds 16 KB. The tests stop a page at 30 KB and the stylesheet at 18 KB, both compressed. The three fonts are 139 KB together, limited to Latin letters, and come from our own server.
+The front page is the largest one: 26 KB on the way to the browser, and 129 KB unpacked, because all programs, moments and texts are in it. Non-home pages load only the shared stylesheet (`assets/site.<hash>.css`, under 10 KB compressed), while the front page also loads `assets/home.<hash>.css` for the three levels and breathing pacer. The tests stop a page at 30 KB, the shared stylesheet at 10 KB, and both stylesheets together at 18 KB, all compressed. The three fonts are 139 KB together, limited to Latin letters, and come from our own server.
 
 ## Putting it online
 
@@ -72,4 +72,4 @@ There is no Node.js and no Wrangler in any of this. The uploader is a few hundre
 
 ## Changing a page
 
-Pages are in `apps/steadyish_site/lib/src/pages/`, the three levels of the front page in `lib/src/levels/`, and styles in `web/styles/site.css`. The tests refuse a color that is not a design token, a class that nothing uses, and a page that loads anything from elsewhere. The tone rules read every sentence.
+Pages are in `apps/steadyish_site/lib/src/pages/`, the three levels of the front page in `lib/src/levels/`, and styles in `web/styles/site.css` (shared) and `web/styles/home.css` (front page). The tests refuse a color that is not a design token, a class that nothing uses, and a page that loads anything from elsewhere. The tone rules read every sentence.

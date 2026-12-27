@@ -70,7 +70,7 @@ const _cardAlt =
 /// Head, header and footer around a [page].
 final class PageShell extends StatelessComponent {
   /// Wraps [page].
-  const PageShell(this.page, this.inputs, {required this.stylesheet});
+  const PageShell(this.page, this.inputs, {required this.stylesheets});
 
   /// The page.
   final SitePage page;
@@ -78,8 +78,8 @@ final class PageShell extends StatelessComponent {
   /// Site-wide values.
   final SiteInputs inputs;
 
-  /// Address of the stylesheet.
-  final String stylesheet;
+  /// Addresses of the stylesheets, in cascade order.
+  final List<String> stylesheets;
 
   @override
   Component build(BuildContext context) => Component.element(
@@ -159,7 +159,8 @@ final class PageShell extends StatelessComponent {
           'type': 'font/woff2',
           'crossorigin': '',
         }),
-      tag('link', {'rel': 'stylesheet', 'href': stylesheet}),
+      for (final stylesheet in stylesheets)
+        tag('link', {'rel': 'stylesheet', 'href': stylesheet}),
     ];
   }
 

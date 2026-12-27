@@ -21,6 +21,7 @@ final class SiteInputs {
     required this.corrections,
     required this.tokenCss,
     required this.css,
+    required this.homeCss,
     required this.assets,
   });
 
@@ -55,6 +56,7 @@ final class SiteInputs {
       ],
       tokenCss: file('$web/styles/tokens.g.css').readAsStringSync(),
       css: file('$web/styles/site.css').readAsStringSync(),
+      homeCss: file('$web/styles/home.css').readAsStringSync(),
       assets: {
         for (final name in const [
           'display/Anybody',
@@ -101,8 +103,11 @@ final class SiteInputs {
   /// Generated variables and palettes.
   final String tokenCss;
 
-  /// The hand-written stylesheet.
+  /// The shared hand-written stylesheet.
   final String css;
+
+  /// The front-page hand-written stylesheet.
+  final String homeCss;
 
   /// Fonts and pictures, by the path they are served at.
   final Map<String, Uint8List> assets;
@@ -119,6 +124,7 @@ final class SiteInputs {
         corrections: corrections ?? this.corrections,
         tokenCss: tokenCss,
         css: css,
+        homeCss: homeCss,
         assets: assets,
       );
 

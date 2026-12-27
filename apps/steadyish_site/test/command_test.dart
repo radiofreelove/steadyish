@@ -22,9 +22,11 @@ void main() {
     expect(File(out('site/index.html')).existsSync(), isTrue);
     expect(File(out('site/.well-known/security.txt')).existsSync(), isTrue);
     File(out('site/assets/site.old.css')).writeAsStringSync('old');
+    File(out('site/assets/home.old.css')).writeAsStringSync('old');
     expect(await run(['--out', out('site')]), 0);
     expect(File(out('site/assets/site.old.css')).existsSync(), isFalse);
-    expect(output.last, contains('Wrote 19 files'));
+    expect(File(out('site/assets/home.old.css')).existsSync(), isFalse);
+    expect(output.last, contains('Wrote 20 files'));
   });
 
   test('never clears a folder that holds something else', () async {

@@ -70,6 +70,80 @@ body { margin: var(--real); }
       expect(pruned, contains('--real: 1rem;'));
       expect(pruned, isNot(contains('--commented')));
     });
+
+    test('filters paint zone blocks and drops empty wrappers', () {
+      const tokens = '''
+@font-face {
+  font-family: "Anybody";
+  src: url("/fonts/Anybody.woff2") format("woff2");
+}
+:root {
+  color-scheme: light dark;
+  --shared: 1rem;
+  --stone: 2rem;
+}
+@supports (color: light-dark(#111, #eee)) and selector(:has(a)) {
+  :root {
+    --dock: light-dark(#2a1a22, #120b10);
+    --stone-light: light-dark(#fff0dc, #ffe9cf);
+  }
+  .house, body:has(.paint-house:checked) {
+    --field: light-dark(#e2d9df, #21171c);
+  }
+  .lifelines, body:has(.paint-lifelines:checked) {
+    --field: light-dark(#f2a51f, #2c1b08);
+  }
+  .resets, body:has(.paint-resets:checked) {
+    --field: light-dark(#54224c, #28132b);
+  }
+  .shield, body:has(.paint-shield:checked) {
+    --field: light-dark(#962612, #34100a);
+  }
+}
+''';
+      const siteConsumer =
+          'body { padding: var(--shared); color: var(--dock); background: var(--field); }';
+      const homeConsumer =
+          '.stone { width: var(--stone); fill: var(--stone-light); }';
+
+      final siteTokens = pruneTokenCss(
+        tokens,
+        [siteConsumer],
+        zones: const {'house', 'lifelines'},
+      );
+      expect(siteTokens, contains('@font-face'));
+      expect(siteTokens, contains('color-scheme: light dark;'));
+      expect(siteTokens, contains('--shared: 1rem;'));
+      expect(siteTokens, contains('.house'));
+      expect(siteTokens, contains('.lifelines'));
+      expect(siteTokens, isNot(contains('.resets')));
+      expect(siteTokens, isNot(contains('.shield')));
+      expect(siteTokens, isNot(contains('--stone')));
+
+      final sharedRoot = rootCustomProperties(siteTokens);
+      expect(sharedRoot, containsAll(['--shared', '--dock']));
+      expect(sharedRoot, isNot(contains('--field')));
+
+      final homeTokens = pruneTokenCss(
+        tokens,
+        [siteConsumer, homeConsumer],
+        zones: const {'resets', 'shield'},
+        includeFontFace: false,
+        includeRootNonCustom: false,
+        excludeRootProps: sharedRoot,
+      );
+      expect(homeTokens, isNot(contains('@font-face')));
+      expect(homeTokens, isNot(contains('color-scheme')));
+      expect(homeTokens, isNot(contains('--shared')));
+      expect(homeTokens, isNot(contains('--dock')));
+      expect(homeTokens, isNot(contains('.house')));
+      expect(homeTokens, isNot(contains('.lifelines')));
+      expect(homeTokens, contains('--stone: 2rem;'));
+      expect(homeTokens, contains('--stone-light:'));
+      expect(homeTokens, contains('.resets'));
+      expect(homeTokens, contains('.shield'));
+      expect(homeTokens, contains('--field:'));
+    });
   });
 
   group('minifyCss', () {

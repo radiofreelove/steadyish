@@ -4,50 +4,223 @@ library;
 
 final _varRef = RegExp(r'var\(\s*(--[a-zA-Z0-9_-]+)');
 final _customPropName = RegExp(r'--[a-zA-Z0-9_-]+');
+final _zoneSelector = RegExp(r'^\.([a-z0-9-]+)(?:\b|,|\s|$)');
 
 /// Returns [tokenCss] with any custom property declarations removed unless they
 /// are referenced via `var(--...)` in [consumerStylesheets] or transitively
 /// through other kept declarations in [tokenCss].
 ///
-/// Preserves `@font-face`, `@supports`, `@media`, standard declarations, and
-/// all referenced custom properties.
-String pruneTokenCss(String tokenCss, Iterable<String> consumerStylesheets) {
+/// When [zones] is provided, paint-zone rule blocks (such as `.house` or
+/// `.resets`) whose zone name is not in [zones] are removed.
+///
+/// Set [includeFontFace] or [includeRootNonCustom] to false to omit
+/// `@font-face` blocks or non-custom `:root` declarations (such as
+/// `color-scheme`) when generating a secondary stylesheet. Any custom property
+/// listed in [excludeRootProps] is omitted from `:root` blocks.
+String pruneTokenCss(
+  String tokenCss,
+  Iterable<String> consumerStylesheets, {
+  Set<String>? zones,
+  bool includeFontFace = true,
+  bool includeRootNonCustom = true,
+  Set<String> excludeRootProps = const {},
+}) {
   final used = <String>{
     for (final css in consumerStylesheets) ..._referencedVars(css),
   };
 
   final declarations = _scanCustomPropertyDeclarations(tokenCss);
-  if (declarations.isEmpty) return tokenCss;
-
-  // Resolve transitive var(--...) dependencies inside tokenCss.
-  final deps = <String, Set<String>>{};
-  for (final decl in declarations) {
-    final refs = _referencedVars(decl.value);
-    if (refs.isNotEmpty) {
-      deps.putIfAbsent(decl.name, () => <String>{}).addAll(refs);
+  if (declarations.isNotEmpty) {
+    // Resolve transitive var(--...) dependencies inside tokenCss.
+    final deps = <String, Set<String>>{};
+    for (final decl in declarations) {
+      final refs = _referencedVars(decl.value);
+      if (refs.isNotEmpty) {
+        deps.putIfAbsent(decl.name, () => <String>{}).addAll(refs);
+      }
     }
-  }
-  final queue = used.toList();
-  while (queue.isNotEmpty) {
-    final current = queue.removeLast();
-    final next = deps[current];
-    if (next == null) continue;
-    for (final dep in next) {
-      if (used.add(dep)) {
-        queue.add(dep);
+    final queue = used.toList();
+    while (queue.isNotEmpty) {
+      final current = queue.removeLast();
+      final next = deps[current];
+      if (next == null) continue;
+      for (final dep in next) {
+        if (used.add(dep)) {
+          queue.add(dep);
+        }
       }
     }
   }
 
+  return _filterTokenBlocks(
+    tokenCss,
+    used: used,
+    zones: zones,
+    includeFontFace: includeFontFace,
+    includeRootNonCustom: includeRootNonCustom,
+    excludeRootProps: excludeRootProps,
+  );
+}
+
+/// Returns all custom property names declared inside `:root` blocks of [css].
+Set<String> rootCustomProperties(String css) {
+  final names = <String>{};
+  void walk(String block) {
+    for (final rule in _parseTopLevelBlocks(block)) {
+      final header = rule.header.trim();
+      if (header.startsWith('@font-face')) continue;
+      if (header.startsWith('@')) {
+        walk(rule.body);
+      } else if (header == ':root') {
+        for (final decl in _scanCustomPropertyDeclarations('{${rule.body}}')) {
+          names.add(decl.name);
+        }
+      }
+    }
+  }
+
+  walk(css);
+  return names;
+}
+
+String _filterTokenBlocks(
+  String css, {
+  required Set<String> used,
+  required Set<String>? zones,
+  required bool includeFontFace,
+  required bool includeRootNonCustom,
+  required Set<String> excludeRootProps,
+}) {
   final out = StringBuffer();
-  var cursor = 0;
+  for (final block in _parseTopLevelBlocks(css)) {
+    final header = block.header.trim();
+    if (header.startsWith('@font-face')) {
+      if (includeFontFace) {
+        out.writeln('${block.header}{${block.body}}');
+      }
+      continue;
+    }
+    if (header.startsWith('@')) {
+      final inner = _filterTokenBlocks(
+        block.body,
+        used: used,
+        zones: zones,
+        includeFontFace: includeFontFace,
+        includeRootNonCustom: includeRootNonCustom,
+        excludeRootProps: excludeRootProps,
+      );
+      if (inner.trim().isNotEmpty) {
+        out.writeln('${block.header}{\n$inner}');
+      }
+      continue;
+    }
+    if (zones != null) {
+      final match = _zoneSelector.firstMatch(header);
+      if (match != null && !zones.contains(match.group(1))) {
+        continue;
+      }
+    }
+    final isRoot = header == ':root';
+    final body = _filterRuleDeclarations(
+      block.body,
+      used: used,
+      isRoot: isRoot,
+      includeRootNonCustom: includeRootNonCustom,
+      excludeRootProps: excludeRootProps,
+    );
+    if (body.trim().isEmpty) continue;
+    out.writeln('${block.header}{$body}');
+  }
+  return '$out';
+}
+
+String _filterRuleDeclarations(
+  String body, {
+  required Set<String> used,
+  required bool isRoot,
+  required bool includeRootNonCustom,
+  required Set<String> excludeRootProps,
+}) {
+  // Wrap in braces so _scanCustomPropertyDeclarations recognizes the first
+  // declaration inside the rule body.
+  final wrapped = '{$body}';
+  final declarations = _scanCustomPropertyDeclarations(wrapped);
+  final out = StringBuffer();
+  var cursor = 1;
   for (final decl in declarations) {
-    if (used.contains(decl.name)) continue;
-    out.write(tokenCss.substring(cursor, decl.start));
+    final before = wrapped.substring(cursor, decl.start);
+    if (!isRoot || includeRootNonCustom) {
+      out.write(before);
+    }
+    final keep =
+        used.contains(decl.name) &&
+        (!isRoot || !excludeRootProps.contains(decl.name));
+    if (keep) {
+      out.write(wrapped.substring(decl.start, decl.end));
+    }
     cursor = decl.end;
   }
-  out.write(tokenCss.substring(cursor));
-  return '$out';
+  final tail = wrapped.substring(cursor, wrapped.length - 1);
+  if (!isRoot || includeRootNonCustom) {
+    out.write(tail);
+  }
+  return _stripComments('$out');
+}
+
+final class _CssBlock {
+  const _CssBlock(this.header, this.body);
+  final String header;
+  final String body;
+}
+
+List<_CssBlock> _parseTopLevelBlocks(String css) {
+  final blocks = <_CssBlock>[];
+  final len = css.length;
+  var i = 0;
+  var headerStart = 0;
+
+  while (i < len) {
+    final ch = css[i];
+    if (ch == '/' && i + 1 < len && css[i + 1] == '*') {
+      final end = css.indexOf('*/', i + 2);
+      i = end < 0 ? len : end + 2;
+      continue;
+    }
+    if (ch == '"' || ch == "'") {
+      i = _scanStringEnd(css, i);
+      continue;
+    }
+    if (ch == '{') {
+      final header = _stripComments(css.substring(headerStart, i)).trim();
+      final bodyStart = i + 1;
+      var depth = 1;
+      i = bodyStart;
+      while (i < len && depth > 0) {
+        final c = css[i];
+        if (c == '/' && i + 1 < len && css[i + 1] == '*') {
+          final end = css.indexOf('*/', i + 2);
+          i = end < 0 ? len : end + 2;
+          continue;
+        }
+        if (c == '"' || c == "'") {
+          i = _scanStringEnd(css, i);
+          continue;
+        }
+        if (c == '{') {
+          depth++;
+        } else if (c == '}') {
+          depth--;
+        }
+        i++;
+      }
+      final bodyEnd = depth == 0 ? i - 1 : len;
+      blocks.add(_CssBlock(header, css.substring(bodyStart, bodyEnd)));
+      headerStart = i;
+      continue;
+    }
+    i++;
+  }
+  return blocks;
 }
 
 /// Minifies [css] by removing comment blocks and redundant whitespace while

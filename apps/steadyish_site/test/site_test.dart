@@ -98,13 +98,21 @@ void main() {
 
   group('files', () {
     test('nine pages and what they need, nothing else', () {
-      final css = files.keys.singleWhere((p) => p.endsWith('.css'));
-      expect(css, matches(RegExp(r'^assets/site\.[0-9a-f]{12}\.css$')));
+      final cssFiles = [
+        for (final path in files.keys)
+          if (path.endsWith('.css')) path,
+      ]..sort();
+      expect(cssFiles, hasLength(2));
+      final homeCss = cssFiles.singleWhere((p) => p.startsWith('assets/home.'));
+      final siteCss = cssFiles.singleWhere((p) => p.startsWith('assets/site.'));
+      expect(siteCss, matches(RegExp(r'^assets/site\.[0-9a-f]{12}\.css$')));
+      expect(homeCss, matches(RegExp(r'^assets/home\.[0-9a-f]{12}\.css$')));
       expect(
         files.keys,
         unorderedEquals([
           ...pages.values,
-          css,
+          siteCss,
+          homeCss,
           'fonts/Anybody.woff2',
           'fonts/RadioCanada.woff2',
           'fonts/MartianMono.woff2',
@@ -116,6 +124,26 @@ void main() {
           '.well-known/security.txt',
         ]),
       );
+    });
+
+    test('each page links only the stylesheets it needs in cascade order', () {
+      final siteCss = files.keys.singleWhere(
+        (p) => p.startsWith('assets/site.') && p.endsWith('.css'),
+      );
+      final homeCss = files.keys.singleWhere(
+        (p) => p.startsWith('assets/home.') && p.endsWith('.css'),
+      );
+      for (final MapEntry(key: route, value: doc) in documents.entries) {
+        final links = [
+          for (final link in doc.querySelectorAll('link[rel="stylesheet"]'))
+            link.attributes['href'],
+        ];
+        if (route == '/') {
+          expect(links, ['/$siteCss', '/$homeCss'], reason: route);
+        } else {
+          expect(links, ['/$siteCss'], reason: route);
+        }
+      }
     });
 
     test('the same input always gives the same bytes', () async {
@@ -131,8 +159,15 @@ void main() {
       for (final path in pages.values) {
         expect(sent(path), lessThan(30 * 1024), reason: path);
       }
-      final css = files.keys.singleWhere((path) => path.endsWith('.css'));
-      expect(sent(css), lessThan(18 * 1024));
+      final siteCss = files.keys.singleWhere(
+        (path) => path.startsWith('assets/site.') && path.endsWith('.css'),
+      );
+      final homeCss = files.keys.singleWhere(
+        (path) => path.startsWith('assets/home.') && path.endsWith('.css'),
+      );
+      expect(files[siteCss]!.length, lessThanOrEqualTo(30500));
+      expect(sent(siteCss), lessThan(10 * 1024));
+      expect(sent(siteCss) + sent(homeCss), lessThan(18 * 1024));
     });
 
     test('the sitemap lists every page but the error page', () {
@@ -593,7 +628,17 @@ void main() {
     late String css;
     setUp(() {
       front = documents['/']!.querySelector('main')!;
-      css = text(files.keys.singleWhere((p) => p.endsWith('.css')));
+      final siteCss = text(
+        files.keys.singleWhere(
+          (p) => p.startsWith('assets/site.') && p.endsWith('.css'),
+        ),
+      );
+      final homeCss = text(
+        files.keys.singleWhere(
+          (p) => p.startsWith('assets/home.') && p.endsWith('.css'),
+        ),
+      );
+      css = '$siteCss\n$homeCss';
     });
 
     List<Element> choices(String name) =>
@@ -892,11 +937,26 @@ void main() {
   });
 
   group('the stylesheet', () {
+    late String siteCss;
+    late String homeCss;
     late String css;
     late String authored;
     setUp(() {
-      css = text(files.keys.singleWhere((p) => p.endsWith('.css')));
-      authored = inputs.css.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+      siteCss = text(
+        files.keys.singleWhere(
+          (p) => p.startsWith('assets/site.') && p.endsWith('.css'),
+        ),
+      );
+      homeCss = text(
+        files.keys.singleWhere(
+          (p) => p.startsWith('assets/home.') && p.endsWith('.css'),
+        ),
+      );
+      css = '$siteCss\n$homeCss';
+      authored = '${inputs.css}\n${inputs.homeCss}'.replaceAll(
+        RegExp(r'/\*[\s\S]*?\*/'),
+        '',
+      );
     });
 
     test('uses only colors from the design tokens', () {
@@ -907,13 +967,31 @@ void main() {
     });
 
     test('defines every variable it uses', () {
-      final used = {
-        for (final m in RegExp(r'var\((--[a-z0-9-]+)').allMatches(css)) m[1],
+      final siteUsed = {
+        for (final m in RegExp(r'var\((--[a-z0-9-]+)').allMatches(siteCss))
+          m[1],
       };
-      final defined = {
+      final siteDefined = {
+        for (final m in RegExp(r'(--[a-z0-9-]+)\s*:').allMatches(siteCss)) m[1],
+      };
+      expect(
+        siteUsed.difference(siteDefined),
+        isEmpty,
+        reason: 'site stylesheet has unresolved variables',
+      );
+
+      final homeUsed = {
+        for (final m in RegExp(r'var\((--[a-z0-9-]+)').allMatches(homeCss))
+          m[1],
+      };
+      final allDefined = {
         for (final m in RegExp(r'(--[a-z0-9-]+)\s*:').allMatches(css)) m[1],
       };
-      expect(used.difference(defined), isEmpty);
+      expect(
+        homeUsed.difference(allDefined),
+        isEmpty,
+        reason: 'home stylesheet has unresolved variables',
+      );
     });
 
     test('prunes unused design tokens and strips comment blocks', () {
@@ -923,6 +1001,20 @@ void main() {
         ).allMatches(inputs.tokenCss))
           m[1]!,
       };
+      final siteUsed = {
+        for (final m in RegExp(r'var\(\s*(--[a-z0-9-]+)').allMatches(siteCss))
+          m[1]!,
+      };
+      final siteDeclared = {
+        for (final m in RegExp(r'(--[a-z0-9-]+)\s*:').allMatches(siteCss))
+          m[1]!,
+      };
+      expect(
+        tokenNames.intersection(siteDeclared).difference(siteUsed),
+        isEmpty,
+        reason: 'site stylesheet declares unused tokens',
+      );
+
       final used = {
         for (final m in RegExp(r'var\(\s*(--[a-z0-9-]+)').allMatches(css))
           m[1]!,
@@ -930,9 +1022,39 @@ void main() {
       final declared = {
         for (final m in RegExp(r'(--[a-z0-9-]+)\s*:').allMatches(css)) m[1]!,
       };
-      expect(tokenNames.intersection(declared).difference(used), isEmpty);
-      expect(css, isNot(contains('/*')));
+      expect(
+        tokenNames.intersection(declared).difference(used),
+        isEmpty,
+        reason: 'combined stylesheets declare unused tokens',
+      );
+      expect(siteCss, isNot(contains('/*')));
+      expect(homeCss, isNot(contains('/*')));
     });
+
+    test(
+      'keeps homepage-only rules and zones out of the shared stylesheet',
+      () {
+        expect(siteCss, isNot(contains('.resets')));
+        expect(siteCss, isNot(contains('.shield')));
+        expect(siteCss, isNot(contains('paint-resets')));
+        expect(siteCss, isNot(contains('paint-shield')));
+        expect(siteCss, isNot(contains('@keyframes')));
+        expect(siteCss, isNot(contains('#program-')));
+        expect(siteCss, isNot(contains('#moment-')));
+        expect(siteCss, isNot(contains('#light-')));
+        expect(siteCss, isNot(contains('.ask')));
+        expect(siteCss, isNot(contains('.bench')));
+        expect(siteCss, isNot(contains('.stone')));
+        expect(siteCss, isNot(contains('.moments')));
+        expect(siteCss, isNot(contains('.console')));
+        expect(siteCss, isNot(contains('.prompts')));
+        expect(homeCss, contains('.resets'));
+        expect(homeCss, contains('.shield'));
+        expect(homeCss, contains('@keyframes'));
+        expect(homeCss, contains('#program-'));
+        expect(homeCss, isNot(contains('@font-face')));
+      },
+    );
 
     test('styles every class in the pages, and no other', () {
       final used = <String>{

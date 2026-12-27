@@ -23,9 +23,13 @@ import 'site_page.dart';
 /// Renders the whole website and returns its files by path.
 Future<Map<String, Uint8List>> buildSite(SiteInputs inputs) async {
   Jaspr.initializeApp();
-  final css = utf8.encode(_stylesheet(inputs));
-  final cssPath =
-      'assets/site.${AudioDigest.sha256Hex(css).substring(0, 12)}.css';
+  final (siteCssText, homeCssText) = _stylesheets(inputs);
+  final siteCss = utf8.encode(siteCssText);
+  final homeCss = utf8.encode(homeCssText);
+  final siteCssPath =
+      'assets/site.${AudioDigest.sha256Hex(siteCss).substring(0, 12)}.css';
+  final homeCssPath =
+      'assets/home.${AudioDigest.sha256Hex(homeCss).substring(0, 12)}.css';
   final pages = [
     homePage(inputs),
     fieldGuidePage(inputs),
@@ -38,8 +42,16 @@ Future<Map<String, Uint8List>> buildSite(SiteInputs inputs) async {
     notFoundPage(inputs),
   ];
   return {
-    for (final page in pages) page.file: await _render(page, inputs, cssPath),
-    cssPath: css,
+    for (final page in pages)
+      page.file: await _render(
+        page,
+        inputs,
+        page.route == '/'
+            ? ['/$siteCssPath', '/$homeCssPath']
+            : ['/$siteCssPath'],
+      ),
+    siteCssPath: siteCss,
+    homeCssPath: homeCss,
     ...inputs.assets,
     'sitemap.xml': utf8.encode(_sitemap(pages, inputs)),
     'robots.txt': utf8.encode(
@@ -54,11 +66,11 @@ Future<Map<String, Uint8List>> buildSite(SiteInputs inputs) async {
 Future<Uint8List> _render(
   SitePage page,
   SiteInputs inputs,
-  String cssPath,
+  List<String> stylesheets,
 ) async {
   final reply = await IOOverrides.runZoned(
     () => renderComponent(
-      PageShell(page, inputs, stylesheet: '/$cssPath'),
+      PageShell(page, inputs, stylesheets: stylesheets),
       standalone: true,
     ),
     stdout: _NoOutput.new,
@@ -76,15 +88,27 @@ final class _NoOutput implements Stdout {
   Object? noSuchMethod(Invocation invocation) => null;
 }
 
-String _stylesheet(SiteInputs inputs) {
+(String site, String home) _stylesheets(SiteInputs inputs) {
   final lifelines = lifelineCss(inputs.edition.lifelines);
   final breath = breathCss(inputs.edition.resets);
-  final tokens = pruneTokenCss(inputs.tokenCss, [
-    inputs.css,
-    lifelines,
-    breath,
-  ]);
-  return minifyCss('$tokens\n${inputs.css}\n$lifelines\n$breath');
+  final siteTokens = pruneTokenCss(
+    inputs.tokenCss,
+    [inputs.css],
+    zones: const {'house', 'lifelines'},
+  );
+  final sharedRootProps = rootCustomProperties(siteTokens);
+  final homeTokens = pruneTokenCss(
+    inputs.tokenCss,
+    [inputs.css, inputs.homeCss, lifelines, breath],
+    zones: const {'resets', 'shield'},
+    includeFontFace: false,
+    includeRootNonCustom: false,
+    excludeRootProps: sharedRootProps,
+  );
+  return (
+    minifyCss('$siteTokens\n${inputs.css}'),
+    minifyCss('$homeTokens\n${inputs.homeCss}\n$lifelines\n$breath'),
+  );
 }
 
 String _sitemap(List<SitePage> pages, SiteInputs inputs) {
