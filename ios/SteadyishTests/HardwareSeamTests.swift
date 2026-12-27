@@ -221,26 +221,30 @@ private final class ChunkedOverflowProtocol: URLProtocol, @unchecked Sendable {
             client.urlProtocol(self, didLoad: chunk)
         }
 
-        let task = Task.detached { [weak self] in
-            for _ in 2..<Self.totalChunks {
+        let ref = WeakProtocolRef(value: self)
+        let chunkSize = Self.chunkSize
+        let totalChunks = Self.totalChunks
+        let task = Task.detached { @Sendable in
+            let streamChunk = Data(repeating: 0x61, count: chunkSize)
+            for _ in 2..<totalChunks {
                 try? await Task.sleep(for: .milliseconds(50))
-                guard let self, !Task.isCancelled else { return }
-                let shouldSend = Self.state.withLock { state -> Bool in
+                guard let proto = ref.value, !Task.isCancelled else { return }
+                let shouldSend = ChunkedOverflowProtocol.state.withLock { state -> Bool in
                     guard !state.stopped else { return false }
                     state.chunksSent += 1
                     return true
                 }
-                guard shouldSend, let client = self.client else { return }
-                client.urlProtocol(self, didLoad: chunk)
+                guard shouldSend, let client = proto.client else { return }
+                client.urlProtocol(proto, didLoad: streamChunk)
             }
-            guard let self, !Task.isCancelled else { return }
-            let shouldFinish = Self.state.withLock { state -> Bool in
+            guard let proto = ref.value, !Task.isCancelled else { return }
+            let shouldFinish = ChunkedOverflowProtocol.state.withLock { state -> Bool in
                 guard !state.stopped else { return false }
                 state.finished = true
                 return true
             }
             if shouldFinish {
-                self.client?.urlProtocolDidFinishLoading(self)
+                proto.client?.urlProtocolDidFinishLoading(proto)
             }
         }
         if Self.state.withLock({ $0.stopped }) {
@@ -248,6 +252,10 @@ private final class ChunkedOverflowProtocol: URLProtocol, @unchecked Sendable {
         } else {
             feedTask.withLock { $0 = task }
         }
+    }
+
+    private struct WeakProtocolRef: @unchecked Sendable {
+        weak var value: ChunkedOverflowProtocol?
     }
 
     override func stopLoading() {
