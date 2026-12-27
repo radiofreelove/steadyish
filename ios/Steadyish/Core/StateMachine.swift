@@ -11,7 +11,10 @@ enum AppEvent: Equatable, Sendable {
     case selectResetOrder(ResetOrder)
     case setIncludeKids(Bool)
     case toggleSavedLifeline(String)
+    case undoUnsaveLifeline
+    case dismissRemovedLifeline
     case setLifelineProgress(String, LifelineProgress)
+    case selectSavedStatusFilter(LifelineProgress?)
     case toggleFavoriteReset(String)
     case toggleDropRead(String)
     case editUrgent(slot: Int, text: String)
@@ -26,6 +29,7 @@ enum AppEvent: Equatable, Sendable {
     case setPalette(PaletteID?)
     case setScale(Int)
     case setThumbSide(ThumbSide)
+    case setHapticsEnabled(Bool)
     case applyEdition(dropIDs: [String], retiredIDs: [String])
     case dismissRetiredNotice
 }
@@ -59,16 +63,30 @@ extension AppState {
             if !include, category == .kidsAtHome { category = nil }
         case .toggleSavedLifeline(let id):
             if let index = personal.savedLifelines.firstIndex(of: id) {
+                let priorProgress = personal.lifelineProgress.removeValue(forKey: id) ?? .toCheck
                 personal.savedLifelines.remove(at: index)
-                personal.lifelineProgress.removeValue(forKey: id)
+                removedLifeline = RemovedLifeline(id: id, progress: priorProgress, index: index)
             } else {
                 personal.savedLifelines.append(id)
                 personal.lifelineProgress[id] = .toCheck
+                if removedLifeline?.id == id { removedLifeline = nil }
             }
+        case .undoUnsaveLifeline:
+            guard let removed = removedLifeline else { return }
+            if !personal.savedLifelines.contains(removed.id) {
+                let insertAt = min(max(removed.index, 0), personal.savedLifelines.count)
+                personal.savedLifelines.insert(removed.id, at: insertAt)
+            }
+            personal.lifelineProgress[removed.id] = removed.progress
+            removedLifeline = nil
+        case .dismissRemovedLifeline:
+            removedLifeline = nil
         case .setLifelineProgress(let id, let progress):
             if personal.savedLifelines.contains(id) {
                 personal.lifelineProgress[id] = progress
             }
+        case .selectSavedStatusFilter(let progress):
+            savedStatusFilter = progress
         case .toggleFavoriteReset(let id):
             personal.favoriteResets.toggle(id)
         case .toggleDropRead(let id):
@@ -104,10 +122,15 @@ extension AppState {
             if WireLimits.comfortScales.contains(scale) { comfort.scaleMilli = scale }
         case .setThumbSide(let side):
             comfort.thumbSide = side
+        case .setHapticsEnabled(let enabled):
+            comfort.hapticsEnabled = enabled
         case .applyEdition(let dropIDs, let retiredIDs):
             let before = personal.savedLifelines.count + personal.favoriteResets.count
             personal.savedLifelines.removeAll(where: retiredIDs.contains)
             for id in retiredIDs { personal.lifelineProgress.removeValue(forKey: id) }
+            if let removed = removedLifeline, retiredIDs.contains(removed.id) {
+                removedLifeline = nil
+            }
             personal.favoriteResets.removeAll(where: retiredIDs.contains)
             personal.readDrops.removeAll { !dropIDs.contains($0) }
             retiredNotice += before
@@ -244,6 +267,30 @@ extension AppState {
         return matching.filter { $0.category == category }.count
     }
 
+    /// Number of programs in scope (respecting kids visibility) with confirmed
+    /// open status.
+    func openLifelineCount(in edition: Edition) -> Int {
+        edition.lifelines.filter { lifeline in
+            (!lifeline.kidsOnly || personal.includeKids) && lifeline.liveStatus == .open
+        }.count
+    }
+
+    /// Total number of programs in scope (respecting kids visibility) before
+    /// transient Field Guide filters.
+    func scopedLifelineCount(in edition: Edition) -> Int {
+        edition.lifelines.filter { lifeline in
+            !lifeline.kidsOnly || personal.includeKids
+        }.count
+    }
+
+    /// Number of non-default transient Field Guide filters currently active.
+    var activeFilterCount: Int {
+        (!searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 1 : 0)
+            + (openOnly ? 1 : 0)
+            + (maxApplyTime != .any ? 1 : 0)
+            + (category != nil ? 1 : 0)
+    }
+
     private func lifelinesMatchingBaseFilters(in edition: Edition) -> [Lifeline] {
         let needle = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let maxMinutes = maxApplyTime.maxMinutes
@@ -266,6 +313,21 @@ extension AppState {
     /// Saved programs still in the edition, oldest first.
     func savedLifelines(in edition: Edition) -> [Lifeline] {
         personal.savedLifelines.compactMap { id in edition.lifelines.first { $0.id == id } }
+    }
+
+    /// Saved programs still in the edition matching `savedStatusFilter`, oldest first.
+    func filteredSavedLifelines(in edition: Edition) -> [Lifeline] {
+        let saved = savedLifelines(in: edition)
+        guard let filter = savedStatusFilter else { return saved }
+        return saved.filter { (personal.lifelineProgress[$0.id] ?? .toCheck) == filter }
+    }
+
+    /// Number of saved programs in `edition` with `progress`, or all saved
+    /// programs when nil.
+    func savedLifelineCount(for progress: LifelineProgress?, in edition: Edition) -> Int {
+        let saved = savedLifelines(in: edition)
+        guard let progress else { return saved.count }
+        return saved.filter { (personal.lifelineProgress[$0.id] ?? .toCheck) == progress }.count
     }
 
     /// Resets with favorites first, ordered or filtered by duration.

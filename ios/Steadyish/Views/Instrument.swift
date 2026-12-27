@@ -54,13 +54,13 @@ private struct Stage: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .room(words)
             } thumb: {
-                PocketStoneView(stone: model.stone, size: size)
+                PocketStoneView(model: model, size: size)
             }
         } else {
             let subtitleIsAbove = LayoutRules.subtitleIsAbove(height: height, scaleMilli: look.scaleMilli)
             title(room: room).padding(.bottom, Space.tight)
             if subtitleIsAbove { subtitle }
-            PocketStoneView(stone: model.stone, size: size).frame(maxWidth: .infinity)
+            PocketStoneView(model: model, size: size).frame(maxWidth: .infinity)
             PhaseWord(stone: model.stone).padding(.top, Space.hair)
             if !subtitleIsAbove { subtitle.padding(.top, Space.base) }
         }
@@ -97,25 +97,23 @@ private struct PhaseWord: View {
 
     var body: some View {
         let size = LayoutRules.phaseWord(scaleMilli: look.scaleMilli)
-        Paced(stone: stone) { frame in
-            VStack(alignment: .leading, spacing: Space.snug) {
-                // The stone tells VoiceOver. A longer word gets smaller letters,
-                // and the page below it stays where it is.
-                FittedLine(text: stone.word(for: frame), size: size)
-                    .frame(height: size * 0.8, alignment: .leading)
-                    .accessibilityHidden(true)
-                Marks(marks: look.isStill ? parts(frame) : breaths(frame))
-                StageControl(stone: stone, count: stone.count(in: frame))
-            }
+        VStack(alignment: .leading, spacing: Space.snug) {
+            // The stone tells VoiceOver. A longer word gets smaller letters,
+            // and the page below it stays where it is.
+            FittedLine(text: stone.word, size: size)
+                .frame(height: size * 0.8, alignment: .leading)
+                .accessibilityHidden(true)
+            Marks(marks: look.isStill ? parts : breaths)
+            StageControl(stone: stone, count: stone.count)
         }
     }
 
     /// One mark for each breath.
-    private func breaths(_ frame: PacerFrame) -> [Marks.Mark] {
+    private var breaths: [Marks.Mark] {
         let done = switch stone.stage {
         case .ready: 0
-        case .running: frame.breath
-        case .paused: frame.breath - 1
+        case .running: stone.breath
+        case .paused: stone.breath - 1
         case .finished: stone.pattern.cycles
         }
         return (1...stone.pattern.cycles).map { Marks.Mark(share: 1, isLit: $0 <= done) }
@@ -123,9 +121,9 @@ private struct PhaseWord: View {
 
     /// With Reduce Motion the stone holds still through each part of a breath.
     /// So there is a mark for each part, as wide as the part is long.
-    private func parts(_ frame: PacerFrame) -> [Marks.Mark] {
+    private var parts: [Marks.Mark] {
         stone.pattern.phases.filter { $0.1 > 0 }.map { phase, ms in
-            Marks.Mark(share: CGFloat(ms), isLit: stone.stage == .running && phase == frame.phase)
+            Marks.Mark(share: CGFloat(ms), isLit: stone.stage == .running && phase == stone.phase)
         }
     }
 }

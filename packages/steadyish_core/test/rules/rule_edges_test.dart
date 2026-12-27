@@ -272,6 +272,56 @@ void main() {
     expect(finding.toString(), contains('formExclamationMark'));
   });
 
+  group('sentence rule exclusion', () {
+    test('skips excluded rules while keeping remaining findings in order', () {
+      const sentence =
+          'This cures anxiety for elderly caregivers. Skip tonight\'s dose, '
+          'keep your streak, and stay strong!';
+
+      final all = RuleEngine.checkSentence(sentence);
+      expect(all.map((f) => f.rule).toList(), [
+        RuleId.toxicPositivityReason,
+        RuleId.geriatricFramingMismatch,
+        RuleId.unsolicitedMedicalAdvice,
+        RuleId.therapyOrDiagnosisClaim,
+        RuleId.formStreakOrGuiltCopy,
+        RuleId.formExclamationMark,
+      ]);
+
+      final filtered = RuleEngine.checkSentence(
+        sentence,
+        skip: const {
+          RuleId.geriatricFramingMismatch,
+          RuleId.unsolicitedMedicalAdvice,
+          RuleId.therapyOrDiagnosisClaim,
+          RuleId.formStreakOrGuiltCopy,
+        },
+      );
+      expect(filtered.map((f) => f.rule).toList(), [
+        RuleId.toxicPositivityReason,
+        RuleId.formExclamationMark,
+      ]);
+      expect(filtered.last.detail, '"!"');
+    });
+
+    test('can skip crisis, exclamation, placeholder and typography rules', () {
+      const sentence =
+          'If you want to kill yourself, TODO! \u2014 \u201Cno\u201D \u{1F600}';
+      final skipped = RuleEngine.checkSentence(
+        sentence,
+        skip: const {
+          RuleId.crisisBypassUnsafe,
+          RuleId.formExclamationMark,
+          RuleId.formLongDash,
+          RuleId.formCurlyQuote,
+          RuleId.formPlaceholder,
+          RuleId.formEmojiBanned,
+        },
+      );
+      expect(skipped, isEmpty);
+    });
+  });
+
   group('typography check', () {
     test('ignores clean text and prose rules', () {
       expect(
@@ -280,6 +330,19 @@ void main() {
         ),
         isEmpty,
       );
+    });
+
+    test('matches individual typography rules through the combined gate', () {
+      expect(
+        RuleEngine.checkTypography('Wait \u2013 here').map((f) => f.rule),
+        [RuleId.formLongDash],
+      );
+      expect(RuleEngine.checkTypography('It\u2019s fine').map((f) => f.rule), [
+        RuleId.formCurlyQuote,
+      ]);
+      expect(RuleEngine.checkTypography('Done \u{1F389}').map((f) => f.rule), [
+        RuleId.formEmojiBanned,
+      ]);
     });
 
     test('matches long dash, curly quote and emoji in order', () {

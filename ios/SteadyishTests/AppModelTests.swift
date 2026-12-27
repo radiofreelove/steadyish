@@ -194,16 +194,42 @@ struct AppModelTests {
         let model = launch()
         await model.resume()
         model.send(.toggleSavedLifeline("dollar-for"))
+        model.send(.setLifelineProgress("dollar-for", .applied))
+        model.send(.selectSavedStatusFilter(.applied))
         model.send(.editUrgent(slot: 0, text: "Call the school"))
         model.send(.setPalette(.evening))
         await model.flushPersonal()
         #expect(model.isKeeping)
         #expect(model.smallPrint(of: .shield) == SmallPrint(words: UIText.staysHere))
+        #expect(model.savedStatusFilter == .applied)
 
         let later = launch()
         #expect(later.state.comfort.palette == .evening)
         await later.resume()
         #expect(later.state.personal == model.state.personal)
+        #expect(later.savedStatusFilter == nil)
+    }
+
+    @Test("haptics preference syncs with PocketStoneEngine and persists across launch")
+    func hapticsPreferenceSyncsAndPersists() {
+        let model = launch()
+        #expect(model.comfort.hapticsEnabled)
+        #expect(model.stone.hapticsEnabled)
+        #expect(model.stone.canBeFelt)
+
+        model.send(.setHapticsEnabled(false))
+        #expect(!model.comfort.hapticsEnabled)
+        #expect(!model.stone.hapticsEnabled)
+        #expect(!model.stone.canBeFelt)
+
+        model.stone.startWithoutHolding()
+        #expect(model.stone.stage == .running)
+        #expect(motor.played.isEmpty)
+
+        let later = launch()
+        #expect(!later.comfort.hapticsEnabled)
+        #expect(!later.stone.hapticsEnabled)
+        #expect(!later.stone.canBeFelt)
     }
 
     @Test("clearing blanks empties all three fields and saves the cleared state")
@@ -397,8 +423,123 @@ struct AppModelTests {
         model.stone.startWithoutHolding()
         model.player.readAloud(reset)
         #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
         model.stone.press()
         #expect(model.player.stage(for: reset) == .paused)
+    }
+
+    @Test("suppresses pacer pause announcements on audio handoff, sheets, and leaving screen")
+    func silentPauseSuppression() async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.send(.selectTab(.resets))
+        model.open(reset)
+
+        model.stone.startWithoutHolding()
+        model.handleMagicTap()
+        #expect(model.stone.stage == .paused)
+        #expect(model.stone.shouldAnnouncePause)
+
+        model.stone.startWithoutHolding()
+        model.player.readAloud(reset)
+        #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
+        model.player.stop()
+
+        model.stone.startWithoutHolding()
+        model.sheet = .comfort
+        #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
+        model.sheet = nil
+
+        model.stone.startWithoutHolding()
+        model.leaveScreen()
+        #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
+    }
+
+    @Test("Magic Tap pauses active playback or pacer first, then routes by stage and last active control")
+    func magicTapPriority() async {
+        let model = launch()
+        await model.resume()
+        let reset = voiced(model)
+        model.send(.selectTab(.resets))
+        model.open(reset)
+
+        // Ready on open reset with no sheet starts the pacer hands-free.
+        model.handleMagicTap()
+        #expect(model.stone.stage == .running)
+        #expect(!model.stone.isHeld)
+
+        // Running pacer pauses on Magic Tap, even if focus moved or tab changed.
+        model.send(.selectTab(.lifelines))
+        model.handleMagicTap()
+        #expect(model.stone.stage == .paused)
+        #expect(model.stone.shouldAnnouncePause)
+
+        // Off the Resets tab with audio idle, Magic Tap does not restart the pacer.
+        model.handleMagicTap()
+        #expect(model.stone.stage == .paused)
+
+        // Back on the Resets tab with no sheet, Magic Tap resumes the paused pacer.
+        model.send(.selectTab(.resets))
+        model.handleMagicTap()
+        #expect(model.stone.stage == .running)
+
+        // Starting audio pauses the pacer silently; Magic Tap then toggles audio.
+        model.player.readAloud(reset)
+        #expect(model.player.isPlaying)
+        #expect(model.stone.stage == .paused)
+        #expect(!model.stone.shouldAnnouncePause)
+
+        model.handleMagicTap()
+        #expect(model.player.isPaused)
+        #expect(model.stone.stage == .paused)
+
+        // Audio was last active, so Magic Tap on the reset stage resumes audio rather than the pacer.
+        model.handleMagicTap()
+        #expect(model.player.isPlaying)
+        #expect(model.stone.stage == .paused)
+
+        // Switching to the pacer pauses audio; after pausing the pacer, Magic Tap resumes the pacer.
+        model.stone.startWithoutHolding()
+        #expect(model.stone.stage == .running)
+        #expect(model.player.isPaused)
+
+        model.handleMagicTap()
+        #expect(model.stone.stage == .paused)
+        #expect(model.player.isPaused)
+
+        model.handleMagicTap()
+        #expect(model.stone.stage == .running)
+        #expect(model.player.isPaused)
+
+        // With a sheet open or on another tab, Magic Tap resumes paused audio instead of starting the pacer.
+        model.sheet = .comfort
+        #expect(model.stone.stage == .paused)
+        #expect(model.player.isPaused)
+
+        model.handleMagicTap()
+        #expect(model.player.isPlaying)
+        #expect(model.stone.stage == .paused)
+
+        // Playing audio pauses on Magic Tap even from another tab.
+        model.sheet = nil
+        model.send(.selectTab(.shield))
+        model.handleMagicTap()
+        #expect(model.player.isPaused)
+
+        // Paused audio resumes on Magic Tap from another tab.
+        model.handleMagicTap()
+        #expect(model.player.isPlaying)
+
+        // Closing the reset stops both and makes Magic Tap a no-op.
+        model.closeReset()
+        model.send(.selectTab(.resets))
+        model.handleMagicTap()
+        #expect(!model.player.isPlaying && !model.player.isPaused)
+        #expect(model.stone.stage == .ready)
     }
 
     @Test("leaving a reset ends both")
@@ -544,6 +685,7 @@ struct AppModelTests {
         watch("searchQuery") { _ = model.searchQuery }
         watch("openOnly") { _ = model.openOnly }
         watch("maxApplyTime") { _ = model.maxApplyTime }
+        watch("savedStatusFilter") { _ = model.savedStatusFilter }
         watch("includeKids") { _ = model.includeKids }
         watch("savedLifelines") { _ = model.savedLifelines }
         watch("savedLifelineIDs") { _ = model.savedLifelineIDs }
@@ -554,11 +696,17 @@ struct AppModelTests {
         watch("favoriteResetIDs") { _ = model.favoriteResetIDs }
         watch("triage") { _ = model.triage }
         watch("clearedTriage") { _ = model.clearedTriage }
+        watch("removedLifeline") { _ = model.removedLifeline }
         watch("fillValues") { _ = model.fillValues }
         watch("categories") { _ = model.categories }
         watch("categoryCounts") { _ = model.categoryCounts }
+        watch("openLifelineCount") { _ = model.openLifelineCount }
+        watch("scopedLifelineCount") { _ = model.scopedLifelineCount }
+        watch("activeFilterCount") { _ = model.activeFilterCount }
         watch("visibleLifelines") { _ = model.visibleLifelines }
         watch("savedLifelineItems") { _ = model.savedLifelineItems }
+        watch("filteredSavedLifelineItems") { _ = model.filteredSavedLifelineItems }
+        watch("savedStatusCounts") { _ = model.savedStatusCounts }
         watch("orderedResets") { _ = model.orderedResets }
         change()
         return hit.withLock { $0 }
@@ -567,12 +715,14 @@ struct AppModelTests {
     private func assertSlicesMatchState(_ model: AppModel) {
         #expect(model.tab == model.state.tab)
         #expect(model.comfort == model.state.comfort)
+        #expect(model.stone.hapticsEnabled == model.state.comfort.hapticsEnabled)
         #expect(model.retiredNotice == model.state.retiredNotice)
         #expect(model.category == model.state.category)
         #expect(model.resetOrder == model.state.resetOrder)
         #expect(model.searchQuery == model.state.searchQuery)
         #expect(model.openOnly == model.state.openOnly)
         #expect(model.maxApplyTime == model.state.maxApplyTime)
+        #expect(model.savedStatusFilter == model.state.savedStatusFilter)
         #expect(model.includeKids == model.state.personal.includeKids)
         #expect(model.savedLifelines == model.state.personal.savedLifelines)
         #expect(model.savedLifelineIDs == Set(model.state.personal.savedLifelines))
@@ -583,14 +733,26 @@ struct AppModelTests {
         #expect(model.favoriteResetIDs == Set(model.state.personal.favoriteResets))
         #expect(model.triage == model.state.personal.triage)
         #expect(model.clearedTriage == model.state.clearedTriage)
+        #expect(model.removedLifeline == model.state.removedLifeline)
         #expect(model.fillValues == model.state.personal.fillValues)
         #expect(model.categories == model.state.categories)
         #expect(model.lifelineCount(for: nil) == model.state.lifelineCount(for: nil, in: model.edition))
         for cat in LifelineCategory.allCases {
             #expect(model.lifelineCount(for: cat) == model.state.lifelineCount(for: cat, in: model.edition))
         }
+        #expect(model.openLifelineCount == model.state.openLifelineCount(in: model.edition))
+        #expect(model.scopedLifelineCount == model.state.scopedLifelineCount(in: model.edition))
+        #expect(model.activeFilterCount == model.state.activeFilterCount)
         #expect(model.visibleLifelines == model.state.lifelines(in: model.edition))
         #expect(model.savedLifelineItems == model.state.savedLifelines(in: model.edition))
+        #expect(model.filteredSavedLifelineItems == model.state.filteredSavedLifelines(in: model.edition))
+        #expect(model.savedLifelineCount(for: nil) == model.state.savedLifelineCount(for: nil, in: model.edition))
+        for progress in LifelineProgress.allCases {
+            #expect(
+                model.savedLifelineCount(for: progress)
+                    == model.state.savedLifelineCount(for: progress, in: model.edition)
+            )
+        }
         #expect(model.orderedResets == model.state.resets(in: model.edition))
     }
 
@@ -627,7 +789,46 @@ struct AppModelTests {
         let saveHit = notifiedSlices(of: model) {
             model.send(.toggleSavedLifeline("dollar-for"))
         }
-        #expect(saveHit == ["savedLifelines", "savedLifelineIDs", "lifelineProgress", "savedLifelineItems"])
+        #expect(
+            saveHit == [
+                "savedLifelines", "savedLifelineIDs", "lifelineProgress",
+                "savedLifelineItems", "filteredSavedLifelineItems", "savedStatusCounts",
+            ]
+        )
+
+        let unsaveHit = notifiedSlices(of: model) {
+            model.send(.toggleSavedLifeline("dollar-for"))
+        }
+        #expect(
+            unsaveHit == [
+                "savedLifelines", "savedLifelineIDs", "lifelineProgress",
+                "savedLifelineItems", "filteredSavedLifelineItems", "savedStatusCounts",
+                "removedLifeline",
+            ]
+        )
+
+        let undoHit = notifiedSlices(of: model) {
+            model.send(.undoUnsaveLifeline)
+        }
+        #expect(
+            undoHit == [
+                "savedLifelines", "savedLifelineIDs", "lifelineProgress",
+                "savedLifelineItems", "filteredSavedLifelineItems", "savedStatusCounts",
+                "removedLifeline",
+            ]
+        )
+
+        let savedFilterHit = notifiedSlices(of: model) {
+            model.send(.selectSavedStatusFilter(.applied))
+        }
+        #expect(savedFilterHit == ["savedStatusFilter", "filteredSavedLifelineItems"])
+        model.send(.selectSavedStatusFilter(nil))
+
+        model.send(.toggleSavedLifeline("dollar-for"))
+        let dismissHit = notifiedSlices(of: model) {
+            model.send(.dismissRemovedLifeline)
+        }
+        #expect(dismissHit == ["removedLifeline"])
 
         let resetID = model.edition.resets[1].id
         let pinHit = notifiedSlices(of: model) {
@@ -663,6 +864,14 @@ struct AppModelTests {
             .setIncludeKids(false),
             .toggleSavedLifeline("dollar-for"),
             .setLifelineProgress("dollar-for", .applied),
+            .selectSavedStatusFilter(.applied),
+            .selectSavedStatusFilter(nil),
+            .toggleSavedLifeline("dollar-for"),
+            .undoUnsaveLifeline,
+            .toggleSavedLifeline("dollar-for"),
+            .dismissRemovedLifeline,
+            .toggleSavedLifeline("dollar-for"),
+            .setLifelineProgress("dollar-for", .applied),
             .toggleFavoriteReset(model.edition.resets[1].id),
             .editUrgent(slot: 0, text: "Call clinic"),
             .toggleUrgent(slot: 0),
@@ -676,6 +885,7 @@ struct AppModelTests {
             .setPalette(.evening),
             .setScale(WireLimits.comfortScales.last ?? 1000),
             .setThumbSide(.left),
+            .setHapticsEnabled(false),
         ]
         for event in events {
             model.send(event)
@@ -757,6 +967,35 @@ struct AppModelTests {
         #expect(state.maxApplyTime == .any)
         #expect(state.category == nil)
         #expect(state.personal.includeKids)
+        #expect(state.activeFilterCount == 0)
+    }
+
+    @Test("openOnly resets when a new edition has zero confirmed open programs")
+    func openOnlyResetsOnZeroOpenEdition() async throws {
+        try await publish { edition in
+            var programs = edition["lifelines"] as? [[String: Any]] ?? []
+            if let index = programs.firstIndex(where: { ($0["kids_only"] as? Bool) == false }) {
+                programs[index]["live_status"] = "open"
+            }
+            edition["lifelines"] = programs
+        }
+        let model = launch()
+        await model.resume()
+        #expect(model.openLifelineCount == 1)
+
+        model.send(.setOpenOnly(true))
+        #expect(model.openOnly)
+        #expect(model.activeFilterCount == 1)
+        #expect(model.visibleLifelines.count == 1)
+
+        // Adopting a newer edition with zero open programs resets openOnly instead of stranding the user.
+        try await publish(hoursAgo: 0)
+        clock.now += 86400
+        await model.resume()
+        #expect(model.openLifelineCount == 0)
+        #expect(!model.openOnly)
+        #expect(model.activeFilterCount == 0)
+        #expect(!model.visibleLifelines.isEmpty)
     }
 
     @Test("field guide search and filters stay transient and are never saved to disk")
@@ -966,7 +1205,7 @@ struct AppModelTests {
         let categoryHit = notifiedSlices(of: model) {
             model.send(.selectCategory(otherCategory))
         }
-        #expect(categoryHit == ["category", "visibleLifelines"])
+        #expect(categoryHit == ["category", "activeFilterCount", "visibleLifelines"])
         #expect(model.visibleLifelines.isEmpty)
         #expect(model.lifelineCount(for: nil) == 1)
         #expect(model.lifelineCount(for: matchedCategory) == 1)
@@ -1213,5 +1452,105 @@ struct AppModelTests {
             state.resets(in: guide).map(\.id)
                 == ["pinned-150", "mid-130-a", "mid-130-b", "long-180"]
         )
+    }
+
+    // MARK: Shield script drafts
+
+    @Test("script drafts stay in memory during the session and never persist to disk")
+    func scriptDraftsStayTransient() async throws {
+        let model = launch()
+        await model.resume()
+        let script = try #require(model.edition.shieldScripts.first { $0.body.contains("[Day]") })
+
+        model.startEditingScript(script)
+        #expect(model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == FilledScript(body: script.body, values: [:]).text)
+
+        let custom = "Custom note for [Day]"
+        model.updateScriptDraft(custom, for: script.id)
+        model.send(.selectTab(.lifelines))
+        model.send(.selectTab(.shield))
+        #expect(model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == custom)
+
+        await model.flushPersonal()
+
+        let relaunched = launch()
+        await relaunched.resume()
+        #expect(relaunched.scriptDraft(for: script.id) == nil)
+        #expect(!relaunched.isEditingScript(script.id))
+    }
+
+    @Test("Blanks updates refresh unaltered drafts and fill remaining placeholders in customized drafts")
+    func blanksSyncIntoActiveDrafts() async throws {
+        let model = launch()
+        await model.resume()
+        let script = try #require(
+            model.edition.shieldScripts.first {
+                $0.body.contains("[Partner]") && $0.body.contains("[Day]")
+            }
+        )
+
+        // Unaltered draft refreshes in full when Blanks change or clear.
+        model.send(.setFillValue(.partner, "Sam"))
+        model.startEditingScript(script)
+        let beforeDay = FilledScript(body: script.body, values: [.partner: "Sam"]).text
+        #expect(model.scriptDraft(for: script.id) == beforeDay)
+
+        model.send(.setFillValue(.day, "Tuesday"))
+        let withDay = FilledScript(body: script.body, values: [.partner: "Sam", .day: "Tuesday"]).text
+        #expect(model.scriptDraft(for: script.id) == withDay)
+        #expect(ScriptFill.remainingTokens(in: try #require(model.scriptDraft(for: script.id))).isEmpty)
+
+        model.send(.clearFillValues)
+        #expect(model.scriptDraft(for: script.id) == script.body)
+
+        // Customized draft preserves edits while replacing remaining placeholders.
+        let customized = "Quick note about [Partner] before [Day]."
+        model.updateScriptDraft(customized, for: script.id)
+        model.send(.setFillValue(.partner, "Sam"))
+        #expect(model.scriptDraft(for: script.id) == "Quick note about Sam before [Day].")
+        #expect(ScriptFill.remainingTokens(in: try #require(model.scriptDraft(for: script.id))) == [.day])
+
+        model.send(.setFillValue(.day, "Friday"))
+        #expect(model.scriptDraft(for: script.id) == "Quick note about Sam before Friday.")
+        #expect(ScriptFill.remainingTokens(in: try #require(model.scriptDraft(for: script.id))).isEmpty)
+    }
+
+    @Test("finishEditingScript keeps customized drafts, drops unmodified drafts, and resetScriptDraft reverts")
+    func finishAndResetScriptDrafts() async throws {
+        let model = launch()
+        await model.resume()
+        let script = try #require(model.edition.shieldScripts.first)
+
+        // Finishing without edits drops the redundant draft.
+        model.startEditingScript(script)
+        model.finishEditingScript(script)
+        #expect(!model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == nil)
+
+        // Finishing with custom edits keeps the draft outside edit mode.
+        model.startEditingScript(script)
+        model.updateScriptDraft("Short custom message.", for: script.id)
+        model.finishEditingScript(script)
+        #expect(!model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == "Short custom message.")
+
+        // Re-entering edit mode resumes the saved draft.
+        model.startEditingScript(script)
+        #expect(model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == "Short custom message.")
+
+        // Resetting clears both edit mode and draft.
+        model.resetScriptDraft(script.id)
+        #expect(!model.isEditingScript(script.id))
+        #expect(model.scriptDraft(for: script.id) == nil)
+    }
+
+    @Test("ScriptFill.isBlank identifies empty and whitespace-only drafts")
+    func emptyDraftGuard() {
+        #expect(ScriptFill.isBlank(""))
+        #expect(ScriptFill.isBlank("   \n\t  "))
+        #expect(!ScriptFill.isBlank("Hi"))
     }
 }
