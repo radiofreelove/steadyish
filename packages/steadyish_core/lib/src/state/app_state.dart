@@ -101,25 +101,28 @@ enum LifelineProgress {
   final String label;
 }
 
-/// How the app looks. Nothing in here is personal.
+/// How the app looks and feels. Nothing in here is personal.
 final class ComfortSettings {
   /// Creates settings.
   const ComfortSettings({
     this.palette,
     this.scaleMilli = 1000,
     this.thumbSide = ThumbSide.right,
+    this.hapticsEnabled = true,
   });
 
   /// Restores settings, using the default for anything damaged.
   factory ComfortSettings.fromJson(Object? json) {
     final map = _map(json);
     final scale = map['scale_milli'];
+    final haptics = map['haptics_enabled'];
     return ComfortSettings(
       palette: _byWire(PaletteId.values, (v) => v.wire, map['palette']),
       scaleMilli: scale is int && scales.contains(scale) ? scale : 1000,
       thumbSide:
           _byWire(ThumbSide.values, (v) => v.wire, map['thumb_side']) ??
           ThumbSide.right,
+      hapticsEnabled: haptics is bool ? haptics : true,
     );
   }
 
@@ -135,6 +138,9 @@ final class ComfortSettings {
   /// Side for one-handed controls.
   final ThumbSide thumbSide;
 
+  /// Whether Pocket Stone resets vibrate on devices with a haptic motor.
+  final bool hapticsEnabled;
+
   /// Picks the palette to draw. If the device asks for more contrast, a
   /// chosen palette gets its high-contrast twin.
   PaletteId resolvePalette({
@@ -149,18 +155,23 @@ final class ComfortSettings {
   }
 
   /// Returns a copy with some values replaced.
-  ComfortSettings copyWith({int? scaleMilli, ThumbSide? thumbSide}) =>
-      ComfortSettings(
-        palette: palette,
-        scaleMilli: scaleMilli ?? this.scaleMilli,
-        thumbSide: thumbSide ?? this.thumbSide,
-      );
+  ComfortSettings copyWith({
+    int? scaleMilli,
+    ThumbSide? thumbSide,
+    bool? hapticsEnabled,
+  }) => ComfortSettings(
+    palette: palette,
+    scaleMilli: scaleMilli ?? this.scaleMilli,
+    thumbSide: thumbSide ?? this.thumbSide,
+    hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+  );
 
   /// Returns a copy with another palette, or null to match the device.
   ComfortSettings withPalette(PaletteId? palette) => ComfortSettings(
     palette: palette,
     scaleMilli: scaleMilli,
     thumbSide: thumbSide,
+    hapticsEnabled: hapticsEnabled,
   );
 
   /// Writes the storage form.
@@ -168,6 +179,7 @@ final class ComfortSettings {
     'palette': palette?.wire,
     'scale_milli': scaleMilli,
     'thumb_side': thumbSide.wire,
+    'haptics_enabled': hapticsEnabled,
   };
 
   @override
@@ -175,10 +187,12 @@ final class ComfortSettings {
       other is ComfortSettings &&
       other.palette == palette &&
       other.scaleMilli == scaleMilli &&
-      other.thumbSide == thumbSide;
+      other.thumbSide == thumbSide &&
+      other.hapticsEnabled == hapticsEnabled;
 
   @override
-  int get hashCode => Object.hash(palette, scaleMilli, thumbSide);
+  int get hashCode =>
+      Object.hash(palette, scaleMilli, thumbSide, hapticsEnabled);
 }
 
 /// One line on today's card.
@@ -478,6 +492,49 @@ final class PersonalState {
   }
 }
 
+/// A recently unsaved program, kept in memory so one tap can bring it back
+/// at its previous position with its local progress and note intact.
+final class RemovedLifeline {
+  /// Creates a snapshot of an unsaved program.
+  const RemovedLifeline({
+    required this.id,
+    required this.progress,
+    required this.index,
+    this.note,
+  });
+
+  /// Program identifier.
+  final String id;
+
+  /// Local progress before unsaving.
+  final LifelineProgress progress;
+
+  /// Position in [PersonalState.savedLifelines] before unsaving.
+  final int index;
+
+  /// Private note before unsaving, if any.
+  final String? note;
+
+  /// Writes the snapshot for the shared test vectors.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'progress': progress.wire,
+    'index': index,
+    'note': note,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is RemovedLifeline &&
+      id == other.id &&
+      progress == other.progress &&
+      index == other.index &&
+      note == other.note;
+
+  @override
+  int get hashCode => Object.hash(id, progress, index, note);
+}
+
 /// The whole app in one value.
 final class AppState {
   /// Creates a state. The default is a first launch.
@@ -492,6 +549,7 @@ final class AppState {
     this.personal = const PersonalState(),
     this.comfort = const ComfortSettings(),
     this.clearedTriage,
+    this.removedLifeline,
     this.retiredNotice = 0,
   });
 
@@ -510,7 +568,7 @@ final class AppState {
   /// Quick apply-time filter for the Field Guide. Never persisted.
   final ApplyTimeFilter maxApplyTime;
 
-  /// Transient progress filter for the saved list, or null for all.
+  /// Transient progress filter for the saved list, or null for all. Never persisted.
   final LifelineProgress? savedStatusFilter;
 
   /// How resets are ordered or filtered.
@@ -519,11 +577,14 @@ final class AppState {
   /// Saved and typed things.
   final PersonalState personal;
 
-  /// How the app looks.
+  /// How the app looks and feels.
   final ComfortSettings comfort;
 
   /// Yesterday's card, kept in memory so one tap can bring it back.
   final TriageCard? clearedTriage;
+
+  /// Most recently unsaved program, kept in memory so one tap can bring it back.
+  final RemovedLifeline? removedLifeline;
 
   /// Saved things that were retired and not yet mentioned.
   final int retiredNotice;
@@ -549,6 +610,7 @@ final class AppState {
     personal: personal ?? this.personal,
     comfort: comfort ?? this.comfort,
     clearedTriage: clearedTriage,
+    removedLifeline: removedLifeline,
     retiredNotice: retiredNotice ?? this.retiredNotice,
   );
 
@@ -564,6 +626,7 @@ final class AppState {
     personal: personal,
     comfort: comfort,
     clearedTriage: clearedTriage,
+    removedLifeline: removedLifeline,
     retiredNotice: retiredNotice,
   );
 
@@ -580,6 +643,7 @@ final class AppState {
         personal: personal,
         comfort: comfort,
         clearedTriage: clearedTriage,
+        removedLifeline: removedLifeline,
         retiredNotice: retiredNotice,
       );
 
@@ -595,6 +659,23 @@ final class AppState {
     personal: personal.copyWith(triage: triage),
     comfort: comfort,
     clearedTriage: cleared,
+    removedLifeline: removedLifeline,
+    retiredNotice: retiredNotice,
+  );
+
+  /// Returns a copy with another unsave undo snapshot, or null to clear it.
+  AppState withRemovedLifeline(RemovedLifeline? removedLifeline) => AppState(
+    tab: tab,
+    category: category,
+    searchQuery: searchQuery,
+    openOnly: openOnly,
+    maxApplyTime: maxApplyTime,
+    savedStatusFilter: savedStatusFilter,
+    resetOrder: resetOrder,
+    personal: personal,
+    comfort: comfort,
+    clearedTriage: clearedTriage,
+    removedLifeline: removedLifeline,
     retiredNotice: retiredNotice,
   );
 
@@ -610,6 +691,7 @@ final class AppState {
     'personal': personal.toJson(),
     'comfort': comfort.toJson(),
     'cleared_triage': clearedTriage?.toJson(),
+    'removed_lifeline': removedLifeline?.toJson(),
     'retired_notice': retiredNotice,
   };
 }

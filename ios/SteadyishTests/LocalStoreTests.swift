@@ -158,8 +158,24 @@ struct LocalStoreTests {
         defer { defaults.removePersistentDomain(forName: name) }
         let store = ComfortStore(defaults: defaults)
         #expect(store.load() == ComfortSettings())
-        let chosen = ComfortSettings(palette: .evening, scaleMilli: 1200, thumbSide: .left)
+        let chosen = ComfortSettings(
+            palette: .evening, scaleMilli: 1200, thumbSide: .left, hapticsEnabled: false
+        )
         store.save(chosen)
         #expect(ComfortStore(defaults: defaults).load() == chosen)
+    }
+
+    @Test("legacy comfort settings without haptics_enabled default vibration on")
+    func legacyComfortWithoutHaptics() throws {
+        let name = "steadyish-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let legacy = #"{"palette":"evening","scale_milli":1200,"thumb_side":"left"}"#
+        defaults.set(Data(legacy.utf8), forKey: "comfort_settings_v1")
+        let loaded = ComfortStore(defaults: defaults).load()
+        #expect(loaded.palette == .evening)
+        #expect(loaded.scaleMilli == 1200)
+        #expect(loaded.thumbSide == .left)
+        #expect(loaded.hapticsEnabled)
     }
 }

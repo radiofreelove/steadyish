@@ -34,6 +34,8 @@ sealed class AppEvent {
         SelectResetOrder(_one(r, 'order', ResetOrder.values, (v) => v.wire)),
     'set_include_kids': (r) => SetIncludeKids(include: r.boolean('include')),
     'toggle_saved_lifeline': (r) => ToggleSavedLifeline(r.slug('id')),
+    'undo_unsave_lifeline': (_) => const UndoUnsaveLifeline(),
+    'dismiss_removed_lifeline': (_) => const DismissRemovedLifeline(),
     'set_lifeline_progress': (r) => SetLifelineProgress(
       r.slug('id'),
       _one(r, 'progress', LifelineProgress.values, (v) => v.wire),
@@ -61,6 +63,8 @@ sealed class AppEvent {
     'set_scale': (r) => SetScale(r.integer('scale_milli', min: 0, max: 100000)),
     'set_thumb_side': (r) =>
         SetThumbSide(_one(r, 'side', ThumbSide.values, (v) => v.wire)),
+    'set_haptics_enabled': (r) =>
+        SetHapticsEnabled(enabled: r.boolean('enabled')),
     'apply_edition': (r) => ApplyEdition(
       dropIds: r.strings('drop_ids'),
       retiredIds: r.strings('retired_ids'),
@@ -232,6 +236,24 @@ final class ToggleSavedLifeline extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'id': id};
+}
+
+/// Restores the most recently unsaved program with its prior progress and order.
+final class UndoUnsaveLifeline extends AppEvent {
+  /// Creates the event.
+  const UndoUnsaveLifeline();
+
+  @override
+  String get type => 'undo_unsave_lifeline';
+}
+
+/// Clears the transient unsave undo snapshot.
+final class DismissRemovedLifeline extends AppEvent {
+  /// Creates the event.
+  const DismissRemovedLifeline();
+
+  @override
+  String get type => 'dismiss_removed_lifeline';
 }
 
 /// Updates the local status of a saved program.
@@ -475,6 +497,21 @@ final class SetThumbSide extends AppEvent {
 
   @override
   Map<String, Object?> get _details => {'side': side.wire};
+}
+
+/// Turns Pocket Stone haptics on or off.
+final class SetHapticsEnabled extends AppEvent {
+  /// Creates the event.
+  const SetHapticsEnabled({required this.enabled});
+
+  /// Whether haptics are enabled.
+  final bool enabled;
+
+  @override
+  String get type => 'set_haptics_enabled';
+
+  @override
+  Map<String, Object?> get _details => {'enabled': enabled};
 }
 
 /// A new checked edition is on the device.

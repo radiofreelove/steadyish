@@ -121,6 +121,16 @@ private struct ComfortSheet: View {
                     select: { model.send(.setThumbSide($0)) }
                 )
             }
+            if model.stone.isMotorSupported {
+                PageSection(title: UIText.haptics) {
+                    SwitchKeys(
+                        choices: [true, false],
+                        selection: comfort.hapticsEnabled,
+                        title: { $0 ? UIText.hapticsOn : UIText.hapticsOff },
+                        select: { model.send(.setHapticsEnabled($0)) }
+                    )
+                }
+            }
             PageSection(title: UIText.downloadedAudio) { downloads }
         }
         .task { await model.measureClips() }
@@ -414,34 +424,13 @@ private func copyLocally(_ text: String) {
 // MARK: - Saved
 
 private struct SavedSheet: View {
-    private struct RemovedProgram {
-        let program: Lifeline
-        let progress: LifelineProgress
-        let note: String
-    }
-
-    @Environment(\.look) private var look
-    @State private var removed: RemovedProgram?
     let model: AppModel
 
     var body: some View {
         let allSaved = model.savedLifelineItems
         let programs = model.filteredSavedLifelineItems
         VStack(alignment: .leading, spacing: Space.base) {
-            if let removed {
-                Board {
-                    VStack(alignment: .leading, spacing: Space.snug) {
-                        Words(removedNotice(removed.program), .strong)
-                        KeyRow(
-                            main: ActionKey(
-                                title: UIText.undo,
-                                glyph: .restart,
-                                action: .tap { undo(removed) }
-                            )
-                        )
-                    }
-                }
-            }
+            RemovedProgramBanner(model: model)
             if !allSaved.isEmpty {
                 ChoiceBar(
                     name: UIText.savedStatusFilter,
@@ -472,39 +461,11 @@ private struct SavedSheet: View {
                 }
             } else {
                 ForEach(programs) { program in
-                    ProgramCard(model: model, program: program) { remove(program) }
+                    ProgramCard(model: model, program: program)
                 }
             }
         }
-        .onDisappear { removed = nil }
-    }
-
-    private func removedNotice(_ program: Lifeline) -> String {
-        UIText.removedProgram.filling(program.name)
-    }
-
-    private func remove(_ program: Lifeline) {
-        let progress = model.lifelineProgress[program.id] ?? .toCheck
-        let note = model.lifelineNotes[program.id] ?? ""
-        let notice = removedNotice(program)
-        withAnimation(look.settle) {
-            model.send(.toggleSavedLifeline(program.id))
-            removed = RemovedProgram(program: program, progress: progress, note: note)
-        }
-        AccessibilityNotification.Announcement(notice).post()
-    }
-
-    private func undo(_ entry: RemovedProgram) {
-        withAnimation(look.settle) {
-            if !model.savedLifelineIDs.contains(entry.program.id) {
-                model.send(.toggleSavedLifeline(entry.program.id))
-            }
-            model.send(.setLifelineProgress(entry.program.id, entry.progress))
-            if !entry.note.isEmpty {
-                model.send(.setLifelineNote(entry.program.id, entry.note))
-            }
-            removed = nil
-        }
+        .onDisappear { model.send(.dismissRemovedLifeline) }
     }
 }
 

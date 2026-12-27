@@ -529,6 +529,9 @@ void main() {
           for (final v in categories)
             v.wire: AppView.lifelineCount(edition, state, v),
         },
+        'open_lifeline_count': AppView.openLifelineCount(edition, state),
+        'scoped_lifeline_count': AppView.scopedLifelineCount(edition, state),
+        'active_filter_count': AppView.activeFilterCount(state),
         'lifelines': [for (final l in AppView.lifelines(edition, state)) l.id],
         'saved': [for (final l in AppView.savedLifelines(edition, state)) l.id],
         'saved_filtered': [

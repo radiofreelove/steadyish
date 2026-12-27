@@ -201,6 +201,9 @@ struct SteadyishCoreParityTests {
             expectedCounts[category.rawValue] = .int(state.lifelineCount(for: category, in: edition))
         }
         #expect(JSONValue.object(expectedCounts) == vector["category_counts"])
+        #expect(try state.openLifelineCount(in: edition) == vector["open_lifeline_count"].whole)
+        #expect(try state.scopedLifelineCount(in: edition) == vector["scoped_lifeline_count"].whole)
+        #expect(try state.activeFilterCount == vector["active_filter_count"].whole)
         #expect(try state.lifelines(in: edition).map(\.id) == vector["lifelines"].texts)
         #expect(try state.savedLifelines(in: edition).map(\.id) == vector["saved"].texts)
         #expect(try state.filteredSavedLifelines(in: edition).map(\.id) == vector["saved_filtered"].texts)
@@ -269,6 +272,14 @@ private extension AppState {
                 "personal": try JSONValue(encoding: personal),
                 "comfort": try JSONValue(encoding: comfort),
                 "cleared_triage": try clearedTriage.map { try JSONValue(encoding: $0) } ?? .null,
+                "removed_lifeline": removedLifeline.map {
+                    .object([
+                        "id": .string($0.id),
+                        "progress": .string($0.progress.rawValue),
+                        "index": .int($0.index),
+                        "note": $0.note.map(JSONValue.string) ?? .null,
+                    ])
+                } ?? .null,
                 "retired_notice": .int(retiredNotice),
             ])
         }
@@ -291,6 +302,8 @@ private extension AppEvent {
         case "select_reset_order": .selectResetOrder(try json["order"].named())
         case "set_include_kids": .setIncludeKids(try json["include"].flag)
         case "toggle_saved_lifeline": .toggleSavedLifeline(try json["id"].text)
+        case "undo_unsave_lifeline": .undoUnsaveLifeline
+        case "dismiss_removed_lifeline": .dismissRemovedLifeline
         case "set_lifeline_progress":
             .setLifelineProgress(try json["id"].text, try json["progress"].named())
         case "set_lifeline_note":
@@ -312,6 +325,7 @@ private extension AppEvent {
         case "set_palette": .setPalette(try optional("palette"))
         case "set_scale": .setScale(try json["scale_milli"].whole)
         case "set_thumb_side": .setThumbSide(try json["side"].named())
+        case "set_haptics_enabled": .setHapticsEnabled(try json["enabled"].flag)
         case "apply_edition":
             .applyEdition(dropIDs: try json["drop_ids"].texts, retiredIDs: try json["retired_ids"].texts)
         case "dismiss_retired_notice": .dismissRetiredNotice
