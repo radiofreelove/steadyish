@@ -41,14 +41,20 @@ final class SteadyishTwin extends StatelessWidget {
               textScaler: TextScaler.noScaling,
               boldText: false,
             ),
-            child: Stack(
-              children: [
-                ExcludeSemantics(
-                  excluding: sheet != null,
-                  child: _MainScreen(model),
-                ),
-                if (sheet != null) SheetFrame(model: model, sheet: sheet),
-              ],
+            child: FocusScope(
+              autofocus: true,
+              child: Stack(
+                children: [
+                  ExcludeFocus(
+                    excluding: sheet != null,
+                    child: ExcludeSemantics(
+                      excluding: sheet != null,
+                      child: _MainScreen(model),
+                    ),
+                  ),
+                  if (sheet != null) SheetFrame(model: model, sheet: sheet),
+                ],
+              ),
             ),
           ),
         );

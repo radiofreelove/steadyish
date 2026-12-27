@@ -13,7 +13,9 @@ void testContrastIn(List<PaletteId> palettes) {
       for (final MapEntry(key: place, value: visit) in places.entries) {
         final stage = await Stage.open(
           tester,
-          height: place.startsWith('lifelines') ? tall : 7000,
+          height: place.startsWith('lifelines') || place == 'shield, texts'
+              ? tall
+              : 7000,
           state: usedState.copyWith(comfort: ComfortSettings(palette: palette)),
         );
         await visit(stage);

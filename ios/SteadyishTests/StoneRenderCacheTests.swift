@@ -388,4 +388,96 @@ struct StoneRenderCacheTests {
         #expect(StoneCache.sharedMaskCacheCount == 1)
         #expect(StoneCache.sharedOuterShadowCacheCount == 1)
     }
+
+    @Test("StoneCache caches zero-size empty masks and nil outer shadows without rebuilding")
+    func zeroSizeAndNilOuterShadowAreCached() {
+        let cache = StoneCache()
+        let paint = PaletteColors.daylight.stone
+
+        let zero = cache.assets(paint: paint, thumbSide: .right, size: 0, displayScale: 3)
+        #expect(zero.whole == 0)
+        #expect(zero.steps.count == StoneShape.steps.count)
+        #expect(zero.masks.count == StoneShape.steps.count)
+        #expect(zero.masks.allSatisfy { $0 == nil })
+        #expect(zero.outerShadow == nil)
+        #expect(zero.baseColors.count == StoneShape.steps.count)
+        #expect(cache.geometryBuildCount == 1)
+        #expect(cache.innerMaskBuildCount == 1)
+        #expect(cache.outerShadowBuildCount == 1)
+        #expect(cache.baseColorsBuildCount == 1)
+
+        // Repeated zero and negative (clamped to zero) lookups must hit the local cache,
+        // including the cached nil outer shadow.
+        for size in [CGFloat(0), CGFloat(0), CGFloat(-12)] {
+            let hit = cache.assets(paint: paint, thumbSide: .right, size: size, displayScale: 3)
+            #expect(hit.whole == 0)
+            #expect(hit.masks.allSatisfy { $0 == nil })
+            #expect(hit.outerShadow == nil)
+        }
+        #expect(cache.geometryBuildCount == 1)
+        #expect(cache.innerMaskBuildCount == 1)
+        #expect(cache.outerShadowBuildCount == 1)
+        #expect(cache.baseColorsBuildCount == 1)
+    }
+
+    @Test("StoneCache promotes shared entries across instances for both bitmaps and cached nil outer shadows")
+    func sharedCachePromotionAcrossInstances() throws {
+        StoneCache.clearSharedShadowCaches()
+        let firstCache = StoneCache()
+        let secondCache = StoneCache()
+        let paint = PaletteColors.daylight.stone
+
+        // Populate shared tiers from the first instance.
+        let first = firstCache.assets(paint: paint, thumbSide: .right, size: 276, displayScale: 2)
+        #expect(firstCache.geometryBuildCount == 1)
+        #expect(firstCache.innerMaskBuildCount == 1)
+        #expect(firstCache.outerShadowBuildCount == 1)
+        #expect(firstCache.baseColorsBuildCount == 1)
+
+        // Second instance increments counters on local miss, then promotes the shared entries.
+        let second = secondCache.assets(paint: paint, thumbSide: .right, size: 276, displayScale: 2)
+        #expect(secondCache.geometryBuildCount == 1)
+        #expect(secondCache.innerMaskBuildCount == 1)
+        #expect(secondCache.outerShadowBuildCount == 1)
+        #expect(secondCache.baseColorsBuildCount == 1)
+
+        let firstOuter = try #require(first.outerShadow)
+        let secondOuter = try #require(second.outerShadow)
+        #expect(firstOuter.image === secondOuter.image)
+        #expect(firstOuter.rect == secondOuter.rect)
+        #expect(firstOuter.scale == secondOuter.scale)
+        #expect(first.baseColors == second.baseColors)
+        for index in 1..<StoneShape.steps.count {
+            let firstMask = try #require(first.masks[index])
+            let secondMask = try #require(second.masks[index])
+            #expect(firstMask.raised.image === secondMask.raised.image)
+            #expect(firstMask.well.image === secondMask.well.image)
+        }
+
+        // Subsequent calls on the second instance must hit its local cache.
+        _ = secondCache.assets(paint: paint, thumbSide: .right, size: 276, displayScale: 2)
+        #expect(secondCache.geometryBuildCount == 1)
+        #expect(secondCache.innerMaskBuildCount == 1)
+        #expect(secondCache.outerShadowBuildCount == 1)
+        #expect(secondCache.baseColorsBuildCount == 1)
+
+        // Shared promotion also preserves cached nil outer shadows and empty masks for zero size.
+        let firstZero = firstCache.assets(paint: paint, thumbSide: .left, size: 0, displayScale: 2)
+        #expect(firstZero.outerShadow == nil)
+        #expect(firstZero.masks.allSatisfy { $0 == nil })
+
+        let secondZero = secondCache.assets(paint: paint, thumbSide: .left, size: 0, displayScale: 2)
+        #expect(secondZero.outerShadow == nil)
+        #expect(secondZero.masks.allSatisfy { $0 == nil })
+        #expect(secondCache.geometryBuildCount == 2)
+        #expect(secondCache.innerMaskBuildCount == 2)
+        #expect(secondCache.outerShadowBuildCount == 2)
+        #expect(secondCache.baseColorsBuildCount == 1)
+
+        _ = secondCache.assets(paint: paint, thumbSide: .left, size: 0, displayScale: 2)
+        #expect(secondCache.geometryBuildCount == 2)
+        #expect(secondCache.innerMaskBuildCount == 2)
+        #expect(secondCache.outerShadowBuildCount == 2)
+        #expect(secondCache.baseColorsBuildCount == 1)
+    }
 }

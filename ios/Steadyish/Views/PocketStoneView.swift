@@ -1,3 +1,4 @@
+import Accessibility
 import CoreImage
 import SwiftUI
 import UIKit
@@ -11,8 +12,10 @@ struct PocketStoneView: View {
     @Environment(\.look) private var look
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverIsOn
     @GestureState private var isTouched = false
-    let stone: PocketStoneEngine
+    let model: AppModel
     let size: CGFloat
+
+    private var stone: PocketStoneEngine { model.stone }
 
     var body: some View {
         Gliding(value: isTouched ? 1 : 0) { press in
@@ -28,16 +31,6 @@ struct PocketStoneView: View {
                 }
                 // While it runs, the clock moves it. When it stops, it sinks back.
                 .animation(look.settle, value: stone.stage == .running)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(UIText.pacerLabel)
-                .accessibilityValue(spoken(frame))
-                .accessibilityHint(stone.hint)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { toggle() }
-                .accessibilityIdentifier("pocket-stone")
-                .onChange(of: frame.phase) { _, phase in
-                    if phase == .inhale || phase == .exhale { announce(phase.word) }
-                }
             }
         }
         .animation(look.answer, value: isTouched)
@@ -45,14 +38,31 @@ struct PocketStoneView: View {
         .gesture(
             DragGesture(minimumDistance: 0).updating($isTouched) { _, isTouched, _ in isTouched = true }
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(UIText.pacerLabel)
+        .accessibilityValue(spoken)
+        .accessibilityHint(stone.hint)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { stone.toggleHandsFree() }
+        .accessibilityIdentifier("pocket-stone")
         .onChange(of: isTouched) {
             if isTouched { stone.press() } else { stone.lift() }
         }
+        .onChange(of: stone.phase) { _, phase in
+            announce(phase.word, requiresRunning: true)
+        }
         .onChange(of: stone.stage) { _, stage in
             switch stage {
-            case .running: announce(stone.frame.phase.word)
-            case .finished: AccessibilityNotification.Announcement(UIText.pacerDone).post()
-            case .ready, .paused: break
+            case .running:
+                announce(stone.phase.word, requiresRunning: true)
+            case .paused:
+                if stone.shouldAnnouncePause {
+                    announce(UIText.paused)
+                }
+            case .finished:
+                announce(UIText.pacerDone)
+            case .ready:
+                break
             }
         }
     }
@@ -66,40 +76,34 @@ struct PocketStoneView: View {
 
     // MARK: VoiceOver
 
-    private func spoken(_ frame: PacerFrame) -> String {
-        let word = stone.word(for: frame)
+    private var spoken: String {
+        let word = stone.word
         guard stone.stage == .running else { return word }
-        return "\(word), \(stone.count(in: frame))"
+        return "\(word), \(stone.count)"
     }
 
-    /// A double tap starts and pauses. Holding still works too.
-    private func toggle() {
-        switch stone.stage {
-        case .running: stone.pause()
-        case .finished: stone.startOver()
-        case .ready, .paused: stone.startWithoutHolding()
-        }
-    }
-
-    private func announce(_ word: String) {
-        guard voiceOverIsOn, stone.stage == .running else { return }
-        AccessibilityNotification.Announcement(word).post()
+    private func announce(_ word: String, requiresRunning: Bool = false) {
+        guard voiceOverIsOn, !model.player.isPlaying else { return }
+        if requiresRunning { guard stone.stage == .running else { return } }
+        var message = AttributedString(word)
+        message.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(message).post()
     }
 }
 
 extension PocketStoneEngine {
     /// What to do right now.
-    func word(for frame: PacerFrame) -> String {
+    var word: String {
         switch stage {
         case .ready: UIText.holdToStart
-        case .running: frame.phase.word
+        case .running: phase.word
         case .paused: UIText.paused
         case .finished: UIText.pacerDone
         }
     }
 
-    func count(in frame: PacerFrame) -> String {
-        UIText.breathCount.filling(frame.breath, pattern.cycles)
+    var count: String {
+        UIText.breathCount.filling(breath, pattern.cycles)
     }
 
     /// How to start it on this device.
@@ -864,33 +868,49 @@ final class StoneCache {
         entries.append((key: key, value: value))
     }
 
+    private static func resolve<Key: Equatable, Value>(
+        _ key: Key,
+        local: inout [(key: Key, value: Value)],
+        shared: inout [(key: Key, value: Value)],
+        buildCount: inout Int,
+        build: () -> Value
+    ) -> Value {
+        if let hit = lookup(key, in: local) { return hit }
+        buildCount += 1
+        if let sharedHit = lookup(key, in: shared) {
+            store(sharedHit, for: key, in: &local, limit: instanceLimit)
+            return sharedHit
+        }
+        let built = build()
+        store(built, for: key, in: &shared, limit: sharedLimit)
+        store(built, for: key, in: &local, limit: instanceLimit)
+        return built
+    }
+
     private func cachedGeometry(thumbSide: ThumbSide, size: CGFloat) -> [CachedStepGeometry] {
         let key = GeometryKey(thumbSide: thumbSide, size: size)
-        if let hit = Self.lookup(key, in: cachedSteps) { return hit }
-        geometryBuildCount += 1
-        if let shared = Self.lookup(key, in: Self.sharedGeometry) {
-            Self.store(shared, for: key, in: &cachedSteps, limit: Self.instanceLimit)
-            return shared
-        }
-
-        let side: CGFloat = thumbSide == .right ? 1 : -1
-        let built = StoneShape.steps.indices.map { index -> CachedStepGeometry in
-            let step = StoneShape.step(index, thumbSide: thumbSide)
-            let edge = Path { path in
-                path.addLines(step.outline(120).map { CGPoint(x: $0.x * size, y: $0.y * size) })
-                path.closeSubpath()
+        return Self.resolve(
+            key,
+            local: &cachedSteps,
+            shared: &Self.sharedGeometry,
+            buildCount: &geometryBuildCount
+        ) {
+            let side: CGFloat = thumbSide == .right ? 1 : -1
+            return StoneShape.steps.indices.map { index -> CachedStepGeometry in
+                let step = StoneShape.step(index, thumbSide: thumbSide)
+                let edge = Path { path in
+                    path.addLines(step.outline(120).map { CGPoint(x: $0.x * size, y: $0.y * size) })
+                    path.closeSubpath()
+                }
+                let (x, y) = (step.centerX * size, step.centerY * size)
+                let (across, down) = (side * step.radiusX * size, step.radiusY * size)
+                return CachedStepGeometry(
+                    edge: edge,
+                    gradientStart: CGPoint(x: x - 0.72 * across, y: y - 0.95 * down),
+                    gradientEnd: CGPoint(x: x + 0.62 * across, y: y + 0.95 * down)
+                )
             }
-            let (x, y) = (step.centerX * size, step.centerY * size)
-            let (across, down) = (side * step.radiusX * size, step.radiusY * size)
-            return CachedStepGeometry(
-                edge: edge,
-                gradientStart: CGPoint(x: x - 0.72 * across, y: y - 0.95 * down),
-                gradientEnd: CGPoint(x: x + 0.62 * across, y: y + 0.95 * down)
-            )
         }
-        Self.store(built, for: key, in: &Self.sharedGeometry, limit: Self.sharedLimit)
-        Self.store(built, for: key, in: &cachedSteps, limit: Self.instanceLimit)
-        return built
     }
 
     private func cachedInnerMasks(
@@ -900,24 +920,20 @@ final class StoneCache {
         displayScale: CGFloat
     ) -> [CachedStepMasks?] {
         let key = MaskKey(thumbSide: thumbSide, size: size, displayScale: displayScale)
-        if let hit = Self.lookup(key, in: cachedMasks) { return hit }
-        innerMaskBuildCount += 1
-        if let shared = Self.lookup(key, in: Self.sharedMasks) {
-            Self.store(shared, for: key, in: &cachedMasks, limit: Self.instanceLimit)
-            return shared
+        return Self.resolve(
+            key,
+            local: &cachedMasks,
+            shared: &Self.sharedMasks,
+            buildCount: &innerMaskBuildCount
+        ) {
+            (try? StoneBlurRenderer.renderInnerMasks(
+                using: Self.syncCIContext,
+                steps: steps,
+                size: size,
+                displayScale: displayScale,
+                checkCancellation: false
+            )) ?? Array<CachedStepMasks?>(repeating: nil, count: steps.count)
         }
-
-        let built = (try? StoneBlurRenderer.renderInnerMasks(
-            using: Self.syncCIContext,
-            steps: steps,
-            size: size,
-            displayScale: displayScale,
-            checkCancellation: false
-        )) ?? Array<CachedStepMasks?>(repeating: nil, count: steps.count)
-
-        Self.store(built, for: key, in: &Self.sharedMasks, limit: Self.sharedLimit)
-        Self.store(built, for: key, in: &cachedMasks, limit: Self.instanceLimit)
-        return built
     }
 
     private func cachedOuterShadow(
@@ -928,53 +944,43 @@ final class StoneCache {
         displayScale: CGFloat
     ) -> CachedShadowBitmap? {
         let key = OuterShadowKey(shadow: shadow, thumbSide: thumbSide, size: size, displayScale: displayScale)
-        if let hit = Self.lookup(key, in: cachedOuterShadows) { return hit }
-        outerShadowBuildCount += 1
-        if let shared = Self.lookup(key, in: Self.sharedOuterShadows) {
-            Self.store(shared, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
-            return shared
+        return Self.resolve(
+            key,
+            local: &cachedOuterShadows,
+            shared: &Self.sharedOuterShadows,
+            buildCount: &outerShadowBuildCount
+        ) {
+            guard size > 0, let outerEdge = steps.first?.edge else {
+                return nil
+            }
+            return (try? StoneBlurRenderer.renderOuterShadow(
+                using: Self.syncCIContext,
+                outerEdge: outerEdge,
+                shadow: shadow,
+                thumbSide: thumbSide,
+                size: size,
+                displayScale: displayScale,
+                checkCancellation: false
+            )) ?? nil
         }
-
-        guard size > 0, let outerEdge = steps.first?.edge else {
-            Self.store(nil, for: key, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
-            Self.store(nil, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
-            return nil
-        }
-
-        let built = (try? StoneBlurRenderer.renderOuterShadow(
-            using: Self.syncCIContext,
-            outerEdge: outerEdge,
-            shadow: shadow,
-            thumbSide: thumbSide,
-            size: size,
-            displayScale: displayScale,
-            checkCancellation: false
-        )) ?? nil
-
-        Self.store(built, for: key, in: &Self.sharedOuterShadows, limit: Self.sharedLimit)
-        Self.store(built, for: key, in: &cachedOuterShadows, limit: Self.instanceLimit)
-        return built
     }
 
     private func cachedBaseColors(for paint: StonePaint) -> [StepBaseColors] {
-        if let hit = Self.lookup(paint, in: cachedBaseColors) { return hit }
-        baseColorsBuildCount += 1
-        if let shared = Self.lookup(paint, in: Self.sharedBaseColors) {
-            Self.store(shared, for: paint, in: &cachedBaseColors, limit: Self.instanceLimit)
-            return shared
+        Self.resolve(
+            paint,
+            local: &cachedBaseColors,
+            shared: &Self.sharedBaseColors,
+            buildCount: &baseColorsBuildCount
+        ) {
+            let last = CGFloat(StoneShape.steps.count - 1)
+            return StoneShape.steps.indices.map { index -> StepBaseColors in
+                let depth = CGFloat(index) / last
+                return StepBaseColors(
+                    cold: Color.mix(paint.coldRim, paint.coldCore, depth),
+                    warm: Color.mix(paint.warmRim, paint.warmCore, depth)
+                )
+            }
         }
-
-        let last = CGFloat(StoneShape.steps.count - 1)
-        let built = StoneShape.steps.indices.map { index -> StepBaseColors in
-            let depth = CGFloat(index) / last
-            return StepBaseColors(
-                cold: Color.mix(paint.coldRim, paint.coldCore, depth),
-                warm: Color.mix(paint.warmRim, paint.warmCore, depth)
-            )
-        }
-        Self.store(built, for: paint, in: &Self.sharedBaseColors, limit: Self.sharedLimit)
-        Self.store(built, for: paint, in: &cachedBaseColors, limit: Self.instanceLimit)
-        return built
     }
 }
 

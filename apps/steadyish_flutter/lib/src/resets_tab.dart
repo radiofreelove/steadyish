@@ -164,6 +164,7 @@ final class _MomentKey extends StatelessWidget {
         if (isPinned) UiText.keptOnTop.text,
       ].join(', '),
       onTap: onTap,
+      focusRadius: Radii.slab,
       builder: (context, isPressed) => TweenAnimationBuilder<double>(
         tween: Tween(end: isPressed ? Sizes.keyTravel : 0),
         duration: look.answer,

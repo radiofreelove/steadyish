@@ -3,7 +3,7 @@ import 'package:steadyish_core/steadyish_core.dart';
 
 /// Pages that open on top.
 enum TwinSheet {
-  /// Light, text size and thumb side.
+  /// Light, text size, thumb side and haptics.
   comfort,
 
   /// What this is and who made it.
@@ -61,13 +61,24 @@ enum PacerStage {
   finished,
 }
 
+/// Discrete milestone of a breathing pacer: what it is doing, which part of a
+/// breath is active, and which breath it is on.
+typedef PacerStep = ({PacerStage stage, HapticPhase phase, int breath});
+
 /// The clock behind the Pocket Stone.
 final class TwinPacer extends ChangeNotifier {
   /// Creates a pacer for [pattern].
-  TwinPacer(this.pattern);
+  TwinPacer(this.pattern)
+    : _held = ValueNotifier<bool>(false),
+      _step = ValueNotifier<PacerStep>(
+        _stepFor(PacerStage.ready, PacerFrame.at(pattern, 0)),
+      );
 
   /// Lengths of the four parts.
   final HapticPattern pattern;
+
+  final ValueNotifier<bool> _held;
+  final ValueNotifier<PacerStep> _step;
 
   PacerStage _stage = PacerStage.ready;
   var _elapsedMs = 0;
@@ -79,8 +90,22 @@ final class TwinPacer extends ChangeNotifier {
   /// Whether lifting the thumb would pause it.
   bool get isHeld => _isHeld && _stage == PacerStage.running;
 
+  /// Notifies only when [isHeld] changes.
+  ValueListenable<bool> get held => _held;
+
+  /// Notifies only when [stage], the active phase, or the breath count changes.
+  ValueListenable<PacerStep> get step => _step;
+
   /// Where it is.
   PacerFrame get frame => PacerFrame.at(pattern, _elapsedMs);
+
+  static PacerStep _stepFor(PacerStage stage, PacerFrame current) =>
+      (stage: stage, phase: current.phase, breath: current.breath);
+
+  void _sync(PacerFrame current) {
+    _held.value = isHeld;
+    _step.value = _stepFor(_stage, current);
+  }
 
   /// A thumb rests on the stone.
   void press() => _run(isHeld: true);
@@ -97,6 +122,7 @@ final class TwinPacer extends ChangeNotifier {
     if (_stage == PacerStage.finished) return;
     _stage = PacerStage.running;
     _isHeld = isHeld;
+    _sync(frame);
     notifyListeners();
   }
 
@@ -105,6 +131,7 @@ final class TwinPacer extends ChangeNotifier {
     if (_stage != PacerStage.running) return;
     _stage = PacerStage.paused;
     _elapsedMs -= _elapsedMs % pattern.cycleMs;
+    _sync(frame);
     notifyListeners();
   }
 
@@ -119,8 +146,17 @@ final class TwinPacer extends ChangeNotifier {
   void tick(int ms) {
     if (_stage != PacerStage.running) return;
     _elapsedMs += ms;
-    if (frame.finished) _stage = PacerStage.finished;
+    final current = frame;
+    if (current.finished) _stage = PacerStage.finished;
+    _sync(current);
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _held.dispose();
+    _step.dispose();
+    super.dispose();
   }
 }
 
@@ -129,10 +165,16 @@ final class TwinModel extends ChangeNotifier {
   /// Creates a model that shows [edition].
   TwinModel({
     required this.edition,
-    this.state = const AppState(),
+    AppState state = const AppState(),
     this.isBundled = true,
     DateTime? today,
-  }) : today = today ?? DateTime.timestamp();
+  }) : state = state.openOnly && AppView.openLifelineCount(edition, state) == 0
+           ? SteadyishStateMachine.reduce(
+               state,
+               const SetOpenOnly(openOnly: false),
+             )
+           : state,
+       today = today ?? DateTime.timestamp();
 
   /// The field guide.
   final Edition edition;
@@ -170,19 +212,45 @@ final class TwinModel extends ChangeNotifier {
   /// Applies [event].
   void send(AppEvent event) {
     state = SteadyishStateMachine.reduce(state, event);
+    if (state.openOnly && AppView.openLifelineCount(edition, state) == 0) {
+      state = SteadyishStateMachine.reduce(
+        state,
+        const SetOpenOnly(openOnly: false),
+      );
+    }
     notifyListeners();
   }
 
   /// Switches tabs. A second tap on Resets goes back to its list.
   void select(AppTab tab) {
     if (tab == AppTab.resets && state.tab == AppTab.resets) closeReset();
+    if (state.tab == AppTab.lifelines && tab != AppTab.lifelines) {
+      send(const DismissRemovedLifeline());
+    }
     send(SelectTab(tab));
   }
 
   /// Opens or closes a sheet.
   void show(TwinSheet? next) {
+    final closingSaved = sheet == TwinSheet.saved && next != TwinSheet.saved;
     sheet = next;
+    if (closingSaved) {
+      state = SteadyishStateMachine.reduce(
+        state,
+        const DismissRemovedLifeline(),
+      );
+    }
     notifyListeners();
+  }
+
+  /// The live program waiting for Undo after an unsave, if any.
+  Lifeline? get removedProgram {
+    final removed = state.removedLifeline;
+    if (removed == null) return null;
+    for (final lifeline in edition.lifelines) {
+      if (lifeline.id == removed.id) return lifeline;
+    }
+    return null;
   }
 
   /// Opens [reset].
