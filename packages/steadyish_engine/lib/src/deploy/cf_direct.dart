@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:hashlib/hashlib.dart';
 import 'package:steadyish_core/steadyish_core.dart';
 
+import '../http/bounded_pool.dart';
 import '../http/http_call.dart';
 
 /// A deployment that did not finish. The old version keeps serving.
@@ -53,10 +54,13 @@ final class AssetFile {
       _types[_extension] ??
       (throw ArgumentError.value(path, 'path', 'unknown file type'));
 
+  /// Base64-encoded contents, computed once and reused for hashing and upload.
+  late final String base64Text = base64Encode(bytes);
+
   /// The name Cloudflare gives these contents: BLAKE3 over the base64 text
   /// and the extension, cut to 32 digits.
   late final String hash = blake3
-      .string('${base64Encode(bytes)}$_extension')
+      .string('$base64Text$_extension')
       .hex()
       .substring(0, 32);
 }
@@ -82,17 +86,33 @@ enum NotFoundHandling {
 /// old version keeps serving.
 final class CloudflareDeployer {
   /// Creates a deployer.
+  ///
+  /// [maxConcurrentUploads] bounds how many asset buckets upload at once.
   CloudflareDeployer(
     this._http,
     this._cloudflare, {
     required this._token,
     Future<void> Function(Duration)? sleep,
-  }) : _sleep = sleep ?? Future<void>.delayed;
+    int maxConcurrentUploads = defaultMaxConcurrentUploads,
+  }) : _sleep = sleep ?? Future<void>.delayed,
+       _maxConcurrentUploads = maxConcurrentUploads {
+    if (maxConcurrentUploads < 1) {
+      throw ArgumentError.value(
+        maxConcurrentUploads,
+        'maxConcurrentUploads',
+        'must be at least 1',
+      );
+    }
+  }
 
   final HttpSender _http;
   final CloudflareConfig _cloudflare;
   final String _token;
   final Future<void> Function(Duration) _sleep;
+  final int _maxConcurrentUploads;
+
+  /// Default cap on asset bucket uploads in flight at once.
+  static const defaultMaxConcurrentUploads = 3;
 
   static const _tries = 3;
 
@@ -167,32 +187,43 @@ final class CloudflareDeployer {
       'buckets': final List<Object?> buckets,
     }) {
       if (buckets.isEmpty) return jwt;
-      String? completion;
-      for (final bucket in buckets.cast<List<Object?>>()) {
-        final form = _Form();
-        for (final hash in bucket.cast<String>()) {
-          final file = byHash[hash];
-          if (file == null) {
-            throw const DeployProblem(
-              'upload',
-              'an unknown file was requested',
+      final completions = await mapBounded<List<Object?>, String?>(
+        buckets.cast<List<Object?>>(),
+        (bucket) async {
+          final form = _Form();
+          for (final hash in bucket.cast<String>()) {
+            final file = byHash[hash];
+            if (file == null) {
+              throw const DeployProblem(
+                'upload',
+                'an unknown file was requested',
+              );
+            }
+            form.add(
+              hash,
+              fileName: hash,
+              contentType: file.contentType,
+              body: ascii.encode(file.base64Text),
             );
           }
-          form.add(
-            hash,
-            fileName: hash,
-            contentType: file.contentType,
-            body: ascii.encode(base64Encode(file.bytes)),
+          final reply = await _send(
+            'upload',
+            () => form.call(
+              'POST',
+              _api('assets/upload', {'base64': 'true'}),
+              jwt,
+            ),
           );
-        }
-        final reply = await _send(
-          'upload',
-          () =>
-              form.call('POST', _api('assets/upload', {'base64': 'true'}), jwt),
-        );
-        if (reply case {'jwt': final String done}) completion = done;
+          return switch (reply) {
+            {'jwt': final String done} => done,
+            _ => null,
+          };
+        },
+        maxConcurrent: _maxConcurrentUploads,
+      );
+      for (final completion in completions) {
+        if (completion != null) return completion;
       }
-      if (completion != null) return completion;
     }
     throw const DeployProblem('upload', 'no completion token came back');
   }

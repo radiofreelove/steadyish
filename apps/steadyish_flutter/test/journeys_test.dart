@@ -6,6 +6,7 @@ import 'package:steadyish_flutter/src/generated/design_tokens.g.dart';
 import 'package:steadyish_flutter/src/lettering.dart';
 import 'package:steadyish_flutter/src/lifelines_tab.dart';
 import 'package:steadyish_flutter/src/pocket_stone.dart';
+import 'package:steadyish_flutter/src/sheets.dart';
 import 'package:steadyish_flutter/src/surfaces.dart';
 import 'package:steadyish_flutter/steadyish_flutter.dart';
 
@@ -78,6 +79,126 @@ void main() {
     expect(Uri.decodeComponent(mailto), contains(program.url));
   });
 
+  testWidgets(
+    'unsaving in Saved sheet or Field Guide shows Undo that restores progress and order',
+    (tester) async {
+      final programs = AppView.lifelines(guide, const AppState());
+      final first = programs[0];
+      final second = programs[1];
+      final initialState = SteadyishStateMachine.reduce(
+        SteadyishStateMachine.reduce(
+          SteadyishStateMachine.reduce(
+            SteadyishStateMachine.reduce(
+              const AppState(),
+              ToggleSavedLifeline(first.id),
+            ),
+            SetLifelineProgress(first.id, LifelineProgress.applied),
+          ),
+          ToggleSavedLifeline(second.id),
+        ),
+        SetLifelineProgress(second.id, LifelineProgress.waiting),
+      );
+      final stage = await Stage.open(tester, state: initialState);
+
+      // 1. Unsave first program in Saved sheet and Undo -> restores index 0 & Applied.
+      await stage.press(UiText.openSaved.fill([2]));
+      await stage.press('${UiText.saved.text}, ${first.name}');
+      expect(
+        find.descendant(
+          of: find.byType(SheetFrame),
+          matching: find.text(UiText.removedProgram.fill([first.name])),
+        ),
+        findsOneWidget,
+      );
+      expect(stage.model.state.personal.savedLifelines, [second.id]);
+      await stage.press(UiText.undo.text);
+      expect(find.text(UiText.removedProgram.fill([first.name])), findsNothing);
+      expect(stage.model.state.personal.savedLifelines, [first.id, second.id]);
+      expect(
+        stage.model.state.personal.lifelineProgress[first.id],
+        LifelineProgress.applied,
+      );
+
+      // 2. Unsave in Saved sheet then close sheet -> clears Undo banner.
+      await stage.press('${UiText.saved.text}, ${first.name}');
+      expect(
+        find.descendant(
+          of: find.byType(SheetFrame),
+          matching: find.text(UiText.removedProgram.fill([first.name])),
+        ),
+        findsOneWidget,
+      );
+      await stage.press(UiText.close.text);
+      expect(stage.model.state.removedLifeline, isNull);
+      expect(find.text(UiText.removedProgram.fill([first.name])), findsNothing);
+
+      // 3. Unsave second program in Field Guide and Undo -> restores Waiting & order.
+      await stage.press('${UiText.saved.text}, ${second.name}');
+      expect(
+        find.text(UiText.removedProgram.fill([second.name])),
+        findsOneWidget,
+      );
+      await stage.press(UiText.undo.text);
+      expect(stage.model.state.personal.savedLifelines, [second.id]);
+      expect(
+        stage.model.state.personal.lifelineProgress[second.id],
+        LifelineProgress.waiting,
+      );
+
+      // 4. Unsave in Field Guide then switch away from Lifelines -> clears Undo banner.
+      await stage.press('${UiText.saved.text}, ${second.name}');
+      expect(stage.model.state.removedLifeline?.id, second.id);
+      await stage.tab(AppTab.resets);
+      expect(stage.model.state.removedLifeline, isNull);
+    },
+  );
+
+  testWidgets('tracks local status in the stacked picker at large text', (
+    tester,
+  ) async {
+    final program = AppView.lifelines(guide, const AppState()).first;
+    final stage = await Stage.open(
+      tester,
+      textScale: 3.1,
+      state: AppState(
+        personal: PersonalState(
+          savedLifelines: [program.id],
+          lifelineProgress: {program.id: LifelineProgress.toCheck},
+        ),
+      ),
+    );
+    final header =
+        '${UiText.lifelineStatus.text}, ${program.name}, '
+        '${LifelineProgress.toCheck.label}';
+    final applied =
+        '${UiText.lifelineStatus.text}, ${LifelineProgress.applied.label}, '
+        '${program.name}';
+    final waiting =
+        '${UiText.lifelineStatus.text}, ${LifelineProgress.waiting.label}, '
+        '${program.name}';
+
+    expect(stage.named(header), findsOneWidget);
+    expect(stage.named(applied), findsNothing);
+
+    await stage.press(header);
+    expect(stage.named(applied), findsOneWidget);
+    expect(stage.named(waiting), findsOneWidget);
+
+    await stage.press(applied);
+    expect(
+      stage.model.state.personal.lifelineProgress[program.id],
+      LifelineProgress.applied,
+    );
+    expect(
+      stage.named(
+        '${UiText.lifelineStatus.text}, ${program.name}, '
+        '${LifelineProgress.applied.label}',
+      ),
+      findsOneWidget,
+    );
+    expect(stage.named(waiting), findsNothing);
+  });
+
   testWidgets('narrows the guide, and hides what is for parents', (
     tester,
   ) async {
@@ -107,9 +228,14 @@ void main() {
   });
 
   testWidgets(
-    'searches, filters by status and apply time, and clears filters',
+    'searches, filters by apply time with inline clear bar, and hides Open now on seed edition',
     (tester) async {
       final stage = await Stage.open(tester, state: const AppState());
+      expect(find.text(UiText.applyTime.text), findsOneWidget);
+      expect(find.text(UiText.noConfirmedOpen.text), findsOneWidget);
+      expect(find.text(UiText.openOnly.text), findsNothing);
+      expect(find.text(UiText.clearFilters.text), findsNothing);
+
       final searchField = find.descendant(
         of: find.byWidgetPredicate(
           (w) => w is LineField && w.label == UiText.searchPrograms.text,
@@ -124,16 +250,96 @@ void main() {
       for (final card in cards) {
         expect(card.program.applyMinutes, lessThanOrEqualTo(10));
       }
+      final scopedTotal = AppView.scopedLifelineCount(guide, stage.model.state);
+      expect(
+        find.text(UiText.activeFilterMany.fill([cards.length, scopedTotal, 2])),
+        findsOneWidget,
+      );
+      expect(find.text(UiText.clearFilters.text), findsOneWidget);
 
       await stage.unfold(UiText.statusLegend.text);
       for (final status in LiveStatus.values) {
         expect(find.text(status.meaning), findsOneWidget);
       }
 
-      await stage.press(UiText.openOnly.text);
+      // One tap on the inline Clear filters bar resets all filters while matches exist.
+      await stage.press(UiText.clearFilters.text);
+      expect(stage.model.state.searchQuery, isEmpty);
+      expect(stage.model.state.maxApplyTime, ApplyTimeFilter.any);
+      expect(find.text(UiText.clearFilters.text), findsNothing);
+      expect(find.byType(ProgramCard), findsWidgets);
+
+      // Empty-state board still surfaces Clear filters when zero programs match.
+      await tester.enterText(searchField, 'zzzznotaprogram');
+      await tester.pump();
       expect(find.text(UiText.noMatchingPrograms.text), findsOneWidget);
       await stage.press(UiText.clearFilters.text);
       expect(find.byType(ProgramCard), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'shows Open now as a LatchRow switch when live open programs exist',
+    (tester) async {
+      final adultOpen = guide.lifelines.firstWhere((l) => !l.kidsOnly);
+      final kidsOpen = guide.lifelines.firstWhere((l) => l.kidsOnly);
+      final liveGuide = Edition(
+        editionDate: guide.editionDate,
+        publishedAt: guide.publishedAt,
+        weeklyDrop: guide.weeklyDrop,
+        lifelines: [
+          for (final l in guide.lifelines)
+            if (l.id == adultOpen.id || l.id == kidsOpen.id)
+              l.withStatus(
+                status: LiveStatus.open,
+                note: 'Confirmed open.',
+                checkedAt: DateTime.utc(2027),
+              )
+            else
+              l,
+        ],
+        resets: guide.resets,
+        shieldScripts: guide.shieldScripts,
+        stillUsPrompts: guide.stillUsPrompts,
+        crisisHelplines: guide.crisisHelplines,
+        retiredIds: guide.retiredIds,
+      );
+
+      final handle = tester.ensureSemantics();
+      final stage = await Stage.open(
+        tester,
+        edition: liveGuide,
+        state: const AppState(),
+      );
+      expect(find.text(UiText.noConfirmedOpen.text), findsNothing);
+      final openOneLabel = UiText.openOnlyCount.fill([1]);
+      expect(find.widgetWithText(LatchRow, openOneLabel), findsOneWidget);
+      final switchNode = tester.getSemantics(
+        find.widgetWithText(LatchRow, openOneLabel),
+      );
+      expect(switchNode.flagsCollection.isToggled, isNotNull);
+
+      await stage.press(openOneLabel);
+      expect(stage.model.state.openOnly, isTrue);
+      expect(find.byType(ProgramCard), findsOneWidget);
+      final scopedTotal = AppView.scopedLifelineCount(
+        liveGuide,
+        stage.model.state,
+      );
+      expect(
+        find.text(UiText.activeFilterOne.fill([1, scopedTotal])),
+        findsOneWidget,
+      );
+      await stage.press(UiText.clearFilters.text);
+      expect(stage.model.state.openOnly, isFalse);
+
+      // Enabling kids updates the Open now count to 2.
+      await stage.press(AppCopy.kidsToggleLabel);
+      expect(
+        find.widgetWithText(LatchRow, UiText.openOnlyCount.fill([2])),
+        findsOneWidget,
+      );
+      handle.dispose();
     },
   );
   testWidgets('orders resets by duration and shows full subtitles', (
@@ -550,12 +756,19 @@ void main() {
   testWidgets('skips a question that is no good today', (tester) async {
     final stage = await Stage.open(tester, state: const AppState());
     await stage.shield(UiText.stillUsTitle);
-    String title() => guide.stillUsPrompts
-        .map((p) => p.title)
-        .firstWhere((t) => find.text(t).evaluate().isNotEmpty);
-    final first = title();
+    StillUsPrompt current() => guide.stillUsPrompts.firstWhere(
+      (p) => find.text(p.title).evaluate().isNotEmpty,
+    );
+    final first = current();
+    expect(stage.named(UiText.previousPrompt.text), findsNothing);
+    await stage.press(UiText.shareText.text);
+    expect(stage.model.shared.single, '${first.title}\n${first.body}');
     await stage.press(UiText.anotherPrompt.text);
-    expect(title(), isNot(first));
+    expect(current().title, isNot(first.title));
+    expect(stage.named(UiText.previousPrompt.text), findsOneWidget);
+    await stage.press(UiText.previousPrompt.text);
+    expect(current().title, first.title);
+    expect(stage.named(UiText.previousPrompt.text), findsNothing);
   });
 
   testWidgets('comfort settings change the page at once', (tester) async {
@@ -569,9 +782,57 @@ void main() {
     await stage.press(UiText.sizeLargest.text);
     expect(look().scaleMilli, 1400);
     await stage.press(UiText.leftThumb.text);
+    expect(stage.model.state.comfort.hapticsEnabled, isTrue);
+    await stage.press(UiText.hapticsOff.text);
+    expect(stage.model.state.comfort.hapticsEnabled, isFalse);
+    await stage.press(UiText.hapticsOn.text);
+    expect(stage.model.state.comfort.hapticsEnabled, isTrue);
     await stage.press(UiText.close.text);
     expect(aboutLeft(), lessThan(before));
     expect(find.text(AppCopy.tabLifelines), findsWidgets);
+  });
+
+  testWidgets('filters Saved sheet by status and clears empty status filter', (
+    tester,
+  ) async {
+    final programs = AppView.lifelines(guide, const AppState());
+    final first = programs[0];
+    final second = programs[1];
+    final initialState = SteadyishStateMachine.reduce(
+      SteadyishStateMachine.reduce(
+        SteadyishStateMachine.reduce(
+          const AppState(),
+          ToggleSavedLifeline(first.id),
+        ),
+        SetLifelineProgress(first.id, LifelineProgress.waiting),
+      ),
+      ToggleSavedLifeline(second.id),
+    );
+    final stage = await Stage.open(tester, state: initialState);
+    await stage.press(UiText.openSaved.fill([2]));
+
+    final waitingChip = UiText.categoryCount.fill([
+      LifelineProgress.waiting.label,
+      1,
+    ]);
+    final notAFitChip = UiText.categoryCount.fill([
+      LifelineProgress.notAFit.label,
+      0,
+    ]);
+    expect(find.byKey(ValueKey('saved.${first.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('saved.${second.id}')), findsOneWidget);
+
+    await stage.press(waitingChip);
+    expect(stage.model.state.savedStatusFilter, LifelineProgress.waiting);
+    expect(find.byKey(ValueKey('saved.${first.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('saved.${second.id}')), findsNothing);
+
+    await stage.press(notAFitChip);
+    expect(find.text(UiText.noSavedMatchingFilter.text), findsOneWidget);
+    await stage.press(UiText.showAllSaved.text);
+    expect(stage.model.state.savedStatusFilter, isNull);
+    expect(find.byKey(ValueKey('saved.${first.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('saved.${second.id}')), findsOneWidget);
   });
 
   testWidgets('without a choice, light and contrast follow the device', (

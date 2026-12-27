@@ -155,6 +155,7 @@ void main() {
             expect(pairs['$at.accent on $on'], strict ? 7 : 4.5);
           }
         }
+        expect(pairs['dock.text on dock.lit'], strict ? 7 : 4.5);
         expect(pairs['help.text on help.fill'], 7);
         expect(pairs['help.fill on dock.fill'], 7, reason: 'it is never lost');
         expect(
@@ -184,6 +185,7 @@ void main() {
           (['zones', 'house', 'slab', 'fill'], '#BFD4EE', 'hospital blue'),
           (['zones', 'resets', 'field', 'fill'], '#FFFFFF', 'pure white'),
           (['dock', 'fill'], '#000000', 'pure black'),
+          (['dock', 'lit'], '#B79FAA', 'dock.lit'),
           (['dock', 'soft'], '#808080', 'dock.soft'),
           (['help', 'text'], '#808080', 'help.text'),
           (['help', 'fill'], '#6A4C58', 'help.fill'),

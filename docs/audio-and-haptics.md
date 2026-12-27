@@ -23,7 +23,7 @@ The way out is played at 60 percent of the strength of the way in. These numbers
 
 One clock drives the stone, the words and the motor. When the phone has no motor, or iOS takes it away for a call, the stone and the words go on. After a break the pacer starts again at the beginning of a breath.
 
-`TapticMotor` plays the pattern with Core Haptics. It is set to haptics only, so it works with the mute switch on and leaves music alone. It stops when the app leaves the screen.
+`TapticMotor` plays the pattern with Core Haptics. It is set to haptics only, so it works with the mute switch on and leaves music alone. It stops when the app leaves the screen. You can turn haptics off in Comfort and still follow the stone visually.
 
 ## The spoken version
 

@@ -187,9 +187,16 @@ final class ReaderJourneyTests: XCTestCase {
         func shown() -> String? { titles.first { reader.text($0).exists } }
         let first = shown()
         XCTAssertNotNil(first)
+        XCTAssertTrue(reader.button(UIText.shareText).exists)
+        XCTAssertFalse(reader.button(UIText.previousPrompt).exists)
         reader.tap(reader.button(UIText.anotherPrompt))
         XCTAssertNotNil(shown())
         XCTAssertNotEqual(shown(), first)
+        let previous = reader.button(UIText.previousPrompt)
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        reader.tap(previous)
+        XCTAssertEqual(shown(), first)
+        XCTAssertFalse(previous.exists)
     }
 
     func testComfortSettingsTakeEffectAndStay() throws {

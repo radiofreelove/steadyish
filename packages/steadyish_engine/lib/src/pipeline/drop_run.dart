@@ -9,6 +9,8 @@ import '../ai/gemini_text.dart';
 import '../ai/prompts.dart';
 import '../alerts/run_log.dart';
 import '../config/repo_files.dart';
+import '../config/source_config.dart';
+import '../data/d1_client.dart';
 import '../data/records.dart';
 import '../data/state_store.dart';
 import '../publish/edition_publisher.dart';
@@ -37,7 +39,16 @@ final class DropRun {
     required this._auditors,
     required this._log,
     required this._now,
-  }) : _repo = repo,
+    int maxConcurrentHosts = defaultMaxConcurrentHosts,
+    int maxConcurrentCrossref = defaultMaxConcurrentCrossref,
+  }) : assert(maxConcurrentHosts > 0, 'maxConcurrentHosts must be positive'),
+       assert(
+         maxConcurrentCrossref > 0,
+         'maxConcurrentCrossref must be positive',
+       ),
+       _repo = repo,
+       _maxConcurrentHosts = maxConcurrentHosts,
+       _maxConcurrentCrossref = maxConcurrentCrossref,
        triagePrompt = Prompt.load(repo, PromptName.triage),
        writerPrompt = Prompt.load(repo, PromptName.draftDrop);
 
@@ -49,6 +60,14 @@ final class DropRun {
   final Auditors _auditors;
   final RunLog _log;
   final DateTime Function() _now;
+  final int _maxConcurrentHosts;
+  final int _maxConcurrentCrossref;
+
+  /// Default cap on distinct feed hosts read concurrently during intake.
+  static const defaultMaxConcurrentHosts = 4;
+
+  /// Default cap on concurrent Crossref DOI checks during intake.
+  static const defaultMaxConcurrentCrossref = 4;
 
   /// Prompt that picks stories.
   final Prompt triagePrompt;
@@ -72,41 +91,147 @@ final class DropRun {
 
   /// Reads every feed and queues what is new and sound. No model is involved.
   Future<Tally> intake() async {
-    final seenUrls = await _store.seenUrls();
-    final studyKeys = await _store.studyKeys();
+    final (:seenUrls, :studyKeys) = await _store.intakeState();
+    final feeds = _repo.sources.where((s) => s.isFeed).toList(growable: false);
+    final feedResults =
+        List<({List<SourceCandidate>? stories, bool down})?>.filled(
+          feeds.length,
+          null,
+        );
+
+    // Group feeds by host so distinct hosts run concurrently while feeds on
+    // the same host (such as the two PubMed searches) stay sequential.
+    final groups = <String, List<({int index, SourceConfig source})>>{};
+    for (var i = 0; i < feeds.length; i++) {
+      final source = feeds[i];
+      (groups[source.url.host.toLowerCase()] ??= []).add((
+        index: i,
+        source: source,
+      ));
+    }
+    final hostGroups = groups.values.toList(growable: false);
+    if (hostGroups.isNotEmpty) {
+      var nextGroup = 0;
+      final workerCount = min(_maxConcurrentHosts, hostGroups.length);
+
+      Future<void> hostWorker() async {
+        while (nextGroup < hostGroups.length) {
+          final group = hostGroups[nextGroup++];
+          for (final item in group) {
+            try {
+              final stories = await _reader.read(
+                item.source,
+                seenUrls: seenUrls,
+              );
+              feedResults[item.index] = (stories: stories, down: false);
+            } on SourceProblem {
+              feedResults[item.index] = (stories: null, down: true);
+            }
+          }
+        }
+      }
+
+      await Future.wait([for (var i = 0; i < workerCount; i++) hostWorker()]);
+    }
+
+    // Run synchronous pre-checks in deterministic source and feed order to
+    // collect unique DOIs that still need Crossref verification.
+    final today = _now();
+    final guaranteedSeenUrls = Set<String>.of(seenUrls);
+    final guaranteedStudyKeys = Set<String>.of(studyKeys);
+    final doisToCheck = <String>{};
+    for (var i = 0; i < feeds.length; i++) {
+      final result = feedResults[i]!;
+      if (result.down) continue;
+      for (final story in result.stories!) {
+        final url = SourceRules.canonicalUrl(story.url);
+        if (guaranteedSeenUrls.contains(url)) continue;
+        final findings = SourceRules.check(
+          story,
+          today: today,
+          seenStudyKeys: guaranteedStudyKeys,
+        );
+        if (findings.isNotEmpty) {
+          guaranteedSeenUrls.add(url);
+          continue;
+        }
+        final doi = story.doi;
+        if (doi == null) {
+          guaranteedSeenUrls.add(url);
+          guaranteedStudyKeys.add(
+            SourceRules.studyKey(doi: null, title: story.title),
+          );
+          continue;
+        }
+        doisToCheck.add(doi);
+      }
+    }
+
+    final crossrefResults = <String, Integrity>{};
+    if (doisToCheck.isNotEmpty) {
+      final dois = doisToCheck.toList(growable: false);
+      var nextDoi = 0;
+      final workerCount = min(_maxConcurrentCrossref, dois.length);
+
+      Future<void> crossrefWorker() async {
+        while (nextDoi < dois.length) {
+          final doi = dois[nextDoi++];
+          crossrefResults[doi] = await _crossref.check(doi);
+        }
+      }
+
+      await Future.wait([
+        for (var i = 0; i < workerCount; i++) crossrefWorker(),
+      ]);
+    }
+
+    // Apply final gate decisions in exact source and story order, then write
+    // all decisions in chunked D1 batches.
     var found = 0;
     var queued = 0;
     var rejected = 0;
     var down = 0;
-    for (final source in _repo.sources.where((s) => s.isFeed)) {
-      final List<SourceCandidate> stories;
-      try {
-        stories = await _reader.read(source, seenUrls: seenUrls);
-      } on SourceProblem {
+    final decisions = <IntakeDecision>[];
+    final events = <(String, Map<String, Object>)>[];
+    for (var i = 0; i < feeds.length; i++) {
+      final source = feeds[i];
+      final result = feedResults[i]!;
+      if (result.down) {
         down++;
-        _log.event('source_down', {'source': source.id});
+        events.add(('source_down', {'source': source.id}));
         continue;
       }
-      for (final story in stories) {
+      for (final story in result.stories!) {
         final url = SourceRules.canonicalUrl(story.url);
         if (seenUrls.contains(url)) continue;
         found++;
-        final verdict = await _firstGate(story, studyKeys);
+        final verdict = _firstGate(
+          story,
+          studyKeys,
+          today: today,
+          crossrefResults: crossrefResults,
+        );
         if (verdict == _Gate.askAgainLater) continue;
         seenUrls.add(url);
         if (verdict.reason case final reason?) {
           rejected++;
-          await _store.reject(story, reason);
-          _log.event('rejected', {'source': source.id, 'reason': reason});
+          decisions.add(IntakeDecision.reject(story, reason));
+          events.add(('rejected', {'source': source.id, 'reason': reason}));
         } else {
           queued++;
           studyKeys.add(
             SourceRules.studyKey(doi: story.doi, title: story.title),
           );
-          await _store.queue(story);
+          decisions.add(IntakeDecision.queue(story));
         }
       }
     }
+
+    await _store.recordIntake(decisions);
+    for (final (name, data) in events) {
+      _log.event(name, data);
+    }
+
     final tally = {
       'found': found,
       'queued': queued,
@@ -117,16 +242,21 @@ final class DropRun {
     return tally;
   }
 
-  Future<_Gate> _firstGate(SourceCandidate story, Set<String> keys) async {
+  _Gate _firstGate(
+    SourceCandidate story,
+    Set<String> keys, {
+    required DateTime today,
+    required Map<String, Integrity> crossrefResults,
+  }) {
     final findings = SourceRules.check(
       story,
-      today: _now(),
+      today: today,
       seenStudyKeys: keys,
     );
     if (findings.isNotEmpty) return _Gate(findings.first.rule.name);
     final doi = story.doi;
     if (doi == null) return const _Gate(null);
-    return switch (await _crossref.check(doi)) {
+    return switch (crossrefResults[doi]!) {
       Integrity.sound => const _Gate(null),
       Integrity.retracted => _Gate(RuleId.integrityRetractedOrClosed.name),
       Integrity.unknown => _Gate.askAgainLater,
@@ -204,18 +334,22 @@ final class DropRun {
   /// Stories in line that still pass the first gate. Some grew too old.
   Future<List<SourceCandidate>> _freshStories() async {
     final fresh = <SourceCandidate>[];
+    final expired = <CandidateDecision>[];
     for (final story in await _store.stories(CandidateStatus.pending)) {
       if (fresh.length == maxTriaged) break;
       final findings = SourceRules.check(story, today: _now());
       if (findings.isEmpty) {
         fresh.add(story);
       } else {
-        await _store.decide(
-          story,
-          CandidateStatus.rejected,
+        expired.add((
+          story: story,
+          status: CandidateStatus.rejected,
           reason: findings.first.rule.name,
-        );
+        ));
       }
+    }
+    if (expired.isNotEmpty) {
+      await _store.decideMany(expired);
     }
     return fresh;
   }
@@ -361,12 +495,23 @@ final class DropRun {
       ])
         field: json[field],
     });
-    final verdicts = [
-      await breaker.run(() => _auditors.quotes(keeper.story, words)),
-      await breaker.run(() => _auditors.skepticSafety(keeper.story, words)),
-    ];
+    final verdicts = await breaker.run(() async {
+      final quotesFuture = _settleAudit(
+        () => _auditors.quotes(keeper.story, words),
+      );
+      final safetyFuture = _settleAudit(
+        () => _auditors.skepticSafety(keeper.story, words),
+      );
+      final quotes = await quotesFuture;
+      final safety = await safetyFuture;
+      if (quotes.error != null || safety.error != null) {
+        final chosen = _pickAuditorFailure(quotes, safety);
+        Error.throwWithStackTrace(chosen.error!, chosen.stack!);
+      }
+      return [quotes.verdict!, safety.verdict!];
+    });
     final passed = AssemblyRules.checkConsensus(verdicts).isEmpty;
-    await _store.saveCard(
+    await _store.saveCardAndDecide(
       id: card.id,
       editionDate: formatWireDate(_now()),
       card: {
@@ -397,15 +542,13 @@ final class DropRun {
             },
         ],
       },
-      status: !passed
+      itemStatus: !passed
           ? ItemStatus.quarantined
           : live
           ? ItemStatus.active
           : ItemStatus.shadow,
-    );
-    await _store.decide(
-      keeper.story,
-      !passed
+      story: keeper.story,
+      candidateStatus: !passed
           ? CandidateStatus.quarantined
           : live
           ? CandidateStatus.published
@@ -415,7 +558,42 @@ final class DropRun {
     _log.event('audited', {'id': card.id, 'passed': passed});
     return passed;
   }
+
+  static Future<_SettledAudit> _settleAudit(
+    Future<AuditVerdict> Function() run,
+  ) async {
+    try {
+      return (verdict: await run(), error: null, stack: null);
+    } catch (error, stack) {
+      return (verdict: null, error: error, stack: stack);
+    }
+  }
+
+  static _SettledAudit _pickAuditorFailure(
+    _SettledAudit quotes,
+    _SettledAudit safety,
+  ) {
+    if (quotes.error == null) return safety;
+    if (safety.error == null) return quotes;
+    return _auditErrorPriority(quotes.error!) <=
+            _auditErrorPriority(safety.error!)
+        ? quotes
+        : safety;
+  }
+
+  static int _auditErrorPriority(Object error) => switch (error) {
+    D1Unavailable() => 0,
+    SpendRefused() => 1,
+    AiProblem() => 3,
+    _ => 2,
+  };
 }
+
+typedef _SettledAudit = ({
+  AuditVerdict? verdict,
+  Object? error,
+  StackTrace? stack,
+});
 
 typedef _Keeper = ({SourceCandidate story, int usefulness, DropKind kind});
 
