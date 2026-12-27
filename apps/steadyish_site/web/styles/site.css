@@ -997,7 +997,7 @@ a:hover {
 }
 
 .bench > .painted {
-  font-size: min(calc(100cqi / var(--em)), clamp(3.25rem, 11svh, 6.75rem));
+  font-size: clamp(3.25rem, 0.25rem + 15vw, 6.25rem);
 }
 
 .bench > .painted + .lead {

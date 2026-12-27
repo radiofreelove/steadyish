@@ -38,6 +38,7 @@ dart run steadyish_engine check-sentence --example
 dart test
 dart run steadyish_site
 dart test apps/steadyish_site
+python3 tool/check_text_resize.py
 flutter test apps/steadyish_flutter/test
 bash -n tool/*.sh
 shellcheck tool/*.sh
@@ -45,7 +46,7 @@ PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m py_compile tool/*.py
 ruff check --select E,F --ignore E501 tool/*.py
 ```
 
-`dart test` covers the core and the engine. The website and the twin have their own commands, because the website's tests build it first and the twin needs Flutter. `./tool/check.sh` skips iOS Xcode checks so it works on Linux as well as macOS.
+`dart test` covers the core and the engine. The website and the twin have their own commands, because the website's tests build it first and the twin needs Flutter. `python3 tool/check_text_resize.py` verifies 200% text scaling and horizontal overflow in headless Chromium; it needs Python `playwright` and Chromium (`./tool/check.sh` runs it when Playwright is installed and skips it otherwise). `./tool/check.sh` skips iOS Xcode checks so it works on Linux as well as macOS.
 
 On a Mac, add:
 
