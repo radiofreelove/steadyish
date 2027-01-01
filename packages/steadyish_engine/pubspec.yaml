@@ -9,7 +9,7 @@ environment:
 
 dependencies:
   args: ^2.7.0
-  hashlib: ^4.2.4
+  hashlib: ^4.2.6
   html: ^0.15.6
   steadyish_core: any
   xml: ^7.0.0
